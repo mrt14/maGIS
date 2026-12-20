@@ -33,13 +33,12 @@ const MOCK = [
     { type: "Feature", geometry: { type: "Point", coordinates: [106.78, -6.55] }, properties: { created_at: new Date(now - 3600e3).toISOString(), disaster_type: "fire", report_data: { report_type: "fire", personLocation: { lng: 111.111111, lat: -9.999999 } }, tags: { city: "BOGOR" }, text: "Asap tebal", image_url: "javascript:alert(1)" } }
   ] } })],
   [/api\.rainviewer\.com/, () => ({ host: "https://tilecache.rainviewer.com", radar: { past: [{ time: now / 1000 - 600, path: "/v2/radar/1" }, { time: now / 1000, path: "/v2/radar/2" }] } })],
-  [/satellite\.bmkg\.go\.id\/api22\/modelrun/, () => ({ himawari9: ["202612200000", "202612200010", "202612200020"] })],
   [/geoservices\.big\.go\.id\/rbi\/rest\/services\/BATASWILAYAH\/BATAS_WILAYAH\/MapServer\?f=json/, () => ({ mapName: "BATAS_WILAYAH", copyrightText: "BIG", layers: [{ id: 0, name: "Batas Provinsi", parentLayerId: -1, subLayerIds: null }, { id: 1, name: "Grup Kabupaten", parentLayerId: -1, subLayerIds: [2] }, { id: 2, name: "Batas Kabupaten", parentLayerId: 1, subLayerIds: null }] })],
   [/emsifa\.github\.io.*provinces/, () => [{ id: "31", name: "DKI JAKARTA" }, { id: "32", name: "JAWA BARAT" }]],
   [/planologi\.kehutanan\.go\.id.*KWSHUTAN_AR_250K\/MapServer\/legend\?f=json/, () => ({ layers: [{ layerName: "KWSHUTAN", legend: [{ label: "Hutan Lindung", contentType: "image/png", imageData: "iVBORw0KGgo=" }, { label: "<b>x</b>", contentType: "image/png", imageData: "bad\"onerror=alert(1)" }] }] })],
   [/emsifa\.github\.io.*regencies\/31/, () => [{ id: "3171", name: "KOTA JAKARTA PUSAT" }]]
 ];
-const IMG = /planologi\.kehutanan\.go\.id.*\/export\?|geoservices\.big\.go\.id.*\/export\?|gis\.bnpb\.go\.id.*\/exportImage\?|tile\.openstreetmap|basemaps\.cartocdn|opentopomap|arcgisonline|gibs\.earthdata|tilecache\.rainviewer|satellite\.bmkg\.go\.id\/api22\/tile/;
+const IMG = /planologi\.kehutanan\.go\.id.*\/export\?|geoservices\.big\.go\.id.*\/export\?|gis\.bnpb\.go\.id.*\/exportImage\?|tile\.openstreetmap|basemaps\.cartocdn|opentopomap|arcgisonline|gibs\.earthdata|tilecache\.rainviewer/;
 
 let fail = 0;
 const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fail++; };
@@ -124,10 +123,11 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
 
   console.log("F-06/07/08/16 layer");
   await p.click("#t-layer");
-  for (const id of ["usgs", "gibs", "hotspot", "radar", "bmkgsat", "bmkg", "bmkgfelt"]) await p.check("#lc-" + id);
-  await p.waitForFunction(() => ["usgs", "radar", "bmkgsat", "bmkg", "bmkgfelt"].every(i => !/Memuat/.test(document.getElementById("ls-" + i).textContent)), null, { timeout: 15000 });
+  for (const id of ["usgs", "gibs", "hotspot", "radar", "bmkg", "bmkgfelt"]) await p.check("#lc-" + id);
+  await p.waitForFunction(() => ["usgs", "radar", "bmkg", "bmkgfelt"].every(i => !/Memuat/.test(document.getElementById("ls-" + i).textContent)), null, { timeout: 15000 });
   const note = id => p.locator("#ls-" + id).innerText();
   ok(/1 gempa/.test(await note("usgs")), "USGS tampil dengan jumlah");
+  ok(await p.locator("#lc-bmkgsat").count() === 0, "layer satelit Himawari BMKG sudah dihapus");
   ok(/1 gempa · Sumber: BMKG/.test(await note("bmkg")), "gempa BMKG M5+ tampil dengan atribusi");
   const bmHtml = await p.evaluate(() => { const o = []; App.layerState.bmkg.layer.eachLayer(l => o.push(l.getPopup().getContent())); return o.join(""); });
   ok(/Tidak berpotensi tsunami/.test(bmHtml) && !/<img/.test(bmHtml) && /Sumber: BMKG/.test(bmHtml), "popup BMKG: potensi tsunami tampil dan di-escape");
@@ -142,13 +142,8 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok(/25,8 µg\/m³ \(Sedang\).*\|#1f6fb2/.test(pmHtml), "PM2,5: kelas Sedang");
   ok(/Tanggal citra/.test(await note("gibs")), "GIBS menampilkan tanggal");
   ok(/Frame radar/.test(await note("radar")), "radar menampilkan waktu frame");
-  ok(/Frame 3 dari 3/.test(await note("bmkgsat")), "satelit BMKG: frame terbaru");
   await p.fill("#ld-gibs", "2026-12-10");
   ok(/10 Desember 2026/.test(await note("gibs")), "pemilih tanggal GIBS memperbarui layer");
-  await p.locator("#lt-bmkgsat").fill("0");
-  ok(/Frame 1 dari 3/.test(await note("bmkgsat")), "penggeser waktu satelit");
-  await p.selectOption("#lp-bmkgsat", "WV");
-  ok((await p.evaluate(() => App.layerState.bmkgsat.layer._url)).includes("param=WV"), "produk satelit memengaruhi URL ubin");
   ok(await p.locator("#layer-list").innerText().then(t => t.includes("Resolusi:") && t.includes("Legenda:")), "metadata dan legenda layer tampil (F-26)");
 
   console.log("Layer PetaBencana.id (laporan warga)");
@@ -215,7 +210,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.locator("#layer-list .layer-item").first().getByText("Kutip").click();
   const clip = await p.evaluate(() => window.__clip);
   ok(/^U\.S\. Geological Survey\. \(t\.t\.\)\. .* \[Data set\]\. Diakses \d+ \w+ 2026, dari https:\/\//.test(clip || ""), "sitasi APA 7 bahasa Indonesia: " + (clip || "").slice(0, 60));
-  ok(await p.evaluate(() => App.config.bases.length + App.config.layers.length) === 14, "14 entri sitasi (5 peta dasar, 9 layer tematik)");
+  ok(await p.evaluate(() => App.config.bases.length + App.config.layers.length) === 13, "13 entri sitasi (5 peta dasar, 8 layer tematik)");
 
   console.log("F-09 gambar dan ukur");
   await p.click("#t-gambar");

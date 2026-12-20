@@ -1,7 +1,7 @@
 /* maGIS — konfigurasi. Dimuat pertama; tanpa ketergantungan. */
 window.App = window.App || {};
 App.config = {
-  version: "0.2.1",
+  version: "0.2.2",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -16,7 +16,6 @@ App.config = {
   // Alamat lama data.bmkg.go.id/DataMKG/TEWS/ dialihkan (301) ke halaman situs sejak Desember 2026.
   bmkgGempa: "https://www.bmkg.go.id/publik/gempa/",
   bmkgPm25: "https://www.bmkg.go.id/publik/pm25",
-  bmkgSat: "https://satellite.bmkg.go.id/api22/",
   gibs: "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/",
   rainviewer: "https://api.rainviewer.com/public/weather-maps.json",
   petabencana: "https://data.petabencana.id/reports?timeperiod=604800&geoformat=geojson", // 7 hari
@@ -47,7 +46,7 @@ App.config = {
       cite: { publisher: "Esri", title: "World Imagery", url: "https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9" } }
   ],
 
-  // Sembilan layer tematik. Warna data berasal dari penyedia; legenda menjelaskannya dengan kata.
+  // Delapan layer tematik. Warna data berasal dari penyedia; legenda menjelaskannya dengan kata.
   layers: [
     { id: "usgs", kind: "usgs", name: "Gempa USGS, 7 hari",
       note: "Magnitudo ≥ 2,5, seluruh dunia. Ukuran lingkaran mengikuti magnitudo.",
@@ -88,15 +87,6 @@ App.config = {
       legend: "Biru muda = hujan ringan, hijau = sedang, kuning sampai merah = lebat.",
       meta: { resolusi: "Sekitar 1 km", cakupan: "Global (cakupan radar tidak merata)", pembaruan: "Tiap 10 menit" },
       cite: { publisher: "RainViewer", title: "Radar cuaca", url: "https://www.rainviewer.com/api.html" } },
-    { id: "bmkgsat", kind: "bmkgsat", name: "Satelit BMKG (Himawari-9)",
-      note: "Endpoint tidak terdokumentasi dan ketentuan pemakaian belum terverifikasi. Dipakai atas keputusan pemilik; bisa berubah tanpa pemberitahuan.",
-      legend: "Putih sampai abu-abu = awan tebal sampai tipis; skala warna mengikuti produk yang dipilih.",
-      products: [
-        { id: "EH", name: "Enhanced IR (EH)" }, { id: "NC", name: "Warna alami (NC)" },
-        { id: "WV", name: "Uap air (WV)" }, { id: "RP", name: "Laju hujan (RP)" }
-      ],
-      meta: { resolusi: "Sekitar 2 km", cakupan: "Indonesia dan sekitarnya", pembaruan: "Tiap 10 menit" },
-      cite: { publisher: "Badan Meteorologi, Klimatologi, dan Geofisika", title: "Citra satelit Himawari-9", url: "https://satellite.bmkg.go.id/" } },
     // PetaBencana.id: laporan urun-daya, API publik, CORS terbuka. Lisensi data CC BY-NC 4.0 untuk penggunaan
     // nonkomersial dengan atribusi (docs.petabencana.id, 20 Des 2026). Privasi: hanya geometri titik laporan dan
     // field yang didaftar di core.js yang dibaca; laporan kebakaran memuat personLocation (lokasi pelapor) dan

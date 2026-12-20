@@ -488,14 +488,6 @@
           .catch(function (e) { setNote(def.id, "Pembaruan gagal: " + e.message + ". Data sebelumnya tetap tampil.", true); });
       }, 10 * 60 * 1000);
       return g;
-    },
-    bmkgsat: async function (def, st) {
-      await loadSatFrames(def, st);
-      var layer = L.tileLayer(satUrl(st), { maxNativeZoom: 10, maxZoom: 19, zIndex: 5, attribution: "Citra &copy; BMKG" });
-      st.note = satLabel(st);
-      clearInterval(st.timer);
-      st.timer = setInterval(function () { refreshSat(def, st); }, 10 * 60 * 1000);
-      return layer;
     }
   };
 
@@ -519,43 +511,6 @@
     return C.gibs + def.layer + "/default/" + date + "/GoogleMapsCompatible_Level" + def.level + "/{z}/{y}/{x}." + def.ext;
   }
 
-  // Satelit BMKG: format modelrun disimpulkan, belum dari respons asli. Parser sengaja longgar dan gagal dengan pesan jelas.
-  function parseModelrun(j) {
-    var list = null;
-    if (Array.isArray(j)) list = j;
-    else if (j && typeof j === "object") {
-      var key = Object.keys(j).filter(function (k) { return /himawari/i.test(k) && Array.isArray(j[k]); })[0] ||
-        Object.keys(j).filter(function (k) { return Array.isArray(j[k]); })[0];
-      if (key) list = j[key];
-    }
-    if (!list || !list.length) throw new Error("daftar frame satelit kosong atau formatnya tidak dikenali");
-    return list.map(function (x) { return typeof x === "object" && x ? (x.baserun || x.run || x.time || x.datetime || "") : String(x); })
-      .filter(Boolean).slice(-10);
-  }
-  async function loadSatFrames(def, st) {
-    var j = await A.getJSON(C.bmkgSat + "modelrun");
-    var keep = st.frames && st.frames.length && st.idx === st.frames.length - 1;
-    st.frames = parseModelrun(j);
-    if (st.idx == null || keep || st.idx >= st.frames.length) st.idx = st.frames.length - 1;
-    st.product = st.product || def.products[0].id;
-    updateSatControls(st);
-  }
-  function satUrl(st) {
-    return C.bmkgSat + "tile/{z}/{x}/{y}.png?tiletype=himawari9&modelname=himawari9&param=" + encodeURIComponent(st.product) + "&baserun=" + encodeURIComponent(st.frames[st.idx]);
-  }
-  function satLabel(st) {
-    var f = st.frames[st.idx], m = /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})/.exec(f), d = m ? new Date(Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5])) : new Date(f);
-    return "Frame " + (st.idx + 1) + " dari " + st.frames.length + ": " + (isNaN(d) ? f : G.formatDateTimeID(d)) + (m ? "" : "");
-  }
-  function updateSatControls(st) {
-    var rng = st.ui && st.ui.querySelector("#lt-" + st.def.id); if (!rng) return;
-    rng.max = Math.max(0, st.frames.length - 1); rng.value = st.idx; rng.disabled = false;
-  }
-  async function refreshSat(def, st) {
-    if (!st.on) return;
-    try { await loadSatFrames(def, st); st.layer.setUrl(satUrl(st)); setNote(def.id, satLabel(st)); }
-    catch (e) { setNote(def.id, "Pembaruan otomatis gagal: " + e.message + ". Frame lama tetap tampil.", true); }
-  }
   function setNote(id, text, isErr) {
     var el = $("#ls-" + id); if (!el) return; el.textContent = text; el.className = "meta" + (isErr ? " error" : "");
   }
@@ -611,7 +566,7 @@
   function buildLayerUI() {
     var box = $("#layer-list");
     C.layers.forEach(function (def) {
-      var st = A.layerState[def.id] = { def: def, on: false, layer: null, opacity: 0.85, product: null };
+      var st = A.layerState[def.id] = { def: def, on: false, layer: null, opacity: 0.85 };
       var el = document.createElement("div"); el.className = "card layer-item"; st.ui = el;
       el.innerHTML =
         "<label class='card-title'><input type='checkbox' id='lc-" + def.id + "'> " + esc(def.name) + "</label>" +
@@ -628,15 +583,6 @@
           st.date = e.target.value || st.date; if (!st.layer) return;
           st.layer.setUrl(gibsUrl(def, st.date)); setNote(def.id, "Tanggal citra: " + G.formatDateID(new Date(st.date + "T12:00:00Z")));
           A.log("layer", def.name + ": tanggal " + st.date, { sumber: def.cite.publisher });
-        });
-      }
-      if (def.kind === "bmkgsat") {
-        extra.innerHTML = "<label class='field-label' for='lp-" + def.id + "'>Produk</label><select id='lp-" + def.id + "'>" +
-          def.products.map(function (p) { return "<option value='" + p.id + "'>" + esc(p.name) + "</option>"; }).join("") + "</select>" +
-          "<label class='field-label' for='lt-" + def.id + "'>Waktu (10 frame terakhir, WIB)</label><input type='range' id='lt-" + def.id + "' min='0' max='0' step='1' value='0' disabled>";
-        extra.querySelector("select").addEventListener("change", function (e) { st.product = e.target.value; if (st.layer) st.layer.setUrl(satUrl(st)); });
-        extra.querySelector("input").addEventListener("input", function (e) {
-          st.idx = parseInt(e.target.value, 10); if (st.layer) { st.layer.setUrl(satUrl(st)); setNote(def.id, satLabel(st)); }
         });
       }
       if (extra.children.length) el.appendChild(extra);
