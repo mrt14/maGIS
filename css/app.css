@@ -14,6 +14,8 @@ code { font-size: 0.9em; }
 .section-label { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: var(--space-lg) 0 var(--space-sm); }
 .section-label:first-child { margin-top: 0; }
 
+[hidden] { display: none !important; }
+
 /* kisi */
 #app { display: grid; height: 100%; grid-template-columns: var(--panel-w) 1fr; grid-template-rows: var(--top-h) 1fr var(--status-h); grid-template-areas: "top top" "panel map" "panel status"; }
 #app.panel-closed { grid-template-columns: 0 1fr; }

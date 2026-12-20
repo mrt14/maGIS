@@ -117,6 +117,8 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok(await p.locator("#layer-list").innerText().then(t => t.includes("Resolusi:") && t.includes("Legenda:")), "metadata dan legenda layer tampil (F-26)");
 
   console.log("Geoportal BIG (ArcGIS MapServer)");
+  await p.click("#t-layer");
+  ok(!(await p.locator("#gpt-manual").isVisible()) && !(await p.locator("#gpt-filter").isVisible()), "kolom manual dan pencarian layer tersembunyi di awal");
   await p.selectOption("#gpt-preset", { index: 1 });
   await p.waitForSelector("#gpt-list input[type=checkbox]");
   ok(await p.locator("#gpt-list input[type=checkbox]").count() === 2 && /grup/.test(await p.locator("#gpt-list").innerText()), "daftar sublayer terbaca; grup tidak bisa dicentang");
