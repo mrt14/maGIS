@@ -278,10 +278,20 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   console.log("Geoportal Kemenhut eks-KLHK (ArcGIS MapServer)");
   const kreqs = []; p.on("request", r => { if (/planologi.*\/export\?/.test(r.url())) kreqs.push(r.url()); });
   await p.selectOption("#gpt-preset", "kemenhut-ipsdh");
-  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 20, "20 layer Kemenhut tampil");
-  ok(JSON.stringify(await p.locator("#gpt-list .gl-group").allInnerTexts()) === JSON.stringify(["Kawasan hutan", "Penggunaan lahan (PL)", "Deforestasi, reforestasi, dan lahan kritis", "Kebakaran hutan dan lahan", "Perizinan, perhutanan sosial, dan DAS"]), "layer Kemenhut dikelompokkan; Kawasan hutan pertama, Penggunaan lahan kedua");
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 27, "27 layer Kemenhut tampil");
+  ok(JSON.stringify(await p.locator("#gpt-list .gl-group").allInnerTexts()) === JSON.stringify(["Kawasan hutan", "Penggunaan lahan (PL)", "Perizinan dan pemanfaatan hutan", "Deforestasi, reforestasi, dan lahan kritis", "Kebakaran hutan dan lahan", "PIPPIB, PIAPS, hutan adat, dan DAS"]), "layer Kemenhut dikelompokkan; Kawasan hutan, Penggunaan lahan, Perizinan berurutan");
   ok(/KHKP[\s\S]*KHDTK[\s\S]*KPHK[\s\S]*KPHP dan KPHL[\s\S]*Blok kawasan konservasi[\s\S]*PKK[\s\S]*Penggunaan lahan \(PL\)/.test(await p.locator("#gpt-list").innerText()), "grup Kawasan hutan memuat KHKP, KHDTK, KPHK, KPHP/KPHL, Blok KK, PKK");
   ok(/Penggunaan lahan \(PL\)[\s\S]*Penutupan lahan 2025[\s\S]*Penutupan lahan 2024[\s\S]*Pelepasan kawasan hutan[\s\S]*Deforestasi, reforestasi/.test(await p.locator("#gpt-list").innerText()), "grup Penggunaan lahan memuat penutupan lahan 2025 dan 2024 serta pelepasan kawasan hutan");
+  ok(/Perizinan dan pemanfaatan hutan[\s\S]*PAPH[\s\S]*PPHD[\s\S]*PPHKm[\s\S]*PPHTR[\s\S]*PPKH: persetujuan[\s\S]*PPKH eksplorasi[\s\S]*PPTPKH[\s\S]*Deforestasi, reforestasi/.test(await p.locator("#gpt-list").innerText()), "grup Perizinan dan pemanfaatan hutan memuat PAPH, PPHD, PPHKm, PPHTR, PPKH, PPKH eksplorasi, PPTPKH");
+  const ppkhReqs = []; p.on("request", r => { if (/PPKH_AR_50K_012026\/MapServer\/export\?/.test(r.url())) ppkhReqs.push(decodeURIComponent(r.url())); });
+  await p.locator("#gpt-list").getByRole("checkbox", { name: /^PPKH eksplorasi/ }).check();
+  await p.waitForTimeout(600);
+  ok(ppkhReqs.length > 0 && ppkhReqs.every(u => /layers=show:2(&|$)/.test(u)), "PPKH eksplorasi hanya meminta sublayer 2 dari layanan PPKH");
+  await p.locator("#gpt-list").getByRole("checkbox", { name: /^PPKH: persetujuan/ }).check();
+  await p.waitForTimeout(600);
+  ok(ppkhReqs.some(u => /layers=show:1(&|$)/.test(u)), "PPKH operasi produksi meminta sublayer 1; dua item satu layanan tidak saling menimpa");
+  await p.locator("#gpt-list").getByRole("checkbox", { name: /^PPKH eksplorasi/ }).uncheck();
+  await p.locator("#gpt-list").getByRole("checkbox", { name: /^PPKH: persetujuan/ }).uncheck();
   ok(!(await p.evaluate(() => App.config.geoportals.some(g => (g.base + JSON.stringify(g.items || [])).includes("INTERAKTIF_SIGAP")))), "folder SIGAP yang meminta token tidak dipakai");
   await p.locator("#gpt-list").getByRole("checkbox", { name: "Kawasan hutan", exact: true }).check();
   await p.waitForFunction(() => /Hutan Lindung/.test(document.getElementById("gpt-list").innerText), null, { timeout: 8000 }).catch(() => {});
@@ -289,7 +299,8 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok(/Hutan Lindung/.test(lgH) && /data:image\/png;base64,iVBORw0KGgo/.test(lgH), "legenda dari server tampil dengan simbol");
   ok(!/onerror/.test(lgH) && /&lt;b&gt;x/.test(lgH), "simbol legenda yang tidak sah ditolak dan teks label di-escape");
   await p.waitForTimeout(500);
-  ok(kreqs.length > 0 && /KWSHUTAN_AR_250K\/MapServer\/export\?/.test(kreqs[0]) && !/layers=/.test(kreqs[0]), "ubin /export Kemenhut memakai layer bawaan layanan");
+  const kw = kreqs.filter(u => /KWSHUTAN_AR_250K\/MapServer\/export\?/.test(u));
+  ok(kw.length > 0 && kw.every(u => !/layers=/.test(u)), "ubin /export Kemenhut memakai layer bawaan layanan");
   ok(await gBadge(3), "lencana Geodata menghitung tiga geoportal");
 
   console.log("Hitung tumpang susun (GeoTools) dan batas untuk analisis");

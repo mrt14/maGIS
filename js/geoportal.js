@@ -89,11 +89,12 @@
   }
 
   // Legenda dari server MapServer (/legend?f=json, butuh CORS). Gambar simbol hanya diterima bila PNG base64.
-  async function fillServerLegend(box, url, fallbackName) {
+  // ids (opsional): hanya sublayer ini yang dimuat legendanya.
+  async function fillServerLegend(box, url, fallbackName, ids) {
     box.innerHTML = "<p class='meta'>Memuat legenda…</p>";
     try {
       var j = await A.getJSON(url + "/legend?f=json", { timeout: 30000 }), rows = [];
-      (j.layers || []).forEach(function (ly) {
+      (j.layers || []).filter(function (ly) { return !ids || ids.indexOf(ly.layerId) >= 0; }).forEach(function (ly) {
         (ly.legend || []).forEach(function (x) {
           var ok = x.contentType === "image/png" && /^[A-Za-z0-9+/=]+$/.test(x.imageData || "");
           rows.push("<div class='gl-sym'>" + (ok ? "<img alt='' width='16' height='16' src='data:image/png;base64," + x.imageData + "'>" : "<span class='gl-nosym'></span>") +
@@ -125,17 +126,17 @@
     var lastGroup = null;
     p.items.forEach(function (l) {
       if (l.group && l.group !== lastGroup) { lastGroup = l.group; var gh = document.createElement("p"); gh.className = "gl-group"; gh.textContent = l.group; box.appendChild(gh); }
-      var k = (svc.key + "_" + l.path).replace(/[^\w-]/g, "_"), row = document.createElement("div");
+      var k = (svc.key + "_" + l.path + (l.layers ? "_l" + l.layers.join("_") : "")).replace(/[^\w-]/g, "_"), row = document.createElement("div");
       row.className = "gl-row";
       row.innerHTML = "<label><input type='checkbox' " + (items[k] && items[k].on ? "checked" : "") + "> " + esc(l.name) + "</label><span class='meta' id='gl-st-" + k + "'></span>" + legendHTML(p, l);
       var cb = row.querySelector("input"), lg = row.querySelector(".gl-legend");
       if (lg) lg.hidden = !cb.checked;
-      if (lg && cb.checked && p.type === "map") fillServerLegend(lg, p.base + "/" + l.path + "/MapServer", l.name);
+      if (lg && cb.checked && p.type === "map") fillServerLegend(lg, p.base + "/" + l.path + "/MapServer", l.name, l.layers);
       cb.addEventListener("change", function () {
         if (lg) lg.hidden = !cb.checked;
         var url = p.base + "/" + l.path + (p.type === "map" ? "/MapServer" : "/ImageServer");
-        if (cb.checked && p.type === "map" && lg && !lg.dataset.done) fillServerLegend(lg, url, l.name);
-        if (cb.checked) { note("gl-st-" + k, "Memuat… server bisa lambat."); addLayer(k, p.short + ": " + l.name, null, { kind: p.type === "map" ? "map" : "image", url: url, fn: l.fn }); }
+        if (cb.checked && p.type === "map" && lg && !lg.dataset.done) fillServerLegend(lg, url, l.name, l.layers);
+        if (cb.checked) { note("gl-st-" + k, "Memuat… server bisa lambat."); addLayer(k, p.short + ": " + l.name, l.layers || null, { kind: p.type === "map" ? "map" : "image", url: url, fn: l.fn }); }
         else if (items[k]) { A.map.removeLayer(items[k].layer); items[k].on = false; note("gl-st-" + k, ""); A.updateBadges(); ovFill(); }
       });
       box.appendChild(row);

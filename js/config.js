@@ -1,7 +1,7 @@
 /* maGIS — konfigurasi. Dimuat pertama; tanpa ketergantungan. */
 window.App = window.App || {};
 App.config = {
-  version: "0.2.17",
+  version: "0.2.18",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -159,9 +159,10 @@ App.config = {
       publisher: "Kementerian Kehutanan, Direktorat Jenderal Planologi Kehutanan",
       base: "https://geoportal.planologi.kehutanan.go.id/server/rest/services/Peta_Interaktif_2026",
       note: "Peta interaktif IPSDH 2026. Skala 1:50.000 sampai 1:250.000; batas kawasan hutan di sini bukan dasar penetapan atau perizinan.",
-      // Grup "Kawasan hutan" dan "Penggunaan lahan (PL)" mengikuti Peta Interaktif Kemenhut. Item yang hanya ada di folder
+      // Grup "Kawasan hutan", "Penggunaan lahan (PL)", dan "Perizinan dan pemanfaatan hutan" mengikuti Peta Interaktif Kemenhut.
+      // Item boleh menunjuk sublayer tertentu lewat layers (mis. PPKH dan PPKH eksplorasi memakai satu layanan). Item yang hanya ada di folder
       // INTERAKTIF_SIGAP (KHG, FEG, KHDPK, RPKHDPK, Tata Hutan KPH, Daerah Penyangga dan Profil KK, Potensi hutan, Areal
-      // Penggunaan Lain SIGAP 50K 2025) tidak dipakai: folder itu meminta token. Layanan PL_AR_250K berisi layer
+      // Penggunaan Lain SIGAP 50K 2025) tidak dipakai: folder itu meminta token. PH2024, PKSPKH, dan PPKSPKH tidak ditemukan di folder terbuka. Layanan PL_AR_250K berisi layer
       // PL2025_AR_50K (penutupan lahan 2025 skala 1:50.000), jadi "250K" pada nama layanan menyesatkan.
       items: [
         { group: "Kawasan hutan", name: "Kawasan hutan", path: "KWSHUTAN_AR_250K" },
@@ -174,16 +175,23 @@ App.config = {
         { group: "Penggunaan lahan (PL)", name: "Penutupan lahan 2025, 1:50.000", path: "PL_AR_250K" },
         { group: "Penggunaan lahan (PL)", name: "Penutupan lahan 2024", path: "PL2024_AR_50K" },
         { group: "Penggunaan lahan (PL)", name: "Pelepasan kawasan hutan (kebun dan transmigrasi), 1:50.000", path: "PLSKWSHUTAN_AR_50K" },
+        { group: "Perizinan dan pemanfaatan hutan", name: "PAPH: peta arahan pemanfaatan hutan (indikatif), 1:250.000 (08/2026)", path: "PAPH_AR_250K" },
+        { group: "Perizinan dan pemanfaatan hutan", name: "PPHD: persetujuan pengelolaan hutan desa, 1:50.000 (08/2026)", path: "PPHD_AR_50K" },
+        { group: "Perizinan dan pemanfaatan hutan", name: "PPHKm: persetujuan pengelolaan hutan kemasyarakatan, 1:50.000 (08/2026)", path: "PPHKm_AR_50K" },
+        { group: "Perizinan dan pemanfaatan hutan", name: "PPHTR: persetujuan pengelolaan hutan tanaman rakyat, 1:50.000 (08/2026)", path: "PPHTR_AR_50K" },
+        { group: "Perizinan dan pemanfaatan hutan", name: "PPKH: persetujuan penggunaan kawasan hutan, operasi produksi, 1:50.000 (01/2026)", path: "PPKH_AR_50K_012026", layers: [1] },
+        { group: "Perizinan dan pemanfaatan hutan", name: "PPKH eksplorasi, 1:50.000 (01/2026)", path: "PPKH_AR_50K_012026", layers: [2] },
+        { group: "Perizinan dan pemanfaatan hutan", name: "PPTPKH: penguasaan tanah dalam kawasan hutan, 1:250.000 (revisi IV)", path: "PPTPKH_AR_250K_REV_IV" },
         { group: "Deforestasi, reforestasi, dan lahan kritis", name: "Deforestasi 2024-2025", path: "DEFORESTASI_2024_2025_AR_50K" },
         { group: "Deforestasi, reforestasi, dan lahan kritis", name: "Reforestasi 2024-2025", path: "REFORESTASI_2024_2025_AR_50K" },
         { group: "Deforestasi, reforestasi, dan lahan kritis", name: "Lahan kritis", path: "LAHAN_KRITIS_AR_50K" },
         { group: "Kebakaran hutan dan lahan", name: "Rawan kebakaran hutan dan lahan", path: "RAWAN_KARHUTLA_AR_250K" },
         { group: "Kebakaran hutan dan lahan", name: "Areal terbakar 2025", path: "Areal_Kebakaran_Hutan_dan_Lahan_2025" },
         { group: "Kebakaran hutan dan lahan", name: "Areal terbakar periode berjalan", path: "Areal_Kebakaran_Hutan_dan_Lahan_Periode_Berjalan" },
-        { group: "Perizinan, perhutanan sosial, dan DAS", name: "PIPPIB (penghentian izin baru)", path: "PIPPIB_AR_250K" },
-        { group: "Perizinan, perhutanan sosial, dan DAS", name: "Peta indikatif perhutanan sosial (PIAPS)", path: "PIAPS_AR_250K" },
-        { group: "Perizinan, perhutanan sosial, dan DAS", name: "Hutan adat", path: "HUTAN_ADAT_AR_50K" },
-        { group: "Perizinan, perhutanan sosial, dan DAS", name: "Daerah aliran sungai (DAS)", path: "DAS_AR_50K" }
+        { group: "PIPPIB, PIAPS, hutan adat, dan DAS", name: "PIPPIB (penghentian izin baru)", path: "PIPPIB_AR_250K" },
+        { group: "PIPPIB, PIAPS, hutan adat, dan DAS", name: "Peta indikatif perhutanan sosial (PIAPS)", path: "PIAPS_AR_250K" },
+        { group: "PIPPIB, PIAPS, hutan adat, dan DAS", name: "Hutan adat", path: "HUTAN_ADAT_AR_50K" },
+        { group: "PIPPIB, PIAPS, hutan adat, dan DAS", name: "Daerah aliran sungai (DAS)", path: "DAS_AR_50K" }
       ] },
     // ESDM: server ArcGIS Badan Geologi (gis4). CORS memantulkan asal halaman. Diuji 20 Des 2026: tampilan seluruh
     // pulau bisa 15 sampai 60 detik per ubin, skala kota 1 sampai 5 detik. Prakiraan gerakan tanah bulanan tidak
