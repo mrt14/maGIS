@@ -1,7 +1,7 @@
 /* maGIS — konfigurasi. Dimuat pertama; tanpa ketergantungan. */
 window.App = window.App || {};
 App.config = {
-  version: "0.2.21",
+  version: "0.2.22",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -191,6 +191,7 @@ App.config = {
         { group: "Kebakaran hutan dan lahan", name: "Areal terbakar periode berjalan", path: "Areal_Kebakaran_Hutan_dan_Lahan_Periode_Berjalan" },
         { group: "Hutan sosial", name: "Hutan adat", path: "HUTAN_ADAT_AR_50K" },
         { group: "Konservasi dan biodiversitas", name: "Zona taman nasional, 1:50.000", path: "ZONA_TN_AR_50K" },
+        { group: "Vegetasi dan reforestasi", name: "Persemaian permanen (titik), 1:250.000", path: "PERSEMAIAN_PNT_250K" },
         { group: "PIPPIB, PIAPS, dan DAS", name: "PIPPIB (penghentian izin baru)", path: "PIPPIB_AR_250K" },
         { group: "PIPPIB, PIAPS, dan DAS", name: "Peta indikatif perhutanan sosial (PIAPS)", path: "PIAPS_AR_250K" },
         { group: "PIPPIB, PIAPS, dan DAS", name: "Daerah aliran sungai (DAS)", path: "DAS_AR_50K" }
