@@ -27,7 +27,7 @@
   }
 
   async function discover(url) {
-    var j = await A.getJSON(url + "?f=json", { timeout: 20000 });
+    var j = await A.getJSON(url + "?f=json", { timeout: 60000 });
     if (j && j.error) throw new Error("server menolak: " + (j.error.message || j.error.code));
     if (!j || !Array.isArray(j.layers)) throw new Error("respons bukan layanan MapServer (tanpa daftar layers)");
     return j;
@@ -78,7 +78,7 @@
       var preset = (C.geoportals || []).filter(function (g) { return g.url === url; })[0];
       svc = { url: url, key: (preset ? preset.id : "kustom").replace(/[^\w-]/g, "_"), name: preset ? preset.name : "Layanan kustom",
         publisher: preset ? preset.publisher : (new URL(url)).hostname };
-      note(st, "Memuat daftar layer…"); $("#gpt-list").innerHTML = "";
+      note(st, "Memuat daftar layer… server pemerintah bisa lambat, menunggu sampai 60 detik."); $("#gpt-list").innerHTML = "";
       var j = await discover(url); last = j;
       var leafs = j.layers.filter(function (l) { return !l.subLayerIds || !l.subLayerIds.length; }).length;
       note(st, leafs + " layer terbaca dari " + (j.mapName || svc.name) + ". Diakses " + G.formatDateTimeID(new Date()) + "." + (j.copyrightText ? " Hak cipta server: " + j.copyrightText : ""));
