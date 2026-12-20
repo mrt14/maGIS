@@ -96,7 +96,7 @@
         (ly.legend || []).forEach(function (x) {
           var ok = x.contentType === "image/png" && /^[A-Za-z0-9+/=]+$/.test(x.imageData || "");
           rows.push("<div class='gl-sym'>" + (ok ? "<img alt='' width='16' height='16' src='data:image/png;base64," + x.imageData + "'>" : "<span class='gl-nosym'></span>") +
-            "<span>" + esc(x.label || ly.layerName || fallbackName) + "</span></div>");
+            "<span>" + esc(x.label || fallbackName) + "</span></div>");
         });
       });
       if (!rows.length) throw new Error("server tidak memberi legenda");

@@ -131,17 +131,18 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok((await p.evaluate(() => App.layerState.bmkgsat.layer._url)).includes("param=WV"), "produk satelit memengaruhi URL ubin");
   ok(await p.locator("#layer-list").innerText().then(t => t.includes("Resolusi:") && t.includes("Legenda:")), "metadata dan legenda layer tampil (F-26)");
 
-  console.log("Geoportal BIG (ArcGIS MapServer)");
+  console.log("Geoportal alamat kustom (ArcGIS MapServer, contoh alamat BIG)");
   await p.evaluate(() => App.showTab("geodata"));
   ok(!(await p.locator("#gpt-manual").isVisible()) && !(await p.locator("#gpt-filter").isVisible()), "kolom manual dan pencarian layer tersembunyi di awal");
-  await p.selectOption("#gpt-preset", { index: 1 });
+  ok(!(await p.evaluate(() => [...document.querySelectorAll("#gpt-preset option")].some(o => /geoservices\.big/.test(o.value + o.textContent)))), "preset BIG yang tak menjawab sudah dihapus");
+  await p.fill("#gpt-url", "https://geoservices.big.go.id/rbi/rest/services/BATASWILAYAH/BATAS_WILAYAH/MapServer"); await p.click("#gpt-load");
   await p.waitForSelector("#gpt-list input[type=checkbox]");
   ok(await p.locator("#gpt-list input[type=checkbox]").count() === 2 && /grup/.test(await p.locator("#gpt-list").innerText()), "daftar sublayer terbaca; grup tidak bisa dicentang");
   const reqs = []; p.on("request", r => { if (/\/export\?/.test(r.url())) reqs.push(r.url()); });
   await p.locator("#gpt-list input[type=checkbox]").nth(1).check();
   await p.waitForFunction(() => /Aktif|Tidak ada gambar/.test(document.getElementById("gpt-list").innerText), null, { timeout: 8000 }).catch(() => {});
   ok(reqs.length > 0 && /bbox=/.test(reqs[0]) && /layers=show%3A2/.test(reqs[0]) && /bboxSR=3857/.test(reqs[0]), "ubin /export meminta bbox EPSG:3857 dan layer yang dipilih");
-  ok((await p.evaluate(() => App.activeCites())).some(c => /Badan Informasi Geospasial\. \(t\.t\.\)\. BIG: Batas wilayah administrasi: Batas Kabupaten/.test(c)), "sitasi layer geoportal masuk daftar aktif");
+  ok((await p.evaluate(() => App.activeCites())).some(c => /geoservices\.big\.go\.id\. \(t\.t\.\)\. Layanan kustom: Batas Kabupaten/.test(c)), "sitasi layer geoportal masuk daftar aktif");
   await p.fill("#gpt-url", "http://bukan-https.example/x"); await p.click("#gpt-load");
   ok(/alamat harus berbentuk/.test(await p.locator("#gpt-status").innerText()), "alamat tidak valid ditolak dengan pesan");
   await p.fill("#gpt-url", "https://contoh.go.id/rest/services/X/MapServer"); await p.click("#gpt-load");
@@ -173,6 +174,8 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.waitForTimeout(500);
   ok(kreqs.length > 0 && /KWSHUTAN_AR_250K\/MapServer\/export\?/.test(kreqs[0]) && !/layers=/.test(kreqs[0]), "ubin /export Kemenhut memakai layer bawaan layanan");
   ok((await p.locator("#bd-geodata").innerText()) === "3", "lencana Geodata menghitung tiga geoportal");
+  await p.selectOption("#gpt-preset", "batas-wilayah");
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 2 && /provinsi[\s\S]*kabupaten/.test(await p.locator("#gpt-list").innerText()), "preset batas wilayah RBI berisi provinsi dan kabupaten/kota");
 
   console.log("F-24 sitasi");
   await p.evaluate(() => { navigator.clipboard.writeText = async t => { window.__clip = t; }; });

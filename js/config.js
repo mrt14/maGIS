@@ -1,7 +1,7 @@
 /* maGIS — konfigurasi. Dimuat pertama; tanpa ketergantungan. */
 window.App = window.App || {};
 App.config = {
-  version: "0.1.8",
+  version: "0.1.9",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -92,8 +92,16 @@ App.config = {
 
   // Layanan geoportal pihak lain (ArcGIS MapServer). Daftar sublayer dibaca saat dipakai, bukan ditulis di sini.
   geoportals: [
-    { id: "big-batas", name: "BIG: Batas wilayah administrasi", publisher: "Badan Informasi Geospasial",
-      url: "https://geoservices.big.go.id/rbi/rest/services/BATASWILAYAH/BATAS_WILAYAH/MapServer" },
+    // Batas wilayah: pengganti preset BIG (geoservices.big.go.id tidak menjawab dari luar, 20 Des 2026).
+    // Data RBI 1:50.000 (Rupabumi Indonesia), disajikan ulang oleh server Kementerian Kehutanan.
+    { id: "batas-wilayah", name: "Batas wilayah administrasi (RBI 1:50.000)", short: "Batas wilayah", type: "map",
+      publisher: "Kementerian Kehutanan, Direktorat Jenderal Planologi Kehutanan",
+      base: "https://geoportal.planologi.kehutanan.go.id/server/rest/services/Peta_Interaktif_2026",
+      note: "Basis data RBI 1:50.000, disajikan server Kementerian Kehutanan. Garis batas indikatif; bukan dasar penegasan batas daerah atau batas tanah.",
+      items: [
+        { name: "Batas provinsi (pemutakhiran 2025)", path: "RBI50K_ADMINISTRASI_PROVINSI_202512" },
+        { name: "Batas kabupaten/kota (edisi Juni 2026)", path: "RBI50K_ADMINISTRASI_KAB_KOTA_202512" }
+      ] },
     // InaRISK: layanan ImageServer, satu layanan per bahaya. Nama fungsi raster (fn) dibaca dari
     // rasterFunctionInfos tiap layanan pada 20 Des 2026. Nilai indeks 0 sampai 1, piksel 100 m.
     { id: "bnpb-inarisk", name: "BNPB InaRISK: Indeks bahaya bencana", short: "InaRISK", publisher: "Badan Nasional Penanggulangan Bencana",
