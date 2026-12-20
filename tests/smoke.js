@@ -52,7 +52,7 @@ const MOCK = [
   [/planologi\.kehutanan\.go\.id.*KWSHUTAN_AR_250K\/MapServer\/legend\?f=json/, () => ({ layers: [{ layerName: "KWSHUTAN", legend: [{ label: "Hutan Lindung", contentType: "image/png", imageData: "iVBORw0KGgo=" }, { label: "<b>x</b>", contentType: "image/png", imageData: "bad\"onerror=alert(1)" }] }] })],
   [/emsifa\.github\.io.*regencies\/31/, () => [{ id: "3171", name: "KOTA JAKARTA PUSAT" }]]
 ];
-const IMG = /geoportal\.esdm\.go\.id.*\/export\?|planologi\.kehutanan\.go\.id.*\/export\?|geoservices\.big\.go\.id.*\/export\?|gis\.bnpb\.go\.id.*\/exportImage\?|tile\.openstreetmap|basemaps\.cartocdn|opentopomap|arcgisonline|gibs\.earthdata|tilecache\.rainviewer/;
+const IMG = /sigi\.pu\.go\.id.*\/export\?|geoportal\.esdm\.go\.id.*\/export\?|planologi\.kehutanan\.go\.id.*\/export\?|geoservices\.big\.go\.id.*\/export\?|gis\.bnpb\.go\.id.*\/exportImage\?|tile\.openstreetmap|basemaps\.cartocdn|opentopomap|arcgisonline|gibs\.earthdata|tilecache\.rainviewer/;
 
 let fail = 0;
 const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fail++; };
@@ -237,6 +237,15 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.waitForTimeout(500);
   ok(ereqs.length > 0 && /gis4\/rest\/services\/BGS_PM\/Patahan_Aktif_Skala_Besar\/MapServer\/export\?/.test(ereqs[0]), "ubin /export ESDM memakai path berfolder");
   ok((await p.evaluate(() => App.activeCites())).some(c => /Badan Geologi\. \(t\.t\.\)\. .*Patahan aktif, skala besar/.test(c)), "sitasi ESDM masuk daftar aktif");
+
+  console.log("Geoportal Kementerian PU (SIGI)");
+  const preqs = []; p.on("request", r => { if (/sigi\.pu\.go\.id.*\/export\?/.test(r.url())) preqs.push(r.url()); });
+  await p.selectOption("#gpt-preset", "pu-sigi");
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 12, "12 layer PU tampil");
+  ok(!/pegawai|swadaya|stunting|miskin|vehicle/i.test(await p.locator("#gpt-list").innerText()), "tidak ada layanan data pribadi atau internal di preset PU");
+  await p.locator("#gpt-list label", { hasText: "RTRWN: rencana pola ruang" }).locator("input").check();
+  await p.waitForTimeout(500);
+  ok(preqs.length > 0 && /serverpu\/rest\/services\/RTRWN\/MapServer\/export\?/.test(preqs[0]), "ubin /export PU memakai layanan di akar server");
 
   console.log("F-24 sitasi");
   await p.evaluate(() => { navigator.clipboard.writeText = async t => { window.__clip = t; }; });

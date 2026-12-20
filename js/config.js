@@ -1,7 +1,7 @@
 /* maGIS — konfigurasi. Dimuat pertama; tanpa ketergantungan. */
 window.App = window.App || {};
 App.config = {
-  version: "0.2.4",
+  version: "0.2.5",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -183,6 +183,28 @@ App.config = {
         { name: "Cekungan air tanah", path: "BGE_AT/Cekungan_Air_Tanah" },
         { name: "Kawasan bentang alam karst", path: "BGE_GL/Kawasan_Bentang_Alam_Karst" },
         { name: "Potensi panas bumi", path: "BGD_TU/Potensi_Sumber_Daya_dan_Cadangan_Panas_Bumi" }
+      ] },
+    // Kementerian PU (eks-PUPR): SIGI serverpu. CORS memantulkan asal halaman. Server memuat ribuan layanan, termasuk
+    // layanan uji dan data internal; hanya layanan prasarana publik yang dipilih di sini. Diuji 20 Des 2026.
+    // Sengaja tidak dipakai: layanan berisi data rumah tangga atau pegawai (rumah swadaya, rumah terdampak, data pegawai,
+    // sasaran stunting/miskin) dan pelacakan kendaraan.
+    { id: "pu-sigi", name: "Kementerian PU (SIGI): Prasarana dan sumber daya air", short: "PU", type: "map",
+      publisher: "Kementerian Pekerjaan Umum, Pusat Data dan Teknologi Informasi",
+      base: "https://sigi.pu.go.id/serverpu/rest/services",
+      note: "Data prasarana dari SIGI PU. Beberapa lapisan berstatus 2019. RTRWN adalah data Ditjen Tata Ruang ATR/BPN yang diterbitkan ulang di server PU. Bukan dasar perizinan atau penetapan.",
+      items: [
+        { name: "Jalan nasional (segmen survei Bina Marga)", path: "sigi_postgis/ast_bm_jalan_kondisi" },
+        { name: "Jalan tol beroperasi (2019)", path: "IGT_2019/JALAN_TOL_2019" },
+        { name: "Bendungan eksisting (2019)", path: "IGT_2019/BENDUNGAN_EKSISTING_2019" },
+        { name: "Sungai ordo 1", path: "sigi_postgis/ast_sungai_ordo1" },
+        { name: "Sungai ordo 2", path: "sigi_postgis/ast_sungai_ordo2" },
+        { name: "Prasarana pengendali banjir", path: "sigi_postgis/igt_2021_pengendali_banjir" },
+        { name: "Pos duga air", path: "sigi_postgis/ast_sihka_dugaair" },
+        { name: "Pos curah hujan", path: "sigi_postgis/ast_sihka_curahhujan" },
+        { name: "Sarana pengolahan air minum (2019)", path: "IGT_2019/SPAM_2019" },
+        { name: "Tempat pemrosesan akhir sampah (2019)", path: "IGT_2019/TPA_2019" },
+        { name: "RTRWN: rencana pola ruang nasional (data ATR/BPN)", path: "RTRWN" },
+        { name: "Kawasan andalan (RTRWN)", path: "Kawasan_Andalan" }
       ] }
   ],
 
