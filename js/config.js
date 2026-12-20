@@ -1,7 +1,7 @@
 /* maGIS — konfigurasi. Dimuat pertama; tanpa ketergantungan. */
 window.App = window.App || {};
 App.config = {
-  version: "0.2.3",
+  version: "0.2.4",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -161,6 +161,28 @@ App.config = {
         { name: "Peta indikatif perhutanan sosial (PIAPS)", path: "PIAPS_AR_250K" },
         { name: "Hutan adat", path: "HUTAN_ADAT_AR_50K" },
         { name: "Daerah aliran sungai (DAS)", path: "DAS_AR_50K" }
+      ] },
+    // ESDM: server ArcGIS Badan Geologi (gis4). CORS memantulkan asal halaman. Diuji 20 Des 2026: tampilan seluruh
+    // pulau bisa 15 sampai 60 detik per ubin, skala kota 1 sampai 5 detik. Prakiraan gerakan tanah bulanan tidak
+    // dipakai karena datanya tertinggal (Juni 2026). MAGMA (status gunung api) butuh token dan robots.txt melarang akses otomatis.
+    { id: "esdm-geologi", name: "ESDM (Badan Geologi): Geologi dan bencana geologi", short: "ESDM", type: "map",
+      publisher: "Kementerian Energi dan Sumber Daya Mineral, Badan Geologi",
+      base: "https://geoportal.esdm.go.id/gis4/rest/services",
+      note: "Data Badan Geologi, sebagian besar berstatus 2018 sampai 2020, skala regional. Pada tampilan seluruh pulau ubin bisa sangat lambat; perbesar peta untuk hasil cepat. Bukan dasar perizinan atau penetapan zona.",
+      items: [
+        { name: "Geologi: litologi (tampil sampai zoom 10)", path: "BGS_PM/Geologi_Litologi" },
+        { name: "Patahan aktif, skala besar", path: "BGS_PM/Patahan_Aktif_Skala_Besar" },
+        { name: "Patahan aktif, skala kecil", path: "BGS_PM/Patahan_Aktif_Skala_Kecil" },
+        { name: "Kawasan rawan bencana gunung api", path: "BGV_GA/KRB_Gunung_Api_Area" },
+        { name: "Pos pengamatan gunung api", path: "BGV_GA/Pos_Pengamat_Gunung_Api" },
+        { name: "Kawasan rawan bencana gempa bumi", path: "BGV_GT/KRB_Gempa_Bumi" },
+        { name: "Kawasan rawan bencana tsunami", path: "BGV_GT/KRB_Tsunami" },
+        { name: "Zona kerentanan gerakan tanah", path: "BGV_GT/Zona_Kerentanan_Gerakan_Tanah" },
+        { name: "Kerentanan likuefaksi", path: "BGE_GT/Kerentanan_Likuefaksi" },
+        { name: "Laju penurunan muka tanah", path: "BGE_GT/Laju_Penurunan_Muka_Tanah" },
+        { name: "Cekungan air tanah", path: "BGE_AT/Cekungan_Air_Tanah" },
+        { name: "Kawasan bentang alam karst", path: "BGE_GL/Kawasan_Bentang_Alam_Karst" },
+        { name: "Potensi panas bumi", path: "BGD_TU/Potensi_Sumber_Daya_dan_Cadangan_Panas_Bumi" }
       ] }
   ],
 

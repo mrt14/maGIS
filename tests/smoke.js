@@ -52,7 +52,7 @@ const MOCK = [
   [/planologi\.kehutanan\.go\.id.*KWSHUTAN_AR_250K\/MapServer\/legend\?f=json/, () => ({ layers: [{ layerName: "KWSHUTAN", legend: [{ label: "Hutan Lindung", contentType: "image/png", imageData: "iVBORw0KGgo=" }, { label: "<b>x</b>", contentType: "image/png", imageData: "bad\"onerror=alert(1)" }] }] })],
   [/emsifa\.github\.io.*regencies\/31/, () => [{ id: "3171", name: "KOTA JAKARTA PUSAT" }]]
 ];
-const IMG = /planologi\.kehutanan\.go\.id.*\/export\?|geoservices\.big\.go\.id.*\/export\?|gis\.bnpb\.go\.id.*\/exportImage\?|tile\.openstreetmap|basemaps\.cartocdn|opentopomap|arcgisonline|gibs\.earthdata|tilecache\.rainviewer/;
+const IMG = /geoportal\.esdm\.go\.id.*\/export\?|planologi\.kehutanan\.go\.id.*\/export\?|geoservices\.big\.go\.id.*\/export\?|gis\.bnpb\.go\.id.*\/exportImage\?|tile\.openstreetmap|basemaps\.cartocdn|opentopomap|arcgisonline|gibs\.earthdata|tilecache\.rainviewer/;
 
 let fail = 0;
 const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fail++; };
@@ -228,6 +228,15 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok((await p.locator("#bd-geodata").innerText()) === "3", "lencana Geodata menghitung tiga geoportal");
   await p.selectOption("#gpt-preset", "batas-wilayah");
   ok(await p.locator("#gpt-list input[type=checkbox]").count() === 2 && /provinsi[\s\S]*kabupaten/.test(await p.locator("#gpt-list").innerText()), "preset batas wilayah RBI berisi provinsi dan kabupaten/kota");
+
+  console.log("Geoportal ESDM Badan Geologi (ArcGIS MapServer)");
+  const ereqs = []; p.on("request", r => { if (/geoportal\.esdm\.go\.id.*\/export\?/.test(r.url())) ereqs.push(r.url()); });
+  await p.selectOption("#gpt-preset", "esdm-geologi");
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 13, "13 layer ESDM tampil");
+  await p.locator("#gpt-list label", { hasText: "Patahan aktif, skala besar" }).locator("input").check();
+  await p.waitForTimeout(500);
+  ok(ereqs.length > 0 && /gis4\/rest\/services\/BGS_PM\/Patahan_Aktif_Skala_Besar\/MapServer\/export\?/.test(ereqs[0]), "ubin /export ESDM memakai path berfolder");
+  ok((await p.evaluate(() => App.activeCites())).some(c => /Badan Geologi\. \(t\.t\.\)\. .*Patahan aktif, skala besar/.test(c)), "sitasi ESDM masuk daftar aktif");
 
   console.log("F-24 sitasi");
   await p.evaluate(() => { navigator.clipboard.writeText = async t => { window.__clip = t; }; });
