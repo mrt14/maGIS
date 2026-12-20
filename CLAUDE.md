@@ -22,7 +22,7 @@ Menu delapan tab ada di bilah atas (`#nav`); geoportal ArcGIS ada di tab Geodata
 Pakai token di `css/tokens.css`; jangan menambah warna baru untuk antarmuka. `accent` hanya di bilah atas, alat gambar aktif, dan titik ikon. Di dalam panel, cincin fokus dan tepi kolom isian memakai `brand` dan `muted` (lihat catatan aksesibilitas di buku merek). Teks: Indonesia baku ringan, "Anda", tanpa emoji dan tanda seru. Tulis selalu **maGIS**.
 
 ## Status (lihat juga TRD)
-Dibangun: F-01 sampai F-14, F-16, F-23 sampai F-27 (F-25 lengkap: GeoJSON dan CSV bermetadata). F-17 sebagian: layanan ArcGIS MapServer (BIG Batas Wilayah) lewat js/geoportal.js; InaRISK dan proxy belum. Belum: F-15, F-18 sampai F-22.
+Dibangun: F-01 sampai F-14, F-16, F-23 sampai F-27 (F-25 lengkap: GeoJSON dan CSV bermetadata). F-17 sebagian: ArcGIS MapServer (BIG Batas Wilayah) dan ImageServer InaRISK BNPB (12 indeks bahaya, daftar tetap di config) lewat js/geoportal.js; proxy belum. Belum: F-15, F-18 sampai F-22.
 Celah diketahui: F-23 belum bisa memutar ulang log; SHP belum diuji otomatis; semua layanan baru diuji dengan tiruan. Satelit BMKG (F-16) memakai format `modelrun` yang disimpulkan, bukan dari respons asli.
 
 ## Perintah

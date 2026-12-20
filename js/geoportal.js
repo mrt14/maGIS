@@ -1,4 +1,4 @@
-/* maGIS — layanan peta geoportal pihak lain (ArcGIS MapServer), mis. BIG Batas Wilayah.
+/* maGIS — layanan peta geoportal pihak lain: ArcGIS MapServer (mis. BIG Batas Wilayah) dan ImageServer (InaRISK BNPB).
  * Daftar sublayer dibaca dari browser (?f=json, butuh CORS). Gambar diambil lewat /export sebagai ubin;
  * gambar lintas-asal tidak butuh CORS, jadi tidak perlu proxy. Data tidak diunduh atau diubah. */
 (function () {
@@ -18,6 +18,20 @@
     }
   });
 
+  // ImageServer (mis. InaRISK BNPB): /exportImage dengan fungsi raster penyaji warna dari server.
+  var ImgExport = L.TileLayer.extend({
+    initialize: function (url, fn, opts) {
+      this._svc = url.replace(/\/+$/, ""); this._fn = fn;
+      L.TileLayer.prototype.initialize.call(this, "", opts);
+    },
+    getTileUrl: function (c) {
+      var b = this._tileCoordsToBounds(c), crs = this._map.options.crs, sw = crs.project(b.getSouthWest()), ne = crs.project(b.getNorthEast());
+      var q = { bbox: [sw.x, sw.y, ne.x, ne.y].join(","), bboxSR: 3857, imageSR: 3857, size: "256,256", format: "png", transparent: "true", f: "image" };
+      if (this._fn) q.renderingRule = JSON.stringify({ rasterFunction: this._fn });
+      return this._svc + "/exportImage?" + A.qs(q);
+    }
+  });
+
   function note(id, text, isErr) { var el = $("#" + id); if (el) { el.textContent = text; el.className = "meta" + (isErr ? " error" : ""); } }
 
   function normalizeUrl(u) {
@@ -33,12 +47,13 @@
     return j;
   }
 
-  function addLayer(key, label, ids) {
+  function addLayer(key, label, ids, img) {
     var it = items[key] || (items[key] = { on: false, layer: null, name: label, cite: null });
-    it.cite = { publisher: svc.publisher, title: label + " (layanan peta ArcGIS)", url: svc.url };
+    var url = img ? img.url : svc.url;
+    it.cite = { publisher: svc.publisher, title: label + (img ? " (layanan citra ArcGIS)" : " (layanan peta ArcGIS)"), url: url };
     if (!it.layer) {
-      var errs = 0, loads = 0, o = parseFloat($("#gpt-op-all").value);
-      it.layer = new ArcExport(svc.url, ids, { zIndex: 6, opacity: o, maxZoom: 19, attribution: esc(svc.publisher) });
+      var errs = 0, loads = 0, o = parseFloat($("#gpt-op-all").value), lo = { zIndex: 6, opacity: o, maxZoom: 19, attribution: esc(svc.publisher) };
+      it.layer = img ? new ImgExport(img.url, img.fn, lo) : new ArcExport(svc.url, ids, lo);
       it.layer.on("tileload", function () { loads++; });
       it.layer.on("tileerror", function () { errs++; });
       it.layer.on("load", function () {
@@ -47,7 +62,7 @@
       });
     }
     it.layer.addTo(A.map); it.on = true; A.updateBadges();
-    A.log("layer", "Mengaktifkan " + label, { sumber: svc.publisher, layanan: svc.url });
+    A.log("layer", "Mengaktifkan " + label, { sumber: svc.publisher, layanan: url });
   }
 
   function renderList(j, filter) {
@@ -68,6 +83,25 @@
       box.appendChild(row);
     });
     if (!n) box.innerHTML = "<p class='empty-box'>Tidak ada layer yang cocok dengan “" + esc(filter) + "”.</p>";
+  }
+
+  // Preset dengan daftar layer tetap (tanpa membaca ?f=json, jadi tidak butuh CORS).
+  function loadFixed(p) {
+    var box = $("#gpt-list"); last = null;
+    svc = { url: p.base, key: p.id.replace(/[^\w-]/g, "_"), name: p.name, publisher: p.publisher };
+    $("#gpt-url").value = ""; $("#gpt-filter").hidden = true; $("#gpt-manual").hidden = true; box.innerHTML = "";
+    note("gpt-status", p.items.length + " layer dari " + p.name + ". " + (p.note || ""));
+    p.items.forEach(function (l) {
+      var k = (svc.key + "_" + l.path).replace(/[^\w-]/g, "_"), row = document.createElement("div");
+      row.className = "gl-row";
+      row.innerHTML = "<label><input type='checkbox' " + (items[k] && items[k].on ? "checked" : "") + "> " + esc(l.name) + "</label><span class='meta' id='gl-st-" + k + "'></span>";
+      var cb = row.querySelector("input");
+      cb.addEventListener("change", function () {
+        if (cb.checked) { note("gl-st-" + k, "Memuat… server bisa lambat."); addLayer(k, p.short + ": " + l.name, null, { url: p.base + "/" + l.path + "/ImageServer", fn: l.fn }); }
+        else if (items[k]) { A.map.removeLayer(items[k].layer); items[k].on = false; note("gl-st-" + k, ""); A.updateBadges(); }
+      });
+      box.appendChild(row);
+    });
   }
 
   var last = null;
@@ -105,8 +139,11 @@
     activeCites: function () { return Object.keys(items).filter(function (k) { return items[k].on; }).map(function (k) { return G.cite(items[k].cite, new Date()); }); },
     init: function () {
       var sel = $("#gpt-preset");
-      (C.geoportals || []).forEach(function (g) { var o = document.createElement("option"); o.value = g.url; o.textContent = g.name; sel.appendChild(o); });
-      sel.addEventListener("change", function () { if (sel.value) { $("#gpt-url").value = sel.value; load(); } });
+      (C.geoportals || []).forEach(function (g) { var o = document.createElement("option"); o.value = g.id; o.textContent = g.name; sel.appendChild(o); });
+      sel.addEventListener("change", function () {
+        var p = (C.geoportals || []).filter(function (g) { return g.id === sel.value; })[0]; if (!p) return;
+        if (p.items) loadFixed(p); else { $("#gpt-url").value = p.url; load(); }
+      });
       $("#gpt-load").addEventListener("click", load);
       $("#gpt-url").addEventListener("keydown", function (e) { if (e.key === "Enter") load(); });
       $("#gpt-filter").addEventListener("input", function (e) { if (last) renderList(last, e.target.value); });

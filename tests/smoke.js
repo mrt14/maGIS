@@ -27,7 +27,7 @@ const MOCK = [
   [/emsifa\.github\.io.*provinces/, () => [{ id: "31", name: "DKI JAKARTA" }, { id: "32", name: "JAWA BARAT" }]],
   [/emsifa\.github\.io.*regencies\/31/, () => [{ id: "3171", name: "KOTA JAKARTA PUSAT" }]]
 ];
-const IMG = /geoservices\.big\.go\.id.*\/export\?|tile\.openstreetmap|basemaps\.cartocdn|opentopomap|arcgisonline|gibs\.earthdata|tilecache\.rainviewer|satellite\.bmkg\.go\.id\/api22\/tile/;
+const IMG = /geoservices\.big\.go\.id.*\/export\?|gis\.bnpb\.go\.id.*\/exportImage\?|tile\.openstreetmap|basemaps\.cartocdn|opentopomap|arcgisonline|gibs\.earthdata|tilecache\.rainviewer|satellite\.bmkg\.go\.id\/api22\/tile/;
 
 let fail = 0;
 const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fail++; };
@@ -147,6 +147,17 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.waitForFunction(() => /Gagal dimuat/.test(document.getElementById("gpt-status").textContent));
   ok(await p.locator("#bd-geodata").isVisible() && (await p.locator("#bd-geodata").innerText()) === "1", "lencana Geodata menunjukkan 1 layer aktif");
   ok(await p.locator("#gpt-manual").isVisible(), "CORS ditolak: kolom nomor layer manual muncul");
+
+  console.log("Geoportal BNPB InaRISK (ArcGIS ImageServer)");
+  const ireqs = []; p.on("request", r => { if (/exportImage\?/.test(r.url())) ireqs.push(r.url()); });
+  await p.selectOption("#gpt-preset", "bnpb-inarisk");
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 12 && !(await p.locator("#gpt-manual").isVisible()), "12 layer bahaya InaRISK tampil tanpa membaca daftar dari server");
+  await p.locator("#gpt-list label", { hasText: "Bahaya banjir bandang" }).locator("input").check();
+  await p.waitForFunction(() => /Aktif|Tidak ada gambar/.test(document.getElementById("gpt-list").innerText), null, { timeout: 8000 }).catch(() => {});
+  const iu = ireqs[0] ? decodeURIComponent(ireqs[0]) : "";
+  ok(/inarisk\/layer_bahaya_banjir_bandang\/ImageServer\/exportImage/.test(iu) && /"rasterFunction":"layer indeks bahaya banjir"/.test(iu) && /bboxSR=3857/.test(iu), "ubin /exportImage memakai fungsi raster dan bbox EPSG:3857");
+  ok((await p.locator("#bd-geodata").innerText()) === "2", "lencana Geodata menghitung layer BIG dan InaRISK");
+  ok((await p.evaluate(() => App.activeCites())).some(c => /Badan Nasional Penanggulangan Bencana\. \(t\.t\.\)\. InaRISK: Bahaya banjir bandang/.test(c)), "sitasi InaRISK masuk daftar aktif");
 
   console.log("F-24 sitasi");
   await p.evaluate(() => { navigator.clipboard.writeText = async t => { window.__clip = t; }; });

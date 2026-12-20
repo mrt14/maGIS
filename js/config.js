@@ -1,7 +1,7 @@
 /* maGIS — konfigurasi. Dimuat pertama; tanpa ketergantungan. */
 window.App = window.App || {};
 App.config = {
-  version: "0.1.5",
+  version: "0.1.6",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -93,7 +93,26 @@ App.config = {
   // Layanan geoportal pihak lain (ArcGIS MapServer). Daftar sublayer dibaca saat dipakai, bukan ditulis di sini.
   geoportals: [
     { id: "big-batas", name: "BIG: Batas wilayah administrasi", publisher: "Badan Informasi Geospasial",
-      url: "https://geoservices.big.go.id/rbi/rest/services/BATASWILAYAH/BATAS_WILAYAH/MapServer" }
+      url: "https://geoservices.big.go.id/rbi/rest/services/BATASWILAYAH/BATAS_WILAYAH/MapServer" },
+    // InaRISK: layanan ImageServer, satu layanan per bahaya. Nama fungsi raster (fn) dibaca dari
+    // rasterFunctionInfos tiap layanan pada 20 Des 2026. Nilai indeks 0 sampai 1, piksel 100 m.
+    { id: "bnpb-inarisk", name: "BNPB InaRISK: Indeks bahaya bencana", short: "InaRISK", publisher: "Badan Nasional Penanggulangan Bencana",
+      base: "https://gis.bnpb.go.id/server/rest/services/inarisk",
+      note: "Kelas bahaya rendah, sedang, tinggi; warna mengikuti penyajian server BNPB. Resolusi 100 m, cakupan Indonesia. Bukan peta zona resmi untuk perizinan.",
+      items: [
+        { name: "Bahaya banjir", path: "layer_bahaya_banjir", fn: "index_bahaya_banjir" },
+        { name: "Bahaya banjir bandang", path: "layer_bahaya_banjir_bandang", fn: "layer indeks bahaya banjir" },
+        { name: "Bahaya tanah longsor", path: "layer_bahaya_tanah_longsor", fn: "layer_bahaya_tanah_longsor" },
+        { name: "Bahaya gempa bumi", path: "layer_bahaya_gempabumi", fn: "layer_bahaya_gempabumi" },
+        { name: "Bahaya tsunami", path: "layer_bahaya_tsunami", fn: "layer_bahaya_tsunami" },
+        { name: "Bahaya likuefaksi", path: "layer_bahaya_likuefaksi", fn: "layer_bahaya_likuefaksi" },
+        { name: "Bahaya letusan gunung api", path: "layer_bahaya_letusan_gunungapi", fn: "layer_bahaya_letusan_gunungapi" },
+        { name: "Bahaya cuaca ekstrem", path: "layer_bahaya_cuaca_ekstrim", fn: "layer_bahaya_cuaca_ekstrim" },
+        { name: "Bahaya gelombang ekstrem dan abrasi", path: "layer_bahaya_gelombang_ekstrim_dan_abrasi", fn: "layer_bahaya_gelombang_ekstrim_dan_abrasi" },
+        { name: "Bahaya kekeringan", path: "layer_bahaya_kekeringan", fn: "layer_bahaya_kekeringan" },
+        { name: "Bahaya kebakaran hutan dan lahan", path: "layer_bahaya_kebakaran_hutan_dan_lahan", fn: "layer_bahaya_kebakaran_hutan_dan_lahan" },
+        { name: "Bahaya multi (gabungan)", path: "layer_bahaya_multi", fn: "layer_bahaya_multi" }
+      ] }
   ],
 
   // Kategori fasilitas untuk Overpass. Tiap filter adalah kumpulan pasangan tag.
