@@ -1,7 +1,7 @@
 /* maGIS — konfigurasi. Dimuat pertama; tanpa ketergantungan. */
 window.App = window.App || {};
 App.config = {
-  version: "0.2.6",
+  version: "0.2.7",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -25,7 +25,8 @@ App.config = {
   wilayah: {
     prov: "https://sigi.pu.go.id/serverpu/rest/services/Batas_Administrasi_Provinsi_Indonesia_MIL1/MapServer/0", // 38 provinsi
     kab: "https://sigi.pu.go.id/serverpu/rest/services/ADMINISTRASI_KABKOTA/MapServer/0", // BIG, edisi September 2023
-    kec: "https://sigi.pu.go.id/serverpu/rest/services/Batas_kecamatan_2018/MapServer/0" // data 2018
+    kec: "https://sigi.pu.go.id/serverpu/rest/services/Hosted/Wilayah_Administrasi_Kecamatan_1/FeatureServer/0", // BIG, data batas 2022 (7.302)
+    desa: "https://sigi.pu.go.id/serverpu/rest/services/Hosted/Admin_Desa_Kelurahan_2024/FeatureServer/0" // BIG, edisi September 2023 (83.486)
   },
   nominatimGapMs: 1100,
   maxImportBytes: 40 * 1024 * 1024,

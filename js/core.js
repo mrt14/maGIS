@@ -281,56 +281,44 @@
     }
     return regCache[key];
   }
-  // Nama provinsi di data kecamatan 2018 ditulis kapital dan memakai nama lama (sebelum pemekaran Papua).
-  function kecProvCands(prov) {
-    var u = prov.toUpperCase().replace("DAERAH KHUSUS IBUKOTA", "DKI").replace("DAERAH ISTIMEWA", "DI");
-    return /^PAPUA/.test(u) ? [u, "PAPUA", "PAPUA BARAT"] : [u];
-  }
-  function kecWhere(prov, kab, withProv) {
-    var w = "Kabupaten = " + sqlStr(kab.toUpperCase());
-    return withProv ? w + " AND Provinsi IN (" + kecProvCands(prov).map(sqlStr).join(",") + ")" : w;
-  }
-  function regLevel(lvl, v) {
-    var W = C.wilayah;
-    if (lvl === "prov") return { url: W.prov, where: "WADMPR = " + sqlStr(v.prov), tol: 0.003 };
-    if (lvl === "kab") return { url: W.kab, where: "WADMPR = " + sqlStr(v.prov) + " AND WADMKK = " + sqlStr(v.kab), tol: 0.0005 };
-    return { url: W.kec, where: kecWhere(v.prov, v.kab, false) + " AND Kecamatan = " + sqlStr(v.kec.toUpperCase()), tol: 0.0001 };
+  // Keempat layanan memakai kolom BIG yang sama: wadmpr, wadmkk, wadmkc, wadmkd (nama, bukan kode).
+  var REG_FIELD = { prov: "WADMPR", kab: "WADMKK", kec: "wadmkc", desa: "wadmkd" }, REG_ORDER = ["prov", "kab", "kec", "desa"];
+  var REG_TOL = { prov: 0.003, kab: 0.0005, kec: 0.0001, desa: 0.00003 };
+  function regWhere(upto, v) {
+    return REG_ORDER.slice(0, REG_ORDER.indexOf(upto) + 1).map(function (k) { return REG_FIELD[k] + " = " + sqlStr(v[k]); }).join(" AND ");
   }
   async function regBoundary(lvl, v) {
-    var L0 = regLevel(lvl, v);
-    var gj = await arcQuery(L0.url, { where: L0.where, outFields: "*", returnGeometry: "true", outSR: 4326, maxAllowableOffset: L0.tol, geometryPrecision: 5, f: "geojson" });
+    var gj = await arcQuery(C.wilayah[lvl], { where: regWhere(lvl, v), outFields: REG_FIELD[lvl], returnGeometry: "true", outSR: 4326, maxAllowableOffset: REG_TOL[lvl], geometryPrecision: 5, f: "geojson" });
     if (!gj || !Array.isArray(gj.features)) throw new Error("respons batas salah format");
     var feats = gj.features.filter(function (f) { return f.geometry && /Polygon/.test(f.geometry.type); });
     if (!feats.length) throw new Error("batas tidak ditemukan");
     return { type: "FeatureCollection", features: feats.map(function (f) { return { type: "Feature", geometry: f.geometry, properties: {} }; }) };
   }
-  var REG_SRC = { prov: "Batas provinsi: SIGI Kementerian PU.", kab: "Batas kabupaten/kota: BIG edisi September 2023, via SIGI Kementerian PU.", kec: "Batas kecamatan: data 2018, via SIGI Kementerian PU; nama dan batas bisa sudah berubah." };
+  var REG_SRC = { prov: "Batas provinsi: SIGI Kementerian PU.", kab: "Batas kabupaten/kota: BIG edisi September 2023, via SIGI Kementerian PU.",
+    kec: "Batas kecamatan: BIG, data 2022, via SIGI Kementerian PU.", desa: "Batas desa/kelurahan: BIG edisi September 2023, via SIGI Kementerian PU." };
   function fillSel(sel, list, ph) {
     sel.innerHTML = "<option value=''>" + esc(ph) + "</option>" + list.map(function (n) { return "<option value='" + esc(n) + "'>" + esc(title(n)) + "</option>"; }).join("");
     sel.disabled = !list.length;
   }
   function initRegions() {
-    var sel = { prov: $("#reg-prov"), kab: $("#reg-kab"), kec: $("#reg-kec") }, st = $("#reg-status");
-    var order = ["prov", "kab", "kec"];
-    var reset = { kab: "Pilih provinsi dahulu", kec: "Pilih kabupaten atau kota dahulu" };
+    var sel = { prov: $("#reg-prov"), kab: $("#reg-kab"), kec: $("#reg-kec"), desa: $("#reg-desa") }, st = $("#reg-status");
+    var order = REG_ORDER;
+    var reset = { kab: "Pilih provinsi dahulu", kec: "Pilih kabupaten atau kota dahulu", desa: "Pilih kecamatan dahulu" };
+    var nextPh = { kab: "Pilih kabupaten atau kota", kec: "Pilih kecamatan", desa: "Pilih desa atau kelurahan" };
     var setSt = function (t, err) { st.textContent = t; st.className = "meta" + (err ? " error" : ""); };
-    regNames("prov", C.wilayah.prov, "1=1", "WADMPR").then(function (l) { fillSel(sel.prov, l, "Pilih provinsi"); setSt("Pilih wilayah untuk menampilkan batasnya. Sumber: SIGI Kementerian PU (data BIG), tidak resmi untuk penetapan batas."); })
+    regNames("prov", C.wilayah.prov, "1=1", REG_FIELD.prov).then(function (l) { fillSel(sel.prov, l, "Pilih provinsi"); setSt("Pilih wilayah untuk menampilkan batasnya. Sumber: SIGI Kementerian PU (data BIG), tidak resmi untuk penetapan batas."); })
       .catch(function (e) { sel.prov.innerHTML = "<option value=''>Gagal dimuat</option>"; setSt("Gagal dimuat: " + e.message + ". Pencarian tempat tetap bisa dipakai.", true); });
     $("#reg-clear").addEventListener("click", function () { ++regSeq; showBoundary(null); setSt("Batas wilayah dihapus dari peta."); });
     order.forEach(function (lvl, i) {
       sel[lvl].addEventListener("change", async function () {
         var my = ++regSeq;
         for (var j = i + 1; j < order.length; j++) { var k = order[j]; sel[k].innerHTML = "<option value=''>" + esc(reset[k]) + "</option>"; sel[k].disabled = true; }
-        var v = { prov: sel.prov.value, kab: sel.kab.value, kec: sel.kec.value };
+        var v = { prov: sel.prov.value, kab: sel.kab.value, kec: sel.kec.value, desa: sel.desa.value };
         if (!sel[lvl].value) return;
-        var label = title(sel[lvl].value);
-        if (lvl === "prov") regNames("kab|" + v.prov, C.wilayah.kab, "WADMPR = " + sqlStr(v.prov), "WADMKK")
-          .then(function (l) { if (my === regSeq) fillSel(sel.kab, l, "Pilih kabupaten atau kota"); })
-          .catch(function (e) { if (my === regSeq) setSt("Gagal memuat daftar kabupaten/kota: " + e.message, true); });
-        if (lvl === "kab") regNames("kec|" + v.prov + "|" + v.kab, C.wilayah.kec, kecWhere(v.prov, v.kab, true), "Kecamatan")
-          .then(function (l) { return l.length ? l : regNames("kec|*|" + v.kab, C.wilayah.kec, kecWhere(v.prov, v.kab, false), "Kecamatan"); })
-          .then(function (l) { if (my === regSeq) fillSel(sel.kec, l, l.length ? "Pilih kecamatan" : "Kecamatan tidak tersedia"); })
-          .catch(function (e) { if (my === regSeq) setSt("Gagal memuat daftar kecamatan: " + e.message, true); });
+        var label = title(sel[lvl].value), nx = order[i + 1];
+        if (nx) regNames(nx + "|" + regWhere(lvl, v), C.wilayah[nx], regWhere(lvl, v), REG_FIELD[nx])
+          .then(function (l) { if (my === regSeq) fillSel(sel[nx], l, l.length ? nextPh[nx] : "Tidak tersedia"); })
+          .catch(function (e) { if (my === regSeq) setSt("Gagal memuat daftar berikutnya: " + e.message, true); });
         setSt("Memuat batas " + label + "…");
         try {
           var gj = await regBoundary(lvl, v);

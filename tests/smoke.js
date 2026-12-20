@@ -53,8 +53,10 @@ const MOCK = [
   [/Batas_Administrasi_Provinsi_Indonesia_MIL1\/MapServer\/0\/query.*f=geojson/, () => ({ type: "FeatureCollection", features: [{ type: "Feature", properties: { WADMPR: "Jawa Barat" }, geometry: { type: "MultiPolygon", coordinates: [[[[106.4, -7.8], [108.8, -7.8], [108.8, -5.9], [106.4, -5.9], [106.4, -7.8]]]] } }] })],
   [/ADMINISTRASI_KABKOTA\/MapServer\/0\/query.*f=json/, () => ({ features: [{ attributes: { WADMKK: "Kota Bandung" } }, { attributes: { WADMKK: "Bandung" } }, { attributes: { WADMKK: "Bandung" } }, { attributes: { WADMKK: "<img src=x onerror=alert(1)>" } }] })],
   [/ADMINISTRASI_KABKOTA\/MapServer\/0\/query.*f=geojson/, () => ({ type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[[107.54, -6.97], [107.74, -6.97], [107.74, -6.84], [107.54, -6.84], [107.54, -6.97]]] } }] })],
-  [/Batas_kecamatan_2018\/MapServer\/0\/query.*f=json/, () => ({ features: [{ attributes: { Kecamatan: "COBLONG" } }, { attributes: { Kecamatan: "SUKAJADI" } }] })],
-  [/Batas_kecamatan_2018\/MapServer\/0\/query.*f=geojson/, () => ({ type: "FeatureCollection", features: [] })],
+  [/Wilayah_Administrasi_Kecamatan_1\/FeatureServer\/0\/query.*f=json/, () => ({ features: [{ attributes: { wadmkc: "Coblong" } }, { attributes: { wadmkc: "Sukajadi" } }] })],
+  [/Wilayah_Administrasi_Kecamatan_1\/FeatureServer\/0\/query.*f=geojson/, () => ({ type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[[107.6, -6.9], [107.63, -6.9], [107.63, -6.87], [107.6, -6.87], [107.6, -6.9]]] } }] })],
+  [/Admin_Desa_Kelurahan_2024\/FeatureServer\/0\/query.*f=json/, () => ({ features: [{ attributes: { wadmkd: "Dago" } }, { attributes: { wadmkd: "Lebakgede" } }, { attributes: { wadmkd: "Sekeloa" } }] })],
+  [/Admin_Desa_Kelurahan_2024\/FeatureServer\/0\/query.*f=geojson/, () => ({ type: "FeatureCollection", features: [] })],
   [/planologi\.kehutanan\.go\.id.*KWSHUTAN_AR_250K\/MapServer\/legend\?f=json/, () => ({ layers: [{ layerName: "KWSHUTAN", legend: [{ label: "Hutan Lindung", contentType: "image/png", imageData: "iVBORw0KGgo=" }, { label: "<b>x</b>", contentType: "image/png", imageData: "bad\"onerror=alert(1)" }] }] })],
   [/emsifa\.github\.io/, () => { throw "tidak dipakai lagi"; }]
 ];
@@ -111,7 +113,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.click("#search-results .result");
   ok(Math.abs(await p.evaluate(() => App.map.getCenter().lat) + 6.175) < 0.02, "memilih hasil memindahkan peta");
   await p.waitForFunction(() => document.querySelectorAll("#reg-prov option").length > 2);
-  ok(await p.locator("#reg-prov option").count() === 4 && await p.locator("#reg-desa").count() === 0, "38-provinsi SIGI: daftar provinsi dimuat, tingkat desa tidak ada");
+  ok(await p.locator("#reg-prov option").count() === 4, "daftar provinsi SIGI dimuat");
   await p.selectOption("#reg-prov", "Jawa Barat");
   await p.waitForFunction(() => !document.getElementById("reg-kab").disabled);
   await p.waitForFunction(() => /batas ditampilkan|Gagal/.test(document.getElementById("reg-status").textContent));
@@ -124,9 +126,14 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok(/BIG edisi September 2023/.test(await p.locator("#reg-status").innerText()), "sumber batas kabupaten disebut");
   const kabUrl = hits.filter(u => /ADMINISTRASI_KABKOTA.*f=geojson/.test(u)).pop() || "";
   ok(/where=WADMPR%20%3D%20'Jawa%20Barat'%20AND%20WADMKK%20%3D%20'Kota%20Bandung'/.test(kabUrl) || /WADMKK%20%3D%20%27Kota%20Bandung%27/.test(kabUrl), "query batas memakai nama provinsi dan kabupaten");
-  await p.selectOption("#reg-kec", "COBLONG");
-  await p.waitForFunction(() => /Coblong: /.test(document.getElementById("reg-status").textContent), null, { timeout: 8000 });
-  ok(/batas SIGI gagal dimuat .*OpenStreetMap/.test(await p.locator("#reg-status").innerText()), "batas kecamatan kosong: cadangan lewat OpenStreetMap");
+  await p.selectOption("#reg-kec", "Coblong");
+  await p.waitForFunction(() => !document.getElementById("reg-desa").disabled && /Coblong: batas/.test(document.getElementById("reg-status").textContent), null, { timeout: 8000 });
+  ok(await p.locator("#reg-desa option").count() === 4 && /BIG, data 2022/.test(await p.locator("#reg-status").innerText()), "desa dimuat setelah kecamatan dipilih; batas kecamatan BIG");
+  const desaUrl = hits.filter(u => /Admin_Desa_Kelurahan_2024.*f=json/.test(u)).pop() || "";
+  ok(decodeURIComponent(desaUrl).includes("where=WADMPR = 'Jawa Barat' AND WADMKK = 'Kota Bandung' AND wadmkc = 'Coblong'"), "daftar desa disaring menurut provinsi, kabupaten, dan kecamatan");
+  await p.selectOption("#reg-desa", "Dago");
+  await p.waitForFunction(() => /Dago: /.test(document.getElementById("reg-status").textContent), null, { timeout: 8000 });
+  ok(/batas SIGI gagal dimuat .*OpenStreetMap/.test(await p.locator("#reg-status").innerText()), "batas desa kosong: cadangan lewat OpenStreetMap");
   await p.click("#reg-clear");
   ok(/dihapus/.test(await p.locator("#reg-status").innerText()), "tombol Hapus batas bekerja");
 

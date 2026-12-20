@@ -23,7 +23,7 @@ Pakai token di `css/tokens.css`; jangan menambah warna baru untuk antarmuka. `ac
 
 ## Status (lihat juga TRD)
 Dibangun: F-01 sampai F-14, F-16 (plus layer laporan warga PetaBencana.id, daftar putih field demi privasi; gempa, PM2,5, dan peringatan dini nowcast (CAP) BMKG lewat Laman Data Terbuka www.bmkg.go.id/publik, lihat catatan ketentuan BMKG di docs/DATA_SOURCES.md), F-23 sampai F-27 (F-25 lengkap: GeoJSON dan CSV bermetadata). F-17 sebagian: ArcGIS MapServer (alamat kustom; batas wilayah RBI lewat server Kemenhut menggantikan preset BIG yang tak menjawab), ImageServer InaRISK BNPB (12 indeks bahaya) dan MapServer Kemenhut eks-KLHK (12 layer, legenda dari server), MapServer ESDM Badan Geologi (13 layer geologi dan bencana geologi), MapServer SIGI Kementerian PU (12 layer prasarana, SDA, dan RTRWN; layanan berisi data pribadi atau internal dilarang), daftar tetap di config, lewat js/geoportal.js; proxy belum. Belum: F-15, F-18 sampai F-22.
-Cari wilayah (F-03): provinsi, kabupaten/kota, kecamatan dari SIGI PU dengan batas digambar; tingkat desa dihapus karena tidak ada sumber terbuka.
+Cari wilayah (F-03): provinsi, kabupaten/kota, kecamatan, desa/kelurahan dari SIGI PU (data BIG) dengan batas digambar; layanan desa dan kecamatan ada di folder Hosted dan bisa hilang.
 Celah diketahui: F-23 belum bisa memutar ulang log; SHP belum diuji otomatis; semua layanan baru diuji dengan tiruan. Layer satelit Himawari BMKG dihapus (v0.2.2): endpoint di luar Laman Data Terbuka BMKG. Jangan pakai endpoint BMKG yang tidak terdokumentasi di www.bmkg.go.id/data.
 
 ## Perintah
