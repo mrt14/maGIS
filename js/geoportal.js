@@ -46,7 +46,7 @@
         else if (loads) note("gl-st-" + key, "Aktif.");
       });
     }
-    it.layer.addTo(A.map); it.on = true;
+    it.layer.addTo(A.map); it.on = true; A.updateBadges();
     A.log("layer", "Mengaktifkan " + label, { sumber: svc.publisher, layanan: svc.url });
   }
 
@@ -63,7 +63,7 @@
       var cb = row.querySelector("input");
       cb.addEventListener("change", function () {
         if (cb.checked) addLayer(k, svc.name + ": " + l.name, [l.id]);
-        else if (items[k]) { A.map.removeLayer(items[k].layer); items[k].on = false; note("gl-st-" + k, ""); }
+        else if (items[k]) { A.map.removeLayer(items[k].layer); items[k].on = false; note("gl-st-" + k, ""); A.updateBadges(); }
       });
       box.appendChild(row);
     });
@@ -101,6 +101,7 @@
   }
 
   A.geoportal = {
+    count: function () { return Object.keys(items).filter(function (k) { return items[k].on; }).length; },
     activeCites: function () { return Object.keys(items).filter(function (k) { return items[k].on; }).map(function (k) { return G.cite(items[k].cite, new Date()); }); },
     init: function () {
       var sel = $("#gpt-preset");

@@ -140,3 +140,7 @@ dialog ul { padding-left: 1.2rem; margin: var(--space-md) 0; display: flex; flex
 .gl-row { display: flex; flex-direction: column; gap: 0; padding-top: 2px; }
 .gl-row label { display: flex; gap: var(--space-sm); align-items: flex-start; }
 #gp-list { max-height: 320px; overflow-y: auto; margin-top: var(--space-sm); }
+
+/* Lencana jumlah layer aktif pada menu */
+#nav button { position: relative; }
+.badge { display: inline-block; min-width: 1.25rem; height: 1.25rem; line-height: 1.25rem; margin-left: 0.35rem; padding: 0 0.3rem; border-radius: 999px; background: var(--accent); color: var(--brand); font-size: 0.72rem; font-weight: 700; text-align: center; vertical-align: middle; }

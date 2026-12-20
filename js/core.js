@@ -115,7 +115,7 @@
   A.showTab = function (name, opt) {
     activeTab = name;
     $$(".tabpanel").forEach(function (p) { p.hidden = p.id !== "tab-" + name; });
-    var btn = $("#t-" + name); $("#panel-title").textContent = btn ? btn.textContent : "";
+    var btn = $("#t-" + name); $("#panel-title").textContent = btn ? (btn.firstChild.textContent || btn.textContent) : "";
     if (!opt || opt.open !== false) A.openPanel(true); else syncTabs();
     if (name === "riset") renderCitePreview();
   };
@@ -487,7 +487,20 @@
     var el = $("#ls-" + id); if (!el) return; el.textContent = text; el.className = "meta" + (isErr ? " error" : "");
   }
 
+  A.updateBadges = function () {
+    var n = Object.keys(A.layerState).filter(function (k) { return A.layerState[k].on; }).length;
+    var g = A.geoportal && A.geoportal.count ? A.geoportal.count() : 0;
+    [["layer", n, "layer tematik aktif"], ["geodata", g, "layer geoportal aktif"]].forEach(function (x) {
+      var b = $("#bd-" + x[0]); if (!b) return;
+      b.hidden = !x[1]; b.textContent = x[1]; b.setAttribute("aria-label", x[1] + " " + x[2]);
+    });
+  };
+
   async function toggleLayer(def, on) {
+    try { await toggleLayerInner(def, on); } finally { A.updateBadges(); }
+  }
+
+  async function toggleLayerInner(def, on) {
     var st = A.layerState[def.id], cb = $("#lc-" + def.id);
     if (!on) {
       st.on = false; clearInterval(st.timer);

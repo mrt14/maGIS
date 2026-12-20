@@ -10,8 +10,8 @@
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/tokens.css?v=0.1.4">
-<link rel="stylesheet" href="css/app.css?v=0.1.4">
+<link rel="stylesheet" href="css/tokens.css?v=0.1.5">
+<link rel="stylesheet" href="css/app.css?v=0.1.5">
 </head>
 <body>
 <div id="app">
@@ -20,7 +20,8 @@
     <nav id="nav" role="tablist" aria-label="Menu maGIS">
       <button role="tab" id="t-cari" data-tab="cari" aria-selected="false" aria-expanded="false" aria-controls="panel">Cari</button>
       <button role="tab" id="t-sekitar" data-tab="sekitar" aria-selected="false" aria-expanded="false" aria-controls="panel">Sekitar</button>
-      <button role="tab" id="t-layer" data-tab="layer" aria-selected="false" aria-expanded="false" aria-controls="panel">Layer</button>
+      <button role="tab" id="t-layer" data-tab="layer" aria-selected="false" aria-expanded="false" aria-controls="panel">Layer<span class="badge" id="bd-layer" hidden></span></button>
+      <button role="tab" id="t-geodata" data-tab="geodata" aria-selected="false" aria-expanded="false" aria-controls="panel">Geodata<span class="badge" id="bd-geodata" hidden></span></button>
       <button role="tab" id="t-gambar" data-tab="gambar" aria-selected="false" aria-expanded="false" aria-controls="panel">Gambar</button>
       <button role="tab" id="t-geotools" data-tab="geotools" aria-selected="false" aria-expanded="false" aria-controls="panel">GeoTools</button>
       <button role="tab" id="t-riset" data-tab="riset" aria-selected="false" aria-expanded="false" aria-controls="panel">Riset</button>
@@ -85,8 +86,11 @@
       <div id="base-list" class="stack"></div>
       <h2 class="section-label">Layer tematik</h2>
       <div id="layer-list" class="stack"></div>
+    </section>
 
-      <h2 class="section-label">Geoportal pihak lain</h2>
+    <!-- GEODATA -->
+    <section class="tabpanel" id="tab-geodata" role="tabpanel" aria-labelledby="t-geodata" hidden>
+      <h2 class="section-label">Database geoportal</h2>
       <p class="hint">Layanan peta ArcGIS (MapServer). Ditampilkan sebagai gambar dari server pemilik data; maGIS tidak mengunduh atau mengubah datanya. Informatif dan tidak resmi.</p>
       <div class="stack">
         <label class="field-label" for="gpt-preset">Layanan siap pakai</label>
@@ -247,12 +251,12 @@
 <script src="vendor/turf.min.js"></script>
 <script src="vendor/shp.min.js"></script>
 <script src="vendor/togeojson.umd.js"></script>
-<script src="js/config.js?v=0.1.4"></script>
-<script src="js/geo.js?v=0.1.4"></script>
-<script src="js/core.js?v=0.1.4"></script>
-<script src="js/geoportal.js?v=0.1.4"></script>
-<script src="js/context.js?v=0.1.4"></script>
-<script src="js/tools.js?v=0.1.4"></script>
+<script src="js/config.js?v=0.1.5"></script>
+<script src="js/geo.js?v=0.1.5"></script>
+<script src="js/core.js?v=0.1.5"></script>
+<script src="js/geoportal.js?v=0.1.5"></script>
+<script src="js/context.js?v=0.1.5"></script>
+<script src="js/tools.js?v=0.1.5"></script>
 <script>App.start();</script>
 </body>
 </html>
