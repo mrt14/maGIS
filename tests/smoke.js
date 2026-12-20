@@ -21,6 +21,10 @@ const MOCK = [
   [/earthquake\.usgs\.gov\/earthquakes\/feed/, () => ({ type: "FeatureCollection", metadata: { generated: now }, features: [{ type: "Feature", properties: { mag: 4.4, time: now - 3600e3, place: "Sumatra" }, geometry: { type: "Point", coordinates: [100.1, -1.2, 80] } }] })],
   [/overpass-api\.de/, () => ({ elements: [{ type: "node", lat: -6.176, lon: 106.828, tags: { amenity: "school", name: "SDN Contoh" } }, { type: "way", center: { lat: -6.177, lon: 106.829 }, tags: { amenity: "hospital", name: "RS Contoh" } }, { type: "node", lat: -6.18, lon: 106.83, tags: { amenity: "place_of_worship" } }] })],
   [/data\.bmkg\.go\.id/, () => { throw "blok"; }], // CORS belum terbukti: uji jalur gagal
+  [/data\.petabencana\.id\/reports/, () => ({ statusCode: 200, result: { type: "FeatureCollection", features: [
+    { type: "Feature", geometry: { type: "Point", coordinates: [106.84, -6.21] }, properties: { created_at: new Date(now - 7200e3).toISOString(), disaster_type: "flood", report_data: { report_type: "flood", flood_depth: 70 }, tags: { city: "JAKARTA" }, text: "Air setinggi lutut <script>x()</script>", image_url: "https://images.petabencana.id/abc-123.jpg" } },
+    { type: "Feature", geometry: { type: "Point", coordinates: [106.78, -6.55] }, properties: { created_at: new Date(now - 3600e3).toISOString(), disaster_type: "fire", report_data: { report_type: "fire", personLocation: { lng: 111.111111, lat: -9.999999 } }, tags: { city: "BOGOR" }, text: "Asap tebal", image_url: "javascript:alert(1)" } }
+  ] } })],
   [/api\.rainviewer\.com/, () => ({ host: "https://tilecache.rainviewer.com", radar: { past: [{ time: now / 1000 - 600, path: "/v2/radar/1" }, { time: now / 1000, path: "/v2/radar/2" }] } })],
   [/satellite\.bmkg\.go\.id\/api22\/modelrun/, () => ({ himawari9: ["202612200000", "202612200010", "202612200020"] })],
   [/geoservices\.big\.go\.id\/rbi\/rest\/services\/BATASWILAYAH\/BATAS_WILAYAH\/MapServer\?f=json/, () => ({ mapName: "BATAS_WILAYAH", copyrightText: "BIG", layers: [{ id: 0, name: "Batas Provinsi", parentLayerId: -1, subLayerIds: null }, { id: 1, name: "Grup Kabupaten", parentLayerId: -1, subLayerIds: [2] }, { id: 2, name: "Batas Kabupaten", parentLayerId: 1, subLayerIds: null }] })],
@@ -131,6 +135,17 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok((await p.evaluate(() => App.layerState.bmkgsat.layer._url)).includes("param=WV"), "produk satelit memengaruhi URL ubin");
   ok(await p.locator("#layer-list").innerText().then(t => t.includes("Resolusi:") && t.includes("Legenda:")), "metadata dan legenda layer tampil (F-26)");
 
+  console.log("Layer PetaBencana.id (laporan warga)");
+  await p.check("#lc-petabencana");
+  await p.waitForFunction(() => /laporan dalam 7 hari|Gagal/.test(document.getElementById("ls-petabencana").textContent), null, { timeout: 8000 });
+  ok(/2 laporan dalam 7 hari/.test(await note("petabencana")), "laporan PetaBencana tampil dengan jumlah");
+  const pbHtml = await p.evaluate(() => { const out = []; App.layerState.petabencana.layer.eachLayer(l => out.push(l.getPopup().getContent())); return out.join("\n"); });
+  ok(/Banjir/.test(pbHtml) && /70 cm/.test(pbHtml) && /Kebakaran/.test(pbHtml), "popup memuat jenis bencana dan kedalaman banjir");
+  ok(!/111\.111111|9\.999999/.test(pbHtml), "lokasi pelapor (personLocation) tidak pernah ditampilkan");
+  ok(!/<script>/.test(pbHtml) && /&lt;script&gt;/.test(pbHtml), "teks laporan di-escape");
+  ok(/href='https:\/\/images\.petabencana\.id\/abc-123\.jpg'/.test(pbHtml) && !/javascript:/.test(pbHtml), "hanya tautan foto dari images.petabencana.id yang dipakai");
+  ok((await p.evaluate(() => App.activeCites())).some(c => /Yayasan Peta Bencana/.test(c)), "sitasi PetaBencana masuk daftar aktif");
+
   console.log("Geoportal alamat kustom (ArcGIS MapServer, contoh alamat BIG)");
   await p.evaluate(() => App.showTab("geodata"));
   ok(!(await p.locator("#gpt-manual").isVisible()) && !(await p.locator("#gpt-filter").isVisible()), "kolom manual dan pencarian layer tersembunyi di awal");
@@ -184,7 +199,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.locator("#layer-list .layer-item").first().getByText("Kutip").click();
   const clip = await p.evaluate(() => window.__clip);
   ok(/^U\.S\. Geological Survey\. \(t\.t\.\)\. .* \[Data set\]\. Diakses \d+ \w+ 2026, dari https:\/\//.test(clip || ""), "sitasi APA 7 bahasa Indonesia: " + (clip || "").slice(0, 60));
-  ok(await p.evaluate(() => App.config.bases.length + App.config.layers.length) === 12, "12 entri sitasi");
+  ok(await p.evaluate(() => App.config.bases.length + App.config.layers.length) === 13, "13 entri sitasi (5 peta dasar, 8 layer tematik)");
 
   console.log("F-09 gambar dan ukur");
   await p.click("#t-gambar");

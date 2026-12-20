@@ -1,7 +1,7 @@
 /* maGIS — konfigurasi. Dimuat pertama; tanpa ketergantungan. */
 window.App = window.App || {};
 App.config = {
-  version: "0.1.9",
+  version: "0.2.0",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -16,6 +16,7 @@ App.config = {
   bmkgSat: "https://satellite.bmkg.go.id/api22/",
   gibs: "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/",
   rainviewer: "https://api.rainviewer.com/public/weather-maps.json",
+  petabencana: "https://data.petabencana.id/reports?timeperiod=604800&geoformat=geojson", // 7 hari
   wilayah: "https://emsifa.github.io/api-wilayah-indonesia/api/",
   nominatimGapMs: 1100,
   maxImportBytes: 40 * 1024 * 1024,
@@ -43,7 +44,7 @@ App.config = {
       cite: { publisher: "Esri", title: "World Imagery", url: "https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9" } }
   ],
 
-  // Tujuh layer tematik. Warna data berasal dari penyedia; legenda menjelaskannya dengan kata.
+  // Delapan layer tematik. Warna data berasal dari penyedia; legenda menjelaskannya dengan kata.
   layers: [
     { id: "usgs", kind: "usgs", name: "Gempa USGS, 7 hari",
       note: "Magnitudo ≥ 2,5, seluruh dunia. Ukuran lingkaran mengikuti magnitudo.",
@@ -87,7 +88,16 @@ App.config = {
         { id: "WV", name: "Uap air (WV)" }, { id: "RP", name: "Laju hujan (RP)" }
       ],
       meta: { resolusi: "Sekitar 2 km", cakupan: "Indonesia dan sekitarnya", pembaruan: "Tiap 10 menit" },
-      cite: { publisher: "Badan Meteorologi, Klimatologi, dan Geofisika", title: "Citra satelit Himawari-9", url: "https://satellite.bmkg.go.id/" } }
+      cite: { publisher: "Badan Meteorologi, Klimatologi, dan Geofisika", title: "Citra satelit Himawari-9", url: "https://satellite.bmkg.go.id/" } },
+    // PetaBencana.id: laporan urun-daya, API publik, CORS terbuka. Lisensi data CC BY-NC 4.0 untuk penggunaan
+    // nonkomersial dengan atribusi (docs.petabencana.id, 20 Des 2026). Privasi: hanya geometri titik laporan dan
+    // field yang didaftar di core.js yang dibaca; laporan kebakaran memuat personLocation (lokasi pelapor) dan
+    // field itu tidak pernah dibaca atau ditampilkan.
+    { id: "petabencana", kind: "petabencana", name: "Laporan bencana warga (PetaBencana.id), 7 hari",
+      note: "Laporan warga yang dihimpun PetaBencana.id, bukan pernyataan resmi. Titik menunjukkan lokasi laporan. Foto hanya dibuka bila Anda mengekliknya.",
+      legend: "Biru = banjir, jingga = kebakaran, abu-abu = asap, ungu = gunung api, merah = gempa, hijau toska = angin kencang, cokelat = longsor.",
+      meta: { resolusi: "Titik laporan", cakupan: "Indonesia (kota yang didukung PetaBencana.id)", pembaruan: "Dimuat ulang tiap 10 menit saat aktif" },
+      cite: { publisher: "Yayasan Peta Bencana", title: "PetaBencana.id: laporan bencana urun-daya (CC BY-NC 4.0)", url: "https://petabencana.id/" } }
   ],
 
   // Layanan geoportal pihak lain (ArcGIS MapServer). Daftar sublayer dibaca saat dipakai, bukan ditulis di sini.

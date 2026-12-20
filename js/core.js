@@ -369,6 +369,37 @@
   }
   function depthColor(km) { return km < 70 ? "#d35400" : km <= 300 ? "#f1c40f" : "#2e86c1"; }
 
+  // PetaBencana.id. Daftar putih field: jenis, waktu, teks, kedalaman banjir, kota, foto. Field lain di
+  // report_data (mis. personLocation = lokasi pelapor pada laporan kebakaran) sengaja tidak dibaca.
+  var PB_TYPES = {
+    flood: ["Banjir", "#2e86c1"], fire: ["Kebakaran", "#d35400"], haze: ["Asap", "#7f8c8d"], volcano: ["Gunung api", "#8e44ad"],
+    earthquake: ["Gempa", "#c0392b"], wind: ["Angin kencang", "#16a085"], landslide: ["Tanah longsor", "#8d6e63"]
+  };
+  var PB_IMG = /^https:\/\/images\.petabencana\.id\/[A-Za-z0-9_-]+\.(jpe?g|png)$/i;
+  function pbPopup(p) {
+    var t = PB_TYPES[p.disaster_type] || ["Lainnya", "#555"], rd = p.report_data || {}, tags = p.tags || {};
+    var depth = p.disaster_type === "flood" && isFinite(rd.flood_depth) ? "<br>Kedalaman dilaporkan: " + esc(G.fmtNum(rd.flood_depth, 0)) + " cm" : "";
+    var text = String(p.text || "").trim(); if (text.length > 280) text = text.slice(0, 280) + "…";
+    var img = PB_IMG.test(p.image_url || "") ? "<br><a href='" + esc(p.image_url) + "' target='_blank' rel='noopener noreferrer'>Buka foto laporan</a>" : "";
+    return "<b>" + esc(t[0]) + "</b>" + (tags.city ? " · " + esc(tags.city) : "") + "<br>Waktu: " + esc(G.formatDateTimeID(new Date(p.created_at))) + depth +
+      (text ? "<br>" + esc(text) : "") + img + "<br><span class='meta'>Laporan warga via PetaBencana.id, bukan pernyataan resmi.</span>";
+  }
+  async function fillPetaBencana(g, st) {
+    var j = await A.getJSON(C.petabencana);
+    var fc = j && j.result;
+    if (!fc || fc.type !== "FeatureCollection" || !Array.isArray(fc.features)) throw new Error("respons PetaBencana bukan FeatureCollection");
+    g.clearLayers(); var n = 0;
+    fc.features.forEach(function (f) {
+      if (!f.geometry || f.geometry.type !== "Point") return;
+      var c = f.geometry.coordinates, p = f.properties || {};
+      if (!isFinite(c[0]) || !isFinite(c[1])) return;
+      var col = (PB_TYPES[p.disaster_type] || [0, "#555"])[1];
+      L.circleMarker([c[1], c[0]], { radius: 6, color: "#333", weight: 1, fillColor: col, fillOpacity: 0.85, bubblingMouseEvents: false }).bindPopup(pbPopup(p)).addTo(g); n++;
+    });
+    st.note = n + " laporan dalam 7 hari · dimuat " + G.formatDateTimeID(new Date());
+    return n;
+  }
+
   var makers = {
     usgs: async function (def, st) {
       var j = await A.getJSON(C.usgsWeek);
@@ -415,6 +446,16 @@
       var layer = L.tileLayer(j.host + f.path + "/256/{z}/{x}/{y}/2/1_1.png", { maxNativeZoom: 7, maxZoom: 19, zIndex: 5, attribution: "RainViewer" });
       st.note = "Frame radar: " + G.formatDateTimeID(new Date(f.time * 1000));
       return layer;
+    },
+    petabencana: async function (def, st) {
+      var g = L.layerGroup();
+      await fillPetaBencana(g, st);
+      clearInterval(st.timer);
+      st.timer = setInterval(function () {
+        fillPetaBencana(g, st).then(function () { setNote(def.id, st.note); })
+          .catch(function (e) { setNote(def.id, "Pembaruan gagal: " + e.message + ". Data sebelumnya tetap tampil.", true); });
+      }, 10 * 60 * 1000);
+      return g;
     },
     bmkgsat: async function (def, st) {
       await loadSatFrames(def, st);
