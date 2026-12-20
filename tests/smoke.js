@@ -276,7 +276,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   console.log("Hitung tumpang susun (GeoTools) dan batas untuk analisis");
   ok(await p.locator("#tab-geodata #ov-run").count() === 0 && await p.locator("#tab-geotools #ov-run").count() === 1, "tombol Hitung tumpang susun berada di tab GeoTools, bukan Geodata");
   ok(await p.locator("#tab-geodata #ov-layer").count() === 1 && await p.locator("#tab-geotools #ov-layer").count() === 0, "pilihan Layer yang dihitung tetap di tab Geodata");
-  ok(await p.locator("#ov-picked").innerText() === "Layer: " + await p.locator("#ov-layer option:checked").innerText() + ". Ganti di tab Geodata, bagian Layer yang dihitung.", "GeoTools menampilkan layer yang dipilih di Geodata");
+  ok(await p.locator("#tab-geotools #ov-layer2").count() === 1 && await p.evaluate(() => { const v = id => [...document.querySelectorAll(id + " option")].map(o => o.value + o.textContent).join("|"); return v("#ov-layer") === v("#ov-layer2") && v("#ov-layer").length > 0; }), "GeoTools juga punya pilihan layer dengan isi yang sama");
   await p.evaluate(() => App.showTab("geotools"));
   await p.click("#ov-run");
   ok(/Pilih batas wilayah di tab Cari/.test(await p.locator("#ov-status").innerText()), "tumpang susun tanpa batas wilayah: petunjuk jelas");
@@ -289,7 +289,11 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.evaluate(() => App.showTab("geodata"));
   await p.selectOption("#ov-layer", { label: "Kemenhut: Kawasan hutan" });
   await p.evaluate(() => App.showTab("geotools"));
-  ok(/^Layer: Kemenhut: Kawasan hutan\./.test(await p.locator("#ov-picked").innerText()), "ganti pilihan di Geodata memperbarui GeoTools");
+  ok(await p.locator("#ov-layer2 option:checked").innerText() === "Kemenhut: Kawasan hutan", "ganti pilihan di Geodata ikut mengganti pilihan di GeoTools");
+  const firstOpt = await p.locator("#ov-layer2 option").first().getAttribute("value");
+  await p.selectOption("#ov-layer2", firstOpt);
+  ok(await p.locator("#ov-layer").inputValue() === firstOpt, "ganti pilihan di GeoTools ikut mengganti pilihan di Geodata");
+  await p.selectOption("#ov-layer2", { label: "Kemenhut: Kawasan hutan" });
   await p.click("#ov-run");
   await p.waitForFunction(() => /Selesai|Gagal/.test(document.getElementById("ov-status").textContent), null, { timeout: 15000 });
   const ovTxt = await p.locator("#ov-result").innerText();

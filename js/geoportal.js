@@ -174,18 +174,15 @@
   // Gambar /export server untuk kotak batas wilayah dibaca pikselnya (butuh CORS), lalu dicocokkan dengan warna legenda.
   // Hasilnya perkiraan: bergantung skala data, resolusi gambar, dan simbol server. Bukan data vektor.
   var ovLast = null, OV_MAX = 1024, LVL = { prov: "provinsi", kab: "kabupaten/kota", kec: "kecamatan", desa: "desa/kelurahan" };
+  // Dua pilihan yang selalu sama: #ov-layer di Geodata dan #ov-layer2 di GeoTools.
   function ovFill() {
-    var sel = $("#ov-layer"); if (!sel) return;
-    var keep = sel.value, ks = Object.keys(items).filter(function (k) { return items[k].on && items[k].kind === "map"; });
-    sel.innerHTML = ks.length ? ks.map(function (k) { return "<option value='" + esc(k) + "'>" + esc(items[k].name) + "</option>"; }).join("")
+    var s1 = $("#ov-layer"), s2 = $("#ov-layer2"); if (!s1) return;
+    var keep = s1.value, ks = Object.keys(items).filter(function (k) { return items[k].on && items[k].kind === "map"; });
+    var html = ks.length ? ks.map(function (k) { return "<option value='" + esc(k) + "'>" + esc(items[k].name) + "</option>"; }).join("")
       : "<option value=''>Belum ada layer peta aktif di tab Geodata</option>";
-    if (ks.indexOf(keep) >= 0) sel.value = keep;
-    sel.disabled = !ks.length; ovPicked();
+    [s1, s2].forEach(function (sel) { if (!sel) return; sel.innerHTML = html; if (ks.indexOf(keep) >= 0) sel.value = keep; sel.disabled = !ks.length; });
   }
-  function ovPicked() {
-    var el = $("#ov-picked"), it = items[$("#ov-layer").value]; if (!el) return;
-    el.textContent = it && it.on ? "Layer: " + it.name + ". Ganti di tab Geodata, bagian Layer yang dihitung." : "Belum ada layer. Nyalakan layer peta di tab Geodata, lalu pilih di Layer yang dihitung.";
-  }
+  function ovSync(e) { var o = e.target.id === "ov-layer" ? $("#ov-layer2") : $("#ov-layer"); if (o) o.value = e.target.value; }
   function loadImg(src, ms) {
     return new Promise(function (ok, no) {
       var im = new Image(), t = setTimeout(function () { im.src = ""; no(new Error("server tidak menjawab dalam " + ms / 1000 + " detik")); }, ms);
@@ -294,7 +291,7 @@
       $("#gpt-filter").addEventListener("input", function (e) { if (last) renderList(last, e.target.value); });
       $("#gpt-op-all").addEventListener("input", function (e) { var v = parseFloat(e.target.value); Object.keys(items).forEach(function (k) { if (items[k].layer) items[k].layer.setOpacity(v); }); });
       $("#gpt-manual-go").addEventListener("click", manual);
-      $("#ov-run").addEventListener("click", ovRun); $("#ov-layer").addEventListener("change", ovPicked); ovFill();
+      $("#ov-run").addEventListener("click", ovRun); $("#ov-layer").addEventListener("change", ovSync); $("#ov-layer2").addEventListener("change", ovSync); ovFill();
     }
   };
 })();
