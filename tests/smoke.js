@@ -20,7 +20,14 @@ const MOCK = [
   [/earthquake\.usgs\.gov\/fdsnws/, () => ({ type: "FeatureCollection", features: [{ type: "Feature", properties: { mag: 5.1, time: now - 864e5, place: "Selatan Jawa" }, geometry: { type: "Point", coordinates: [107.1, -7.9, 35] } }] })],
   [/earthquake\.usgs\.gov\/earthquakes\/feed/, () => ({ type: "FeatureCollection", metadata: { generated: now }, features: [{ type: "Feature", properties: { mag: 4.4, time: now - 3600e3, place: "Sumatra" }, geometry: { type: "Point", coordinates: [100.1, -1.2, 80] } }] })],
   [/overpass-api\.de/, () => ({ elements: [{ type: "node", lat: -6.176, lon: 106.828, tags: { amenity: "school", name: "SDN Contoh" } }, { type: "way", center: { lat: -6.177, lon: 106.829 }, tags: { amenity: "hospital", name: "RS Contoh" } }, { type: "node", lat: -6.18, lon: 106.83, tags: { amenity: "place_of_worship" } }] })],
-  [/data\.bmkg\.go\.id/, () => { throw "blok"; }], // CORS belum terbukti: uji jalur gagal
+  // Contoh bentuk respons asli www.bmkg.go.id/publik (20 Des 2026). "dirasakan" sengaja gagal: uji jalur gagal.
+  [/www\.bmkg\.go\.id\/publik\/gempa\/m5/, () => ({ Infogempa: { gempa: [{ Tanggal: "19 Des 2026", Jam: "13:03:03 WIB", DateTime: "2026-12-19T06:03:03+00:00", Coordinates: "-4.92,130.44", Magnitude: "5.9", Kedalaman: "15 km", Wilayah: "201 km BaratDaya SERAMBAGIANTIMUR-MALUKU", Potensi: "Tidak berpotensi tsunami <img src=x onerror=alert(1)>" }] } })],
+  [/www\.bmkg\.go\.id\/publik\/gempa\/dirasakan/, () => { throw "blok"; }],
+  [/www\.bmkg\.go\.id\/publik\/pm25/, () => [
+    { location: "Kemayoran", lat: -6.15599, lon: 106.84251, time: "2026-12-20T11:00:00+07:00", pm25: 25.8, category: "Sedang" },
+    { location: "Sleman <b>x</b>", lat: -7.731, lon: 110.354, time: "2026-12-20T11:00:00+07:00", pm25: 12.2, category: "Berbahaya" },
+    { location: "Rusak", lat: "abc", lon: 110, time: "x", pm25: 5, category: "Baik" }
+  ]],
   [/data\.petabencana\.id\/reports/, () => ({ statusCode: 200, result: { type: "FeatureCollection", features: [
     { type: "Feature", geometry: { type: "Point", coordinates: [106.84, -6.21] }, properties: { created_at: new Date(now - 7200e3).toISOString(), disaster_type: "flood", report_data: { report_type: "flood", flood_depth: 70 }, tags: { city: "JAKARTA" }, text: "Air setinggi lutut <script>x()</script>", image_url: "https://images.petabencana.id/abc-123.jpg" } },
     { type: "Feature", geometry: { type: "Point", coordinates: [106.78, -6.55] }, properties: { created_at: new Date(now - 3600e3).toISOString(), disaster_type: "fire", report_data: { report_type: "fire", personLocation: { lng: 111.111111, lat: -9.999999 } }, tags: { city: "BOGOR" }, text: "Asap tebal", image_url: "javascript:alert(1)" } }
@@ -117,13 +124,22 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
 
   console.log("F-06/07/08/16 layer");
   await p.click("#t-layer");
-  for (const id of ["usgs", "gibs", "hotspot", "radar", "bmkgsat", "bmkg"]) await p.check("#lc-" + id);
-  await p.waitForFunction(() => ["usgs", "radar", "bmkgsat", "bmkg"].every(i => !/Memuat/.test(document.getElementById("ls-" + i).textContent)), null, { timeout: 15000 });
+  for (const id of ["usgs", "gibs", "hotspot", "radar", "bmkgsat", "bmkg", "bmkgfelt"]) await p.check("#lc-" + id);
+  await p.waitForFunction(() => ["usgs", "radar", "bmkgsat", "bmkg", "bmkgfelt"].every(i => !/Memuat/.test(document.getElementById("ls-" + i).textContent)), null, { timeout: 15000 });
   const note = id => p.locator("#ls-" + id).innerText();
   ok(/1 gempa/.test(await note("usgs")), "USGS tampil dengan jumlah");
-  ok(/Gagal dimuat/.test(await note("bmkg")) && !/Gagal/.test(await note("usgs")), "BMKG gagal sendiri, USGS tidak terpengaruh");
+  ok(/1 gempa · Sumber: BMKG/.test(await note("bmkg")), "gempa BMKG M5+ tampil dengan atribusi");
+  const bmHtml = await p.evaluate(() => { const o = []; App.layerState.bmkg.layer.eachLayer(l => o.push(l.getPopup().getContent())); return o.join(""); });
+  ok(/Tidak berpotensi tsunami/.test(bmHtml) && !/<img/.test(bmHtml) && /Sumber: BMKG/.test(bmHtml), "popup BMKG: potensi tsunami tampil dan di-escape");
+  ok(/Gagal dimuat/.test(await note("bmkgfelt")) && !/Gagal/.test(await note("usgs")) && !/Gagal/.test(await note("bmkg")), "BMKG dirasakan gagal sendiri, layer lain tidak terpengaruh");
   ok(/^\d+$/.test(await p.locator("#bd-layer").innerText()) && await p.locator("#bd-layer").isVisible(), "lencana Layer menunjukkan jumlah layer aktif");
-  ok(await p.locator("#lc-bmkg").isChecked() === false, "kotak BMKG kembali tidak tercentang");
+  ok(await p.locator("#lc-bmkgfelt").isChecked() === false, "kotak BMKG dirasakan kembali tidak tercentang");
+  await p.check("#lc-bmkgpm25");
+  await p.waitForFunction(() => /stasiun|Gagal/.test(document.getElementById("ls-bmkgpm25").textContent), null, { timeout: 8000 });
+  ok(/^2 stasiun .*Sumber: BMKG/.test(await note("bmkgpm25")), "PM2,5 BMKG: 2 stasiun valid, baris rusak dilewati");
+  const pmHtml = await p.evaluate(() => { const o = []; App.layerState.bmkgpm25.layer.eachLayer(l => o.push(l.getPopup().getContent() + "|" + l.options.fillColor)); return o.join("\n"); });
+  ok(/Sleman &lt;b&gt;x&lt;\/b&gt;/.test(pmHtml) && /12,2 µg\/m³ \(Baik\).*\|#2e7d32/.test(pmHtml) && !/Berbahaya/.test(pmHtml), "PM2,5: nama di-escape, kategori dihitung dari angka");
+  ok(/25,8 µg\/m³ \(Sedang\).*\|#1f6fb2/.test(pmHtml), "PM2,5: kelas Sedang");
   ok(/Tanggal citra/.test(await note("gibs")), "GIBS menampilkan tanggal");
   ok(/Frame radar/.test(await note("radar")), "radar menampilkan waktu frame");
   ok(/Frame 3 dari 3/.test(await note("bmkgsat")), "satelit BMKG: frame terbaru");
@@ -199,7 +215,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.locator("#layer-list .layer-item").first().getByText("Kutip").click();
   const clip = await p.evaluate(() => window.__clip);
   ok(/^U\.S\. Geological Survey\. \(t\.t\.\)\. .* \[Data set\]\. Diakses \d+ \w+ 2026, dari https:\/\//.test(clip || ""), "sitasi APA 7 bahasa Indonesia: " + (clip || "").slice(0, 60));
-  ok(await p.evaluate(() => App.config.bases.length + App.config.layers.length) === 13, "13 entri sitasi (5 peta dasar, 8 layer tematik)");
+  ok(await p.evaluate(() => App.config.bases.length + App.config.layers.length) === 14, "14 entri sitasi (5 peta dasar, 9 layer tematik)");
 
   console.log("F-09 gambar dan ukur");
   await p.click("#t-gambar");

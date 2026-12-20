@@ -1,7 +1,7 @@
 /* maGIS — konfigurasi. Dimuat pertama; tanpa ketergantungan. */
 window.App = window.App || {};
 App.config = {
-  version: "0.2.0",
+  version: "0.2.1",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -12,7 +12,10 @@ App.config = {
   airQuality: "https://air-quality-api.open-meteo.com/v1/air-quality",
   usgsQuery: "https://earthquake.usgs.gov/fdsnws/event/1/query",
   usgsWeek: "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_week.geojson",
-  bmkgTews: "https://data.bmkg.go.id/DataMKG/TEWS/",
+  // BMKG Laman Data Terbuka (www.bmkg.go.id/data): JSON, CORS terbuka. Batas 60 permintaan/menit/IP; wajib "Sumber: BMKG".
+  // Alamat lama data.bmkg.go.id/DataMKG/TEWS/ dialihkan (301) ke halaman situs sejak Desember 2026.
+  bmkgGempa: "https://www.bmkg.go.id/publik/gempa/",
+  bmkgPm25: "https://www.bmkg.go.id/publik/pm25",
   bmkgSat: "https://satellite.bmkg.go.id/api22/",
   gibs: "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/",
   rainviewer: "https://api.rainviewer.com/public/weather-maps.json",
@@ -44,24 +47,29 @@ App.config = {
       cite: { publisher: "Esri", title: "World Imagery", url: "https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9" } }
   ],
 
-  // Delapan layer tematik. Warna data berasal dari penyedia; legenda menjelaskannya dengan kata.
+  // Sembilan layer tematik. Warna data berasal dari penyedia; legenda menjelaskannya dengan kata.
   layers: [
     { id: "usgs", kind: "usgs", name: "Gempa USGS, 7 hari",
       note: "Magnitudo ≥ 2,5, seluruh dunia. Ukuran lingkaran mengikuti magnitudo.",
       legend: "Warna menurut kedalaman: jingga tua = dangkal (kurang dari 70 km), kuning = menengah (70 sampai 300 km), biru = dalam (lebih dari 300 km).",
       meta: { resolusi: "Titik episenter", cakupan: "Global", pembaruan: "Tiap 5 menit" },
       cite: { publisher: "U.S. Geological Survey", title: "Earthquake Hazards Program: gempa 7 hari, M2,5+", url: "https://earthquake.usgs.gov/earthquakes/feed/" } },
-    { id: "bmkg", kind: "bmkg", file: "gempaterkini.json", name: "Gempa BMKG, M 5,0+ terkini",
-      note: "Daftar gempa M 5,0+ terkini di Indonesia dan sekitarnya. CORS belum terbukti; bila gagal, layer lain tetap jalan.",
+    { id: "bmkg", kind: "bmkg", file: "m5", name: "Gempa BMKG, M 5,0+ terkini",
+      note: "15 gempa M 5,0+ terkini di Indonesia dan sekitarnya, dari Laman Data Terbuka BMKG. Sumber: BMKG.",
       legend: "Lingkaran merah = episenter; makin besar makin kuat.",
       meta: { resolusi: "Titik episenter", cakupan: "Indonesia", pembaruan: "Setelah tiap kejadian" },
-      cite: { publisher: "Badan Meteorologi, Klimatologi, dan Geofisika", title: "Data gempa bumi terkini (TEWS)", url: "https://data.bmkg.go.id/gempabumi/" } },
-    { id: "bmkgfelt", kind: "bmkg", file: "gempadirasakan.json", name: "Gempa BMKG, dirasakan",
-      note: "Gempa yang dirasakan, menurut BMKG. CORS belum terbukti.",
+      cite: { publisher: "Badan Meteorologi, Klimatologi, dan Geofisika (BMKG)", title: "Data terbuka: 15 gempa bumi M 5,0+ terkini", url: "https://www.bmkg.go.id/data" } },
+    { id: "bmkgfelt", kind: "bmkg", file: "dirasakan", name: "Gempa BMKG, dirasakan",
+      note: "15 gempa dirasakan terkini, dengan skala MMI menurut BMKG. Sumber: BMKG.",
       legend: "Lingkaran jingga = episenter gempa yang dirasakan.",
       color: "#d35400",
       meta: { resolusi: "Titik episenter", cakupan: "Indonesia", pembaruan: "Setelah tiap kejadian" },
-      cite: { publisher: "Badan Meteorologi, Klimatologi, dan Geofisika", title: "Data gempa bumi dirasakan (TEWS)", url: "https://data.bmkg.go.id/gempabumi/" } },
+      cite: { publisher: "Badan Meteorologi, Klimatologi, dan Geofisika (BMKG)", title: "Data terbuka: 15 gempa bumi dirasakan", url: "https://www.bmkg.go.id/data" } },
+    { id: "bmkgpm25", kind: "bmkgpm25", name: "Kualitas udara PM2,5 (stasiun BMKG)",
+      note: "Konsentrasi PM2,5 per jam di stasiun pemantau BMKG. Kategori dihitung dari angka konsentrasi memakai ambang BMKG. Sumber: BMKG.",
+      legend: "Hijau = Baik (0 sampai 15,5 µg/m³), biru = Sedang (sampai 55,4), kuning = Tidak Sehat (sampai 150,4), merah = Sangat Tidak Sehat (sampai 250,4), hitam = Berbahaya.",
+      meta: { resolusi: "Titik stasiun", cakupan: "Indonesia (stasiun BMKG)", pembaruan: "Per jam; dimuat ulang tiap 30 menit saat aktif" },
+      cite: { publisher: "Badan Meteorologi, Klimatologi, dan Geofisika (BMKG)", title: "Data terbuka: konsentrasi PM2,5", url: "https://www.bmkg.go.id/data" } },
     { id: "gibs", kind: "gibs", name: "Citra NASA GIBS (MODIS Terra)", layer: "MODIS_Terra_CorrectedReflectance_TrueColor",
       level: 9, ext: "jpg", maxNative: 9,
       note: "Citra warna asli harian. Tanggal bawaan adalah tanggal terbaru yang tersedia di GIBS, yang bisa tertinggal beberapa hari.",

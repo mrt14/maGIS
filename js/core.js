@@ -400,6 +400,25 @@
     return n;
   }
 
+  // BMKG PM2,5: kategori dihitung dari angka (ambang BMKG), bukan dari teks respons.
+  var PM25_CLS = [[15.5, "Baik", "#2e7d32"], [55.4, "Sedang", "#1f6fb2"], [150.4, "Tidak Sehat", "#f1c40f"], [250.4, "Sangat Tidak Sehat", "#c0392b"], [Infinity, "Berbahaya", "#111111"]];
+  function pm25Class(v) { for (var i = 0; i < PM25_CLS.length; i++) if (v <= PM25_CLS[i][0]) return PM25_CLS[i]; return PM25_CLS[PM25_CLS.length - 1]; }
+  async function fillPm25(g, st) {
+    var arr = await A.getJSON(C.bmkgPm25);
+    if (!Array.isArray(arr)) throw new Error("respons PM2,5 BMKG bukan daftar");
+    g.clearLayers(); var n = 0, latest = 0;
+    arr.forEach(function (s) {
+      var lat = parseFloat(s.lat), lon = parseFloat(s.lon), v = parseFloat(s.pm25);
+      if (!isFinite(lat) || !isFinite(lon) || !isFinite(v) || v < 0) return;
+      var k = pm25Class(v), t = new Date(s.time); if (isFinite(t)) latest = Math.max(latest, t.getTime());
+      L.circleMarker([lat, lon], { radius: 8, color: "#333", weight: 1, fillColor: k[2], fillOpacity: 0.85, bubblingMouseEvents: false })
+        .bindPopup("<b>" + esc(s.location || "Stasiun") + "</b><br>PM2,5: " + esc(G.fmtNum(v, 1)) + " µg/m³ (" + esc(k[1]) + ")" +
+          (isFinite(t) ? "<br>Waktu: " + esc(G.formatDateTimeID(t)) : "") + "<br><span class='meta'>Sumber: BMKG</span>").addTo(g); n++;
+    });
+    st.note = n + " stasiun" + (latest ? " · data " + G.formatDateTimeID(new Date(latest)) : "") + " · Sumber: BMKG";
+    return n;
+  }
+
   var makers = {
     usgs: async function (def, st) {
       var j = await A.getJSON(C.usgsWeek);
@@ -414,7 +433,7 @@
       return g;
     },
     bmkg: async function (def, st) {
-      var j = await A.getJSON(C.bmkgTews + def.file);
+      var j = await A.getJSON(C.bmkgGempa + def.file);
       var arr = j && j.Infogempa && j.Infogempa.gempa;
       if (!arr) throw new Error("respons BMKG tanpa Infogempa.gempa");
       if (!Array.isArray(arr)) arr = [arr];
@@ -422,9 +441,22 @@
       arr.forEach(function (q) {
         var c = String(q.Coordinates || "").split(",").map(parseFloat); if (c.length < 2 || !c.every(isFinite)) return;
         var mag = parseFloat(q.Magnitude);
-        quakeMarker(c[0], c[1], mag, def.color || "#c0392b", quakePopup({ title: q.Wilayah || "Gempa", mag: mag, depth: q.Kedalaman || "-", time: new Date(q.DateTime), source: "BMKG" })).addTo(g); n++;
+        var html = quakePopup({ title: q.Wilayah || "Gempa", mag: mag, depth: q.Kedalaman || "-", time: new Date(q.DateTime), source: "BMKG" });
+        var extra = (q.Dirasakan ? "Dirasakan (MMI): " + esc(q.Dirasakan) + "<br>" : "") + (q.Potensi ? esc(q.Potensi) + "<br>" : "");
+        if (extra) html = html.replace("<span class='meta'>", extra + "<span class='meta'>");
+        quakeMarker(c[0], c[1], mag, def.color || "#c0392b", html).addTo(g); n++;
       });
-      st.note = n + " gempa dari BMKG";
+      st.note = n + " gempa · Sumber: BMKG · dimuat " + G.formatDateTimeID(new Date());
+      return g;
+    },
+    bmkgpm25: async function (def, st) {
+      var g = L.layerGroup();
+      await fillPm25(g, st);
+      clearInterval(st.timer);
+      st.timer = setInterval(function () {
+        fillPm25(g, st).then(function () { setNote(def.id, st.note); })
+          .catch(function (e) { setNote(def.id, "Pembaruan gagal: " + e.message + ". Data sebelumnya tetap tampil.", true); });
+      }, 30 * 60 * 1000);
       return g;
     },
     gibs: async function (def, st) {
