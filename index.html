@@ -10,8 +10,8 @@
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/tokens.css?v=0.2.27">
-<link rel="stylesheet" href="css/app.css?v=0.2.27">
+<link rel="stylesheet" href="css/tokens.css?v=0.2.28">
+<link rel="stylesheet" href="css/app.css?v=0.2.28">
 </head>
 <body>
 <div id="app">
@@ -125,6 +125,7 @@
         <button id="btn-draw-cancel" type="button" hidden>Batal</button>
       </div>
       <h2 class="section-label">Objek gambar</h2>
+      <p class="hint">Tiap objek diberi nama dan tersimpan sementara di peramban ini sampai Anda menghapusnya. Namanya bisa diubah. Objek tampil sebagai sumber di GeoTools; poligon dan lingkaran juga bisa dipakai sebagai area Hitung tumpang susun.</p>
       <ul id="draw-list" class="plain-list"></ul>
       <div class="row">
         <button id="btn-draw-export" type="button">Unduh semua (GeoJSON)</button>
@@ -164,8 +165,10 @@
       <p id="gp-status" class="meta" aria-live="polite"></p>
 
       <h2 class="section-label">Hitung tumpang susun</h2>
-      <p class="hint">Perkiraan luas tiap kelas layer peta yang aktif di tab Geodata, di dalam batas wilayah yang dipilih di tab Cari, misalnya kawasan hutan di satu desa. Dihitung dari warna gambar server, bukan dari data vektor, jadi ketelitiannya dibatasi skala data dan resolusi gambar. Informatif dan tidak resmi.</p>
+      <p class="hint">Perkiraan luas tiap kelas layer peta yang aktif di tab Geodata, di dalam area yang Anda pilih: batas wilayah dari tab Cari, data impor atau hasil geoproses yang berisi poligon, atau poligon dan lingkaran dari tab Gambar. Contohnya kawasan hutan di satu desa. Dihitung dari warna gambar server, bukan dari data vektor, jadi ketelitiannya dibatasi skala data dan resolusi gambar. Informatif dan tidak resmi.</p>
       <div class="stack">
+        <label class="field-label" for="ov-area">Area yang dihitung</label>
+        <select id="ov-area"></select>
         <label class="field-label" for="ov-layer2">Layer yang dihitung</label>
         <select id="ov-layer2"></select>
         <p class="meta">Pilihan ini sama dengan Layer yang dihitung di tab Geodata; mengganti salah satu ikut mengganti yang lain.</p>
@@ -262,12 +265,12 @@
 <script src="vendor/turf.min.js"></script>
 <script src="vendor/shp.min.js"></script>
 <script src="vendor/togeojson.umd.js"></script>
-<script src="js/config.js?v=0.2.27"></script>
-<script src="js/geo.js?v=0.2.27"></script>
-<script src="js/core.js?v=0.2.27"></script>
-<script src="js/geoportal.js?v=0.2.27"></script>
-<script src="js/context.js?v=0.2.27"></script>
-<script src="js/tools.js?v=0.2.27"></script>
+<script src="js/config.js?v=0.2.28"></script>
+<script src="js/geo.js?v=0.2.28"></script>
+<script src="js/core.js?v=0.2.28"></script>
+<script src="js/geoportal.js?v=0.2.28"></script>
+<script src="js/context.js?v=0.2.28"></script>
+<script src="js/tools.js?v=0.2.28"></script>
 <script>App.start();</script>
 </body>
 </html>

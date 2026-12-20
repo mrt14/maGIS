@@ -314,7 +314,7 @@
     regNames("prov", C.wilayah.prov, "1=1", REG_FIELD.prov).then(function (l) { fillSel(sel.prov, l, "Pilih provinsi"); setSt("Pilih wilayah untuk menampilkan batasnya. Sumber: SIGI Kementerian PU (data BIG), tidak resmi untuk penetapan batas."); })
       .catch(function (e) { sel.prov.innerHTML = "<option value=''>Gagal dimuat</option>"; setSt("Gagal dimuat: " + e.message + ". Pencarian tempat tetap bisa dipakai.", true); });
     var LVL = { prov: "provinsi", kab: "kabupaten/kota", kec: "kecamatan", desa: "desa/kelurahan" }, btnA = $("#reg-analyze");
-    var setRegion = function (r) { A.region = r; btnA.disabled = !r; };
+    var setRegion = function (r) { A.region = r; btnA.disabled = !r; if (A.geoportal && A.geoportal.areasChanged) A.geoportal.areasChanged(r ? "region" : null); };
     $("#reg-clear").addEventListener("click", function () { ++regSeq; showBoundary(null); setRegion(null); setSt("Batas wilayah dihapus dari peta."); });
     // Kirim batas yang tampil ke GeoTools sebagai sumber data (untuk irisan, hapus bagian, buffer dengan data lain).
     btnA.addEventListener("click", function () {

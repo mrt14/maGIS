@@ -185,6 +185,26 @@
       : "<option value=''>Belum ada layer geoportal aktif di tab Geodata</option>";
     [s1, s2].forEach(function (sel) { if (!sel) return; sel.innerHTML = html; if (ks.indexOf(keep) >= 0) sel.value = keep; sel.disabled = !ks.length; });
   }
+  // Area hitung: batas wilayah dari tab Cari, data impor atau hasil geoproses yang berisi poligon, dan objek gambar poligon atau lingkaran.
+  function ovAreas() {
+    var out = [], r = A.region;
+    if (r) out.push({ id: "region", group: "Dari tab Cari", label: (LVL[r.level] || "") + " " + r.name, name: r.name, desc: "batas " + (LVL[r.level] || "") + " " + r.name, src: r.src, fc: r.fc });
+    var t = A.tools && A.tools.areas ? A.tools.areas() : [];
+    t.forEach(function (a) { out.push(a); });
+    return out;
+  }
+  function ovAreasFill(prefer) {
+    var sel = $("#ov-area"); if (!sel) return;
+    var keep = typeof prefer === "string" ? prefer : sel.value, list = ovAreas(), groups = [];
+    list.forEach(function (a) { var g = groups.filter(function (x) { return x.name === a.group; })[0]; if (!g) groups.push(g = { name: a.group, items: [] }); g.items.push(a); });
+    sel.innerHTML = list.length ? groups.map(function (g) {
+      return "<optgroup label='" + esc(g.name) + "'>" + g.items.map(function (a) { return "<option value='" + esc(a.id) + "'>" + esc(a.label) + "</option>"; }).join("") + "</optgroup>";
+    }).join("") : "<option value=''>Belum ada area: pilih wilayah di tab Cari, impor poligon, atau gambar poligon</option>";
+    sel.disabled = !list.length;
+    if (list.some(function (a) { return a.id === keep; })) sel.value = keep;
+  }
+  function ovArea() { var sel = $("#ov-area"), id = sel && sel.value; return ovAreas().filter(function (a) { return a.id === id; })[0] || null; }
+  function useArea(id) { ovAreasFill(id); A.showTab("geotools"); }
   function ovSync(e) { var o = e.target.id === "ov-layer" ? $("#ov-layer2") : $("#ov-layer"); if (o) o.value = e.target.value; }
   function loadImg(src, ms) {
     return new Promise(function (ok, no) {
@@ -220,17 +240,20 @@
   function maskOf(fc, x0, y1, px, w, h) {
     var cv = document.createElement("canvas"); cv.width = w; cv.height = h;
     var cx = cv.getContext("2d", { willReadFrequently: true }), P = L.CRS.EPSG3857;
-    cx.beginPath();
+    cx.fillStyle = "#000";
+    // Tiap objek diisi sendiri (lubang di dalam satu objek tetap lubang); objek yang bertumpuk tidak dihitung dua kali.
     fc.features.forEach(function (f) {
-      var g = f.geometry, polys = g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : [];
+      var g = f.geometry; if (!g) return;
+      var polys = g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : [];
+      cx.beginPath();
       polys.forEach(function (rings) {
         rings.forEach(function (ring) {
           ring.forEach(function (c, i) { var q = P.project(L.latLng(c[1], c[0])), X = (q.x - x0) / px, Y = (y1 - q.y) / px; if (i) cx.lineTo(X, Y); else cx.moveTo(X, Y); });
           cx.closePath();
         });
       });
+      cx.fill("evenodd");
     });
-    cx.fillStyle = "#000"; cx.fill("evenodd");
     return cx.getImageData(0, 0, w, h).data;
   }
   var ha = function (m2) { return G.fmtNum(m2 / 1e4, m2 < 1e6 ? 2 : m2 < 1e9 ? 1 : 0); };
@@ -261,7 +284,7 @@
     ovLast = { region: r, layer: it.name, url: it.url, rows: rows, total: res.total, geo: geo, mpx: mpx, date: new Date(), metode: "nilai indeks mentah ImageServer (tidak resmi)" };
     box.innerHTML = "<table class='ov-table'><thead><tr><th>Kelas indeks</th><th>Luas (ha)</th><th>%</th></tr></thead><tbody>" +
       rows.map(function (x) { return "<tr><td>" + esc(x[0]) + "</td><td>" + ha(x[1]) + "</td><td>" + pct(x[1]) + "</td></tr>"; }).join("") +
-      "</tbody></table><p class='meta'>" + esc(it.name) + " di dalam batas " + esc(LVL[r.level] || "") + " " + esc(r.name) + "." +
+      "</tbody></table><p class='meta'>" + esc(it.name) + " di dalam " + esc(r.desc) + "." +
       (res.mean != null ? " Rata-rata indeks di piksel bernilai: " + G.fmtNum(res.mean, 2) + "." : "") + " Luas batas " + ha(res.total) + " ha dari piksel, " + ha(geo) +
       " ha geodesik. Resolusi sekitar " + G.fmtNum(mpx, mpx < 10 ? 1 : 0) + " m per piksel (data sumber 100 m). Dihitung dari nilai indeks mentah server, dikelompokkan dengan batas 1/3 dan 2/3 yang maGIS pakai sendiri, bukan kelas resmi BNPB. Informatif dan tidak resmi; bukan dasar keputusan hukum, perizinan, atau batas tanah.</p>" +
       "<div class='row'><button id='ov-csv' type='button' class='small'>Unduh CSV</button></div>";
@@ -270,9 +293,9 @@
     A.log("analisis", "Tumpang susun " + it.name + " di " + r.name, { layanan: it.url, batas: r.src, piksel: w + "x" + h, kelas: rows.length });
   }
   async function ovRun() {
-    var st = "ov-status", box = $("#ov-result"), r = A.region, it = items[$("#ov-layer").value];
+    var st = "ov-status", box = $("#ov-result"), r = ovArea(), it = items[$("#ov-layer").value];
     box.innerHTML = "";
-    if (!r) { note(st, "Pilih batas wilayah di tab Cari dahulu (provinsi sampai desa).", true); return; }
+    if (!r) { note(st, "Pilih area dahulu: batas wilayah di tab Cari (provinsi sampai desa), data impor berisi poligon, atau poligon dari tab Gambar.", true); return; }
     if (!it || !it.on) { note(st, "Nyalakan satu layer geoportal (peta atau citra) di tab Geodata dahulu.", true); return; }
     var btn = $("#ov-run"); btn.disabled = true;
     try {
@@ -294,7 +317,7 @@
       ovLast = { region: r, layer: it.name, url: it.url, rows: rows, total: res.total, geo: geo, mpx: mpx, date: new Date() };
       box.innerHTML = "<table class='ov-table'><thead><tr><th>Kelas</th><th>Luas (ha)</th><th>%</th></tr></thead><tbody>" +
         rows.map(function (x) { return "<tr><td>" + (x[2] ? "<span class='ov-sw' style='background:" + x[2] + "'></span>" : "") + esc(x[0]) + "</td><td>" + ha(x[1]) + "</td><td>" + pct(x[1]) + "</td></tr>"; }).join("") +
-        "</tbody></table><p class='meta'>" + esc(it.name) + " di dalam batas " + esc(LVL[r.level] || "") + " " + esc(r.name) + ". Luas batas " + ha(res.total) + " ha dari piksel, " + ha(geo) +
+        "</tbody></table><p class='meta'>" + esc(it.name) + " di dalam " + esc(r.desc) + ". Luas batas " + ha(res.total) + " ha dari piksel, " + ha(geo) +
         " ha geodesik. Resolusi sekitar " + G.fmtNum(mpx, mpx < 10 ? 1 : 0) + " m per piksel. Perkiraan dari warna gambar server, bukan data vektor; ketelitian dibatasi skala data sumber. Informatif dan tidak resmi; bukan dasar keputusan hukum, perizinan, atau batas tanah.</p>" +
         "<div class='row'><button id='ov-csv' type='button' class='small'>Unduh CSV</button></div>";
       $("#ov-csv").addEventListener("click", ovCsv);
@@ -309,12 +332,13 @@
     var q = function (s) { s = String(s); return /[",\n;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     var lines = ["kelas,luas_ha,persen,metode,layer,batas,sumber_batas,resolusi_m,diakses"];
     o.rows.forEach(function (x) {
-      lines.push([q(x[0]), (x[1] / 1e4).toFixed(2), (100 * x[1] / o.total).toFixed(2), (o.metode || "perkiraan piksel gambar server (tidak resmi)"), q(o.layer + " " + o.url), q(o.region.name + " (" + (LVL[o.region.level] || "") + ")"), q(o.region.src), o.mpx.toFixed(1), G.isoDate(o.date)].join(","));
+      lines.push([q(x[0]), (x[1] / 1e4).toFixed(2), (100 * x[1] / o.total).toFixed(2), (o.metode || "perkiraan piksel gambar server (tidak resmi)"), q(o.layer + " " + o.url), q(o.region.desc), q(o.region.src), o.mpx.toFixed(1), G.isoDate(o.date)].join(","));
     });
     A.download("magis-tumpang-susun.csv", lines.join("\n") + "\n", "text/csv;charset=utf-8");
   }
 
   A.geoportal = {
+    areasChanged: ovAreasFill, useArea: useArea,
     count: function () { return Object.keys(items).filter(function (k) { return items[k].on; }).length; },
     _ovRun: ovRun,
     activeCites: function () { return Object.keys(items).filter(function (k) { return items[k].on; }).map(function (k) { return G.cite(items[k].cite, new Date()); }); },
@@ -330,7 +354,7 @@
       $("#gpt-filter").addEventListener("input", function (e) { if (last) renderList(last, e.target.value); });
       $("#gpt-op-all").addEventListener("input", function (e) { var v = parseFloat(e.target.value); Object.keys(items).forEach(function (k) { if (items[k].layer) items[k].layer.setOpacity(v); }); });
       $("#gpt-manual-go").addEventListener("click", manual);
-      $("#ov-run").addEventListener("click", ovRun); $("#ov-layer").addEventListener("change", ovSync); $("#ov-layer2").addEventListener("change", ovSync); ovFill();
+      $("#ov-run").addEventListener("click", ovRun); $("#ov-layer").addEventListener("change", ovSync); $("#ov-layer2").addEventListener("change", ovSync); ovFill(); ovAreasFill();
     }
   };
 })();

@@ -41,8 +41,15 @@
     var per = turf.length(turf.polygonToLine(f), { units: "meters" });
     return "Poligon, luas " + area + ", keliling " + G.fmtDist(per);
   }
-  function drawFC() {
-    return { type: "FeatureCollection", features: drawn.map(function (o) { return { type: "Feature", properties: { jenis: o.kind, keterangan: o.text }, geometry: o.geom }; }) };
+  var KIND_NAME = { point: "Titik", line: "Garis", polygon: "Poligon", circle: "Lingkaran" };
+  // Nama bawaan "Poligon 1", "Poligon 2", dan seterusnya; nomor yang masih terpakai dilewati.
+  function defaultName(kind) {
+    var n = 1, base = KIND_NAME[kind] || "Objek";
+    while (drawn.some(function (o) { return o.name === base + " " + n; })) n++;
+    return base + " " + n;
+  }
+  function drawFC(list) {
+    return { type: "FeatureCollection", features: (list || drawn).map(function (o) { return { type: "Feature", properties: { nama: o.name, jenis: o.kind, keterangan: o.text }, geometry: o.geom }; }) };
   }
   function persist() { A.store.set("magis.draw", drawn); }
   function renderDrawn() {
@@ -53,12 +60,17 @@
     var ul = $("#draw-list");
     ul.innerHTML = drawn.length ? "" : "<li class='empty-box'>Belum ada objek. Pilih alat, lalu klik peta.</li>";
     drawn.forEach(function (o, i) {
-      var li = document.createElement("li"); li.className = "obj";
-      li.innerHTML = "<span>" + esc(o.text) + "</span><span class='row tight'><button type='button' class='small' data-a='zoom'>Zoom</button><button type='button' class='small' data-a='dl'>GeoJSON</button><button type='button' class='small danger' data-a='del' aria-label='Hapus objek " + (i + 1) + "'>Hapus</button></span>";
+      var li = document.createElement("li"), isArea = o.kind === "polygon" || o.kind === "circle"; li.className = "obj";
+      li.innerHTML = "<label class='sr-only' for='dn-" + esc(o.id) + "'>Nama objek gambar</label><input id='dn-" + esc(o.id) + "' class='draw-name' type='text' maxlength='60' value='" + esc(o.name) + "'><span class='meta'>" + esc(o.text) + "</span><span class='row tight'>" + (isArea ? "<button type='button' class='small' data-a='analisis'>Pakai untuk analisis</button>" : "") + "<button type='button' class='small' data-a='zoom'>Zoom</button><button type='button' class='small' data-a='dl'>GeoJSON</button><button type='button' class='small danger' data-a='del' aria-label='Hapus objek " + (i + 1) + "'>Hapus</button></span>";
+      li.querySelector(".draw-name").addEventListener("change", function (e) {
+        var v = String(e.target.value || "").trim().slice(0, 60) || defaultName(o.kind);
+        o.name = v; e.target.value = v; persist(); refreshSelects();
+      });
       li.addEventListener("click", function (e) {
         var a = e.target.getAttribute && e.target.getAttribute("data-a"); if (!a) return;
         if (a === "zoom") zoomGeom(o.geom);
-        if (a === "dl") A.download("magis-" + o.kind + "-" + today() + ".geojson", JSON.stringify(G.geojsonWithMeta({ features: [{ type: "Feature", properties: { keterangan: o.text }, geometry: o.geom }] }, { nama: o.text, catatan: "Objek gambar maGIS." }), null, 2));
+        if (a === "analisis") { refreshSelects(); A.geoportal.useArea("draw:" + o.id); A.toast(o.name + " dipilih sebagai area di Hitung tumpang susun."); }
+        if (a === "dl") A.download("magis-" + slug(o.name) + ".geojson", JSON.stringify(G.geojsonWithMeta(drawFC([o]), { nama: o.name, catatan: "Objek gambar maGIS." }), null, 2));
         if (a === "del") { drawn.splice(i, 1); persist(); renderDrawn(); refreshSelects(); }
       });
       ul.appendChild(li);
@@ -88,10 +100,10 @@
     if (mode === "circle" && pts.length === 1 && cursor) L.circle(pts[0], { radius: A.map.distance(pts[0], cursor), color: "#e8a317", dashArray: "5 5", interactive: false }).addTo(tmp);
   }
   function addObj(kind, geom, extra) {
-    var o = { id: uid(), kind: kind, geom: geom, extra: extra || {} };
+    var o = { id: uid(), kind: kind, geom: geom, extra: extra || {}, name: defaultName(kind) };
     o.text = measure(o); drawn.push(o); persist(); renderDrawn(); refreshSelects();
-    A.log("gambar", o.text, { jenis: kind });
-    A.toast(o.text);
+    A.log("gambar", o.name + ": " + o.text, { jenis: kind });
+    A.toast(o.name + ": " + o.text);
   }
   function finish() {
     if (mode === "line") {
@@ -123,6 +135,7 @@
     drawGroup = L.featureGroup().addTo(A.map); tmp = L.layerGroup().addTo(A.map);
     var saved = A.store.get("magis.draw", []);
     drawn = Array.isArray(saved) ? saved.filter(function (o) { return o && o.geom && o.geom.type && o.kind; }) : [];
+    drawn.forEach(function (o) { if (!o.id) o.id = uid(); o.name = typeof o.name === "string" && o.name ? o.name : defaultName(o.kind); });
     renderDrawn();
     $$("#tool-grid button").forEach(function (b) { b.addEventListener("click", function () { setMode(b.dataset.tool); }); });
     $("#btn-draw-finish").addEventListener("click", finish);
@@ -229,12 +242,32 @@
   /* ---------- geoprocessing (F-11) ---------- */
   function srcList() {
     var l = A.sources.map(function (s) { return { id: s.id, name: s.name, fc: s.fc }; });
-    if (drawn.length) l.unshift({ id: "draw", name: "Gambar saya", fc: drawFC() });
+    if (drawn.length) {
+      var each = drawn.map(function (o) { return { id: "draw:" + o.id, name: "Gambar: " + o.name, fc: drawFC([o]) }; });
+      l = each.concat([{ id: "draw", name: "Gambar saya (semua)", fc: drawFC() }], l);
+    }
     return l;
+  }
+  // Area poligon untuk Hitung tumpang susun: data impor atau hasil geoproses yang punya poligon, dan gambar poligon atau lingkaran.
+  function areas() {
+    var out = [];
+    drawn.forEach(function (o) {
+      if (o.kind !== "polygon" && o.kind !== "circle") return;
+      out.push({ id: "draw:" + o.id, group: "Objek gambar", label: o.name, name: o.name, desc: "objek gambar \"" + o.name + "\"", src: "objek gambar pemakai (maGIS)",
+        fc: { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: o.geom }] } });
+    });
+    A.sources.forEach(function (s) {
+      var f = s.fc.features.filter(function (x) { return x.geometry && /^(Multi)?Polygon$/.test(x.geometry.type); });
+      if (!f.length) return;
+      out.push({ id: "src:" + s.id, group: "Data impor dan hasil geoproses", label: s.name + " (" + f.length + " poligon)", name: s.name, desc: "data \"" + s.name + "\"", src: s.origin + " (maGIS)",
+        fc: { type: "FeatureCollection", features: f } });
+    });
+    return out;
   }
   function refreshSelects() {
     var l = srcList(), html = l.map(function (s) { return "<option value='" + esc(s.id) + "'>" + esc(s.name) + " (" + s.fc.features.length + ")</option>"; }).join("") || "<option value=''>Belum ada sumber</option>";
     ["#gp-a", "#gp-b"].forEach(function (sel) { var el = $(sel), v = el.value; el.innerHTML = html; if (v) el.value = v; });
+    if (A.geoportal && A.geoportal.areasChanged) A.geoportal.areasChanged();
   }
   function fcOf(id) { var s = srcList().filter(function (x) { return x.id === id; })[0]; return s || null; }
   function isPoly(f) { return f.geometry && /^(Multi)?Polygon$/.test(f.geometry.type); }
@@ -331,6 +364,6 @@
     isDrawing: function () { return !!mode; },
     onMapClick: onMapClick,
     init: function () { initDraw(); initImport(); initGP(); initConverter(); renderSources(); },
-    addSource: addSource, _parseFile: parseFile, _runGP: runGP
+    addSource: addSource, areas: areas, _parseFile: parseFile, _runGP: runGP
   };
 })();
