@@ -55,6 +55,19 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.waitForFunction(() => localStorage.getItem("magis.disclaimer") === '"v1"', null, { timeout: 3000 }).catch(() => {});
   ok(await p.evaluate(() => localStorage.getItem("magis.disclaimer")) === '"v1"', "persetujuan tersimpan");
 
+  console.log("Menu di header");
+  ok(await p.evaluate(() => document.querySelector("#topbar #nav") !== null && document.querySelectorAll("#nav [role=tab]").length === 7), "tujuh menu berada di header");
+  ok(!(await p.locator("#panel").isVisible()), "panel tertutup di awal; peta penuh");
+  await p.click("#t-layer");
+  ok(await p.locator("#panel").isVisible() && /Layer/.test(await p.locator("#panel-title").innerText()) && await p.getAttribute("#t-layer", "aria-selected") === "true", "klik menu membuka panel di sisi kiri dengan isi menu itu");
+  const pb = await p.locator("#panel").boundingBox(), mb = await p.locator("#map").boundingBox();
+  ok(pb.x === 0 && Math.abs(mb.x - pb.width) < 2, "panel di kiri, peta menyesuaikan lebar");
+  await p.click("#t-layer");
+  ok(!(await p.locator("#panel").isVisible()), "klik menu yang sama menutup panel");
+  await p.click("#t-gambar"); await p.click("#btn-panel-close");
+  ok(!(await p.locator("#panel").isVisible()), "tombol Tutup menutup panel");
+  await p.waitForFunction(() => App.map.getSize().x > 1000, null, { timeout: 3000 }).catch(() => {}); ok(await p.evaluate(() => App.map.getSize().x > 1000), "peta mengisi lebar penuh saat panel tertutup");
+
   console.log("F-01 peta dasar dan tautan");
   ok(await p.evaluate(() => App.map.getZoom()) === 10 && await p.evaluate(() => App.base) === "carto-light", "posisi dan peta dasar dibaca dari #hash");
   await p.click("#t-layer"); await p.check("input[name=base][value=topo]");
@@ -117,7 +130,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok(await p.locator("#layer-list").innerText().then(t => t.includes("Resolusi:") && t.includes("Legenda:")), "metadata dan legenda layer tampil (F-26)");
 
   console.log("Geoportal BIG (ArcGIS MapServer)");
-  await p.click("#t-layer");
+  await p.evaluate(() => App.showTab("layer"));
   ok(!(await p.locator("#gpt-manual").isVisible()) && !(await p.locator("#gpt-filter").isVisible()), "kolom manual dan pencarian layer tersembunyi di awal");
   await p.selectOption("#gpt-preset", { index: 1 });
   await p.waitForSelector("#gpt-list input[type=checkbox]");
@@ -235,7 +248,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await mp.addInitScript(() => localStorage.setItem("magis.disclaimer", '"v1"'));
   await mp.goto(base);
   ok(!(await mp.locator("#panel").isVisible()), "panel tertutup awalnya di ponsel");
-  await mp.click("#btn-menu");
+  await mp.click("#t-cari");
   const box = await mp.locator("#panel").boundingBox();
   ok(box.width >= 359 && Math.abs(box.height - 740 * 0.55) < 6, "panel menjadi lembar bawah setinggi 55%");
   ok(await mp.evaluate(() => document.documentElement.scrollWidth <= 360), "tanpa gulir horizontal di 360 px");

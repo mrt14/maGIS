@@ -10,29 +10,31 @@
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/tokens.css?v=0.1.2">
-<link rel="stylesheet" href="css/app.css?v=0.1.2">
+<link rel="stylesheet" href="css/tokens.css?v=0.1.4">
+<link rel="stylesheet" href="css/app.css?v=0.1.4">
 </head>
 <body>
 <div id="app">
   <header id="topbar">
-    <button id="btn-menu" class="top-btn" type="button" aria-label="Buka atau tutup panel" aria-controls="panel" aria-expanded="true">☰</button>
     <div class="brand"><img src="assets/mark.svg" width="28" height="28" alt=""><span class="brand-name">ma<b>GIS</b></span></div>
-    <span class="tagline meta">Peta pribadi untuk Nusantara</span>
+    <nav id="nav" role="tablist" aria-label="Menu maGIS">
+      <button role="tab" id="t-cari" data-tab="cari" aria-selected="false" aria-expanded="false" aria-controls="panel">Cari</button>
+      <button role="tab" id="t-sekitar" data-tab="sekitar" aria-selected="false" aria-expanded="false" aria-controls="panel">Sekitar</button>
+      <button role="tab" id="t-layer" data-tab="layer" aria-selected="false" aria-expanded="false" aria-controls="panel">Layer</button>
+      <button role="tab" id="t-gambar" data-tab="gambar" aria-selected="false" aria-expanded="false" aria-controls="panel">Gambar</button>
+      <button role="tab" id="t-geotools" data-tab="geotools" aria-selected="false" aria-expanded="false" aria-controls="panel">GeoTools</button>
+      <button role="tab" id="t-riset" data-tab="riset" aria-selected="false" aria-expanded="false" aria-controls="panel">Riset</button>
+      <button role="tab" id="t-info" data-tab="info" aria-selected="false" aria-expanded="false" aria-controls="panel">Info</button>
+    </nav>
     <span class="spacer"></span>
     <button id="btn-print" class="top-btn" type="button">Cetak</button>
     <button id="btn-locate" class="btn-accent" type="button">Lokasi saya</button>
   </header>
 
   <aside id="panel" aria-label="Panel maGIS">
-    <div class="tabs" role="tablist" aria-label="Bagian panel">
-      <button role="tab" id="t-cari" data-tab="cari" aria-selected="true" aria-controls="tab-cari">Cari</button>
-      <button role="tab" id="t-sekitar" data-tab="sekitar" aria-selected="false" aria-controls="tab-sekitar">Sekitar</button>
-      <button role="tab" id="t-layer" data-tab="layer" aria-selected="false" aria-controls="tab-layer">Layer</button>
-      <button role="tab" id="t-gambar" data-tab="gambar" aria-selected="false" aria-controls="tab-gambar">Gambar</button>
-      <button role="tab" id="t-geotools" data-tab="geotools" aria-selected="false" aria-controls="tab-geotools">GeoTools</button>
-      <button role="tab" id="t-riset" data-tab="riset" aria-selected="false" aria-controls="tab-riset">Riset</button>
-      <button role="tab" id="t-info" data-tab="info" aria-selected="false" aria-controls="tab-info">Info</button>
+    <div class="panel-head">
+      <h2 id="panel-title" class="card-title">Cari</h2>
+      <button id="btn-panel-close" type="button" class="small">Tutup</button>
     </div>
 
     <!-- CARI -->
@@ -245,12 +247,12 @@
 <script src="vendor/turf.min.js"></script>
 <script src="vendor/shp.min.js"></script>
 <script src="vendor/togeojson.umd.js"></script>
-<script src="js/config.js?v=0.1.2"></script>
-<script src="js/geo.js?v=0.1.2"></script>
-<script src="js/core.js?v=0.1.2"></script>
-<script src="js/geoportal.js?v=0.1.2"></script>
-<script src="js/context.js?v=0.1.2"></script>
-<script src="js/tools.js?v=0.1.2"></script>
+<script src="js/config.js?v=0.1.4"></script>
+<script src="js/geo.js?v=0.1.4"></script>
+<script src="js/core.js?v=0.1.4"></script>
+<script src="js/geoportal.js?v=0.1.4"></script>
+<script src="js/context.js?v=0.1.4"></script>
+<script src="js/tools.js?v=0.1.4"></script>
 <script>App.start();</script>
 </body>
 </html>

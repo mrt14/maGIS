@@ -98,29 +98,45 @@
   };
 
   /* ---------- tab dan panel ---------- */
-  A.showTab = function (name) {
-    $$("[role=tab]").forEach(function (b) {
-      var on = b.dataset.tab === name; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1;
+  var activeTab = null;
+  function syncTabs() {
+    var open = !$("#app").classList.contains("panel-closed");
+    $$("#nav [role=tab]").forEach(function (b) {
+      var on = open && b.dataset.tab === activeTab;
+      b.setAttribute("aria-selected", on); b.setAttribute("aria-expanded", on);
+      b.tabIndex = (on || (!open && b.dataset.tab === (activeTab || "cari"))) ? 0 : -1;
     });
+  }
+  A.openPanel = function (open) {
+    $("#app").classList.toggle("panel-closed", !open); syncTabs();
+    if (A.map) setTimeout(function () { A.map.invalidateSize({ pan: false }); }, 0);
+  };
+  // Menampilkan isi tab; secara bawaan juga membuka panel.
+  A.showTab = function (name, opt) {
+    activeTab = name;
     $$(".tabpanel").forEach(function (p) { p.hidden = p.id !== "tab-" + name; });
+    var btn = $("#t-" + name); $("#panel-title").textContent = btn ? btn.textContent : "";
+    if (!opt || opt.open !== false) A.openPanel(true); else syncTabs();
     if (name === "riset") renderCitePreview();
   };
   function initTabs() {
-    var tabs = $$("[role=tab]");
+    var tabs = $$("#nav [role=tab]");
     tabs.forEach(function (b, i) {
-      b.addEventListener("click", function () { A.showTab(b.dataset.tab); });
+      b.addEventListener("click", function () {
+        var open = !$("#app").classList.contains("panel-closed");
+        if (open && activeTab === b.dataset.tab) A.openPanel(false); else A.showTab(b.dataset.tab);
+      });
       b.addEventListener("keydown", function (e) {
         var j = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : -1;
-        if (j < 0) return; e.preventDefault(); j = (j + tabs.length) % tabs.length; tabs[j].focus(); A.showTab(tabs[j].dataset.tab);
+        if (j < 0) return; e.preventDefault(); j = (j + tabs.length) % tabs.length; tabs[j].focus();
       });
     });
-    var app = $("#app"), menu = $("#btn-menu");
-    menu.addEventListener("click", function () {
-      var open = app.classList.toggle("panel-closed") === false;
-      menu.setAttribute("aria-expanded", open);
-      setTimeout(function () { A.map.invalidateSize(); }, 250);
+    $("#btn-panel-close").addEventListener("click", function () { A.openPanel(false); var t = $("#t-" + activeTab); if (t) t.focus(); });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && !$("#app").classList.contains("panel-closed") && !(A.tools && A.tools.isDrawing()) &&
+        !$("#disclaimer").open && document.activeElement && $("#panel").contains(document.activeElement)) A.openPanel(false);
     });
-    if (window.matchMedia("(max-width: 820px)").matches) { app.classList.add("panel-closed"); menu.setAttribute("aria-expanded", "false"); }
+    $("#app").classList.add("panel-closed");
   }
 
   /* ---------- peta ---------- */
@@ -600,6 +616,6 @@
     buildBaseUI(); buildLayerUI(); buildInfo(); initResearch(); initPrint();
     A.context.init(); A.tools.init(); A.geoportal.init();
     initDisclaimer();
-    A.showTab("cari");
+    A.showTab("cari", { open: false });
   };
 })();

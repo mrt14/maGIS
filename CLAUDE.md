@@ -15,6 +15,9 @@ maGIS: webgis pribadi, situs statik. Acuan: PRD dan TRD maGIS (20 Desember 2026)
 - Setiap perubahan berkas js/ atau css/ wajib menaikkan nomor versi: `?v=` pada tautan di `index.html` dan `version` di `js/config.js`. GitHub Pages men-cache berkas 10 menit, dan tanpa ini pemakai bisa menerima campuran berkas lama dan baru.
 - Layer baru wajib punya `cite` di `config.js`, satu baris di `docs/DATA_SOURCES.md`, dan uji dengan sampel respons asli bila ada.
 
+## Tata letak
+Menu tujuh tab ada di bilah atas (`#nav`). Mengeklik satu tab membuka panel kiri (`App.showTab`); mengeklik tab yang sama atau tombol Tutup menutupnya. Panel tertutup saat mulai, peta penuh.
+
 ## Desain
 Pakai token di `css/tokens.css`; jangan menambah warna baru untuk antarmuka. `accent` hanya di bilah atas, alat gambar aktif, dan titik ikon. Di dalam panel, cincin fokus dan tepi kolom isian memakai `brand` dan `muted` (lihat catatan aksesibilitas di buku merek). Teks: Indonesia baku ringan, "Anda", tanpa emoji dan tanda seru. Tulis selalu **maGIS**.
 
