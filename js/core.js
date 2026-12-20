@@ -218,7 +218,7 @@
   var searchSeq = 0, searchLayer = null;
   function showBoundary(geo) {
     if (searchLayer) { A.map.removeLayer(searchLayer); searchLayer = null; }
-    if (geo && /Polygon|LineString/.test(geo.type)) {
+    if (geo && /Polygon|LineString|FeatureCollection/.test(geo.type)) {
       searchLayer = L.geoJSON(geo, { style: { color: "#0f5c4d", weight: 2.5, fillOpacity: 0.06, dashArray: "6 4" } }).addTo(A.map);
     }
   }
@@ -258,45 +258,98 @@
   }
 
   /* ---------- wilayah berjenjang (F-03) ---------- */
+  // Daftar dan batas dari ArcGIS MapServer SIGI PU. Nama dipakai sebagai nilai pilihan; tanda kutip di-escape untuk SQL ArcGIS.
   var regCache = {}, regSeq = 0;
+  function sqlStr(v) { return "'" + String(v).replace(/'/g, "''") + "'"; }
+  function arcQuery(url, p) {
+    var q = Object.assign({ f: "json", returnGeometry: "false" }, p);
+    return A.getJSON(url + "/query?" + Object.keys(q).map(function (k) { return k + "=" + encodeURIComponent(q[k]); }).join("&"), { timeout: 30000 });
+  }
   function title(s) {
-    return String(s).toLowerCase().replace(/(^|[\s\-\/])([a-zà-ÿ])/g, function (m, a, b) { return a + b.toUpperCase(); })
-      .replace(/\b(Dki|Di|Diy|Ii|Iii|Iv)\b/g, function (m) { return m.toUpperCase(); });
+    return String(s).trim().toLowerCase().replace(/(^|[\s\-\/(])([a-zà-ÿ])/g, function (m, a, b) { return a + b.toUpperCase(); })
+      .replace(/\b(Dki|Di|Diy|Ii|Iii|Iv|Vi|Vii|Viii|Ix|Xi|Xii)\b/g, function (m) { return m.toUpperCase(); });
   }
-  async function regList(path) {
-    if (!regCache[path]) regCache[path] = await A.getJSON(C.wilayah + path + ".json");
-    var d = regCache[path]; if (!Array.isArray(d)) throw new Error("daftar wilayah salah format");
-    return d;
+  function uniqSorted(arr) {
+    var seen = {}; return arr.map(function (x) { return String(x || "").trim(); }).filter(function (x) { if (!x || seen[x.toUpperCase()]) return false; seen[x.toUpperCase()] = 1; return true; })
+      .sort(function (a, b) { return a.localeCompare(b, "id"); });
   }
+  async function regNames(key, url, where, field) {
+    if (!regCache[key]) {
+      var j = await arcQuery(url, { where: where, outFields: field, orderByFields: field });
+      if (!j || !Array.isArray(j.features)) throw new Error((j && j.error && j.error.message) || "daftar wilayah salah format");
+      regCache[key] = uniqSorted(j.features.map(function (f) { return f.attributes && f.attributes[field]; }));
+    }
+    return regCache[key];
+  }
+  // Nama provinsi di data kecamatan 2018 ditulis kapital dan memakai nama lama (sebelum pemekaran Papua).
+  function kecProvCands(prov) {
+    var u = prov.toUpperCase().replace("DAERAH KHUSUS IBUKOTA", "DKI").replace("DAERAH ISTIMEWA", "DI");
+    return /^PAPUA/.test(u) ? [u, "PAPUA", "PAPUA BARAT"] : [u];
+  }
+  function kecWhere(prov, kab, withProv) {
+    var w = "Kabupaten = " + sqlStr(kab.toUpperCase());
+    return withProv ? w + " AND Provinsi IN (" + kecProvCands(prov).map(sqlStr).join(",") + ")" : w;
+  }
+  function regLevel(lvl, v) {
+    var W = C.wilayah;
+    if (lvl === "prov") return { url: W.prov, where: "WADMPR = " + sqlStr(v.prov), tol: 0.003 };
+    if (lvl === "kab") return { url: W.kab, where: "WADMPR = " + sqlStr(v.prov) + " AND WADMKK = " + sqlStr(v.kab), tol: 0.0005 };
+    return { url: W.kec, where: kecWhere(v.prov, v.kab, false) + " AND Kecamatan = " + sqlStr(v.kec.toUpperCase()), tol: 0.0001 };
+  }
+  async function regBoundary(lvl, v) {
+    var L0 = regLevel(lvl, v);
+    var gj = await arcQuery(L0.url, { where: L0.where, outFields: "*", returnGeometry: "true", outSR: 4326, maxAllowableOffset: L0.tol, geometryPrecision: 5, f: "geojson" });
+    if (!gj || !Array.isArray(gj.features)) throw new Error("respons batas salah format");
+    var feats = gj.features.filter(function (f) { return f.geometry && /Polygon/.test(f.geometry.type); });
+    if (!feats.length) throw new Error("batas tidak ditemukan");
+    return { type: "FeatureCollection", features: feats.map(function (f) { return { type: "Feature", geometry: f.geometry, properties: {} }; }) };
+  }
+  var REG_SRC = { prov: "Batas provinsi: SIGI Kementerian PU.", kab: "Batas kabupaten/kota: BIG edisi September 2023, via SIGI Kementerian PU.", kec: "Batas kecamatan: data 2018, via SIGI Kementerian PU; nama dan batas bisa sudah berubah." };
   function fillSel(sel, list, ph) {
-    sel.innerHTML = "<option value=''>" + esc(ph) + "</option>" + list.map(function (r) { return "<option value='" + esc(r.id) + "'>" + esc(title(r.name)) + "</option>"; }).join("");
+    sel.innerHTML = "<option value=''>" + esc(ph) + "</option>" + list.map(function (n) { return "<option value='" + esc(n) + "'>" + esc(title(n)) + "</option>"; }).join("");
     sel.disabled = !list.length;
   }
   function initRegions() {
-    var sel = { prov: $("#reg-prov"), kab: $("#reg-kab"), kec: $("#reg-kec"), desa: $("#reg-desa") }, st = $("#reg-status");
-    var order = ["prov", "kab", "kec", "desa"];
-    var next = { prov: ["kab", "regencies/", "Pilih kabupaten atau kota"], kab: ["kec", "districts/", "Pilih kecamatan"], kec: ["desa", "villages/", "Pilih desa atau kelurahan"] };
-    var reset = { kab: "Pilih provinsi dahulu", kec: "Pilih kabupaten atau kota dahulu", desa: "Pilih kecamatan dahulu" };
-    regList("provinces").then(function (l) { fillSel(sel.prov, l, "Pilih provinsi"); st.textContent = "Daftar wilayah: proyek api-wilayah-indonesia (komunitas, bukan sumber resmi)."; })
-      .catch(function (e) { sel.prov.innerHTML = "<option value=''>Gagal dimuat</option>"; st.textContent = "Gagal dimuat: " + e.message + ". Pencarian tempat tetap bisa dipakai."; st.className = "meta error"; });
+    var sel = { prov: $("#reg-prov"), kab: $("#reg-kab"), kec: $("#reg-kec") }, st = $("#reg-status");
+    var order = ["prov", "kab", "kec"];
+    var reset = { kab: "Pilih provinsi dahulu", kec: "Pilih kabupaten atau kota dahulu" };
+    var setSt = function (t, err) { st.textContent = t; st.className = "meta" + (err ? " error" : ""); };
+    regNames("prov", C.wilayah.prov, "1=1", "WADMPR").then(function (l) { fillSel(sel.prov, l, "Pilih provinsi"); setSt("Pilih wilayah untuk menampilkan batasnya. Sumber: SIGI Kementerian PU (data BIG), tidak resmi untuk penetapan batas."); })
+      .catch(function (e) { sel.prov.innerHTML = "<option value=''>Gagal dimuat</option>"; setSt("Gagal dimuat: " + e.message + ". Pencarian tempat tetap bisa dipakai.", true); });
+    $("#reg-clear").addEventListener("click", function () { ++regSeq; showBoundary(null); setSt("Batas wilayah dihapus dari peta."); });
     order.forEach(function (lvl, i) {
       sel[lvl].addEventListener("change", async function () {
-        var id = sel[lvl].value, my = ++regSeq;
-        for (var j = i + 1; j < 4; j++) { var k = order[j]; sel[k].innerHTML = "<option value=''>" + esc(reset[k] || "") + "</option>"; sel[k].disabled = true; }
-        if (!id) return;
-        var names = order.slice(0, i + 1).map(function (k) { return sel[k].options[sel[k].selectedIndex].text; }).reverse();
-        st.className = "meta";
-        if (next[lvl]) {
-          try { var l = await regList(next[lvl][1] + id); if (my === regSeq) fillSel(sel[next[lvl][0]], l, next[lvl][2]); }
-          catch (e) { st.textContent = "Gagal memuat daftar berikutnya: " + e.message; st.className = "meta error"; }
-        }
-        st.textContent = "Mencari " + names[0] + "…";
+        var my = ++regSeq;
+        for (var j = i + 1; j < order.length; j++) { var k = order[j]; sel[k].innerHTML = "<option value=''>" + esc(reset[k]) + "</option>"; sel[k].disabled = true; }
+        var v = { prov: sel.prov.value, kab: sel.kab.value, kec: sel.kec.value };
+        if (!sel[lvl].value) return;
+        var label = title(sel[lvl].value);
+        if (lvl === "prov") regNames("kab|" + v.prov, C.wilayah.kab, "WADMPR = " + sqlStr(v.prov), "WADMKK")
+          .then(function (l) { if (my === regSeq) fillSel(sel.kab, l, "Pilih kabupaten atau kota"); })
+          .catch(function (e) { if (my === regSeq) setSt("Gagal memuat daftar kabupaten/kota: " + e.message, true); });
+        if (lvl === "kab") regNames("kec|" + v.prov + "|" + v.kab, C.wilayah.kec, kecWhere(v.prov, v.kab, true), "Kecamatan")
+          .then(function (l) { return l.length ? l : regNames("kec|*|" + v.kab, C.wilayah.kec, kecWhere(v.prov, v.kab, false), "Kecamatan"); })
+          .then(function (l) { if (my === regSeq) fillSel(sel.kec, l, l.length ? "Pilih kecamatan" : "Kecamatan tidak tersedia"); })
+          .catch(function (e) { if (my === regSeq) setSt("Gagal memuat daftar kecamatan: " + e.message, true); });
+        setSt("Memuat batas " + label + "…");
         try {
-          var res = await A.nominatim("/search", { q: names.join(", "), countrycodes: "id", limit: 1, polygon_geojson: 1 }, function () { return my !== regSeq; });
+          var gj = await regBoundary(lvl, v);
           if (my !== regSeq) return;
-          if (res && res[0]) { goResult(res[0]); st.textContent = names[0] + ": peta dipindahkan. Batas dari OpenStreetMap, bukan batas resmi."; }
-          else st.textContent = names[0] + " tidak ditemukan di OpenStreetMap. Pilih tingkat lain.";
-        } catch (e) { if (!e.stale) { st.textContent = "Gagal memindahkan peta: " + e.message; st.className = "meta error"; } }
+          showBoundary(gj);
+          if (searchLayer) A.map.fitBounds(searchLayer.getBounds(), { padding: [20, 20], maxZoom: 15 });
+          setSt(label + ": batas ditampilkan. " + REG_SRC[lvl] + " Tidak resmi untuk penetapan batas.");
+          A.log("wilayah", "Menampilkan batas " + label, { sumber: "SIGI Kementerian PU" });
+        } catch (e) {
+          if (my !== regSeq) return;
+          // Cadangan: pindahkan peta lewat Nominatim (OpenStreetMap)
+          var names = order.slice(0, i + 1).map(function (k) { return title(v[k]); }).reverse();
+          try {
+            var res = await A.nominatim("/search", { q: names.join(", "), countrycodes: "id", limit: 1, polygon_geojson: 1 }, function () { return my !== regSeq; });
+            if (my !== regSeq) return;
+            if (res && res[0]) { goResult(res[0]); setSt(label + ": batas SIGI gagal dimuat (" + e.message + "); peta dipindahkan lewat OpenStreetMap, bukan batas resmi."); }
+            else setSt(label + ": batas gagal dimuat (" + e.message + ") dan tidak ditemukan di OpenStreetMap.", true);
+          } catch (e2) { if (!e2.stale) setSt("Gagal menampilkan " + label + ": " + e.message, true); }
+        }
       });
     });
   }
@@ -668,7 +721,7 @@
       return "<li><b>" + esc(e.name) + "</b><br><span class='meta'>" + esc(e.cite.publisher) + ". " + esc(e.cite.title) + ".</span></li>";
     });
     [["Nominatim (pencarian dan alamat)", "OpenStreetMap Foundation"], ["Overpass API (fasilitas)", "Kontributor OpenStreetMap"],
-      ["Open-Meteo (cuaca, ketinggian, kualitas udara)", "Open-Meteo.com, gratis untuk non-komersial"], ["api-wilayah-indonesia (daftar wilayah)", "Proyek komunitas, bukan sumber resmi"]]
+      ["Open-Meteo (cuaca, ketinggian, kualitas udara)", "Open-Meteo.com, gratis untuk non-komersial"], ["SIGI Kementerian PU (daftar dan batas wilayah, data BIG)", "Kab/kota edisi September 2023, kecamatan 2018; tidak resmi untuk penetapan batas"]]
       .forEach(function (x) { items.push("<li><b>" + esc(x[0]) + "</b><br><span class='meta'>" + esc(x[1]) + "</span></li>"); });
     $("#source-info").innerHTML = items.join("");
     $("#app-version").textContent = "maGIS " + C.version + ". Kode tanpa lisensi; semua hak dipegang pemilik.";

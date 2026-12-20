@@ -1,7 +1,7 @@
 /* maGIS — konfigurasi. Dimuat pertama; tanpa ketergantungan. */
 window.App = window.App || {};
 App.config = {
-  version: "0.2.5",
+  version: "0.2.6",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -20,7 +20,13 @@ App.config = {
   gibs: "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/",
   rainviewer: "https://api.rainviewer.com/public/weather-maps.json",
   petabencana: "https://data.petabencana.id/reports?timeperiod=604800&geoformat=geojson", // 7 hari
-  wilayah: "https://emsifa.github.io/api-wilayah-indonesia/api/",
+  // Cari wilayah (F-03): daftar dan batas dari server SIGI Kementerian PU (CORS memantulkan asal halaman). Diuji 20 Des 2026.
+  // Pengganti api-wilayah-indonesia (emsifa.github.io), yang kini dialihkan ke alamat http sehingga diblokir peramban.
+  wilayah: {
+    prov: "https://sigi.pu.go.id/serverpu/rest/services/Batas_Administrasi_Provinsi_Indonesia_MIL1/MapServer/0", // 38 provinsi
+    kab: "https://sigi.pu.go.id/serverpu/rest/services/ADMINISTRASI_KABKOTA/MapServer/0", // BIG, edisi September 2023
+    kec: "https://sigi.pu.go.id/serverpu/rest/services/Batas_kecamatan_2018/MapServer/0" // data 2018
+  },
   nominatimGapMs: 1100,
   maxImportBytes: 40 * 1024 * 1024,
   defaultView: { lat: -2.5, lon: 118, z: 5, base: "osm" },

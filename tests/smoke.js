@@ -48,9 +48,15 @@ const MOCK = [
   ] } })],
   [/api\.rainviewer\.com/, () => ({ host: "https://tilecache.rainviewer.com", radar: { past: [{ time: now / 1000 - 600, path: "/v2/radar/1" }, { time: now / 1000, path: "/v2/radar/2" }] } })],
   [/geoservices\.big\.go\.id\/rbi\/rest\/services\/BATASWILAYAH\/BATAS_WILAYAH\/MapServer\?f=json/, () => ({ mapName: "BATAS_WILAYAH", copyrightText: "BIG", layers: [{ id: 0, name: "Batas Provinsi", parentLayerId: -1, subLayerIds: null }, { id: 1, name: "Grup Kabupaten", parentLayerId: -1, subLayerIds: [2] }, { id: 2, name: "Batas Kabupaten", parentLayerId: 1, subLayerIds: null }] })],
-  [/emsifa\.github\.io.*provinces/, () => [{ id: "31", name: "DKI JAKARTA" }, { id: "32", name: "JAWA BARAT" }]],
+  // Cari wilayah: SIGI PU. Contoh bentuk respons asli (20 Des 2026); nama berbahaya untuk uji escape.
+  [/Batas_Administrasi_Provinsi_Indonesia_MIL1\/MapServer\/0\/query.*f=json/, () => ({ features: [{ attributes: { WADMPR: "DKI Jakarta" } }, { attributes: { WADMPR: "Jawa Barat" } }, { attributes: { WADMPR: "Papua Pegunungan" } }] })],
+  [/Batas_Administrasi_Provinsi_Indonesia_MIL1\/MapServer\/0\/query.*f=geojson/, () => ({ type: "FeatureCollection", features: [{ type: "Feature", properties: { WADMPR: "Jawa Barat" }, geometry: { type: "MultiPolygon", coordinates: [[[[106.4, -7.8], [108.8, -7.8], [108.8, -5.9], [106.4, -5.9], [106.4, -7.8]]]] } }] })],
+  [/ADMINISTRASI_KABKOTA\/MapServer\/0\/query.*f=json/, () => ({ features: [{ attributes: { WADMKK: "Kota Bandung" } }, { attributes: { WADMKK: "Bandung" } }, { attributes: { WADMKK: "Bandung" } }, { attributes: { WADMKK: "<img src=x onerror=alert(1)>" } }] })],
+  [/ADMINISTRASI_KABKOTA\/MapServer\/0\/query.*f=geojson/, () => ({ type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[[107.54, -6.97], [107.74, -6.97], [107.74, -6.84], [107.54, -6.84], [107.54, -6.97]]] } }] })],
+  [/Batas_kecamatan_2018\/MapServer\/0\/query.*f=json/, () => ({ features: [{ attributes: { Kecamatan: "COBLONG" } }, { attributes: { Kecamatan: "SUKAJADI" } }] })],
+  [/Batas_kecamatan_2018\/MapServer\/0\/query.*f=geojson/, () => ({ type: "FeatureCollection", features: [] })],
   [/planologi\.kehutanan\.go\.id.*KWSHUTAN_AR_250K\/MapServer\/legend\?f=json/, () => ({ layers: [{ layerName: "KWSHUTAN", legend: [{ label: "Hutan Lindung", contentType: "image/png", imageData: "iVBORw0KGgo=" }, { label: "<b>x</b>", contentType: "image/png", imageData: "bad\"onerror=alert(1)" }] }] })],
-  [/emsifa\.github\.io.*regencies\/31/, () => [{ id: "3171", name: "KOTA JAKARTA PUSAT" }]]
+  [/emsifa\.github\.io/, () => { throw "tidak dipakai lagi"; }]
 ];
 const IMG = /sigi\.pu\.go\.id.*\/export\?|geoportal\.esdm\.go\.id.*\/export\?|planologi\.kehutanan\.go\.id.*\/export\?|geoservices\.big\.go\.id.*\/export\?|gis\.bnpb\.go\.id.*\/exportImage\?|tile\.openstreetmap|basemaps\.cartocdn|opentopomap|arcgisonline|gibs\.earthdata|tilecache\.rainviewer/;
 
@@ -105,9 +111,24 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.click("#search-results .result");
   ok(Math.abs(await p.evaluate(() => App.map.getCenter().lat) + 6.175) < 0.02, "memilih hasil memindahkan peta");
   await p.waitForFunction(() => document.querySelectorAll("#reg-prov option").length > 2);
-  await p.selectOption("#reg-prov", "31");
+  ok(await p.locator("#reg-prov option").count() === 4 && await p.locator("#reg-desa").count() === 0, "38-provinsi SIGI: daftar provinsi dimuat, tingkat desa tidak ada");
+  await p.selectOption("#reg-prov", "Jawa Barat");
   await p.waitForFunction(() => !document.getElementById("reg-kab").disabled);
-  ok(await p.locator("#reg-kab option").count() === 2, "kabupaten dimuat setelah provinsi dipilih");
+  await p.waitForFunction(() => /batas ditampilkan|Gagal/.test(document.getElementById("reg-status").textContent));
+  ok(await p.locator("#reg-kab option").count() === 4, "kabupaten dimuat setelah provinsi dipilih, nama ganda disatukan");
+  ok(/Jawa Barat: batas ditampilkan/.test(await p.locator("#reg-status").innerText()) && Math.abs(await p.evaluate(() => App.map.getCenter().lng) - 107.6) < 0.3, "batas provinsi digambar dan peta diperbesar ke sana");
+  ok(!/<img/.test(await p.locator("#reg-kab").innerHTML()), "nama wilayah di-escape");
+  await p.selectOption("#reg-kab", "Kota Bandung");
+  await p.waitForFunction(() => !document.getElementById("reg-kec").disabled && /Kota Bandung: batas/.test(document.getElementById("reg-status").textContent));
+  ok(await p.locator("#reg-kec option").count() === 3 && /Coblong/.test(await p.locator("#reg-kec").innerText()), "kecamatan dimuat setelah kabupaten dipilih");
+  ok(/BIG edisi September 2023/.test(await p.locator("#reg-status").innerText()), "sumber batas kabupaten disebut");
+  const kabUrl = hits.filter(u => /ADMINISTRASI_KABKOTA.*f=geojson/.test(u)).pop() || "";
+  ok(/where=WADMPR%20%3D%20'Jawa%20Barat'%20AND%20WADMKK%20%3D%20'Kota%20Bandung'/.test(kabUrl) || /WADMKK%20%3D%20%27Kota%20Bandung%27/.test(kabUrl), "query batas memakai nama provinsi dan kabupaten");
+  await p.selectOption("#reg-kec", "COBLONG");
+  await p.waitForFunction(() => /Coblong: /.test(document.getElementById("reg-status").textContent), null, { timeout: 8000 });
+  ok(/batas SIGI gagal dimuat .*OpenStreetMap/.test(await p.locator("#reg-status").innerText()), "batas kecamatan kosong: cadangan lewat OpenStreetMap");
+  await p.click("#reg-clear");
+  ok(/dihapus/.test(await p.locator("#reg-status").innerText()), "tombol Hapus batas bekerja");
 
   console.log("F-05 kartu sekitar titik");
   await p.click("#map", { position: { x: 600, y: 400 } });
