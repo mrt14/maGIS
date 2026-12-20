@@ -482,7 +482,18 @@
     try {
       if (!st.layer) {
         st.layer = await makers[def.kind](def, st);
-        var tiles = st.layer.on && st.layer instanceof L.TileLayer, errs = 0;
+        if (st.layer instanceof L.TileLayer) {
+          var errs = 0, loads = 0;
+          st.layer.on("tileload", function () { loads++; });
+          st.layer.on("tileerror", function () {
+            if (!def.sparse && ++errs === 3) setNote(def.id, "Sebagian ubin gagal dimuat. Layanan mungkin tidak mencakup area ini atau sedang gangguan. Layer lain tidak terpengaruh.", true);
+            else if (def.sparse) errs++;
+          });
+          if (def.sparse) st.layer.on("load", function () {
+            if (loads === 0 && errs > 0) setNote(def.id, "Tidak ada titik panas di area yang tampil pada " + st.date + ", atau data tanggal itu belum tersedia. Geser peta ke area lain atau pilih tanggal lebih lama.", false);
+            else if (loads > 0) setNote(def.id, st.note || "Aktif.");
+          });
+        }
         if (tiles && !def.sparse) st.layer.on("tileerror", function () { if (++errs === 3) setNote(def.id, "Sebagian ubin gagal dimuat. Layanan mungkin tidak mencakup area ini atau sedang gangguan. Layer lain tidak terpengaruh.", true); });
       }
       if (!st.on) return; // dimatikan saat memuat

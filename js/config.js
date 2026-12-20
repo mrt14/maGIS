@@ -69,7 +69,7 @@ App.config = {
       cite: { publisher: "NASA Global Imagery Browse Services (GIBS)", title: "MODIS Terra Corrected Reflectance (True Color)", url: "https://nasa-gibs.github.io/gibs-api-docs/" } },
     { id: "hotspot", kind: "gibs", name: "Titik panas (VIIRS)", layer: "VIIRS_SNPP_Thermal_Anomalies_375m_All",
       level: 8, ext: "png", maxNative: 8, sparse: true,
-      probe: { layer: "VIIRS_SNPP_CorrectedReflectance_TrueColor", level: 9, ext: "jpg" },
+      probe: { layer: "MODIS_Terra_CorrectedReflectance_TrueColor", level: 9, ext: "jpg" }, // tanggal diperiksa lewat MODIS (terbukti ada); titik panas NRT diasumsikan sama atau lebih baru
       note: "Indikasi panas dari satelit, bukan konfirmasi kebakaran. Bisa berupa api terbuka, industri, atau gas suar. Wilayah tanpa titik tidak menampilkan apa pun.",
       legend: "Titik berwarna merah sampai kuning = anomali termal terdeteksi pada tanggal itu.",
       meta: { resolusi: "375 m", cakupan: "Global", pembaruan: "Harian" },
