@@ -1,7 +1,7 @@
 /* maGIS — konfigurasi. Dimuat pertama; tanpa ketergantungan. */
 window.App = window.App || {};
 App.config = {
-  version: "0.2.14",
+  version: "0.2.15",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -40,12 +40,16 @@ App.config = {
     { id: "osm", name: "OpenStreetMap", url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", maxZoom: 19,
       attr: "&copy; kontributor <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a>",
       cite: { publisher: "OpenStreetMap Foundation", title: "Ubin peta OpenStreetMap", url: "https://www.openstreetmap.org/copyright" } },
-    { id: "carto-light", name: "CARTO Terang", url: "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", maxZoom: 20, subdomains: "abcd",
-      attr: "&copy; OpenStreetMap, &copy; <a href=\"https://carto.com/attributions\">CARTO</a>",
-      cite: { publisher: "CARTO", title: "Basemap Positron (data OpenStreetMap)", url: "https://carto.com/attributions" } },
-    { id: "carto-dark", name: "CARTO Gelap", url: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", maxZoom: 20, subdomains: "abcd",
-      attr: "&copy; OpenStreetMap, &copy; <a href=\"https://carto.com/attributions\">CARTO</a>",
-      cite: { publisher: "CARTO", title: "Basemap Dark Matter (data OpenStreetMap)", url: "https://carto.com/attributions" } },
+    // CARTO dihapus (v0.2.15): sejak September 2026 ubin CARTO wajib API key. Pengganti: Esri Kanvas tanpa key.
+    // Esri: detail di Indonesia sampai zoom 13; lebih dekat diperbesar (maxNativeZoom). Label dari layer referensi.
+    { id: "esri-gray", name: "Esri Kanvas Terang", url: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+      labels: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}", maxZoom: 19, maxNativeZoom: 13,
+      attr: "Tiles &copy; Esri &mdash; Esri, HERE, Garmin, &copy; OpenStreetMap",
+      cite: { publisher: "Esri", title: "World Light Gray Canvas (dasar dan referensi)", url: "https://www.arcgis.com/home/item.html?id=ed712cb1db3e4bae9e85329040fb9a49" } },
+    { id: "esri-dark", name: "Esri Kanvas Gelap", url: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+      labels: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", maxZoom: 19, maxNativeZoom: 13,
+      attr: "Tiles &copy; Esri &mdash; Esri, HERE, Garmin, &copy; OpenStreetMap",
+      cite: { publisher: "Esri", title: "World Dark Gray Canvas (dasar dan referensi)", url: "https://www.arcgis.com/home/item.html?id=a284a9b99b3446a3910d4144a50990f6" } },
     { id: "topo", name: "OpenTopoMap", url: "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", maxZoom: 17, subdomains: "abc",
       attr: "&copy; OpenStreetMap, SRTM | &copy; <a href=\"https://opentopomap.org\">OpenTopoMap</a> (CC-BY-SA)",
       cite: { publisher: "OpenTopoMap", title: "Peta topografi OpenTopoMap", url: "https://opentopomap.org" } },

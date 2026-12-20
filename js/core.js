@@ -151,8 +151,13 @@
   A.setBase = function (id) {
     var def = C.bases.filter(function (b) { return b.id === id; })[0] || C.bases[0];
     if (A.baseLayer) A.map.removeLayer(A.baseLayer);
-    A.baseLayer = L.tileLayer(def.url, { maxZoom: def.maxZoom, subdomains: def.subdomains || "abc", attribution: def.attr, zIndex: 1 }).addTo(A.map);
-    A.baseLayer.on("tileerror", function () { A.status("Sebagian ubin peta dasar gagal dimuat. Coba peta dasar lain lewat tombol Peta dasar di pojok peta."); });
+    var o = { maxZoom: def.maxZoom, maxNativeZoom: def.maxNativeZoom || def.maxZoom, subdomains: def.subdomains || "abc", attribution: def.attr, zIndex: 1 };
+    var tl = L.tileLayer(def.url, o);
+    tl.on("tileerror", function () { A.status("Sebagian ubin peta dasar gagal dimuat. Coba peta dasar lain lewat tombol Peta dasar di pojok peta."); });
+    // Label nama tempat (Esri Kanvas) di pane sendiri, di atas layer data tetapi di bawah penanda.
+    if (def.labels && !A.map.getPane("baselabels")) { var pn = A.map.createPane("baselabels"); pn.style.zIndex = 450; pn.style.pointerEvents = "none"; }
+    A.baseLayer = def.labels ? L.layerGroup([tl, L.tileLayer(def.labels, Object.assign({}, o, { attribution: "", pane: "baselabels" }))]) : tl;
+    A.baseLayer.addTo(A.map);
     A.base = def.id;
     $$("input[name=base]").forEach(function (r) { r.checked = r.value === def.id; });
     writeHash();

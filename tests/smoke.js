@@ -98,7 +98,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
     for (const [re, fn] of MOCK) if (re.test(u)) { hits.push(u); try { const r = fn(), x = r && r.__xml; return route.fulfill({ status: 200, contentType: x ? "application/xml" : "application/json", headers: { "access-control-allow-origin": "*" }, body: x || JSON.stringify(r) }); } catch (e) { return route.abort(); } }
     hits.push("TAK DITIRU " + u); return route.abort();
   });
-  await p.goto(base + "#-6.2/106.8/10/carto-light");
+  await p.goto(base + "#-6.2/106.8/10/esri-gray");
 
   console.log("F-14 penafian");
   ok(await p.evaluate(() => document.getElementById("disclaimer").open), "dialog penafian muncul pertama kali");
@@ -122,7 +122,9 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.waitForFunction(() => App.map.getSize().x > 1000, null, { timeout: 3000 }).catch(() => {}); ok(await p.evaluate(() => App.map.getSize().x > 1000), "peta mengisi lebar penuh saat panel tertutup");
 
   console.log("F-01 peta dasar dan tautan");
-  ok(await p.evaluate(() => App.map.getZoom()) === 10 && await p.evaluate(() => App.base) === "carto-light", "posisi dan peta dasar dibaca dari #hash");
+  ok(await p.evaluate(() => App.map.getZoom()) === 10 && await p.evaluate(() => App.base) === "esri-gray", "posisi dan peta dasar dibaca dari #hash");
+  ok(await p.evaluate(() => App.baseLayer.getLayers && App.baseLayer.getLayers().length === 2 && App.map.getPane("baselabels") != null), "Esri Kanvas: ubin dasar dan label nama tempat dimuat bersama");
+  ok(await p.evaluate(() => !App.config.bases.some(b => /cartocdn/.test(b.url))), "CARTO (wajib API key sejak Sep 2026) tidak dipakai lagi");
   ok(await p.locator("#map .leaflet-top.leaflet-right #btn-base").count() === 1 && await p.locator("#panel input[name=base]").count() === 0, "pemilih peta dasar ada di pojok kanan atas peta, bukan di panel");
   ok(!(await p.locator("#base-list").isVisible()), "daftar peta dasar tertutup di awal");
   await p.click("#btn-base");
