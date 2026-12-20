@@ -1,0 +1,573 @@
+/* maGIS — inti: peta, peta dasar, layer tematik, pencarian, wilayah, favorit, riwayat, sitasi, tautan, cetak. */
+(function () {
+  "use strict";
+  var A = window.App, C = A.config, G = A.geo, esc = G.esc;
+  A.esc = esc;
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  A.$ = $; A.$$ = $$;
+  var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  A.sleep = sleep;
+
+  /* ---------- toast, simpan, salin, unduh ---------- */
+  var toastTimer;
+  A.toast = function (msg, ms) {
+    var t = $("#toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove("show"); }, ms || 3500);
+  };
+  A.status = function (msg) { $("#st-msg").textContent = msg || ""; };
+
+  var storeWarned = false;
+  A.store = {
+    get: function (k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set: function (k, v) {
+      try { localStorage.setItem(k, JSON.stringify(v)); return true; }
+      catch (e) {
+        if (!storeWarned) { storeWarned = true; A.toast("Penyimpanan peramban penuh atau diblokir. Gambar dan riwayat tidak akan bertahan setelah muat ulang.", 7000); }
+        return false;
+      }
+    }
+  };
+
+  A.copy = function (text, okMsg) {
+    var done = function () { A.toast(okMsg || "Tersalin."); };
+    var fallback = function () {
+      var ta = document.createElement("textarea"); ta.value = text; ta.setAttribute("readonly", "");
+      ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); done(); } catch (e) { A.toast("Gagal menyalin. Salin teks secara manual."); }
+      document.body.removeChild(ta);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
+  };
+
+  A.download = function (name, text, mime) {
+    var blob = new Blob([text], { type: mime || "application/json" }), url = URL.createObjectURL(blob);
+    var a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click();
+    document.body.removeChild(a); setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+  };
+
+  /* ---------- riwayat analisis (F-23) ---------- */
+  A.log = function (type, text, params) {
+    var log = A.store.get("magis.log", []);
+    log.unshift({ t: new Date().toISOString(), type: type, text: text, params: params || {} });
+    A.store.set("magis.log", log.slice(0, 500));
+    renderLog();
+  };
+  function renderLog() {
+    var ul = $("#log-list"); if (!ul) return;
+    var log = A.store.get("magis.log", []);
+    ul.innerHTML = log.length ? log.slice(0, 100).map(function (e) {
+      var p = Object.keys(e.params || {}).map(function (k) { return esc(k) + "=" + esc(e.params[k]); }).join("; ");
+      return "<li><span class='meta'>" + esc(G.formatDateTimeID(new Date(e.t))) + " · " + esc(e.type) + "</span><br>" + esc(e.text) + (p ? "<br><span class='meta'>" + p + "</span>" : "") + "</li>";
+    }).join("") : "<li class='empty-box'>Belum ada catatan. Klik peta atau impor data untuk memulai.</li>";
+  }
+
+  /* ---------- jaringan ---------- */
+  A.getJSON = async function (url, opt) {
+    opt = opt || {};
+    var ctl = new AbortController(), ms = opt.timeout || 15000, timer = setTimeout(function () { ctl.abort(); }, ms), res;
+    try {
+      res = await fetch(url, { method: opt.method || "GET", body: opt.body, headers: opt.headers, signal: ctl.signal, credentials: "omit" });
+    } catch (e) {
+      clearTimeout(timer);
+      throw new Error(e.name === "AbortError" ? "layanan tidak membalas dalam " + Math.round(ms / 1000) + " detik" : "tidak bisa terhubung (jaringan atau izin lintas-asal diblokir)");
+    }
+    clearTimeout(timer);
+    if (!res.ok) throw new Error("layanan menjawab status " + res.status);
+    try { return await res.json(); } catch (e) { throw new Error("respons bukan JSON yang valid"); }
+  };
+  A.qs = function (o) {
+    return Object.keys(o).filter(function (k) { return o[k] != null && o[k] !== ""; })
+      .map(function (k) { return encodeURIComponent(k) + "=" + encodeURIComponent(o[k]); }).join("&");
+  };
+
+  // Antrean tunggal Nominatim: satu permintaan per 1,1 detik. isStale() menggugurkan permintaan yang sudah tidak dibutuhkan.
+  var nomChain = Promise.resolve(), nomLast = 0;
+  A.nominatim = function (path, params, isStale) {
+    var run = nomChain.then(async function () {
+      if (isStale && isStale()) { var s = new Error("basi"); s.stale = true; throw s; }
+      var wait = nomLast + C.nominatimGapMs - Date.now(); if (wait > 0) await sleep(wait);
+      if (isStale && isStale()) { var s2 = new Error("basi"); s2.stale = true; throw s2; }
+      nomLast = Date.now();
+      var p = Object.assign({ format: "jsonv2", "accept-language": "id" }, params);
+      if (C.contactEmail) p.email = C.contactEmail;
+      return A.getJSON(C.nominatim + path + "?" + A.qs(p));
+    });
+    nomChain = run.catch(function () {});
+    return run;
+  };
+
+  /* ---------- tab dan panel ---------- */
+  A.showTab = function (name) {
+    $$("[role=tab]").forEach(function (b) {
+      var on = b.dataset.tab === name; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1;
+    });
+    $$(".tabpanel").forEach(function (p) { p.hidden = p.id !== "tab-" + name; });
+    if (name === "riset") renderCitePreview();
+  };
+  function initTabs() {
+    var tabs = $$("[role=tab]");
+    tabs.forEach(function (b, i) {
+      b.addEventListener("click", function () { A.showTab(b.dataset.tab); });
+      b.addEventListener("keydown", function (e) {
+        var j = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : -1;
+        if (j < 0) return; e.preventDefault(); j = (j + tabs.length) % tabs.length; tabs[j].focus(); A.showTab(tabs[j].dataset.tab);
+      });
+    });
+    var app = $("#app"), menu = $("#btn-menu");
+    menu.addEventListener("click", function () {
+      var open = app.classList.toggle("panel-closed") === false;
+      menu.setAttribute("aria-expanded", open);
+      setTimeout(function () { A.map.invalidateSize(); }, 250);
+    });
+    if (window.matchMedia("(max-width: 820px)").matches) { app.classList.add("panel-closed"); menu.setAttribute("aria-expanded", "false"); }
+  }
+
+  /* ---------- peta ---------- */
+  A.base = null; A.baseLayer = null;
+  A.setBase = function (id) {
+    var def = C.bases.filter(function (b) { return b.id === id; })[0] || C.bases[0];
+    if (A.baseLayer) A.map.removeLayer(A.baseLayer);
+    A.baseLayer = L.tileLayer(def.url, { maxZoom: def.maxZoom, subdomains: def.subdomains || "abc", attribution: def.attr, zIndex: 1 }).addTo(A.map);
+    A.baseLayer.on("tileerror", function () { A.status("Sebagian ubin peta dasar gagal dimuat. Coba peta dasar lain di tab Layer."); });
+    A.base = def.id;
+    $$("input[name=base]").forEach(function (r) { r.checked = r.value === def.id; });
+    writeHash();
+  };
+
+  function parseHash() {
+    var m = location.hash.replace(/^#/, "").split("/");
+    if (m.length < 3) return null;
+    var lat = parseFloat(m[0]), lon = parseFloat(m[1]), z = parseInt(m[2], 10);
+    if (!isFinite(lat) || !isFinite(lon) || !isFinite(z) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
+    return { lat: lat, lon: lon, z: Math.min(20, Math.max(1, z)), base: m[3] };
+  }
+  var hashLock = false;
+  function writeHash() {
+    if (!A.map || hashLock) return;
+    var c = A.map.getCenter(), h = "#" + c.lat.toFixed(5) + "/" + c.lng.toFixed(5) + "/" + A.map.getZoom() + "/" + A.base;
+    if (location.hash !== h) history.replaceState(null, "", h);
+  }
+  A.go = function (lat, lon, z) { A.map.setView([lat, lon], z || Math.max(A.map.getZoom(), 14)); };
+
+  function initMap() {
+    var h = parseHash() || {}, d = C.defaultView;
+    A.map = L.map("map", { zoomControl: true, worldCopyJump: false, minZoom: 2 }).setView([h.lat != null ? h.lat : d.lat, h.lon != null ? h.lon : d.lon], h.z || d.z);
+    L.control.scale({ metric: true, imperial: false, position: "bottomleft" }).addTo(A.map);
+    A.setBase(h.base && C.bases.some(function (b) { return b.id === h.base; }) ? h.base : d.base);
+    A.map.on("moveend zoomend", function () { writeHash(); updateStatusZoom(); });
+    A.map.on("mousemove", function (e) { $("#st-coord").textContent = G.fmtDD(e.latlng.lat, e.latlng.lng) + " · zoom " + A.map.getZoom(); });
+    A.map.on("click", function (e) {
+      if (A.tools && A.tools.isDrawing()) { A.tools.onMapClick(e.latlng); return; }
+      A.showTab("sekitar"); A.context.analyze(e.latlng);
+    });
+    window.addEventListener("hashchange", function () {
+      var n = parseHash(); if (!n) return;
+      hashLock = true; A.map.setView([n.lat, n.lon], n.z); if (n.base && n.base !== A.base) A.setBase(n.base); hashLock = false;
+    });
+    updateStatusZoom();
+  }
+  function updateStatusZoom() { $("#st-coord").textContent = G.fmtDD(A.map.getCenter().lat, A.map.getCenter().lng) + " · zoom " + A.map.getZoom(); }
+
+  /* ---------- lokasi saya ---------- */
+  function initLocate() {
+    var marker, circle;
+    $("#btn-locate").addEventListener("click", function () {
+      if (!navigator.geolocation) { A.toast("Peramban ini tidak mendukung lokasi."); return; }
+      A.status("Meminta lokasi…");
+      A.map.locate({ setView: true, maxZoom: 16, enableHighAccuracy: true, timeout: 15000 });
+    });
+    A.map.on("locationfound", function (e) {
+      if (marker) A.map.removeLayer(marker); if (circle) A.map.removeLayer(circle);
+      circle = L.circle(e.latlng, { radius: e.accuracy, color: "#0f5c4d", weight: 1, fillOpacity: 0.08 }).addTo(A.map);
+      marker = L.circleMarker(e.latlng, { radius: 6, color: "#fff", weight: 2, fillColor: "#0f5c4d", fillOpacity: 1 }).addTo(A.map)
+        .bindPopup("Lokasi Anda, akurasi ±" + G.fmtNum(e.accuracy, 0) + " m");
+      A.status("Lokasi ditemukan, akurasi ±" + G.fmtNum(e.accuracy, 0) + " m. Klik peta untuk melihat sekitar titik.");
+    });
+    A.map.on("locationerror", function (e) {
+      var msg = e.code === 1 ? "Izin lokasi ditolak. Aktifkan izin di pengaturan peramban." :
+        e.code === 3 ? "Lokasi tidak ditemukan dalam 15 detik. Coba lagi di tempat terbuka." : "Lokasi tidak bisa ditentukan: " + e.message;
+      A.status(""); A.toast(msg, 6000);
+    });
+  }
+
+  /* ---------- pencarian tempat (F-02) ---------- */
+  var searchSeq = 0, searchLayer = null;
+  function showBoundary(geo) {
+    if (searchLayer) { A.map.removeLayer(searchLayer); searchLayer = null; }
+    if (geo && /Polygon|LineString/.test(geo.type)) {
+      searchLayer = L.geoJSON(geo, { style: { color: "#0f5c4d", weight: 2.5, fillOpacity: 0.06, dashArray: "6 4" } }).addTo(A.map);
+    }
+  }
+  function goResult(r) {
+    var lat = parseFloat(r.lat), lon = parseFloat(r.lon);
+    showBoundary(r.geojson);
+    if (r.boundingbox) {
+      var b = r.boundingbox.map(parseFloat);
+      if (b.every(isFinite)) A.map.fitBounds([[b[0], b[2]], [b[1], b[3]]], { maxZoom: 17, padding: [20, 20] }); else A.go(lat, lon);
+    } else A.go(lat, lon);
+    A.log("pencarian", "Memilih " + (r.display_name || "").slice(0, 120), { lat: lat.toFixed(5), lon: lon.toFixed(5), sumber: "Nominatim" });
+  }
+  A.flyToResult = goResult;
+  function initSearch() {
+    $("#search-form").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      var q = $("#search-q").value.trim(), box = $("#search-results"); if (!q) return;
+      var my = ++searchSeq;
+      box.innerHTML = "<p class='meta'>Mencari…</p>";
+      try {
+        var res = await A.nominatim("/search", { q: q, countrycodes: "id", limit: 6, polygon_geojson: 1 }, function () { return my !== searchSeq; });
+        if (my !== searchSeq) return;
+        if (!Array.isArray(res)) throw new Error("respons tidak berbentuk daftar");
+        if (!res.length) { box.innerHTML = "<p class='empty-box'>Tidak ada hasil di Indonesia untuk “" + esc(q) + "”. Coba nama lain atau lebih umum.</p>"; return; }
+        box.innerHTML = "";
+        res.forEach(function (r) {
+          var b = document.createElement("button"); b.type = "button"; b.className = "result";
+          b.innerHTML = "<span>" + esc(r.display_name) + "</span><span class='meta'>" + esc(r.type || "") + " · Nominatim/OpenStreetMap</span>";
+          b.addEventListener("click", function () { goResult(r); }); box.appendChild(b);
+        });
+        box.insertAdjacentHTML("beforeend", "<p class='meta'>Sumber: Nominatim, data &copy; OpenStreetMap. Diakses " + esc(G.formatDateTimeID(new Date())) + ".</p>");
+      } catch (err) {
+        if (err.stale) return;
+        box.innerHTML = "<p class='error'>Gagal dimuat: " + esc(err.message) + ". Layer dan alat lain tidak terpengaruh.</p>";
+      }
+    });
+  }
+
+  /* ---------- wilayah berjenjang (F-03) ---------- */
+  var regCache = {}, regSeq = 0;
+  function title(s) {
+    return String(s).toLowerCase().replace(/(^|[\s\-\/])([a-zà-ÿ])/g, function (m, a, b) { return a + b.toUpperCase(); })
+      .replace(/\b(Dki|Di|Diy|Ii|Iii|Iv)\b/g, function (m) { return m.toUpperCase(); });
+  }
+  async function regList(path) {
+    if (!regCache[path]) regCache[path] = await A.getJSON(C.wilayah + path + ".json");
+    var d = regCache[path]; if (!Array.isArray(d)) throw new Error("daftar wilayah salah format");
+    return d;
+  }
+  function fillSel(sel, list, ph) {
+    sel.innerHTML = "<option value=''>" + esc(ph) + "</option>" + list.map(function (r) { return "<option value='" + esc(r.id) + "'>" + esc(title(r.name)) + "</option>"; }).join("");
+    sel.disabled = !list.length;
+  }
+  function initRegions() {
+    var sel = { prov: $("#reg-prov"), kab: $("#reg-kab"), kec: $("#reg-kec"), desa: $("#reg-desa") }, st = $("#reg-status");
+    var order = ["prov", "kab", "kec", "desa"];
+    var next = { prov: ["kab", "regencies/", "Pilih kabupaten atau kota"], kab: ["kec", "districts/", "Pilih kecamatan"], kec: ["desa", "villages/", "Pilih desa atau kelurahan"] };
+    var reset = { kab: "Pilih provinsi dahulu", kec: "Pilih kabupaten atau kota dahulu", desa: "Pilih kecamatan dahulu" };
+    regList("provinces").then(function (l) { fillSel(sel.prov, l, "Pilih provinsi"); st.textContent = "Daftar wilayah: proyek api-wilayah-indonesia (komunitas, bukan sumber resmi)."; })
+      .catch(function (e) { sel.prov.innerHTML = "<option value=''>Gagal dimuat</option>"; st.textContent = "Gagal dimuat: " + e.message + ". Pencarian tempat tetap bisa dipakai."; st.className = "meta error"; });
+    order.forEach(function (lvl, i) {
+      sel[lvl].addEventListener("change", async function () {
+        var id = sel[lvl].value, my = ++regSeq;
+        for (var j = i + 1; j < 4; j++) { var k = order[j]; sel[k].innerHTML = "<option value=''>" + esc(reset[k] || "") + "</option>"; sel[k].disabled = true; }
+        if (!id) return;
+        var names = order.slice(0, i + 1).map(function (k) { return sel[k].options[sel[k].selectedIndex].text; }).reverse();
+        st.className = "meta";
+        if (next[lvl]) {
+          try { var l = await regList(next[lvl][1] + id); if (my === regSeq) fillSel(sel[next[lvl][0]], l, next[lvl][2]); }
+          catch (e) { st.textContent = "Gagal memuat daftar berikutnya: " + e.message; st.className = "meta error"; }
+        }
+        st.textContent = "Mencari " + names[0] + "…";
+        try {
+          var res = await A.nominatim("/search", { q: names.join(", "), countrycodes: "id", limit: 1, polygon_geojson: 1 }, function () { return my !== regSeq; });
+          if (my !== regSeq) return;
+          if (res && res[0]) { goResult(res[0]); st.textContent = names[0] + ": peta dipindahkan. Batas dari OpenStreetMap, bukan batas resmi."; }
+          else st.textContent = names[0] + " tidak ditemukan di OpenStreetMap. Pilih tingkat lain.";
+        } catch (e) { if (!e.stale) { st.textContent = "Gagal memindahkan peta: " + e.message; st.className = "meta error"; } }
+      });
+    });
+  }
+
+  /* ---------- favorit ---------- */
+  function renderFavs() {
+    var ul = $("#fav-list"), favs = A.store.get("magis.favs", []);
+    ul.innerHTML = favs.length ? "" : "<li class='empty-box'>Belum ada tampilan tersimpan.</li>";
+    favs.forEach(function (f, i) {
+      var li = document.createElement("li"); li.className = "fav";
+      li.innerHTML = "<button type='button' class='linkish'>" + esc(f.name) + "</button><button type='button' class='danger small' aria-label='Hapus tampilan " + esc(f.name) + "'>Hapus</button>";
+      li.firstChild.addEventListener("click", function () { A.map.setView([f.lat, f.lon], f.z); A.setBase(f.base); });
+      li.lastChild.addEventListener("click", function () { var a = A.store.get("magis.favs", []); a.splice(i, 1); A.store.set("magis.favs", a); renderFavs(); });
+      ul.appendChild(li);
+    });
+  }
+  function initFavs() {
+    $("#btn-fav-save").addEventListener("click", function () {
+      var c = A.map.getCenter(), favs = A.store.get("magis.favs", []);
+      var name = G.fmtNum(c.lat, 4) + ", " + G.fmtNum(c.lng, 4) + " (zoom " + A.map.getZoom() + ")";
+      favs.unshift({ name: name, lat: c.lat, lon: c.lng, z: A.map.getZoom(), base: A.base });
+      A.store.set("magis.favs", favs.slice(0, 20)); renderFavs(); A.toast("Tampilan disimpan.");
+    });
+    renderFavs();
+  }
+
+  /* ---------- sitasi (F-24) ---------- */
+  function allCites() {
+    var out = [];
+    C.bases.forEach(function (b) { out.push({ id: b.id, kind: "base", name: b.name, cite: b.cite }); });
+    C.layers.forEach(function (l) { out.push({ id: l.id, kind: "layer", name: l.name, cite: l.cite }); });
+    return out;
+  }
+  A.citeFor = function (id) {
+    var e = allCites().filter(function (x) { return x.id === id; })[0];
+    return e ? G.cite(e.cite, new Date()) : "";
+  };
+  A.activeCites = function () {
+    var list = [A.citeFor(A.base)];
+    Object.keys(A.layerState).forEach(function (id) { if (A.layerState[id].on) list.push(A.citeFor(id)); });
+    return list;
+  };
+  function renderCitePreview() { var p = $("#cite-preview"); if (p) p.textContent = A.activeCites().join("\n\n"); }
+
+  /* ---------- peta dasar dan layer: antarmuka ---------- */
+  A.layerState = {};
+  function citeBtn(id) {
+    var b = document.createElement("button"); b.type = "button"; b.className = "small"; b.textContent = "Kutip";
+    b.setAttribute("aria-label", "Salin sitasi " + id); b.addEventListener("click", function () { A.copy(A.citeFor(id), "Sitasi tersalin."); });
+    return b;
+  }
+  function buildBaseUI() {
+    var box = $("#base-list");
+    C.bases.forEach(function (b) {
+      var row = document.createElement("div"); row.className = "base-row";
+      row.innerHTML = "<label><input type='radio' name='base' value='" + esc(b.id) + "'> " + esc(b.name) + "</label>";
+      row.appendChild(citeBtn(b.id));
+      row.querySelector("input").addEventListener("change", function () { A.setBase(b.id); A.status("Peta dasar: " + b.name); });
+      box.appendChild(row);
+    });
+    $$("input[name=base]").forEach(function (r) { r.checked = r.value === A.base; });
+  }
+
+  function setOpacity(st, v) {
+    if (!st.layer) return;
+    if (st.layer.setOpacity) st.layer.setOpacity(v);
+    else if (st.layer.eachLayer) st.layer.eachLayer(function (l) { if (l.setStyle) l.setStyle({ opacity: v, fillOpacity: v * 0.7 }); });
+  }
+
+  function quakePopup(o) {
+    return "<b>" + esc(o.title) + "</b><br>Magnitudo: " + esc(G.fmtNum(o.mag, 1)) + "<br>Kedalaman: " + esc(o.depth) +
+      "<br>Waktu: " + esc(G.formatDateTimeID(o.time)) + "<br><span class='meta'>Sumber: " + esc(o.source) + "</span>";
+  }
+  function quakeMarker(lat, lon, mag, color, html) {
+    return L.circleMarker([lat, lon], { radius: Math.max(4, 2.4 * (isFinite(mag) ? mag : 2)), color: "#333", weight: 1, fillColor: color, fillOpacity: 0.75, bubblingMouseEvents: false }).bindPopup(html);
+  }
+  function depthColor(km) { return km < 70 ? "#d35400" : km <= 300 ? "#f1c40f" : "#2e86c1"; }
+
+  var makers = {
+    usgs: async function (def, st) {
+      var j = await A.getJSON(C.usgsWeek);
+      if (!j || j.type !== "FeatureCollection" || !Array.isArray(j.features)) throw new Error("respons USGS bukan FeatureCollection");
+      var g = L.layerGroup();
+      j.features.forEach(function (f) {
+        if (!f.geometry || f.geometry.type !== "Point") return;
+        var c = f.geometry.coordinates, p = f.properties || {}, depth = c[2];
+        quakeMarker(c[1], c[0], p.mag, depthColor(depth), quakePopup({ title: p.place || "Gempa", mag: p.mag, depth: G.fmtNum(depth, 1) + " km", time: new Date(p.time), source: "USGS" })).addTo(g);
+      });
+      st.note = j.features.length + " gempa · data dibuat " + G.formatDateTimeID(new Date((j.metadata && j.metadata.generated) || Date.now()));
+      return g;
+    },
+    bmkg: async function (def, st) {
+      var j = await A.getJSON(C.bmkgTews + def.file);
+      var arr = j && j.Infogempa && j.Infogempa.gempa;
+      if (!arr) throw new Error("respons BMKG tanpa Infogempa.gempa");
+      if (!Array.isArray(arr)) arr = [arr];
+      var g = L.layerGroup(), n = 0;
+      arr.forEach(function (q) {
+        var c = String(q.Coordinates || "").split(",").map(parseFloat); if (c.length < 2 || !c.every(isFinite)) return;
+        var mag = parseFloat(q.Magnitude);
+        quakeMarker(c[0], c[1], mag, def.color || "#c0392b", quakePopup({ title: q.Wilayah || "Gempa", mag: mag, depth: q.Kedalaman || "-", time: new Date(q.DateTime), source: "BMKG" })).addTo(g); n++;
+      });
+      st.note = n + " gempa dari BMKG";
+      return g;
+    },
+    gibs: async function (def, st) {
+      if (!st.date) { var d = new Date(Date.now() - (def.dayOffset || 0) * 864e5); st.date = G.isoDate(d); }
+      var layer = L.tileLayer(gibsUrl(def, st.date), { maxNativeZoom: def.maxNative, maxZoom: 19, noWrap: true, zIndex: 5, attribution: "NASA GIBS" });
+      st.note = "Tanggal citra: " + G.formatDateID(new Date(st.date + "T12:00:00Z"));
+      return layer;
+    },
+    rainviewer: async function (def, st) {
+      var j = await A.getJSON(C.rainviewer);
+      var past = j && j.radar && j.radar.past;
+      if (!j || !j.host || !Array.isArray(past) || !past.length) throw new Error("respons RainViewer tanpa frame radar");
+      var f = past[past.length - 1];
+      var layer = L.tileLayer(j.host + f.path + "/256/{z}/{x}/{y}/2/1_1.png", { maxNativeZoom: 7, maxZoom: 19, zIndex: 5, attribution: "RainViewer" });
+      st.note = "Frame radar: " + G.formatDateTimeID(new Date(f.time * 1000));
+      return layer;
+    },
+    bmkgsat: async function (def, st) {
+      await loadSatFrames(def, st);
+      var layer = L.tileLayer(satUrl(st), { maxNativeZoom: 10, maxZoom: 19, zIndex: 5, attribution: "Citra &copy; BMKG" });
+      st.note = satLabel(st);
+      clearInterval(st.timer);
+      st.timer = setInterval(function () { refreshSat(def, st); }, 10 * 60 * 1000);
+      return layer;
+    }
+  };
+
+  function gibsUrl(def, date) {
+    return C.gibs + def.layer + "/default/" + date + "/GoogleMapsCompatible_Level" + def.level + "/{z}/{y}/{x}." + def.ext;
+  }
+
+  // Satelit BMKG: format modelrun disimpulkan, belum dari respons asli. Parser sengaja longgar dan gagal dengan pesan jelas.
+  function parseModelrun(j) {
+    var list = null;
+    if (Array.isArray(j)) list = j;
+    else if (j && typeof j === "object") {
+      var key = Object.keys(j).filter(function (k) { return /himawari/i.test(k) && Array.isArray(j[k]); })[0] ||
+        Object.keys(j).filter(function (k) { return Array.isArray(j[k]); })[0];
+      if (key) list = j[key];
+    }
+    if (!list || !list.length) throw new Error("daftar frame satelit kosong atau formatnya tidak dikenali");
+    return list.map(function (x) { return typeof x === "object" && x ? (x.baserun || x.run || x.time || x.datetime || "") : String(x); })
+      .filter(Boolean).slice(-10);
+  }
+  async function loadSatFrames(def, st) {
+    var j = await A.getJSON(C.bmkgSat + "modelrun");
+    var keep = st.frames && st.frames.length && st.idx === st.frames.length - 1;
+    st.frames = parseModelrun(j);
+    if (st.idx == null || keep || st.idx >= st.frames.length) st.idx = st.frames.length - 1;
+    st.product = st.product || def.products[0].id;
+    updateSatControls(st);
+  }
+  function satUrl(st) {
+    return C.bmkgSat + "tile/{z}/{x}/{y}.png?tiletype=himawari9&modelname=himawari9&param=" + encodeURIComponent(st.product) + "&baserun=" + encodeURIComponent(st.frames[st.idx]);
+  }
+  function satLabel(st) {
+    var f = st.frames[st.idx], m = /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})/.exec(f), d = m ? new Date(Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5])) : new Date(f);
+    return "Frame " + (st.idx + 1) + " dari " + st.frames.length + ": " + (isNaN(d) ? f : G.formatDateTimeID(d)) + (m ? "" : "");
+  }
+  function updateSatControls(st) {
+    var rng = st.ui && st.ui.querySelector("#lt-" + st.def.id); if (!rng) return;
+    rng.max = Math.max(0, st.frames.length - 1); rng.value = st.idx; rng.disabled = false;
+  }
+  async function refreshSat(def, st) {
+    if (!st.on) return;
+    try { await loadSatFrames(def, st); st.layer.setUrl(satUrl(st)); setNote(def.id, satLabel(st)); }
+    catch (e) { setNote(def.id, "Pembaruan otomatis gagal: " + e.message + ". Frame lama tetap tampil.", true); }
+  }
+  function setNote(id, text, isErr) {
+    var el = $("#ls-" + id); if (!el) return; el.textContent = text; el.className = "meta" + (isErr ? " error" : "");
+  }
+
+  async function toggleLayer(def, on) {
+    var st = A.layerState[def.id], cb = $("#lc-" + def.id);
+    if (!on) {
+      st.on = false; clearInterval(st.timer);
+      if (st.layer) A.map.removeLayer(st.layer);
+      if (def.kind !== "gibs") st.layer = null; // muat ulang data saat diaktifkan lagi
+      setNote(def.id, "Nonaktif."); return;
+    }
+    st.on = true; setNote(def.id, "Memuat…");
+    try {
+      if (!st.layer) {
+        st.layer = await makers[def.kind](def, st);
+        var tiles = st.layer.on && st.layer instanceof L.TileLayer, errs = 0;
+        if (tiles) st.layer.on("tileerror", function () { if (++errs === 3) setNote(def.id, "Sebagian ubin gagal dimuat. Layanan mungkin tidak mencakup area ini atau sedang gangguan. Layer lain tidak terpengaruh.", true); });
+      }
+      if (!st.on) return; // dimatikan saat memuat
+      st.layer.addTo(A.map); setOpacity(st, st.opacity);
+      setNote(def.id, st.note || "Aktif.");
+      A.log("layer", "Mengaktifkan " + def.name, { sumber: def.cite.publisher });
+    } catch (e) {
+      st.on = false; st.layer = null; cb.checked = false;
+      setNote(def.id, "Gagal dimuat: " + e.message + ". Layer lain tidak terpengaruh.", true);
+    }
+  }
+
+  function buildLayerUI() {
+    var box = $("#layer-list");
+    C.layers.forEach(function (def) {
+      var st = A.layerState[def.id] = { def: def, on: false, layer: null, opacity: 0.85, product: null };
+      var el = document.createElement("div"); el.className = "card layer-item"; st.ui = el;
+      el.innerHTML =
+        "<label class='card-title'><input type='checkbox' id='lc-" + def.id + "'> " + esc(def.name) + "</label>" +
+        "<p class='meta'>" + esc(def.note) + "</p>" +
+        "<p class='meta'>Resolusi: " + esc(def.meta.resolusi) + " · Cakupan: " + esc(def.meta.cakupan) + " · Pembaruan: " + esc(def.meta.pembaruan) + "</p>" +
+        "<p class='meta'>Legenda: " + esc(def.legend) + "</p>" +
+        "<p class='meta' id='ls-" + def.id + "' aria-live='polite'>Nonaktif.</p>" +
+        "<div class='row'><label class='field-label' for='lo-" + def.id + "'>Opasitas</label><input type='range' id='lo-" + def.id + "' min='0.1' max='1' step='0.05' value='0.85'></div>";
+      var extra = document.createElement("div"); extra.className = "stack";
+      if (def.kind === "gibs") {
+        var today = G.isoDate(new Date());
+        extra.innerHTML = "<label class='field-label' for='ld-" + def.id + "'>Tanggal citra</label><input type='date' id='ld-" + def.id + "' max='" + today + "' min='2000-02-24' value='" + G.isoDate(new Date(Date.now() - def.dayOffset * 864e5)) + "'>";
+        extra.querySelector("input").addEventListener("change", function (e) {
+          st.date = e.target.value || st.date; if (!st.layer) return;
+          st.layer.setUrl(gibsUrl(def, st.date)); setNote(def.id, "Tanggal citra: " + G.formatDateID(new Date(st.date + "T12:00:00Z")));
+          A.log("layer", def.name + ": tanggal " + st.date, { sumber: def.cite.publisher });
+        });
+      }
+      if (def.kind === "bmkgsat") {
+        extra.innerHTML = "<label class='field-label' for='lp-" + def.id + "'>Produk</label><select id='lp-" + def.id + "'>" +
+          def.products.map(function (p) { return "<option value='" + p.id + "'>" + esc(p.name) + "</option>"; }).join("") + "</select>" +
+          "<label class='field-label' for='lt-" + def.id + "'>Waktu (10 frame terakhir, WIB)</label><input type='range' id='lt-" + def.id + "' min='0' max='0' step='1' value='0' disabled>";
+        extra.querySelector("select").addEventListener("change", function (e) { st.product = e.target.value; if (st.layer) st.layer.setUrl(satUrl(st)); });
+        extra.querySelector("input").addEventListener("input", function (e) {
+          st.idx = parseInt(e.target.value, 10); if (st.layer) { st.layer.setUrl(satUrl(st)); setNote(def.id, satLabel(st)); }
+        });
+      }
+      if (extra.children.length) el.appendChild(extra);
+      var row = document.createElement("div"); row.className = "row"; row.appendChild(citeBtn(def.id)); el.appendChild(row);
+      box.appendChild(el);
+      el.querySelector("#lc-" + def.id).addEventListener("change", function (e) { toggleLayer(def, e.target.checked); });
+      el.querySelector("#lo-" + def.id).addEventListener("input", function (e) { st.opacity = parseFloat(e.target.value); setOpacity(st, st.opacity); });
+    });
+  }
+
+  /* ---------- info ---------- */
+  function buildInfo() {
+    var items = allCites().map(function (e) {
+      return "<li><b>" + esc(e.name) + "</b><br><span class='meta'>" + esc(e.cite.publisher) + ". " + esc(e.cite.title) + ".</span></li>";
+    });
+    [["Nominatim (pencarian dan alamat)", "OpenStreetMap Foundation"], ["Overpass API (fasilitas)", "Kontributor OpenStreetMap"],
+      ["Open-Meteo (cuaca, ketinggian, kualitas udara)", "Open-Meteo.com, gratis untuk non-komersial"], ["api-wilayah-indonesia (daftar wilayah)", "Proyek komunitas, bukan sumber resmi"]]
+      .forEach(function (x) { items.push("<li><b>" + esc(x[0]) + "</b><br><span class='meta'>" + esc(x[1]) + "</span></li>"); });
+    $("#source-info").innerHTML = items.join("");
+    $("#app-version").textContent = "maGIS " + C.version + ". Kode tanpa lisensi; semua hak dipegang pemilik.";
+  }
+
+  /* ---------- riwayat dan sitasi: tombol ---------- */
+  function initResearch() {
+    $("#btn-log-json").addEventListener("click", function () {
+      A.download("magis-riwayat-" + G.isoDate(new Date()) + ".json", JSON.stringify({ app: "maGIS " + C.version, exported: new Date().toISOString(), log: A.store.get("magis.log", []) }, null, 2));
+    });
+    $("#btn-log-text").addEventListener("click", function () { A.copy(G.methodText(A.store.get("magis.log", [])), "Teks metode tersalin."); });
+    $("#btn-log-clear").addEventListener("click", function () {
+      if (confirm("Hapus seluruh riwayat analisis di peramban ini?")) { A.store.set("magis.log", []); renderLog(); }
+    });
+    $("#cite-all").addEventListener("click", function () { A.copy(A.activeCites().join("\n\n"), "Sitasi tersalin."); });
+    renderLog();
+  }
+
+  /* ---------- cetak (F-12) ---------- */
+  function initPrint() {
+    var fill = function () {
+      var t = $("#print-title").value.trim() || "Peta maGIS", c = A.map.getCenter();
+      $("#print-h1").textContent = t;
+      var layers = Object.keys(A.layerState).filter(function (k) { return A.layerState[k].on; }).map(function (k) { return A.layerState[k].def.name; });
+      $("#print-sub").textContent = "Pusat " + G.fmtDD(c.lat, c.lng) + " · zoom " + A.map.getZoom() + " · " + G.formatDateTimeID(new Date()) +
+        " · Peta dasar: " + A.base + (layers.length ? " · Layer: " + layers.join(", ") : "");
+      A.map.invalidateSize();
+    };
+    window.addEventListener("beforeprint", fill);
+    window.addEventListener("afterprint", function () { A.map.invalidateSize(); });
+    $("#btn-print").addEventListener("click", function () { fill(); setTimeout(function () { window.print(); }, 150); });
+  }
+
+  /* ---------- penafian (F-14) ---------- */
+  function initDisclaimer() {
+    var dlg = $("#disclaimer");
+    dlg.addEventListener("cancel", function (e) { e.preventDefault(); }); // wajib klik "Saya mengerti"
+    dlg.addEventListener("close", function () { A.store.set("magis.disclaimer", "v1"); });
+    $("#btn-show-disclaimer").addEventListener("click", function () { if (!dlg.open) dlg.showModal(); });
+    if (A.store.get("magis.disclaimer", null) !== "v1" && dlg.showModal) dlg.showModal();
+  }
+
+  A.start = function () {
+    G.setProj(window.proj4);
+    initTabs(); initMap(); initLocate(); initSearch(); initRegions(); initFavs();
+    buildBaseUI(); buildLayerUI(); buildInfo(); initResearch(); initPrint();
+    A.context.init(); A.tools.init();
+    initDisclaimer();
+    A.showTab("cari");
+  };
+})();

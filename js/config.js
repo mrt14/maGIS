@@ -1,0 +1,101 @@
+/* maGIS — konfigurasi. Dimuat pertama; tanpa ketergantungan. */
+window.App = window.App || {};
+App.config = {
+  version: "0.1.0",
+  // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
+  contactEmail: "",
+  // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
+  proxyUrl: "",
+  nominatim: "https://nominatim.openstreetmap.org",
+  overpass: "https://overpass-api.de/api/interpreter",
+  openMeteo: "https://api.open-meteo.com/v1",
+  airQuality: "https://air-quality-api.open-meteo.com/v1/air-quality",
+  usgsQuery: "https://earthquake.usgs.gov/fdsnws/event/1/query",
+  usgsWeek: "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_week.geojson",
+  bmkgTews: "https://data.bmkg.go.id/DataMKG/TEWS/",
+  bmkgSat: "https://satellite.bmkg.go.id/api22/",
+  gibs: "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/",
+  rainviewer: "https://api.rainviewer.com/public/weather-maps.json",
+  wilayah: "https://emsifa.github.io/api-wilayah-indonesia/api/",
+  nominatimGapMs: 1100,
+  maxImportBytes: 40 * 1024 * 1024,
+  defaultView: { lat: -2.5, lon: 118, z: 5, base: "osm" },
+  radii: [1, 2, 5],
+  quakeRadiusKm: 300,
+  quakeDays: 30,
+
+  // Lima peta dasar. Tidak ada ubin Google.
+  bases: [
+    { id: "osm", name: "OpenStreetMap", url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", maxZoom: 19,
+      attr: "&copy; kontributor <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a>",
+      cite: { publisher: "OpenStreetMap Foundation", title: "Ubin peta OpenStreetMap", url: "https://www.openstreetmap.org/copyright" } },
+    { id: "carto-light", name: "CARTO Terang", url: "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", maxZoom: 20, subdomains: "abcd",
+      attr: "&copy; OpenStreetMap, &copy; <a href=\"https://carto.com/attributions\">CARTO</a>",
+      cite: { publisher: "CARTO", title: "Basemap Positron (data OpenStreetMap)", url: "https://carto.com/attributions" } },
+    { id: "carto-dark", name: "CARTO Gelap", url: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", maxZoom: 20, subdomains: "abcd",
+      attr: "&copy; OpenStreetMap, &copy; <a href=\"https://carto.com/attributions\">CARTO</a>",
+      cite: { publisher: "CARTO", title: "Basemap Dark Matter (data OpenStreetMap)", url: "https://carto.com/attributions" } },
+    { id: "topo", name: "OpenTopoMap", url: "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", maxZoom: 17, subdomains: "abc",
+      attr: "&copy; OpenStreetMap, SRTM | &copy; <a href=\"https://opentopomap.org\">OpenTopoMap</a> (CC-BY-SA)",
+      cite: { publisher: "OpenTopoMap", title: "Peta topografi OpenTopoMap", url: "https://opentopomap.org" } },
+    { id: "esri", name: "Esri Citra Dunia", url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", maxZoom: 19,
+      attr: "Tiles &copy; Esri &mdash; Maxar, Earthstar Geographics, dan komunitas pengguna GIS",
+      cite: { publisher: "Esri", title: "World Imagery", url: "https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9" } }
+  ],
+
+  // Tujuh layer tematik. Warna data berasal dari penyedia; legenda menjelaskannya dengan kata.
+  layers: [
+    { id: "usgs", kind: "usgs", name: "Gempa USGS, 7 hari",
+      note: "Magnitudo ≥ 2,5, seluruh dunia. Ukuran lingkaran mengikuti magnitudo.",
+      legend: "Warna menurut kedalaman: jingga tua = dangkal (kurang dari 70 km), kuning = menengah (70 sampai 300 km), biru = dalam (lebih dari 300 km).",
+      meta: { resolusi: "Titik episenter", cakupan: "Global", pembaruan: "Tiap 5 menit" },
+      cite: { publisher: "U.S. Geological Survey", title: "Earthquake Hazards Program: gempa 7 hari, M2,5+", url: "https://earthquake.usgs.gov/earthquakes/feed/" } },
+    { id: "bmkg", kind: "bmkg", file: "gempaterkini.json", name: "Gempa BMKG, M 5,0+ terkini",
+      note: "Daftar gempa M 5,0+ terkini di Indonesia dan sekitarnya. CORS belum terbukti; bila gagal, layer lain tetap jalan.",
+      legend: "Lingkaran merah = episenter; makin besar makin kuat.",
+      meta: { resolusi: "Titik episenter", cakupan: "Indonesia", pembaruan: "Setelah tiap kejadian" },
+      cite: { publisher: "Badan Meteorologi, Klimatologi, dan Geofisika", title: "Data gempa bumi terkini (TEWS)", url: "https://data.bmkg.go.id/gempabumi/" } },
+    { id: "bmkgfelt", kind: "bmkg", file: "gempadirasakan.json", name: "Gempa BMKG, dirasakan",
+      note: "Gempa yang dirasakan, menurut BMKG. CORS belum terbukti.",
+      legend: "Lingkaran jingga = episenter gempa yang dirasakan.",
+      color: "#d35400",
+      meta: { resolusi: "Titik episenter", cakupan: "Indonesia", pembaruan: "Setelah tiap kejadian" },
+      cite: { publisher: "Badan Meteorologi, Klimatologi, dan Geofisika", title: "Data gempa bumi dirasakan (TEWS)", url: "https://data.bmkg.go.id/gempabumi/" } },
+    { id: "gibs", kind: "gibs", name: "Citra NASA GIBS (MODIS Terra)", layer: "MODIS_Terra_CorrectedReflectance_TrueColor",
+      level: 9, ext: "jpg", maxNative: 9, dayOffset: 1,
+      note: "Citra warna asli harian. Pilih tanggal; citra terbaru biasanya tertinggal satu hari.",
+      legend: "Warna asli: putih = awan, hijau = vegetasi, cokelat = lahan terbuka, biru tua = air.",
+      meta: { resolusi: "250 m", cakupan: "Global", pembaruan: "Harian" },
+      cite: { publisher: "NASA Global Imagery Browse Services (GIBS)", title: "MODIS Terra Corrected Reflectance (True Color)", url: "https://nasa-gibs.github.io/gibs-api-docs/" } },
+    { id: "hotspot", kind: "gibs", name: "Titik panas (VIIRS)", layer: "VIIRS_SNPP_Thermal_Anomalies_375m_All",
+      level: 9, ext: "png", maxNative: 9, dayOffset: 1,
+      note: "Indikasi panas dari satelit, bukan konfirmasi kebakaran. Bisa berupa api terbuka, industri, atau gas suar.",
+      legend: "Titik berwarna merah sampai kuning = anomali termal terdeteksi pada tanggal itu.",
+      meta: { resolusi: "375 m", cakupan: "Global", pembaruan: "Harian" },
+      cite: { publisher: "NASA Global Imagery Browse Services (GIBS)", title: "VIIRS SNPP Thermal Anomalies 375 m", url: "https://nasa-gibs.github.io/gibs-api-docs/" } },
+    { id: "radar", kind: "rainviewer", name: "Radar hujan (RainViewer)",
+      note: "Bukan radar BMKG. Menampilkan frame terbaru.",
+      legend: "Biru muda = hujan ringan, hijau = sedang, kuning sampai merah = lebat.",
+      meta: { resolusi: "Sekitar 1 km", cakupan: "Global (cakupan radar tidak merata)", pembaruan: "Tiap 10 menit" },
+      cite: { publisher: "RainViewer", title: "Radar cuaca", url: "https://www.rainviewer.com/api.html" } },
+    { id: "bmkgsat", kind: "bmkgsat", name: "Satelit BMKG (Himawari-9)",
+      note: "Endpoint tidak terdokumentasi dan ketentuan pemakaian belum terverifikasi. Dipakai atas keputusan pemilik; bisa berubah tanpa pemberitahuan.",
+      legend: "Putih sampai abu-abu = awan tebal sampai tipis; skala warna mengikuti produk yang dipilih.",
+      products: [
+        { id: "EH", name: "Enhanced IR (EH)" }, { id: "NC", name: "Warna alami (NC)" },
+        { id: "WV", name: "Uap air (WV)" }, { id: "RP", name: "Laju hujan (RP)" }
+      ],
+      meta: { resolusi: "Sekitar 2 km", cakupan: "Indonesia dan sekitarnya", pembaruan: "Tiap 10 menit" },
+      cite: { publisher: "Badan Meteorologi, Klimatologi, dan Geofisika", title: "Citra satelit Himawari-9", url: "https://satellite.bmkg.go.id/" } }
+  ],
+
+  // Kategori fasilitas untuk Overpass. Tiap filter adalah kumpulan pasangan tag.
+  facilities: [
+    { id: "kesehatan", name: "Kesehatan", filters: ['["amenity"~"^(hospital|clinic|doctors|pharmacy)$"]'] },
+    { id: "pendidikan", name: "Pendidikan", filters: ['["amenity"~"^(school|university|college|kindergarten)$"]'] },
+    { id: "ibadah", name: "Tempat ibadah", filters: ['["amenity"="place_of_worship"]'] },
+    { id: "darurat", name: "Layanan darurat", filters: ['["amenity"~"^(police|fire_station)$"]', '["emergency"="assembly_point"]'] },
+    { id: "pemerintah", name: "Pemerintahan", filters: ['["amenity"="townhall"]', '["office"="government"]'] },
+    { id: "layanan", name: "Layanan umum", filters: ['["amenity"~"^(fuel|bank|marketplace)$"]'] }
+  ]
+};

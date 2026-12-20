@@ -1,0 +1,25 @@
+# CLAUDE.md: catatan untuk sesi berikutnya
+
+maGIS: webgis pribadi, situs statik. Acuan: PRD dan TRD maGIS (20 Desember 2026). Bila PRD dan TRD berselisih, PRD menentukan apa yang dibangun.
+
+## Aturan keras
+- HTML, CSS, JS biasa. Tanpa build, tanpa modul ES, tanpa CDN. Pustaka di `vendor/` dikunci versinya.
+- Urutan muat skrip: config, geo, core, context, tools. Yang akhir boleh memakai yang awal, tidak sebaliknya. Semua berbagi objek global `App`.
+- ID elemen di `index.html` adalah kontrak dengan JS dan `tests/smoke.js`. Mengganti ID berarti mengubah keduanya.
+- Setiap teks dari layanan luar atau berkas impor wajib lewat `esc()` sebelum masuk `innerHTML`.
+- Setiap kartu dan layer gagal sendiri dengan pesan "Gagal dimuat: ... tidak terpengaruh". Jangan sampai satu sumber mematikan yang lain.
+- Nominatim: satu permintaan per 1,1 detik lewat `App.nominatim`. Jangan memanggilnya langsung.
+- Tanpa ubin Google. Tanpa analitik, iklan, atau cookie pihak ketiga. Tanpa rahasia di kode.
+- Tanpa pencarian persil atau aset menurut nama orang.
+- Jangan menyebut data "resmi". Penafian: "Informatif dan tidak resmi; bukan dasar keputusan hukum, perizinan, atau batas tanah."
+- Layer baru wajib punya `cite` di `config.js`, satu baris di `docs/DATA_SOURCES.md`, dan uji dengan sampel respons asli bila ada.
+
+## Desain
+Pakai token di `css/tokens.css`; jangan menambah warna baru untuk antarmuka. `accent` hanya di bilah atas, alat gambar aktif, dan titik ikon. Di dalam panel, cincin fokus dan tepi kolom isian memakai `brand` dan `muted` (lihat catatan aksesibilitas di buku merek). Teks: Indonesia baku ringan, "Anda", tanpa emoji dan tanda seru. Tulis selalu **maGIS**.
+
+## Status (lihat juga TRD)
+Dibangun: F-01 sampai F-14, F-16, F-23 sampai F-27 (F-25 lengkap: GeoJSON dan CSV bermetadata). Belum: F-15, F-17 sampai F-22.
+Celah diketahui: F-23 belum bisa memutar ulang log; SHP belum diuji otomatis; semua layanan baru diuji dengan tiruan. Satelit BMKG (F-16) memakai format `modelrun` yang disimpulkan, bukan dari respons asli.
+
+## Perintah
+`npm test` (unit), `npm run test:ui` (UI, tiruan). Keduanya harus lulus sebelum penerapan.

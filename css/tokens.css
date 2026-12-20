@@ -1,0 +1,35 @@
+/* maGIS — generated from tokens.json */
+:root, [data-theme="light"] {
+  --shadow-sheet: 0 -6px 24px rgba(0,0,0,0.2);
+  --ink: #16221f;
+  --muted: #5b6b66;
+  --bg: #f6f8f7;
+  --panel: #ffffff;
+  --line: #d9e1de;
+  --brand: #0f5c4d;
+  --brand-ink: #ffffff;
+  --accent: #e8a317;
+  --on-accent: #2a1c00;
+  --danger: #b3261e;
+  --map-ground: #dfe6e3;
+}
+:root {
+  --space-xs: 0.4rem;
+  --space-sm: 0.5rem;
+  --space-md: 0.8rem;
+  --space-lg: 1rem;
+  --radius: 8px;
+  --radius-lg: 14px;
+  --radius-round: 50%;
+  --panel-w: 380px;
+  --top-h: 56px;
+  --status-h: 28px;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+.brand-name { font-family: var(--font-sans); font-size: 1.05rem; line-height: 1.45; font-weight: 700; }
+.body { font-family: var(--font-sans); font-size: 14px; line-height: 1.45; font-weight: 400; }
+.card-title { font-family: var(--font-sans); font-size: 0.95rem; line-height: 1.45; font-weight: 700; }
+.section-label { font-family: var(--font-sans); font-size: 0.78rem; line-height: 1.45; font-weight: 700; letter-spacing: 0.06em; }
+.hint { font-family: var(--font-sans); font-size: 0.85rem; line-height: 1.45; font-weight: 400; }
+.field-label { font-family: var(--font-sans); font-size: 0.8rem; line-height: 1.45; font-weight: 400; }
+.meta { font-family: var(--font-sans); font-size: 12px; line-height: 1.45; font-weight: 400; }

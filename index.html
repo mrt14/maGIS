@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="maGIS: peta pribadi untuk riset lingkungan dan kebencanaan di Indonesia. Informatif dan tidak resmi.">
+<meta name="theme-color" content="#0f5c4d">
+<title>maGIS</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <button id="btn-menu" class="top-btn" type="button" aria-label="Buka atau tutup panel" aria-controls="panel" aria-expanded="true">☰</button>
+    <div class="brand"><img src="assets/mark.svg" width="28" height="28" alt=""><span class="brand-name">ma<b>GIS</b></span></div>
+    <span class="tagline meta">Peta pribadi untuk Nusantara</span>
+    <span class="spacer"></span>
+    <button id="btn-print" class="top-btn" type="button">Cetak</button>
+    <button id="btn-locate" class="btn-accent" type="button">Lokasi saya</button>
+  </header>
+
+  <aside id="panel" aria-label="Panel maGIS">
+    <div class="tabs" role="tablist" aria-label="Bagian panel">
+      <button role="tab" id="t-cari" data-tab="cari" aria-selected="true" aria-controls="tab-cari">Cari</button>
+      <button role="tab" id="t-sekitar" data-tab="sekitar" aria-selected="false" aria-controls="tab-sekitar">Sekitar</button>
+      <button role="tab" id="t-layer" data-tab="layer" aria-selected="false" aria-controls="tab-layer">Layer</button>
+      <button role="tab" id="t-gambar" data-tab="gambar" aria-selected="false" aria-controls="tab-gambar">Gambar</button>
+      <button role="tab" id="t-geotools" data-tab="geotools" aria-selected="false" aria-controls="tab-geotools">GeoTools</button>
+      <button role="tab" id="t-riset" data-tab="riset" aria-selected="false" aria-controls="tab-riset">Riset</button>
+      <button role="tab" id="t-info" data-tab="info" aria-selected="false" aria-controls="tab-info">Info</button>
+    </div>
+
+    <!-- CARI -->
+    <section class="tabpanel" id="tab-cari" role="tabpanel" aria-labelledby="t-cari">
+      <h2 class="section-label">Cari tempat</h2>
+      <form id="search-form" class="row" role="search">
+        <label class="sr-only" for="search-q">Nama tempat atau alamat</label>
+        <input id="search-q" type="search" placeholder="Nama tempat atau alamat" autocomplete="off">
+        <button class="btn-primary" type="submit">Cari</button>
+      </form>
+      <p class="hint">Hasil dibatasi ke Indonesia. Satu permintaan per detik ke geokoder.</p>
+      <div id="search-results" class="results" aria-live="polite"></div>
+
+      <h2 class="section-label">Cari wilayah</h2>
+      <div class="stack">
+        <label class="field-label" for="reg-prov">Provinsi</label>
+        <select id="reg-prov"><option value="">Memuat…</option></select>
+        <label class="field-label" for="reg-kab">Kabupaten atau kota</label>
+        <select id="reg-kab" disabled><option value="">Pilih provinsi dahulu</option></select>
+        <label class="field-label" for="reg-kec">Kecamatan</label>
+        <select id="reg-kec" disabled><option value="">Pilih kabupaten atau kota dahulu</option></select>
+        <label class="field-label" for="reg-desa">Desa atau kelurahan</label>
+        <select id="reg-desa" disabled><option value="">Pilih kecamatan dahulu</option></select>
+      </div>
+      <p id="reg-status" class="meta" aria-live="polite"></p>
+
+      <h2 class="section-label">Tampilan tersimpan</h2>
+      <div class="row"><button id="btn-fav-save" type="button">Simpan tampilan ini</button></div>
+      <ul id="fav-list" class="plain-list"></ul>
+    </section>
+
+    <!-- SEKITAR -->
+    <section class="tabpanel" id="tab-sekitar" role="tabpanel" aria-labelledby="t-sekitar" hidden>
+      <h2 class="section-label">Informasi di sekitar titik</h2>
+      <fieldset class="radius-set">
+        <legend class="field-label">Radius fasilitas</legend>
+        <label><input type="radio" name="radius" value="1"> 1 km</label>
+        <label><input type="radio" name="radius" value="2" checked> 2 km</label>
+        <label><input type="radio" name="radius" value="5"> 5 km</label>
+      </fieldset>
+      <div id="cards" class="stack"></div>
+      <div class="row"><button id="btn-copy-summary" type="button" disabled>Salin ringkasan</button></div>
+    </section>
+
+    <!-- LAYER -->
+    <section class="tabpanel" id="tab-layer" role="tabpanel" aria-labelledby="t-layer" hidden>
+      <h2 class="section-label">Peta dasar</h2>
+      <div id="base-list" class="stack"></div>
+      <h2 class="section-label">Layer tematik</h2>
+      <div id="layer-list" class="stack"></div>
+    </section>
+
+    <!-- GAMBAR -->
+    <section class="tabpanel" id="tab-gambar" role="tabpanel" aria-labelledby="t-gambar" hidden>
+      <h2 class="section-label">Alat gambar</h2>
+      <div id="tool-grid" class="tool-grid">
+        <button type="button" data-tool="point" aria-pressed="false">Titik</button>
+        <button type="button" data-tool="line" aria-pressed="false">Garis</button>
+        <button type="button" data-tool="polygon" aria-pressed="false">Poligon</button>
+        <button type="button" data-tool="circle" aria-pressed="false">Lingkaran</button>
+      </div>
+      <p id="draw-hint" class="hint" aria-live="polite">Pilih alat, lalu klik peta.</p>
+      <div class="row">
+        <button id="btn-draw-finish" type="button" hidden>Selesai</button>
+        <button id="btn-draw-cancel" type="button" hidden>Batal</button>
+      </div>
+      <h2 class="section-label">Objek gambar</h2>
+      <ul id="draw-list" class="plain-list"></ul>
+      <div class="row">
+        <button id="btn-draw-export" type="button">Unduh semua (GeoJSON)</button>
+        <button id="btn-draw-clear" type="button" class="danger">Hapus semua</button>
+      </div>
+    </section>
+
+    <!-- GEOTOOLS -->
+    <section class="tabpanel" id="tab-geotools" role="tabpanel" aria-labelledby="t-geotools" hidden>
+      <h2 class="section-label">Impor data</h2>
+      <div id="import-drop" class="empty-box" tabindex="0">
+        Seret berkas ke sini, atau pilih berkas. GeoJSON, SHP (zip, WGS84), KML, GPX, CSV berkolom lat dan lon.
+      </div>
+      <div class="row"><label class="sr-only" for="import-file">Pilih berkas</label><input id="import-file" type="file" multiple accept=".geojson,.json,.zip,.kml,.gpx,.csv,.txt"></div>
+      <p id="import-status" class="meta" aria-live="polite">Berkas diproses di peramban Anda dan tidak diunggah.</p>
+      <ul id="source-list" class="plain-list"></ul>
+
+      <h2 class="section-label">Geoprocessing</h2>
+      <div class="stack">
+        <label class="field-label" for="gp-op">Operasi</label>
+        <select id="gp-op">
+          <option value="buffer">Buffer</option>
+          <option value="union">Union</option>
+          <option value="intersect">Intersect (irisan)</option>
+          <option value="erase">Erase (A dikurangi B)</option>
+          <option value="dissolve">Dissolve</option>
+          <option value="merge">Merge (gabung objek)</option>
+        </select>
+        <label class="field-label" for="gp-a">Sumber A</label>
+        <select id="gp-a"></select>
+        <label class="field-label" for="gp-b" id="gp-b-label">Sumber B</label>
+        <select id="gp-b"></select>
+        <label class="field-label" for="gp-dist" id="gp-dist-label">Jarak buffer (km)</label>
+        <input id="gp-dist" type="number" min="0" step="any" value="1" inputmode="decimal">
+        <button id="gp-run" type="button" class="btn-primary">Jalankan</button>
+      </div>
+      <p id="gp-status" class="meta" aria-live="polite"></p>
+
+      <h2 class="section-label">Konverter koordinat</h2>
+      <div class="stack">
+        <label class="field-label" for="cv-input">Koordinat (desimal, DMS, DMM, atau UTM)</label>
+        <input id="cv-input" type="text" placeholder="-6,2088, 106,8456" autocomplete="off">
+        <div class="row">
+          <button id="cv-parse" type="button" class="btn-primary">Konversi</button>
+          <button id="cv-from-center" type="button">Dari titik terpilih</button>
+          <button id="cv-go" type="button" disabled>Ke peta</button>
+        </div>
+      </div>
+      <div id="cv-out" class="card" hidden aria-live="polite"></div>
+      <p class="hint">UTM ditulis zona dan hemisfer: S untuk selatan, U untuk utara. Contoh: 48 S 704207 9313358.</p>
+
+      <h2 class="section-label">Cetak</h2>
+      <div class="stack">
+        <label class="field-label" for="print-title">Judul peta cetak</label>
+        <input id="print-title" type="text" placeholder="Judul peta" maxlength="120">
+      </div>
+    </section>
+
+    <!-- RISET -->
+    <section class="tabpanel" id="tab-riset" role="tabpanel" aria-labelledby="t-riset" hidden>
+      <h2 class="section-label">Riwayat analisis</h2>
+      <p class="hint">Impor, geoprocessing, dan kartu titik dicatat dengan sumber, waktu, dan parameter. Disimpan di peramban ini.</p>
+      <div class="row">
+        <button id="btn-log-json" type="button">Unduh JSON</button>
+        <button id="btn-log-text" type="button">Salin teks metode</button>
+        <button id="btn-log-clear" type="button" class="danger">Hapus riwayat</button>
+      </div>
+      <ol id="log-list" class="plain-list log"></ol>
+      <h2 class="section-label">Kutip sumber</h2>
+      <p class="hint">Sitasi APA 7 versi bahasa Indonesia untuk peta dasar dan layer yang sedang aktif.</p>
+      <div class="row"><button id="cite-all" type="button">Salin semua sitasi aktif</button></div>
+      <pre id="cite-preview" class="meta cite-preview"></pre>
+    </section>
+
+    <!-- INFO -->
+    <section class="tabpanel" id="tab-info" role="tabpanel" aria-labelledby="t-info" hidden>
+      <h2 class="section-label">Tentang maGIS</h2>
+      <p>maGIS menjawab satu pertanyaan: apa yang ada di sekitar titik ini? Aplikasi ini dipakai untuk riset lingkungan dan kebencanaan.</p>
+      <h2 class="section-label">Penafian</h2>
+      <p>Informatif dan tidak resmi; bukan dasar keputusan hukum, perizinan, atau batas tanah. Setiap kartu dan layer menyebut sumber dan waktu datanya. Data pihak ketiga bisa tertunda, salah, atau berhenti tersedia.</p>
+      <p><button id="btn-show-disclaimer" type="button">Baca penafian lengkap</button></p>
+      <h2 class="section-label">Ke mana koordinat dikirim</h2>
+      <p>Berkas yang Anda impor diproses di peramban dan tidak diunggah. Titik yang Anda klik dikirim ke layanan pihak ketiga: Nominatim (alamat), Overpass (fasilitas), Open-Meteo (cuaca, ketinggian, udara), dan USGS (gempa). Layanan ubin dan API tetap melihat alamat IP Anda.</p>
+      <p><b>Jangan masukkan data responden atau lokasi pribadi.</b> Repositori maGIS publik dan aplikasi tidak bisa mendeteksi data sensitif.</p>
+      <h2 class="section-label">Sumber data</h2>
+      <ul id="source-info" class="plain-list"></ul>
+      <p class="meta">Daftar lengkap dengan ketentuan dan status verifikasi ada di <code>docs/DATA_SOURCES.md</code>.</p>
+      <h2 class="section-label">Versi</h2>
+      <p id="app-version" class="meta"></p>
+    </section>
+  </aside>
+
+  <main id="mapwrap">
+    <div id="map" tabindex="0" aria-label="Peta interaktif"></div>
+  </main>
+
+  <footer id="statusbar" class="meta" role="status">
+    <span id="st-coord">Arahkan kursor ke peta</span>
+    <span id="st-msg"></span>
+  </footer>
+</div>
+
+<div id="print-header" aria-hidden="true">
+  <h1 id="print-h1">maGIS</h1>
+  <p id="print-sub"></p>
+  <p>Informatif dan tidak resmi; bukan dasar keputusan hukum, perizinan, atau batas tanah.</p>
+</div>
+
+<dialog id="disclaimer" aria-labelledby="disc-title">
+  <h2 id="disc-title" class="card-title">Sebelum memakai maGIS</h2>
+  <ul>
+    <li>Informatif dan tidak resmi; bukan dasar keputusan hukum, perizinan, atau batas tanah.</li>
+    <li>Data berasal dari pihak ketiga dan bisa tertunda, salah, atau berhenti tersedia. Setiap kartu dan layer menyebut sumber dan waktunya.</li>
+    <li>Titik yang Anda klik dikirim ke Nominatim, Overpass, Open-Meteo, dan USGS. Jangan masukkan data responden atau lokasi pribadi.</li>
+    <li>Layer Satelit BMKG memakai endpoint tidak terdokumentasi, dan ketentuan pemakaiannya belum diverifikasi.</li>
+  </ul>
+  <form method="dialog"><button id="btn-accept" class="btn-primary" value="ok">Saya mengerti</button></form>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="vendor/leaflet.js"></script>
+<script src="vendor/proj4.js"></script>
+<script src="vendor/turf.min.js"></script>
+<script src="vendor/shp.min.js"></script>
+<script src="vendor/togeojson.umd.js"></script>
+<script src="js/config.js"></script>
+<script src="js/geo.js"></script>
+<script src="js/core.js"></script>
+<script src="js/context.js"></script>
+<script src="js/tools.js"></script>
+<script>App.start();</script>
+</body>
+</html>

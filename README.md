@@ -1,0 +1,49 @@
+# maGIS
+
+Webgis pribadi untuk riset lingkungan dan kebencanaan di Indonesia. Satu pertanyaan: apa yang ada di sekitar titik ini?
+
+Situs statik tanpa server, tanpa akun, tanpa kunci API. Memanggil layanan publik langsung dari peramban. Informatif dan tidak resmi; bukan dasar keputusan hukum, perizinan, atau batas tanah.
+
+## Menjalankan
+
+```bash
+python3 -m http.server 8080
+```
+
+Buka <http://localhost:8080>. Membuka `index.html` lewat `file://` tidak akan berfungsi penuh.
+
+Isi `contactEmail` di `js/config.js` sebelum dibagikan; Nominatim meminta kontak yang valid.
+
+## Uji
+
+```bash
+npm install        # hanya untuk uji (proj4, Turf)
+npm test           # 12 uji unit untuk js/geo.js
+npm run test:ui    # uji UI Chromium; semua host luar ditiru. Butuh paket playwright
+```
+
+Uji UI memakai respons tiruan. Ia menjamin kode berjalan bila layanan membalas seperti yang diharapkan, bukan bahwa layanan asli membalas begitu.
+
+## Penerapan
+
+Unggah isi folder ini (bukan folder pembungkusnya, dan sertakan `.nojekyll`) ke cabang `main`, lalu aktifkan GitHub Pages dari root. Tanpa langkah build.
+
+## Struktur
+
+| Berkas | Tanggung jawab |
+|---|---|
+| `js/config.js` | URL API, peta dasar, layer, kategori fasilitas |
+| `js/geo.js` | Fungsi murni: jarak, koordinat, UTM, CSV, GeoJSON, sitasi |
+| `js/core.js` | Peta, layer, pencarian, wilayah, favorit, riwayat, cetak |
+| `js/context.js` | Tujuh kartu "Sekitar titik" |
+| `js/tools.js` | Gambar, impor, geoprocessing, konverter |
+| `vendor/` | Leaflet 1.9.4, Turf 7.2.0 (dibundel esbuild), proj4, shpjs, togeojson |
+| `css/tokens.css` | Token desain (dari design system maGIS) |
+
+## Lisensi
+
+Tanpa lisensi, keputusan pemilik (20 Desember 2026). Orang lain boleh melihat kode tetapi tidak boleh menyalin atau memakainya tanpa izin tertulis.
+
+## Privasi
+
+Berkas impor diproses di peramban. Titik yang diklik dikirim ke Nominatim, Overpass, Open-Meteo, dan USGS. **Jangan masukkan data responden atau lokasi pribadi**: repositori publik dan aplikasi tidak bisa mendeteksi data sensitif.

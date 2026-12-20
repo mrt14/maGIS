@@ -1,0 +1,90 @@
+const test = require("node:test");
+const assert = require("node:assert");
+const proj4 = require("proj4");
+const G = require("../js/geo.js");
+G.setProj(proj4);
+
+test("jarak haversine Jakarta-Bandung sekitar 116 km", () => {
+  const d = G.haversine({ lat: -6.2088, lon: 106.8456 }, { lat: -6.9175, lon: 107.6191 });
+  assert.ok(d > 110000 && d < 122000, String(d));
+});
+
+test("format angka memakai koma desimal dan titik ribuan", () => {
+  assert.strictEqual(G.fmtNum(1234567.891, 2), "1.234.567,89");
+  assert.strictEqual(G.fmtNum(-0.00001, 2), "0,00");
+  assert.strictEqual(G.fmtDist(350), "350 m");
+  assert.strictEqual(G.fmtDist(1500), "1,50 km");
+});
+
+test("parser koordinat: desimal, DMS, DMM", () => {
+  let c = G.parseCoord("-6.2088, 106.8456");
+  assert.ok(Math.abs(c.lat + 6.2088) < 1e-9 && Math.abs(c.lon - 106.8456) < 1e-9);
+  c = G.parseCoord("6°12'31.68\"S 106°50'44.16\"T");
+  assert.ok(Math.abs(c.lat + 6.2088) < 1e-6, c.lat);
+  assert.ok(Math.abs(c.lon - 106.8456) < 1e-6, c.lon);
+  c = G.parseCoord("6° 12.528' S, 106° 50.736' E");
+  assert.ok(Math.abs(c.lat + 6.2088) < 1e-5 && Math.abs(c.lon - 106.8456) < 1e-5);
+  assert.throws(() => G.parseCoord("abc"));
+  assert.throws(() => G.parseCoord("95, 10"));
+});
+
+test("UTM dua arah selisih di bawah 1 m", () => {
+  for (const [lat, lon] of [[-6.2088, 106.8456], [3.5952, 98.6722], [-8.65, 115.2167], [0.5, 127.4], [-2.99, 104.76]]) {
+    const u = G.toUTM(lat, lon);
+    const back = G.fromUTM(u.zone, u.hemi, u.e, u.n);
+    assert.ok(G.haversine({ lat, lon }, back) < 1, JSON.stringify(u));
+  }
+  const j = G.toUTM(-6.2088, 106.8456);
+  assert.strictEqual(j.zone, 48);
+  assert.strictEqual(j.hemi, "S");
+  // Hitung tangan: (106,8456-105) derajat x 111,32 km x cos(6,2 derajat) x 0,9996 + 500 km = sekitar 704,2 km
+  assert.ok(Math.abs(j.e - 704200) < 200 && Math.abs(j.n - 9313350) < 300, JSON.stringify(j));
+});
+
+test("parser UTM dari teks", () => {
+  const u = G.toUTM(-6.2088, 106.8456);
+  const c = G.parseCoord(`${u.zone} S ${u.e.toFixed(1)} ${u.n.toFixed(1)}`);
+  assert.ok(G.haversine(c, { lat: -6.2088, lon: 106.8456 }) < 1);
+});
+
+test("DMS dan DMM keluaran memakai huruf U/S/T/B", () => {
+  assert.strictEqual(G.toDMS(-6.5, true), "6°30'0,00\" S");
+  assert.strictEqual(G.toDMM(106.75, false), "106° 45,0000' T");
+});
+
+test("CSV: pemisah, tanda kutip, koma desimal, baris rusak", () => {
+  const { fc, skipped } = G.csvToGeoJSON('nama;lintang;bujur\n"A;B";-6,2;106,8\nrusak;x;y\nC;-7;110\n');
+  assert.strictEqual(fc.features.length, 2);
+  assert.strictEqual(skipped, 1);
+  assert.deepStrictEqual(fc.features[0].geometry.coordinates, [106.8, -6.2]);
+  assert.strictEqual(fc.features[0].properties.nama, "A;B");
+  assert.throws(() => G.csvToGeoJSON("a,b\n1,2\n"));
+});
+
+test("GeoJSON: normalisasi dan penolakan tanpa type", () => {
+  assert.strictEqual(G.normalizeGeoJSON({ type: "Point", coordinates: [1, 2] }).features.length, 1);
+  assert.strictEqual(G.normalizeGeoJSON({ type: "FeatureCollection", features: [{ type: "Feature", geometry: null }, { type: "Feature", properties: null, geometry: { type: "Point", coordinates: [1, 2] } }] }).features.length, 1);
+  assert.throws(() => G.normalizeGeoJSON({ features: [] }));
+  assert.throws(() => G.normalizeGeoJSON({ type: "Foo" }));
+});
+
+test("CSV ekspor memuat metadata dan centroid simpul", () => {
+  const fc = { type: "FeatureCollection", features: [{ type: "Feature", properties: { a: 'x,"y"' }, geometry: { type: "LineString", coordinates: [[100, 0], [102, 2]] } }] };
+  const out = G.featuresToCSV(fc, { sumber: "uji", tanggal: "2026-12-20" });
+  assert.match(out, /geometry_type,centroid_lat,centroid_lon,sumber,crs,tanggal_data/);
+  assert.match(out, /"x,""y"""/);
+  assert.match(out, /LineString,1,101,uji,EPSG:4326,2026-12-20/);
+});
+
+test("sitasi APA 7 bahasa Indonesia", () => {
+  const s = G.cite({ publisher: "NASA", title: "GIBS", url: "https://x.y" }, new Date("2026-12-20T05:00:00Z"));
+  assert.strictEqual(s, "NASA. (t.t.). GIBS [Data set]. Diakses 20 Desember 2026, dari https://x.y");
+});
+
+test("esc menyaring HTML", () => {
+  assert.strictEqual(G.esc('<img src=x onerror="a">'), "&lt;img src=x onerror=&quot;a&quot;&gt;");
+});
+
+test("tanggal WIB", () => {
+  assert.strictEqual(G.formatDateTimeID(new Date("2026-12-20T17:05:00Z")), "21 Desember 2026 00.05 WIB");
+});

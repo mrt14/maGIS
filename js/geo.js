@@ -1,0 +1,309 @@
+/* maGIS — fungsi murni tanpa DOM. Bisa dimuat di peramban (App.geo) dan Node (uji unit). */
+(function (root) {
+  "use strict";
+  var proj = null;
+  var G = {};
+
+  G.setProj = function (p) { proj = p; };
+
+  /* ---------- teks dan angka ---------- */
+  G.esc = function (s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  };
+
+  // Koma desimal, titik ribuan.
+  G.fmtNum = function (n, d) {
+    if (n == null || isNaN(n)) return "-";
+    d = d == null ? 0 : d;
+    var fixed = Math.abs(n).toFixed(d);
+    var parts = fixed.split(".");
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    var out = parts.join(",");
+    return (n < 0 && Number(fixed) !== 0 ? "-" : "") + out;
+  };
+
+  G.fmtDist = function (m) {
+    if (m == null || isNaN(m)) return "-";
+    return m < 1000 ? G.fmtNum(m, 0) + " m" : G.fmtNum(m / 1000, m < 10000 ? 2 : 1) + " km";
+  };
+
+  G.fmtArea = function (m2) {
+    if (m2 == null || isNaN(m2)) return "-";
+    if (m2 < 10000) return G.fmtNum(m2, 0) + " m²";
+    if (m2 < 1e6) return G.fmtNum(m2 / 10000, 2) + " ha";
+    return G.fmtNum(m2 / 1e6, 2) + " km²";
+  };
+
+  var BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+  G.BULAN = BULAN;
+
+  // Tanggal Indonesia, zona WIB (UTC+7), tanpa bergantung pada Intl di Node.
+  function wib(d) { return new Date(d.getTime() + 7 * 3600 * 1000); }
+  G.formatDateID = function (d) {
+    d = d instanceof Date ? d : new Date(d);
+    var w = wib(d);
+    return w.getUTCDate() + " " + BULAN[w.getUTCMonth()] + " " + w.getUTCFullYear();
+  };
+  G.formatDateTimeID = function (d) {
+    d = d instanceof Date ? d : new Date(d);
+    if (isNaN(d)) return "-";
+    var w = wib(d), p = function (n) { return (n < 10 ? "0" : "") + n; };
+    return G.formatDateID(d) + " " + p(w.getUTCHours()) + "." + p(w.getUTCMinutes()) + " WIB";
+  };
+  G.isoDate = function (d) { return d.toISOString().slice(0, 10); };
+
+  /* ---------- jarak ---------- */
+  G.haversine = function (a, b) {
+    var R = 6371008.8, rad = Math.PI / 180;
+    var dLat = (b.lat - a.lat) * rad, dLon = (b.lon - a.lon) * rad;
+    var s = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return 2 * R * Math.asin(Math.min(1, Math.sqrt(s)));
+  };
+
+  /* ---------- koordinat ---------- */
+  G.fmtDD = function (lat, lon) { return G.fmtNum(lat, 6) + ", " + G.fmtNum(lon, 6); };
+
+  function dmsParts(v) {
+    var a = Math.abs(v), d = Math.floor(a), mf = (a - d) * 60, m = Math.floor(mf), s = (mf - m) * 60;
+    if (Number(s.toFixed(2)) >= 60) { s = 0; m += 1; }
+    if (m >= 60) { m = 0; d += 1; }
+    return { d: d, m: m, s: s };
+  }
+  G.toDMS = function (v, isLat) {
+    var p = dmsParts(v), h = isLat ? (v < 0 ? "S" : "U") : (v < 0 ? "B" : "T");
+    return p.d + "°" + p.m + "'" + G.fmtNum(p.s, 2) + "\" " + h;
+  };
+  G.toDMM = function (v, isLat) {
+    var a = Math.abs(v), d = Math.floor(a), m = (a - d) * 60;
+    if (Number(m.toFixed(4)) >= 60) { m = 0; d += 1; }
+    var h = isLat ? (v < 0 ? "S" : "U") : (v < 0 ? "B" : "T");
+    return d + "° " + G.fmtNum(m, 4) + "' " + h;
+  };
+
+  G.utmZone = function (lon) { return Math.min(60, Math.max(1, Math.floor((lon + 180) / 6) + 1)); };
+  function utmDef(zone, south) {
+    return "+proj=utm +zone=" + zone + (south ? " +south" : "") + " +datum=WGS84 +units=m +no_defs";
+  }
+  // Hemisfer ditulis S (selatan) atau U (utara), bukan huruf pita MGRS.
+  G.toUTM = function (lat, lon) {
+    if (!proj) throw new Error("proj4 belum dipasang");
+    var zone = G.utmZone(lon), south = lat < 0;
+    var xy = proj("EPSG:4326", utmDef(zone, south), [lon, lat]);
+    return { zone: zone, hemi: south ? "S" : "U", e: xy[0], n: xy[1] };
+  };
+  G.fromUTM = function (zone, hemi, e, n) {
+    if (!proj) throw new Error("proj4 belum dipasang");
+    var south = /^s/i.test(hemi);
+    var ll = proj(utmDef(zone, south), "EPSG:4326", [e, n]);
+    return { lat: ll[1], lon: ll[0] };
+  };
+  G.fmtUTM = function (u) {
+    return "Zona " + u.zone + " " + (u.hemi === "S" ? "Selatan" : "Utara") + ", E " + G.fmtNum(u.e, 0) + " m, N " + G.fmtNum(u.n, 0) + " m";
+  };
+
+  function nums(s) {
+    var m = String(s).match(/\d+(?:[.,]\d+)?/g) || [];
+    return m.map(function (x) { return parseFloat(x.replace(",", ".")); });
+  }
+  function dmsToDeg(parts, neg) {
+    var v = (parts[0] || 0) + (parts[1] || 0) / 60 + (parts[2] || 0) / 3600;
+    return neg ? -v : v;
+  }
+
+  // Menerima desimal, DMS, DMM (dengan huruf mata angin U/S/T/B atau N/S/E/W), atau UTM "48 S 701234 9313456".
+  // Mengembalikan {lat, lon, format} atau melempar galat berpesan jelas.
+  G.parseCoord = function (input) {
+    var s = String(input == null ? "" : input).trim();
+    if (!s) throw new Error("Koordinat kosong.");
+    var u = s.match(/^(?:zona\s*)?(\d{1,2})\s*([SUsu])\s*[,;\s]\s*(\d+(?:[.,]\d+)?)\s*(?:m?E)?\s*[,;\s]\s*(\d+(?:[.,]\d+)?)\s*(?:m?N)?$/);
+    if (u) {
+      var z = parseInt(u[1], 10);
+      if (z < 1 || z > 60) throw new Error("Zona UTM harus 1 sampai 60.");
+      var ll = G.fromUTM(z, u[2], parseFloat(u[3].replace(",", ".")), parseFloat(u[4].replace(",", ".")));
+      return check({ lat: ll.lat, lon: ll.lon, format: "UTM" });
+    }
+    // Huruf mata angin: pisahkan menjadi dua bagian.
+    var re = /([^NSEWUTBnsewutb]+)([NSEWUTBnsewutb])/g, m, parts = [];
+    var t = s.replace(/zona|utara|selatan|timur|barat/gi, function (w) { return { u: "U", s: "S", t: "T", b: "B" }[w[0].toLowerCase()] || ""; });
+    while ((m = re.exec(t))) parts.push({ n: nums(m[1]), h: m[2].toUpperCase() });
+    if (parts.length === 2) {
+      var out = {}, hasMin = false;
+      parts.forEach(function (p) {
+        if (!p.n.length) throw new Error("Bagian koordinat tanpa angka.");
+        if (p.n.length > 1) hasMin = true;
+        var neg = p.h === "S" || p.h === "W" || p.h === "B";
+        var isLat = p.h === "N" || p.h === "S" || p.h === "U";
+        out[isLat ? "lat" : "lon"] = dmsToDeg(p.n, neg);
+      });
+      if (out.lat == null || out.lon == null) throw new Error("Perlu satu lintang (U/S) dan satu bujur (T/B).");
+      out.format = hasMin ? "DMS/DMM" : "DD";
+      return check(out);
+    }
+    var raw = s.match(/-?\d+(?:[.,]\d+)?/g) || [];
+    var vals = raw.map(function (x) { return parseFloat(x.replace(",", ".")); });
+    if (vals.length === 2) return check({ lat: vals[0], lon: vals[1], format: "DD" });
+    if (vals.length === 4 || vals.length === 6) {
+      var k = vals.length / 2, a = vals.slice(0, k), b = vals.slice(k);
+      var la = dmsToDeg(a.map(Math.abs), /^-/.test(raw[0])), lo = dmsToDeg(b.map(Math.abs), /^-/.test(raw[k]));
+      return check({ lat: la, lon: lo, format: k === 3 ? "DMS" : "DMM" });
+    }
+    throw new Error("Format koordinat tidak dikenali. Contoh: -6,2088, 106,8456 atau 6°12'31\"S 106°50'44\"T.");
+  };
+  function check(c) {
+    if (!isFinite(c.lat) || !isFinite(c.lon)) throw new Error("Koordinat bukan angka.");
+    if (Math.abs(c.lat) > 90) throw new Error("Lintang harus antara -90 dan 90.");
+    if (Math.abs(c.lon) > 180) throw new Error("Bujur harus antara -180 dan 180.");
+    return c;
+  }
+
+  /* ---------- GeoJSON ---------- */
+  G.normalizeGeoJSON = function (obj) {
+    if (Array.isArray(obj)) { // shpjs dapat mengembalikan larik FeatureCollection
+      var all = [];
+      obj.forEach(function (o) { all = all.concat(G.normalizeGeoJSON(o).features); });
+      return { type: "FeatureCollection", features: all };
+    }
+    if (!obj || typeof obj !== "object" || !obj.type) throw new Error("Bukan GeoJSON: kunci type tidak ada.");
+    var geomTypes = ["Point", "MultiPoint", "LineString", "MultiLineString", "Polygon", "MultiPolygon", "GeometryCollection"];
+    if (obj.type === "FeatureCollection") {
+      if (!Array.isArray(obj.features)) throw new Error("FeatureCollection tanpa larik features.");
+      var feats = [];
+      obj.features.forEach(function (f) {
+        if (f && f.type === "Feature" && f.geometry && f.geometry.type) feats.push({ type: "Feature", properties: f.properties || {}, geometry: f.geometry });
+      });
+      return { type: "FeatureCollection", features: feats };
+    }
+    if (obj.type === "Feature") {
+      if (!obj.geometry || !obj.geometry.type) throw new Error("Feature tanpa geometri.");
+      return { type: "FeatureCollection", features: [{ type: "Feature", properties: obj.properties || {}, geometry: obj.geometry }] };
+    }
+    if (geomTypes.indexOf(obj.type) >= 0) {
+      return { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: obj }] };
+    }
+    throw new Error("Jenis GeoJSON tidak dikenali: " + obj.type + ".");
+  };
+
+  function eachCoord(geom, fn) {
+    if (!geom) return;
+    if (geom.type === "GeometryCollection") return (geom.geometries || []).forEach(function (g) { eachCoord(g, fn); });
+    (function walk(c) {
+      if (typeof c[0] === "number") fn(c); else c.forEach(walk);
+    })(geom.coordinates || []);
+  }
+  // Rata-rata simpul, bukan centroid geometris sejati.
+  G.meanCentroid = function (geom) {
+    var sx = 0, sy = 0, n = 0;
+    eachCoord(geom, function (c) { sx += c[0]; sy += c[1]; n++; });
+    return n ? { lat: sy / n, lon: sx / n } : null;
+  };
+
+  /* ---------- CSV ---------- */
+  G.csvParse = function (text) {
+    text = String(text).replace(/^\uFEFF/, "");
+    var first = text.split(/\r?\n/, 1)[0] || "";
+    var delim = [",", ";", "\t"].map(function (d) { return [d, first.split(d).length]; }).sort(function (a, b) { return b[1] - a[1]; })[0][0];
+    var rows = [], row = [], cur = "", q = false;
+    for (var i = 0; i < text.length; i++) {
+      var c = text[i];
+      if (q) {
+        if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c;
+      } else if (c === '"') q = true;
+      else if (c === delim) { row.push(cur); cur = ""; }
+      else if (c === "\n" || c === "\r") {
+        if (c === "\r" && text[i + 1] === "\n") i++;
+        row.push(cur); cur = "";
+        if (row.length > 1 || row[0] !== "") rows.push(row);
+        row = [];
+      } else cur += c;
+    }
+    if (cur !== "" || row.length) { row.push(cur); if (row.length > 1 || row[0] !== "") rows.push(row); }
+    return rows;
+  };
+
+  G.csvToGeoJSON = function (text) {
+    var rows = G.csvParse(text);
+    if (rows.length < 2) throw new Error("CSV kosong atau tanpa baris data.");
+    var head = rows[0].map(function (h) { return h.trim(); });
+    var idx = function (names) {
+      for (var i = 0; i < head.length; i++) if (names.indexOf(head[i].toLowerCase()) >= 0) return i;
+      return -1;
+    };
+    var iy = idx(["lat", "latitude", "lintang", "y"]), ix = idx(["lon", "lng", "long", "longitude", "bujur", "x"]);
+    if (iy < 0 || ix < 0) throw new Error("CSV butuh kolom lat dan lon (atau latitude/longitude, lintang/bujur).");
+    var feats = [], skipped = 0;
+    for (var r = 1; r < rows.length; r++) {
+      var row = rows[r], lat = parseFloat(String(row[iy]).replace(",", ".")), lon = parseFloat(String(row[ix]).replace(",", "."));
+      if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) { skipped++; continue; }
+      var props = {};
+      head.forEach(function (h, i) { if (i !== iy && i !== ix) props[h || "kolom" + (i + 1)] = row[i]; });
+      feats.push({ type: "Feature", properties: props, geometry: { type: "Point", coordinates: [lon, lat] } });
+    }
+    if (!feats.length) throw new Error("Tidak ada baris dengan lat/lon yang valid.");
+    return { fc: { type: "FeatureCollection", features: feats }, skipped: skipped };
+  };
+
+  G.featuresToCSV = function (fc, meta) {
+    meta = meta || {};
+    var keys = [];
+    fc.features.forEach(function (f) { Object.keys(f.properties || {}).forEach(function (k) { if (keys.indexOf(k) < 0) keys.push(k); }); });
+    var cols = keys.concat(["geometry_type", "centroid_lat", "centroid_lon", "sumber", "crs", "tanggal_data"]);
+    var q = function (v) {
+      v = v == null ? "" : typeof v === "object" ? JSON.stringify(v) : String(v);
+      return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+    };
+    var lines = [cols.map(q).join(",")];
+    fc.features.forEach(function (f) {
+      var c = G.meanCentroid(f.geometry) || { lat: "", lon: "" };
+      var vals = keys.map(function (k) { return (f.properties || {})[k]; });
+      vals.push(f.geometry.type, c.lat, c.lon, meta.sumber || "", "EPSG:4326", meta.tanggal || "");
+      lines.push(vals.map(q).join(","));
+    });
+    return lines.join("\r\n");
+  };
+
+  G.geojsonWithMeta = function (fc, meta) {
+    var out = { type: "FeatureCollection", metadata: {
+      dibuat_oleh: "maGIS", waktu: new Date().toISOString(), nama: meta.nama || "", crs: "EPSG:4326",
+      catatan: meta.catatan || "Informatif dan tidak resmi; bukan dasar keputusan hukum, perizinan, atau batas tanah."
+    }, features: fc.features };
+    return out;
+  };
+
+  /* ---------- sitasi dan metode ---------- */
+  // APA 7 versi Indonesia: Penerbit. (t.t.). Judul [Data set]. Diakses tanggal, dari URL
+  G.cite = function (c, date) {
+    return c.publisher + ". (t.t.). " + c.title + " [Data set]. Diakses " + G.formatDateID(date || new Date()) + ", dari " + c.url;
+  };
+
+  G.methodText = function (log) {
+    if (!log || !log.length) return "Belum ada langkah analisis yang tercatat.";
+    var lines = ["Metode. Langkah berikut dicatat otomatis oleh maGIS (WGS84, EPSG:4326). Data hanya bersifat informatif."];
+    log.slice().reverse().forEach(function (e, i) {
+      var p = e.params && Object.keys(e.params).length ? " (" + Object.keys(e.params).map(function (k) { return k + "=" + e.params[k]; }).join("; ") + ")" : "";
+      lines.push((i + 1) + ". " + G.formatDateTimeID(new Date(e.t)) + ", " + e.type + ": " + e.text + p);
+    });
+    return lines.join("\n");
+  };
+
+  /* ---------- cuaca dan udara ---------- */
+  var WMO = { 0: "Cerah", 1: "Cerah berawan", 2: "Berawan sebagian", 3: "Berawan", 45: "Berkabut", 48: "Kabut beku",
+    51: "Gerimis ringan", 53: "Gerimis", 55: "Gerimis lebat", 61: "Hujan ringan", 63: "Hujan sedang", 65: "Hujan lebat",
+    66: "Hujan beku ringan", 67: "Hujan beku lebat", 71: "Salju ringan", 73: "Salju", 75: "Salju lebat",
+    80: "Hujan lokal ringan", 81: "Hujan lokal sedang", 82: "Hujan lokal lebat", 95: "Badai petir", 96: "Badai petir dengan es", 99: "Badai petir lebat dengan es" };
+  G.weatherText = function (c) { return WMO[c] || "Kode cuaca " + c; };
+  G.aqiLabel = function (v) {
+    if (v == null) return "tidak tersedia";
+    if (v <= 50) return "baik";
+    if (v <= 100) return "sedang";
+    if (v <= 150) return "tidak sehat bagi kelompok sensitif";
+    if (v <= 200) return "tidak sehat";
+    if (v <= 300) return "sangat tidak sehat";
+    return "berbahaya";
+  };
+
+  if (typeof module === "object" && module.exports) module.exports = G;
+  else { root.App = root.App || {}; root.App.geo = G; }
+})(typeof window !== "undefined" ? window : this);

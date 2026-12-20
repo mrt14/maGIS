@@ -1,0 +1,336 @@
+/* maGIS — alat: gambar dan ukur, impor, geoprocessing, ekspor, konverter koordinat. */
+(function () {
+  "use strict";
+  var A = window.App, C = A.config, G = A.geo, esc = G.esc, $ = A.$, $$ = A.$$;
+  var turf = window.turf;
+
+  /* ---------- umum ---------- */
+  var COLORS = ["#c0392b", "#2e86c1", "#8e44ad", "#d35400", "#16a085", "#7f8c8d"];
+  var slug = function (s) { return String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "data"; };
+  var today = function () { return G.isoDate(new Date()); };
+  var uid = (function () { var n = 0; return function () { return Date.now().toString(36) + (n++); }; })();
+
+  function popupFor(props) {
+    var keys = Object.keys(props || {}).slice(0, 12);
+    if (!keys.length) return "<span class='meta'>Tanpa atribut.</span>";
+    return "<table class='tbl'>" + keys.map(function (k) { return "<tr><th scope='row'>" + esc(k) + "</th><td>" + esc(typeof props[k] === "object" ? JSON.stringify(props[k]) : props[k]) + "</td></tr>"; }).join("") + "</table>";
+  }
+  function vecLayer(fc, color, popup) {
+    return L.geoJSON(fc, {
+      style: function () { return { color: color, weight: 3, opacity: 0.9, fillOpacity: 0.2, bubblingMouseEvents: false }; },
+      pointToLayer: function (f, ll) { return L.circleMarker(ll, { radius: 6, color: "#fff", weight: 1.5, fillColor: color, fillOpacity: 0.95, bubblingMouseEvents: false }); },
+      onEachFeature: function (f, l) { if (popup) l.bindPopup(popup(f)); }
+    });
+  }
+
+  /* ---------- gambar dan ukur (F-09) ---------- */
+  var drawn = [], drawGroup, tmp, mode = null, pts = [], cursor = null;
+  var HINT = {
+    point: "Klik peta untuk menaruh titik. Klik alat lagi untuk berhenti.",
+    line: "Klik untuk menambah simpul. Klik dua kali, tekan Enter, atau pilih Selesai untuk mengakhiri.",
+    polygon: "Klik untuk menambah sudut. Klik dua kali, tekan Enter, atau pilih Selesai untuk mengakhiri.",
+    circle: "Klik pusat lingkaran, lalu klik lagi di tepinya."
+  };
+
+  function measure(o) {
+    var f = { type: "Feature", properties: {}, geometry: o.geom };
+    if (o.kind === "point") { var c = o.geom.coordinates; return "Titik " + G.fmtDD(c[1], c[0]); }
+    if (o.kind === "line") return "Garis, panjang " + G.fmtDist(turf.length(f, { units: "meters" }));
+    var area = G.fmtArea(turf.area(f));
+    if (o.kind === "circle") return "Lingkaran, radius " + G.fmtDist(o.extra.radius) + ", luas " + area;
+    var per = turf.length(turf.polygonToLine(f), { units: "meters" });
+    return "Poligon, luas " + area + ", keliling " + G.fmtDist(per);
+  }
+  function drawFC() {
+    return { type: "FeatureCollection", features: drawn.map(function (o) { return { type: "Feature", properties: { jenis: o.kind, keterangan: o.text }, geometry: o.geom }; }) };
+  }
+  function persist() { A.store.set("magis.draw", drawn); }
+  function renderDrawn() {
+    drawGroup.clearLayers();
+    drawn.forEach(function (o) {
+      vecLayer({ type: "Feature", properties: {}, geometry: o.geom }, "#e8a317", function () { return esc(o.text); }).addTo(drawGroup);
+    });
+    var ul = $("#draw-list");
+    ul.innerHTML = drawn.length ? "" : "<li class='empty-box'>Belum ada objek. Pilih alat, lalu klik peta.</li>";
+    drawn.forEach(function (o, i) {
+      var li = document.createElement("li"); li.className = "obj";
+      li.innerHTML = "<span>" + esc(o.text) + "</span><span class='row tight'><button type='button' class='small' data-a='zoom'>Zoom</button><button type='button' class='small' data-a='dl'>GeoJSON</button><button type='button' class='small danger' data-a='del' aria-label='Hapus objek " + (i + 1) + "'>Hapus</button></span>";
+      li.addEventListener("click", function (e) {
+        var a = e.target.getAttribute && e.target.getAttribute("data-a"); if (!a) return;
+        if (a === "zoom") zoomGeom(o.geom);
+        if (a === "dl") A.download("magis-" + o.kind + "-" + today() + ".geojson", JSON.stringify(G.geojsonWithMeta({ features: [{ type: "Feature", properties: { keterangan: o.text }, geometry: o.geom }] }, { nama: o.text, catatan: "Objek gambar maGIS." }), null, 2));
+        if (a === "del") { drawn.splice(i, 1); persist(); renderDrawn(); refreshSelects(); }
+      });
+      ul.appendChild(li);
+    });
+  }
+  function zoomGeom(geom) {
+    var b = turf.bbox({ type: "Feature", properties: {}, geometry: geom });
+    if (b[0] === b[2] && b[1] === b[3]) A.go(b[1], b[0], 16); else A.map.fitBounds([[b[1], b[0]], [b[3], b[2]]], { padding: [30, 30], maxZoom: 18 });
+  }
+
+  function setMode(m) {
+    mode = (m === mode) ? null : m; pts = []; cursor = null; tmp.clearLayers();
+    $$("#tool-grid button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.tool === mode)); });
+    document.body.classList.toggle("drawing", !!mode);
+    var line = mode === "line" || mode === "polygon";
+    $("#btn-draw-finish").hidden = !line; $("#btn-draw-cancel").hidden = !mode;
+    $("#draw-hint").textContent = mode ? HINT[mode] : "Pilih alat, lalu klik peta.";
+    if (mode) A.map.doubleClickZoom.disable(); else A.map.doubleClickZoom.enable();
+    A.map.getContainer().style.cursor = mode ? "crosshair" : "";
+  }
+  function preview() {
+    tmp.clearLayers();
+    var all = pts.concat(cursor && pts.length ? [cursor] : []);
+    pts.forEach(function (p) { L.circleMarker(p, { radius: 4, color: "#e8a317", fillOpacity: 1, interactive: false }).addTo(tmp); });
+    if (mode === "line" && all.length > 1) L.polyline(all, { color: "#e8a317", dashArray: "5 5", interactive: false }).addTo(tmp);
+    if (mode === "polygon" && all.length > 1) L.polygon(all, { color: "#e8a317", dashArray: "5 5", interactive: false }).addTo(tmp);
+    if (mode === "circle" && pts.length === 1 && cursor) L.circle(pts[0], { radius: A.map.distance(pts[0], cursor), color: "#e8a317", dashArray: "5 5", interactive: false }).addTo(tmp);
+  }
+  function addObj(kind, geom, extra) {
+    var o = { id: uid(), kind: kind, geom: geom, extra: extra || {} };
+    o.text = measure(o); drawn.push(o); persist(); renderDrawn(); refreshSelects();
+    A.log("gambar", o.text, { jenis: kind });
+    A.toast(o.text);
+  }
+  function finish() {
+    if (mode === "line") {
+      if (pts.length < 2) { A.toast("Garis butuh minimal dua simpul."); return; }
+      addObj("line", { type: "LineString", coordinates: pts.map(function (p) { return [p.lng, p.lat]; }) });
+    } else if (mode === "polygon") {
+      if (pts.length < 3) { A.toast("Poligon butuh minimal tiga sudut."); return; }
+      var ring = pts.map(function (p) { return [p.lng, p.lat]; }); ring.push(ring[0]);
+      addObj("polygon", { type: "Polygon", coordinates: [ring] });
+    } else return;
+    setMode(mode);
+  }
+  function onMapClick(ll) {
+    if (mode === "point") { addObj("point", { type: "Point", coordinates: [ll.lng, ll.lat] }); return; }
+    if (mode === "circle") {
+      if (!pts.length) { pts = [ll]; preview(); return; }
+      var r = A.map.distance(pts[0], ll);
+      if (r < 1) { A.toast("Radius terlalu kecil. Klik lebih jauh dari pusat."); return; }
+      var c = turf.circle([pts[0].lng, pts[0].lat], r / 1000, { steps: 96, units: "kilometers" });
+      addObj("circle", c.geometry, { radius: r, center: [pts[0].lng, pts[0].lat] });
+      setMode("circle"); return;
+    }
+    var last = pts[pts.length - 1];
+    if (last && A.map.latLngToContainerPoint(last).distanceTo(A.map.latLngToContainerPoint(ll)) < 4) return; // klik ganda
+    pts.push(ll); preview();
+  }
+
+  function initDraw() {
+    drawGroup = L.featureGroup().addTo(A.map); tmp = L.layerGroup().addTo(A.map);
+    var saved = A.store.get("magis.draw", []);
+    drawn = Array.isArray(saved) ? saved.filter(function (o) { return o && o.geom && o.geom.type && o.kind; }) : [];
+    renderDrawn();
+    $$("#tool-grid button").forEach(function (b) { b.addEventListener("click", function () { setMode(b.dataset.tool); }); });
+    $("#btn-draw-finish").addEventListener("click", finish);
+    $("#btn-draw-cancel").addEventListener("click", function () { setMode(mode); });
+    A.map.on("mousemove", function (e) { if (mode && pts.length) { cursor = e.latlng; preview(); } });
+    A.map.on("dblclick", function () { if (mode === "line" || mode === "polygon") finish(); });
+    document.addEventListener("keydown", function (e) {
+      if (!mode || /INPUT|TEXTAREA|SELECT/.test((e.target.tagName || ""))) return;
+      if (e.key === "Enter") finish(); else if (e.key === "Escape") setMode(mode);
+    });
+    $("#btn-draw-export").addEventListener("click", function () {
+      if (!drawn.length) { A.toast("Belum ada objek untuk diunduh."); return; }
+      A.download("magis-gambar-" + today() + ".geojson", JSON.stringify(G.geojsonWithMeta(drawFC(), { nama: "Gambar maGIS", catatan: "Objek gambar pemakai." }), null, 2));
+    });
+    $("#btn-draw-clear").addEventListener("click", function () {
+      if (drawn.length && confirm("Hapus semua objek gambar? Tindakan ini tidak bisa dibatalkan.")) { drawn = []; persist(); renderDrawn(); refreshSelects(); }
+    });
+  }
+
+  /* ---------- sumber data: impor dan hasil (F-10) ---------- */
+  A.sources = [];
+  function addSource(name, fc, origin, params) {
+    var color = COLORS[A.sources.length % COLORS.length];
+    var layer = vecLayer(fc, color, function (f) { return popupFor(f.properties); }).addTo(A.map);
+    var s = { id: uid(), name: name, fc: fc, layer: layer, color: color, origin: origin, visible: true, date: today() };
+    A.sources.push(s); renderSources(); refreshSelects();
+    try { var b = layer.getBounds(); if (b.isValid()) A.map.fitBounds(b, { padding: [30, 30], maxZoom: 17 }); } catch (e) { /* kosong */ }
+    A.log(origin === "impor" ? "impor" : "geoproses", name + ": " + fc.features.length + " objek", params || {});
+    return s;
+  }
+  function renderSources() {
+    var ul = $("#source-list");
+    ul.innerHTML = A.sources.length ? "" : "<li class='empty-box'>Belum ada data. Impor berkas atau jalankan geoprocessing.</li>";
+    A.sources.forEach(function (s) {
+      var li = document.createElement("li"); li.className = "obj";
+      li.innerHTML = "<label><input type='checkbox' " + (s.visible ? "checked" : "") + " aria-label='Tampilkan " + esc(s.name) + "'> <b>" + esc(s.name) + "</b></label>" +
+        "<span class='meta'>" + s.fc.features.length + " objek · " + esc(s.origin) + " · " + esc(G.formatDateID(s.date + "T12:00:00Z")) + "</span>" +
+        "<span class='row tight'><button type='button' class='small' data-a='zoom'>Zoom</button><button type='button' class='small' data-a='gj'>GeoJSON</button><button type='button' class='small' data-a='csv'>CSV</button><button type='button' class='small danger' data-a='del'>Hapus</button></span>";
+      li.querySelector("input").addEventListener("change", function (e) { s.visible = e.target.checked; if (s.visible) s.layer.addTo(A.map); else A.map.removeLayer(s.layer); });
+      li.addEventListener("click", function (e) {
+        var a = e.target.getAttribute && e.target.getAttribute("data-a"); if (!a) return;
+        var meta = { nama: s.name, sumber: s.origin + " (maGIS)", tanggal: s.date };
+        if (a === "zoom") { try { A.map.fitBounds(s.layer.getBounds(), { padding: [30, 30] }); } catch (x) { A.toast("Tidak ada objek untuk di-zoom."); } }
+        if (a === "gj") A.download("magis-" + slug(s.name) + ".geojson", JSON.stringify(G.geojsonWithMeta(s.fc, meta), null, 2));
+        if (a === "csv") A.download("magis-" + slug(s.name) + ".csv", G.featuresToCSV(s.fc, meta), "text/csv;charset=utf-8");
+        if (a === "del") { A.map.removeLayer(s.layer); A.sources.splice(A.sources.indexOf(s), 1); renderSources(); refreshSelects(); }
+      });
+      ul.appendChild(li);
+    });
+  }
+
+  function assertWGS84(fc) {
+    if (!fc.features.length) throw new Error("tidak ada objek di dalam berkas");
+    var b = turf.bbox(fc);
+    if (!b.every(isFinite) || b[0] < -180 || b[2] > 180 || b[1] < -90 || b[3] > 90)
+      throw new Error("koordinat di luar rentang WGS84; kemungkinan berkas berproyeksi lain (mis. UTM). Ubah ke WGS84 (EPSG:4326) lebih dulu");
+  }
+  async function parseFile(file) {
+    var name = file.name, ext = (name.split(".").pop() || "").toLowerCase();
+    if (file.size > C.maxImportBytes) throw new Error("berkas lebih besar dari " + (C.maxImportBytes / 1048576) + " MB");
+    var skipped = 0, fc;
+    if (ext === "zip") {
+      try { fc = G.normalizeGeoJSON(await window.shp(await file.arrayBuffer())); }
+      catch (e) { throw new Error("shapefile tidak terbaca (" + e.message + "). Pastikan zip berisi .shp, .dbf, dan .prj, berproyeksi WGS84"); }
+    } else if (ext === "geojson" || ext === "json") {
+      var obj; try { obj = JSON.parse(await file.text()); } catch (e) { throw new Error("bukan JSON yang valid"); }
+      fc = G.normalizeGeoJSON(obj);
+    } else if (ext === "kml" || ext === "gpx") {
+      var doc = new DOMParser().parseFromString(await file.text(), "text/xml");
+      if (doc.querySelector("parsererror")) throw new Error("XML rusak atau bukan " + ext.toUpperCase());
+      fc = G.normalizeGeoJSON(window.toGeoJSON[ext](doc));
+    } else if (ext === "csv" || ext === "txt") {
+      var r = G.csvToGeoJSON(await file.text()); fc = r.fc; skipped = r.skipped;
+    } else throw new Error("jenis berkas ." + ext + " belum didukung");
+    assertWGS84(fc);
+    return { fc: fc, skipped: skipped };
+  }
+  async function importFiles(files) {
+    var st = $("#import-status"), lines = [], bad = false;
+    for (var i = 0; i < files.length; i++) {
+      var f = files[i]; st.className = "meta"; st.textContent = "Memproses " + f.name + "…";
+      await A.sleep(20);
+      try {
+        var r = await parseFile(f);
+        addSource(f.name, r.fc, "impor", { berkas: f.name, objek: r.fc.features.length, dilewati: r.skipped });
+        lines.push(f.name + ": " + r.fc.features.length + " objek diimpor" + (r.skipped ? ", " + r.skipped + " baris dilewati (lat/lon tidak valid)" : "") + ".");
+      } catch (e) {
+        bad = true; lines.push("Gagal diimpor: " + f.name + ", " + e.message + ". Data lain tidak terpengaruh.");
+      }
+      st.className = "meta" + (bad ? " error" : "");
+      st.innerHTML = lines.map(esc).join("<br>") + (bad ? "" : "<br>Tidak diunggah ke mana pun.");
+    }
+  }
+  function initImport() {
+    var inp = $("#import-file"), drop = $("#import-drop");
+    inp.addEventListener("change", function () { importFiles(Array.prototype.slice.call(inp.files)); inp.value = ""; });
+    ["dragenter", "dragover"].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add("over"); }); });
+    ["dragleave", "drop"].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove("over"); }); });
+    drop.addEventListener("drop", function (e) { if (e.dataTransfer && e.dataTransfer.files.length) importFiles(Array.prototype.slice.call(e.dataTransfer.files)); });
+    drop.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); inp.click(); } });
+    drop.addEventListener("click", function () { inp.click(); });
+  }
+
+  /* ---------- geoprocessing (F-11) ---------- */
+  function srcList() {
+    var l = A.sources.map(function (s) { return { id: s.id, name: s.name, fc: s.fc }; });
+    if (drawn.length) l.unshift({ id: "draw", name: "Gambar saya", fc: drawFC() });
+    return l;
+  }
+  function refreshSelects() {
+    var l = srcList(), html = l.map(function (s) { return "<option value='" + esc(s.id) + "'>" + esc(s.name) + " (" + s.fc.features.length + ")</option>"; }).join("") || "<option value=''>Belum ada sumber</option>";
+    ["#gp-a", "#gp-b"].forEach(function (sel) { var el = $(sel), v = el.value; el.innerHTML = html; if (v) el.value = v; });
+  }
+  function fcOf(id) { var s = srcList().filter(function (x) { return x.id === id; })[0]; return s || null; }
+  function isPoly(f) { return f.geometry && /^(Multi)?Polygon$/.test(f.geometry.type); }
+  var fc2 = function (a) { return turf.featureCollection(a); };
+
+  function unionAll(polys, stat) {
+    var acc = null;
+    polys.forEach(function (p) {
+      try { acc = acc ? turf.union(fc2([acc, p])) : p; } catch (e) { stat.skipped++; }
+    });
+    return acc;
+  }
+
+  async function runGP() {
+    var op = $("#gp-op").value, st = $("#gp-status"), A_ = fcOf($("#gp-a").value), B_ = fcOf($("#gp-b").value);
+    var dist = parseFloat($("#gp-dist").value), needB = /^(union|intersect|erase|merge)$/.test(op), stat = { skipped: 0, notPoly: 0 };
+    st.className = "meta";
+    try {
+      if (!A_) throw new Error("pilih sumber A lebih dulu");
+      if (needB && !B_) throw new Error("operasi ini butuh sumber B");
+      if (needB && B_ && A_.id === B_.id && op !== "merge") throw new Error("sumber A dan B sama; pilih sumber lain");
+      if (op === "buffer" && !(dist > 0)) throw new Error("jarak buffer harus lebih dari nol");
+      st.textContent = "Memproses…"; await A.sleep(30);
+      var out = [], polysA = A_.fc.features.filter(isPoly), name, params = { operasi: op, A: A_.name };
+      if (op === "buffer") {
+        A_.fc.features.forEach(function (f) { try { var b = turf.buffer(f, dist, { units: "kilometers" }); if (b) { b.properties = f.properties; out.push(b); } else stat.skipped++; } catch (e) { stat.skipped++; } });
+        name = "Buffer " + dist + " km " + A_.name; params.jarak_km = dist;
+      } else if (op === "merge") {
+        out = A_.fc.features.concat(B_.fc.features); name = "Merge " + A_.name + " + " + B_.name; params.B = B_.name;
+      } else {
+        stat.notPoly = A_.fc.features.length - polysA.length;
+        if (!polysA.length) throw new Error("sumber A tidak berisi poligon");
+        if (op === "dissolve") { var d = unionAll(polysA, stat); if (d) { d.properties = {}; out = [d]; } name = "Dissolve " + A_.name; }
+        else {
+          var polysB = B_.fc.features.filter(isPoly); if (!polysB.length) throw new Error("sumber B tidak berisi poligon");
+          params.B = B_.name;
+          if (op === "union") { var u = unionAll(polysA.concat(polysB), stat); if (u) { u.properties = {}; out = [u]; } name = "Union " + A_.name + " + " + B_.name; }
+          else {
+            var bu = unionAll(polysB, stat); if (!bu) throw new Error("sumber B tidak bisa digabung (geometri bermasalah)");
+            polysA.forEach(function (a) {
+              try {
+                var r = op === "intersect" ? turf.intersect(fc2([a, bu])) : turf.difference(fc2([a, bu]));
+                if (r) { r.properties = a.properties; out.push(r); }
+              } catch (e) { stat.skipped++; }
+            });
+            name = (op === "intersect" ? "Intersect " : "Erase ") + A_.name + " dan " + B_.name;
+          }
+        }
+      }
+      if (!out.length) { st.textContent = "Hasil kosong" + (stat.skipped ? ", " + stat.skipped + " objek dilewati karena geometri bermasalah" : "") + ". Tidak ada sumber baru dibuat."; return; }
+      params.dilewati = stat.skipped; params.bukan_poligon = stat.notPoly;
+      addSource(name, fc2(out), "geoproses", params);
+      st.textContent = "Selesai: " + out.length + " objek di sumber baru “" + name + "”. Sumber asal tidak diubah." +
+        (stat.skipped ? " " + stat.skipped + " objek dilewati (geometri bermasalah)." : "") + (stat.notPoly ? " " + stat.notPoly + " objek bukan poligon diabaikan." : "");
+    } catch (e) { st.className = "meta error"; st.textContent = "Gagal: " + e.message + ". Data lain tidak terpengaruh."; }
+  }
+  function initGP() {
+    var sync = function () {
+      var op = $("#gp-op").value, needB = /^(union|intersect|erase|merge)$/.test(op);
+      $("#gp-b").hidden = $("#gp-b-label").hidden = !needB; $("#gp-dist").hidden = $("#gp-dist-label").hidden = op !== "buffer";
+    };
+    $("#gp-op").addEventListener("change", sync); sync();
+    $("#gp-run").addEventListener("click", runGP); refreshSelects();
+  }
+
+  /* ---------- konverter koordinat (F-13) ---------- */
+  function initConverter() {
+    var out = $("#cv-out"), go = $("#cv-go"), cur = null, pin = null;
+    function show(c) {
+      cur = c; var u = G.toUTM(c.lat, c.lon);
+      var rows = [["Desimal", G.fmtDD(c.lat, c.lon)], ["DMS", G.toDMS(c.lat, true) + ", " + G.toDMS(c.lon, false)], ["DMM", G.toDMM(c.lat, true) + ", " + G.toDMM(c.lon, false)], ["UTM", G.fmtUTM(u)]];
+      out.hidden = false; out.className = "card";
+      out.innerHTML = "<dl class='kv'>" + rows.map(function (r) { return "<dt>" + r[0] + "</dt><dd>" + esc(r[1]) + "</dd>"; }).join("") + "</dl><p class='meta'>Datum WGS84. Selisih dengan alat pembanding di bawah 1 m.</p>";
+      go.disabled = false;
+    }
+    $("#cv-parse").addEventListener("click", function () {
+      try { var c = G.parseCoord($("#cv-input").value); show(c); A.log("konversi", "Koordinat " + c.format + " dikonversi", { lat: c.lat.toFixed(6), lon: c.lon.toFixed(6) }); }
+      catch (e) { out.hidden = false; out.className = "card error"; out.textContent = "Gagal: " + e.message; go.disabled = true; }
+    });
+    $("#cv-input").addEventListener("keydown", function (e) { if (e.key === "Enter") $("#cv-parse").click(); });
+    $("#cv-from-center").addEventListener("click", function () {
+      var p = A.context.last ? { lat: A.context.last.lat, lon: A.context.last.lon } : { lat: A.map.getCenter().lat, lon: A.map.getCenter().lng };
+      $("#cv-input").value = G.fmtDD(p.lat, p.lon); show(p);
+      if (!A.context.last) A.toast("Belum ada titik terpilih; memakai pusat peta.");
+    });
+    go.addEventListener("click", function () {
+      if (!cur) return; A.go(cur.lat, cur.lon, 15);
+      if (pin) A.map.removeLayer(pin);
+      pin = L.circleMarker([cur.lat, cur.lon], { radius: 8, color: "#0f5c4d", weight: 3, fillColor: "#e8a317", fillOpacity: 1 }).addTo(A.map).bindPopup(esc(G.fmtDD(cur.lat, cur.lon))).openPopup();
+    });
+  }
+
+  A.tools = {
+    isDrawing: function () { return !!mode; },
+    onMapClick: onMapClick,
+    init: function () { initDraw(); initImport(); initGP(); initConverter(); renderSources(); },
+    _parseFile: parseFile, _runGP: runGP
+  };
+})();

@@ -1,0 +1,234 @@
+/* Uji UI maGIS: Chromium headless, semua host luar ditiru (mock). Jalankan: node tests/smoke.js
+ * Membuktikan kode berjalan bila layanan membalas seperti ini; TIDAK membuktikan layanan asli membalas begini. */
+const { chromium } = require("playwright");
+const http = require("http"), fs = require("fs"), path = require("path");
+const ROOT = path.join(__dirname, "..");
+const MIME = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json" };
+const server = http.createServer((req, res) => {
+  let f = path.join(ROOT, decodeURIComponent(req.url.split("?")[0])); if (f.endsWith("/")) f += "index.html";
+  fs.readFile(f, (e, d) => { if (e) { res.writeHead(404); res.end(); } else { res.writeHead(200, { "Content-Type": MIME[path.extname(f)] || "application/octet-stream" }); res.end(d); } });
+});
+
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
+const now = Date.now();
+const MOCK = [
+  [/nominatim\.openstreetmap\.org\/search/, () => [{ display_name: "Monas, Gambir, Jakarta, Indonesia", lat: "-6.1754", lon: "106.8272", type: "attraction", boundingbox: ["-6.18", "-6.17", "106.82", "106.83"], geojson: { type: "Polygon", coordinates: [[[106.82, -6.18], [106.83, -6.18], [106.83, -6.17], [106.82, -6.17], [106.82, -6.18]]] } }]],
+  [/nominatim\.openstreetmap\.org\/reverse/, () => ({ display_name: "Jalan Medan Merdeka, Gambir, Jakarta", address: { suburb: "Gambir", city: "Jakarta Pusat", state: "DKI Jakarta" } })],
+  [/api\.open-meteo\.com\/v1\/elevation/, () => ({ elevation: [8] })],
+  [/api\.open-meteo\.com\/v1\/forecast/, () => ({ current: { temperature_2m: 30.1, relative_humidity_2m: 70, weather_code: 3, wind_speed_10m: 9 }, daily: { time: ["2026-12-20", "2026-12-21", "2026-12-22"], weather_code: [3, 61, 80], temperature_2m_max: [32, 31, 30], temperature_2m_min: [24, 24, 23], precipitation_sum: [0, 5.2, 12] } })],
+  [/air-quality-api\.open-meteo\.com/, () => ({ current: { us_aqi: 62, pm2_5: 18.2, pm10: 30 } })],
+  [/earthquake\.usgs\.gov\/fdsnws/, () => ({ type: "FeatureCollection", features: [{ type: "Feature", properties: { mag: 5.1, time: now - 864e5, place: "Selatan Jawa" }, geometry: { type: "Point", coordinates: [107.1, -7.9, 35] } }] })],
+  [/earthquake\.usgs\.gov\/earthquakes\/feed/, () => ({ type: "FeatureCollection", metadata: { generated: now }, features: [{ type: "Feature", properties: { mag: 4.4, time: now - 3600e3, place: "Sumatra" }, geometry: { type: "Point", coordinates: [100.1, -1.2, 80] } }] })],
+  [/overpass-api\.de/, () => ({ elements: [{ type: "node", lat: -6.176, lon: 106.828, tags: { amenity: "school", name: "SDN Contoh" } }, { type: "way", center: { lat: -6.177, lon: 106.829 }, tags: { amenity: "hospital", name: "RS Contoh" } }, { type: "node", lat: -6.18, lon: 106.83, tags: { amenity: "place_of_worship" } }] })],
+  [/data\.bmkg\.go\.id/, () => { throw "blok"; }], // CORS belum terbukti: uji jalur gagal
+  [/api\.rainviewer\.com/, () => ({ host: "https://tilecache.rainviewer.com", radar: { past: [{ time: now / 1000 - 600, path: "/v2/radar/1" }, { time: now / 1000, path: "/v2/radar/2" }] } })],
+  [/satellite\.bmkg\.go\.id\/api22\/modelrun/, () => ({ himawari9: ["202612200000", "202612200010", "202612200020"] })],
+  [/emsifa\.github\.io.*provinces/, () => [{ id: "31", name: "DKI JAKARTA" }, { id: "32", name: "JAWA BARAT" }]],
+  [/emsifa\.github\.io.*regencies\/31/, () => [{ id: "3171", name: "KOTA JAKARTA PUSAT" }]]
+];
+const IMG = /tile\.openstreetmap|basemaps\.cartocdn|opentopomap|arcgisonline|gibs\.earthdata|tilecache\.rainviewer|satellite\.bmkg\.go\.id\/api22\/tile/;
+
+let fail = 0;
+const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fail++; };
+
+(async () => {
+  await new Promise(r => server.listen(0, r)); const base = "http://localhost:" + server.address().port + "/";
+  const exe = fs.existsSync("/opt/pw-browsers/chromium") ? undefined : undefined;
+  const b = await chromium.launch({ executablePath: exe });
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 800 }, acceptDownloads: true, permissions: [] });
+  const p = await ctx.newPage(); const jsErrors = [], hits = [];
+  p.on("pageerror", e => jsErrors.push(e.message));
+  await p.route(/^https?:\/\/(?!localhost)/, route => {
+    const u = route.request().url();
+    if (IMG.test(u)) return route.fulfill({ status: 200, contentType: "image/png", body: PNG });
+    for (const [re, fn] of MOCK) if (re.test(u)) { hits.push(u); try { return route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(fn()) }); } catch (e) { return route.abort(); } }
+    hits.push("TAK DITIRU " + u); return route.abort();
+  });
+  await p.goto(base + "#-6.2/106.8/10/carto-light");
+
+  console.log("F-14 penafian");
+  ok(await p.evaluate(() => document.getElementById("disclaimer").open), "dialog penafian muncul pertama kali");
+  await p.keyboard.press("Escape");
+  ok(await p.evaluate(() => document.getElementById("disclaimer").open), "Escape tidak menutup dialog (wajib klik)");
+  await p.click("#btn-accept");
+  await p.waitForFunction(() => localStorage.getItem("magis.disclaimer") === '"v1"', null, { timeout: 3000 }).catch(() => {});
+  ok(await p.evaluate(() => localStorage.getItem("magis.disclaimer")) === '"v1"', "persetujuan tersimpan");
+
+  console.log("F-01 peta dasar dan tautan");
+  ok(await p.evaluate(() => App.map.getZoom()) === 10 && await p.evaluate(() => App.base) === "carto-light", "posisi dan peta dasar dibaca dari #hash");
+  await p.click("#t-layer"); await p.check("input[name=base][value=topo]");
+  ok(/#.*\/topo$/.test(await p.evaluate(() => location.hash)), "ganti peta dasar memperbarui hash");
+  ok(await p.locator("input[name=base]").count() === 5, "lima peta dasar");
+
+  console.log("F-02 pencarian, F-03 wilayah");
+  await p.click("#t-cari"); await p.fill("#search-q", "Monas"); await p.click("#search-form button");
+  await p.waitForSelector("#search-results .result");
+  await p.click("#search-results .result");
+  ok(Math.abs(await p.evaluate(() => App.map.getCenter().lat) + 6.175) < 0.02, "memilih hasil memindahkan peta");
+  await p.waitForFunction(() => document.querySelectorAll("#reg-prov option").length > 2);
+  await p.selectOption("#reg-prov", "31");
+  await p.waitForFunction(() => !document.getElementById("reg-kab").disabled);
+  ok(await p.locator("#reg-kab option").count() === 2, "kabupaten dimuat setelah provinsi dipilih");
+
+  console.log("F-05 kartu sekitar titik");
+  await p.click("#map", { position: { x: 600, y: 400 } });
+  await p.waitForFunction(() => document.querySelectorAll("#cards .card .error").length + document.querySelectorAll("#cards .card .card-body > :not(.hint)").length >= 7, null, { timeout: 15000 });
+  await p.waitForFunction(() => !/Memuat/.test(document.getElementById("cards").textContent), null, { timeout: 20000 });
+  const cards = await p.locator("#cards .card").count();
+  ok(cards === 7, "tujuh kartu tampil");
+  const txt = await p.locator("#cards").innerText();
+  for (const k of ["Jalan Medan Merdeka", "8 m di atas", "Berawan", "AQI AS 62", "1 gempa", "RS Contoh", "UTM"]) ok(txt.includes(k), "kartu memuat: " + k);
+  ok((await p.locator("#cards .card-src").allInnerTexts()).every(s => /^Sumber:/.test(s)), "setiap kartu menyebut sumber");
+  await p.click("input[name=radius][value=\"5\"]");
+  await p.waitForFunction(() => /Radius 5 km/.test(document.getElementById("cards").textContent));
+  ok(true, "ganti radius memuat ulang kartu fasilitas");
+
+  console.log("F-05 ketahanan: satu layanan mati");
+  await p.unroute(/^https?:\/\/(?!localhost)/);
+  await p.route(/^https?:\/\/(?!localhost)/, route => { const u = route.request().url();
+    if (/open-meteo\.com\/v1\/elevation/.test(u)) return route.abort();
+    if (IMG.test(u)) return route.fulfill({ status: 200, contentType: "image/png", body: PNG });
+    for (const [re, fn] of MOCK) if (re.test(u)) { try { return route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(fn()) }); } catch (e) { return route.abort(); } }
+    return route.abort(); });
+  await p.click("#map", { position: { x: 700, y: 350 } });
+  await p.waitForFunction(() => !/Memuat/.test(document.getElementById("cards").textContent), null, { timeout: 20000 });
+  const card = (id) => p.locator("#card-" + id).innerText();
+  ok(/Gagal dimuat/.test(await card("ketinggian")) && /Kartu lain tidak terpengaruh/.test(await card("ketinggian")), "kartu ketinggian gagal dengan pesan");
+  ok(/AQI AS 62/.test(await card("udara")), "kartu lain tetap berhasil");
+
+  console.log("F-06/07/08/16 layer");
+  await p.click("#t-layer");
+  for (const id of ["usgs", "gibs", "hotspot", "radar", "bmkgsat", "bmkg"]) await p.check("#lc-" + id);
+  await p.waitForFunction(() => ["usgs", "radar", "bmkgsat", "bmkg"].every(i => !/Memuat/.test(document.getElementById("ls-" + i).textContent)), null, { timeout: 15000 });
+  const note = id => p.locator("#ls-" + id).innerText();
+  ok(/1 gempa/.test(await note("usgs")), "USGS tampil dengan jumlah");
+  ok(/Gagal dimuat/.test(await note("bmkg")) && !/Gagal/.test(await note("usgs")), "BMKG gagal sendiri, USGS tidak terpengaruh");
+  ok(await p.locator("#lc-bmkg").isChecked() === false, "kotak BMKG kembali tidak tercentang");
+  ok(/Tanggal citra/.test(await note("gibs")), "GIBS menampilkan tanggal");
+  ok(/Frame radar/.test(await note("radar")), "radar menampilkan waktu frame");
+  ok(/Frame 3 dari 3/.test(await note("bmkgsat")), "satelit BMKG: frame terbaru");
+  await p.fill("#ld-gibs", "2026-12-10");
+  ok(/10 Desember 2026/.test(await note("gibs")), "pemilih tanggal GIBS memperbarui layer");
+  await p.locator("#lt-bmkgsat").fill("0");
+  ok(/Frame 1 dari 3/.test(await note("bmkgsat")), "penggeser waktu satelit");
+  await p.selectOption("#lp-bmkgsat", "WV");
+  ok((await p.evaluate(() => App.layerState.bmkgsat.layer._url)).includes("param=WV"), "produk satelit memengaruhi URL ubin");
+  ok(await p.locator("#layer-list").innerText().then(t => t.includes("Resolusi:") && t.includes("Legenda:")), "metadata dan legenda layer tampil (F-26)");
+
+  console.log("F-24 sitasi");
+  await p.evaluate(() => { navigator.clipboard.writeText = async t => { window.__clip = t; }; });
+  await p.locator("#layer-list .layer-item").first().getByText("Kutip").click();
+  const clip = await p.evaluate(() => window.__clip);
+  ok(/^U\.S\. Geological Survey\. \(t\.t\.\)\. .* \[Data set\]\. Diakses \d+ \w+ 2026, dari https:\/\//.test(clip || ""), "sitasi APA 7 bahasa Indonesia: " + (clip || "").slice(0, 60));
+  ok(await p.evaluate(() => App.config.bases.length + App.config.layers.length) === 12, "12 entri sitasi");
+
+  console.log("F-09 gambar dan ukur");
+  await p.click("#t-gambar");
+  await p.click('[data-tool=polygon]');
+  ok(await p.getAttribute('[data-tool=polygon]', "aria-pressed") === "true", "alat aktif ditandai aria-pressed");
+  for (const [x, y] of [[500, 300], [700, 300], [700, 500]]) await p.click("#map", { position: { x, y } });
+  await p.click("#btn-draw-finish");
+  ok(/Poligon, luas .* (ha|km²|m²), keliling/.test(await p.locator("#draw-list").innerText()), "poligon: luas dan keliling geodesik");
+  await p.click('[data-tool=line]');
+  await p.click("#map", { position: { x: 450, y: 600 } }); await p.click("#map", { position: { x: 650, y: 650 } }); await p.keyboard.press("Enter");
+  ok(/Garis, panjang/.test(await p.locator("#draw-list").innerText()), "garis: panjang");
+  await p.click('[data-tool=circle]');
+  await p.click("#map", { position: { x: 700, y: 450 } }); await p.click("#map", { position: { x: 770, y: 450 } });
+  ok(/Lingkaran, radius/.test(await p.locator("#draw-list").innerText()), "lingkaran: radius");
+  await p.click('[data-tool=point]'); await p.click("#map", { position: { x: 300, y: 300 } }); await p.click('[data-tool=point]');
+  ok(await p.locator("#draw-list .obj").count() === 4, "empat objek tergambar");
+  await p.reload(); await p.click("#t-gambar"); await p.waitForSelector("#draw-list .obj");
+  ok(await p.locator("#draw-list .obj").count() === 4, "gambar bertahan setelah muat ulang");
+  const [dl] = await Promise.all([p.waitForEvent("download"), p.click("#btn-draw-export")]);
+  const gj = JSON.parse(fs.readFileSync(await dl.path(), "utf8"));
+  ok(gj.type === "FeatureCollection" && gj.metadata.crs === "EPSG:4326" && gj.features.length === 4, "unduh GeoJSON dengan metadata (F-25)");
+  await p.locator("#draw-list .obj").first().getByText("Hapus").click();
+  ok(await p.locator("#draw-list .obj").count() === 3, "hapus satu objek");
+
+  console.log("F-10 impor, F-11 geoprocessing, F-12 ekspor");
+  await p.click("#t-geotools");
+  const tmp = fs.mkdtempSync(path.join(require("os").tmpdir(), "magis-"));
+  const w = (n, s) => { const f = path.join(tmp, n); fs.writeFileSync(f, s); return f; };
+  const poly = (x, y, s) => ({ type: "Feature", properties: { nama: "kotak" + x }, geometry: { type: "Polygon", coordinates: [[[x, y], [x + s, y], [x + s, y + s], [x, y + s], [x, y]]] } });
+  const fA = w("a.geojson", JSON.stringify({ type: "FeatureCollection", features: [poly(106.8, -6.3, 0.1)] }));
+  const fB = w("b.geojson", JSON.stringify({ type: "FeatureCollection", features: [poly(106.85, -6.25, 0.1)] }));
+  const fC = w("titik.csv", "nama,lat,lon\nA,-6.2,106.8\nB,-6.21,106.81\nrusak,x,y\n");
+  const fK = w("x.kml", '<?xml version="1.0"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><Placemark><name>K</name><Point><coordinates>106.8,-6.2,0</coordinates></Point></Placemark></Document></kml>');
+  const fG = w("x.gpx", '<?xml version="1.0"?><gpx version="1.1" creator="t" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>jalur</name><trkseg><trkpt lat="-6.2" lon="106.8"></trkpt><trkpt lat="-6.21" lon="106.81"></trkpt></trkseg></trk></gpx>');
+  const fBad = w("rusak.geojson", '{"features": []}');
+  const fUtm = w("utm.geojson", JSON.stringify({ type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [704207, 9313358] } }] }));
+  await p.setInputFiles("#import-file", [fA, fB, fC, fK, fG]);
+  await p.waitForFunction(() => App.sources.length === 5, null, { timeout: 10000 });
+  ok(/1 baris dilewati/.test(await p.locator("#import-status").innerText()), "CSV: baris rusak dilaporkan dilewati");
+  ok(App_ok(await p.evaluate(() => App.sources.map(s => s.fc.features.length))), "GeoJSON, CSV, KML, GPX terimpor");
+  function App_ok(a) { return JSON.stringify(a) === "[1,1,2,1,1]"; }
+  await p.setInputFiles("#import-file", [fBad]);
+  await p.waitForFunction(() => /Gagal diimpor/.test(document.getElementById("import-status").textContent));
+  ok(/Data lain tidak terpengaruh/.test(await p.locator("#import-status").innerText()), "GeoJSON tanpa type: pesan galat jelas");
+  await p.setInputFiles("#import-file", [fUtm]);
+  await p.waitForFunction(() => /WGS84/.test(document.getElementById("import-status").textContent));
+  ok(true, "koordinat UTM ditolak dengan petunjuk WGS84");
+  await p.selectOption("#gp-op", "intersect");
+  await p.selectOption("#gp-a", { index: 1 }); await p.selectOption("#gp-b", { index: 2 });
+  const idA = await p.evaluate(() => App.sources[0].id), idB = await p.evaluate(() => App.sources[1].id);
+  await p.selectOption("#gp-a", idA); await p.selectOption("#gp-b", idB);
+  await p.click("#gp-run"); await p.waitForFunction(() => App.sources.length === 6);
+  const inter = await p.evaluate(() => turf.area(App.sources[5].fc));
+  ok(inter > 28e6 && inter < 34e6, "intersect: luas irisan 0,05 x 0,05 derajat sekitar 31 km2 (hasil " + Math.round(inter / 1e6) + " km2)");
+  for (const [op, expect] of [["union", 1], ["erase", 1], ["dissolve", 1], ["merge", 2], ["buffer", 1]]) {
+    await p.selectOption("#gp-op", op); await p.selectOption("#gp-a", idA); if (op !== "buffer" && op !== "dissolve") await p.selectOption("#gp-b", idB);
+    const n = await p.evaluate(() => App.sources.length); await p.click("#gp-run");
+    await p.waitForFunction(n => App.sources.length === n + 1, n);
+    ok(await p.evaluate(() => App.sources[App.sources.length - 1].fc.features.length) === expect, "geoprocessing " + op + " menghasilkan sumber baru");
+  }
+  ok(await p.evaluate(() => App.sources[0].fc.features.length) === 1, "sumber asal tidak berubah");
+  const [d2] = await Promise.all([p.waitForEvent("download"), p.locator('#source-list .obj').nth(2).locator('button[data-a=csv]').click()]);
+  const csv = fs.readFileSync(await d2.path(), "utf8");
+  ok(/geometry_type,centroid_lat,centroid_lon,sumber,crs,tanggal_data/.test(csv) && /EPSG:4326/.test(csv), "ekspor CSV memuat metadata (F-25)");
+
+  console.log("F-13 konverter");
+  await p.fill("#cv-input", "-6.2088, 106.8456"); await p.click("#cv-parse");
+  ok(/Zona 48 Selatan/.test(await p.locator("#cv-out").innerText()), "desimal ke UTM");
+  await p.fill("#cv-input", "48 S 704207 9313358"); await p.click("#cv-parse");
+  ok(/-6,208\d+, 106,845\d+/.test(await p.locator("#cv-out").innerText()), "UTM ke desimal");
+  await p.fill("#cv-input", "ngawur"); await p.click("#cv-parse");
+  ok(/Gagal/.test(await p.locator("#cv-out").innerText()), "input salah: pesan jelas");
+
+  console.log("F-23 riwayat, F-27 noindex");
+  await p.click("#t-riset");
+  ok(await p.locator("#log-list li").count() >= 10, "riwayat mencatat langkah");
+  const [d3] = await Promise.all([p.waitForEvent("download"), p.click("#btn-log-json")]);
+  const lj = JSON.parse(fs.readFileSync(await d3.path(), "utf8")); ok(Array.isArray(lj.log) && lj.app.startsWith("maGIS"), "riwayat diekspor sebagai JSON");
+  ok(await p.getAttribute('meta[name=robots]', "content") === "noindex, nofollow", "meta noindex");
+  ok(/Disallow: \//.test(fs.readFileSync(path.join(ROOT, "robots.txt"), "utf8")), "robots.txt");
+
+  console.log("F-12 cetak, F-04 lokasi");
+  await p.click("#t-geotools"); await p.fill("#print-title", "Uji Cetak");
+  await p.emulateMedia({ media: "print" }); await p.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
+  ok(await p.locator("#print-header").isVisible() && /Uji Cetak/.test(await p.locator("#print-h1").innerText()) && !(await p.locator("#panel").isVisible()), "gaya cetak: judul dan penafian tampil, panel tersembunyi");
+  await p.emulateMedia({ media: "screen" });
+  await p.evaluate(() => App.map.fire("locationerror", { code: 1, message: "denied" }));
+  ok(/Izin lokasi ditolak/.test(await p.locator("#toast").innerText()), "izin lokasi ditolak: pesan, bukan galat diam");
+
+  console.log("Ponsel 360 px");
+  const m = await b.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true }); const mp = await m.newPage();
+  mp.on("pageerror", e => jsErrors.push("mobile: " + e.message));
+  await mp.route(/^https?:\/\/(?!localhost)/, r => IMG.test(r.request().url()) ? r.fulfill({ status: 200, contentType: "image/png", body: PNG }) : r.abort());
+  await mp.addInitScript(() => localStorage.setItem("magis.disclaimer", '"v1"'));
+  await mp.goto(base);
+  ok(!(await mp.locator("#panel").isVisible()), "panel tertutup awalnya di ponsel");
+  await mp.click("#btn-menu");
+  const box = await mp.locator("#panel").boundingBox();
+  ok(box.width >= 359 && Math.abs(box.height - 740 * 0.55) < 6, "panel menjadi lembar bawah setinggi 55%");
+  ok(await mp.evaluate(() => document.documentElement.scrollWidth <= 360), "tanpa gulir horizontal di 360 px");
+  await mp.screenshot({ path: process.env.SHOT_MOBILE || path.join(tmp, "mobile.png") });
+
+  await p.screenshot({ path: process.env.SHOT_DESKTOP || path.join(tmp, "desktop.png") });
+  console.log("\nGalat JS tak tertangkap:", jsErrors.length ? jsErrors.join(" | ") : "tidak ada");
+  if (jsErrors.length) fail++;
+  const missing = hits.filter(h => h.startsWith("TAK DITIRU"));
+  if (missing.length) console.log("Host tanpa mock:", [...new Set(missing)].join(", "));
+  await b.close(); server.close();
+  console.log(fail ? "\n" + fail + " pemeriksaan GAGAL" : "\nSemua pemeriksaan lulus (dengan layanan tiruan)");
+  process.exit(fail ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(2); });
