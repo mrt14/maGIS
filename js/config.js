@@ -1,7 +1,7 @@
 /* maGIS — konfigurasi. Dimuat pertama; tanpa ketergantungan. */
 window.App = window.App || {};
 App.config = {
-  version: "0.2.23",
+  version: "0.2.24",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -192,6 +192,11 @@ App.config = {
         { group: "Kebakaran hutan dan lahan", name: "Sebaran hotspot Januari-Desember 2025 (titik), 1:250.000", path: "SEBARAN_HOTSPOT_JANUARI_DESEMBER_2025_PNT_250K" },
         { group: "Hutan sosial", name: "Hutan adat", path: "HUTAN_ADAT_AR_50K" },
         { group: "Konservasi dan biodiversitas", name: "Zona taman nasional, 1:50.000", path: "ZONA_TN_AR_50K" },
+        { group: "FOLU, REDD+, dan emisi", name: "Renja FOLU 2030, 1:250.000 (05/12/2024)", path: "RENJA_FOLU_2030_AR_250K_051224" },
+        { group: "FOLU, REDD+, dan emisi", name: "NSDH 2025: perubahan sumber daya hutan, 1:250.000", path: "NSDH_AR_250K" },
+        { group: "FOLU, REDD+, dan emisi", name: "RKTN: rencana kehutanan tingkat nasional, 1:250.000", path: "RKTN_AR_250K" },
+        { group: "FOLU, REDD+, dan emisi", name: "Deforestasi 2023-2024, 1:250.000", path: "DEFORESTASI_2023_2024_AR_250K" },
+        { group: "FOLU, REDD+, dan emisi", name: "Reforestasi 2023-2024, 1:250.000", path: "REFORESTASI_2023_2024_AR_250K" },
         { group: "Vegetasi dan reforestasi", name: "Persemaian permanen (titik), 1:250.000", path: "PERSEMAIAN_PNT_250K" },
         { group: "PIPPIB, PIAPS, dan DAS", name: "PIPPIB (penghentian izin baru)", path: "PIPPIB_AR_250K" },
         { group: "PIPPIB, PIAPS, dan DAS", name: "Peta indikatif perhutanan sosial (PIAPS)", path: "PIAPS_AR_250K" },
