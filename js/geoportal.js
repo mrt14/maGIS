@@ -180,7 +180,11 @@
     sel.innerHTML = ks.length ? ks.map(function (k) { return "<option value='" + esc(k) + "'>" + esc(items[k].name) + "</option>"; }).join("")
       : "<option value=''>Belum ada layer peta aktif di tab Geodata</option>";
     if (ks.indexOf(keep) >= 0) sel.value = keep;
-    sel.disabled = !ks.length;
+    sel.disabled = !ks.length; ovPicked();
+  }
+  function ovPicked() {
+    var el = $("#ov-picked"), it = items[$("#ov-layer").value]; if (!el) return;
+    el.textContent = it && it.on ? "Layer: " + it.name + ". Ganti di tab Geodata, bagian Layer yang dihitung." : "Belum ada layer. Nyalakan layer peta di tab Geodata, lalu pilih di Layer yang dihitung.";
   }
   function loadImg(src, ms) {
     return new Promise(function (ok, no) {
@@ -290,7 +294,7 @@
       $("#gpt-filter").addEventListener("input", function (e) { if (last) renderList(last, e.target.value); });
       $("#gpt-op-all").addEventListener("input", function (e) { var v = parseFloat(e.target.value); Object.keys(items).forEach(function (k) { if (items[k].layer) items[k].layer.setOpacity(v); }); });
       $("#gpt-manual-go").addEventListener("click", manual);
-      $("#ov-run").addEventListener("click", ovRun); ovFill();
+      $("#ov-run").addEventListener("click", ovRun); $("#ov-layer").addEventListener("change", ovPicked); ovFill();
     }
   };
 })();

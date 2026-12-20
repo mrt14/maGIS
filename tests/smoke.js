@@ -274,7 +274,9 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok((await p.locator("#bd-geodata").innerText()) === "3", "lencana Geodata menghitung tiga geoportal");
 
   console.log("Hitung tumpang susun (GeoTools) dan batas untuk analisis");
-  ok(await p.locator("#tab-geodata #ov-run").count() === 0 && await p.locator("#tab-geotools #ov-run").count() === 1, "tumpang susun berada di tab GeoTools, bukan Geodata");
+  ok(await p.locator("#tab-geodata #ov-run").count() === 0 && await p.locator("#tab-geotools #ov-run").count() === 1, "tombol Hitung tumpang susun berada di tab GeoTools, bukan Geodata");
+  ok(await p.locator("#tab-geodata #ov-layer").count() === 1 && await p.locator("#tab-geotools #ov-layer").count() === 0, "pilihan Layer yang dihitung tetap di tab Geodata");
+  ok(await p.locator("#ov-picked").innerText() === "Layer: " + await p.locator("#ov-layer option:checked").innerText() + ". Ganti di tab Geodata, bagian Layer yang dihitung.", "GeoTools menampilkan layer yang dipilih di Geodata");
   await p.evaluate(() => App.showTab("geotools"));
   await p.click("#ov-run");
   ok(/Pilih batas wilayah di tab Cari/.test(await p.locator("#ov-status").innerText()), "tumpang susun tanpa batas wilayah: petunjuk jelas");
@@ -284,8 +286,10 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.selectOption("#reg-kec", "Sukajadi");
   await p.waitForFunction(() => /Sukajadi: batas ditampilkan/.test(document.getElementById("reg-status").textContent), null, { timeout: 8000 });
   ok(!(await p.locator("#reg-analyze").isDisabled()), "tombol Pakai untuk analisis aktif setelah batas tampil");
-  await p.evaluate(() => App.showTab("geotools"));
+  await p.evaluate(() => App.showTab("geodata"));
   await p.selectOption("#ov-layer", { label: "Kemenhut: Kawasan hutan" });
+  await p.evaluate(() => App.showTab("geotools"));
+  ok(/^Layer: Kemenhut: Kawasan hutan\./.test(await p.locator("#ov-picked").innerText()), "ganti pilihan di Geodata memperbarui GeoTools");
   await p.click("#ov-run");
   await p.waitForFunction(() => /Selesai|Gagal/.test(document.getElementById("ov-status").textContent), null, { timeout: 15000 });
   const ovTxt = await p.locator("#ov-result").innerText();

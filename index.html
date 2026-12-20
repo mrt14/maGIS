@@ -10,8 +10,8 @@
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/tokens.css?v=0.2.9">
-<link rel="stylesheet" href="css/app.css?v=0.2.9">
+<link rel="stylesheet" href="css/tokens.css?v=0.2.10">
+<link rel="stylesheet" href="css/app.css?v=0.2.10">
 </head>
 <body>
 <div id="app">
@@ -109,6 +109,11 @@
         <div class="row"><input id="gpt-ids" type="text" placeholder="0,1" inputmode="numeric"><button id="gpt-manual-go" type="button">Tampilkan</button></div>
       </div>
       <div class="row"><label class="field-label" for="gpt-op-all">Opasitas layer geoportal</label><input type="range" id="gpt-op-all" min="0.1" max="1" step="0.05" value="0.8"></div>
+      <div class="stack">
+        <label class="field-label" for="ov-layer">Layer yang dihitung</label>
+        <select id="ov-layer"></select>
+        <p class="meta">Dipakai oleh Hitung tumpang susun di tab GeoTools. Hanya layer peta (MapServer) yang aktif.</p>
+      </div>
     </section>
 
     <!-- GAMBAR -->
@@ -165,10 +170,9 @@
       <p id="gp-status" class="meta" aria-live="polite"></p>
 
       <h2 class="section-label">Hitung tumpang susun</h2>
-      <p class="hint">Perkiraan luas tiap kelas layer peta yang aktif di tab Geodata, di dalam batas wilayah yang dipilih di tab Cari, misalnya kawasan hutan di satu desa. Dihitung dari warna gambar server, bukan dari data vektor, jadi ketelitiannya dibatasi skala data dan resolusi gambar. Informatif dan tidak resmi.</p>
+      <p class="hint">Perkiraan luas tiap kelas layer yang dipilih di tab Geodata (Layer yang dihitung), di dalam batas wilayah yang dipilih di tab Cari, misalnya kawasan hutan di satu desa. Dihitung dari warna gambar server, bukan dari data vektor, jadi ketelitiannya dibatasi skala data dan resolusi gambar. Informatif dan tidak resmi.</p>
       <div class="stack">
-        <label class="field-label" for="ov-layer">Layer yang dihitung</label>
-        <select id="ov-layer"></select>
+        <p class="meta" id="ov-picked"></p>
         <div class="row"><button id="ov-run" type="button" class="btn-primary">Hitung</button></div>
       </div>
       <p id="ov-status" class="meta" aria-live="polite"></p>
@@ -262,12 +266,12 @@
 <script src="vendor/turf.min.js"></script>
 <script src="vendor/shp.min.js"></script>
 <script src="vendor/togeojson.umd.js"></script>
-<script src="js/config.js?v=0.2.9"></script>
-<script src="js/geo.js?v=0.2.9"></script>
-<script src="js/core.js?v=0.2.9"></script>
-<script src="js/geoportal.js?v=0.2.9"></script>
-<script src="js/context.js?v=0.2.9"></script>
-<script src="js/tools.js?v=0.2.9"></script>
+<script src="js/config.js?v=0.2.10"></script>
+<script src="js/geo.js?v=0.2.10"></script>
+<script src="js/core.js?v=0.2.10"></script>
+<script src="js/geoportal.js?v=0.2.10"></script>
+<script src="js/context.js?v=0.2.10"></script>
+<script src="js/tools.js?v=0.2.10"></script>
 <script>App.start();</script>
 </body>
 </html>
