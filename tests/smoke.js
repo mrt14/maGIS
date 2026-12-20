@@ -130,6 +130,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.check("input[name=base][value=topo]");
   ok(/#.*\/topo$/.test(await p.evaluate(() => location.hash)), "ganti peta dasar memperbarui hash");
   ok(await p.locator("input[name=base]").count() === 5, "lima peta dasar");
+  ok(await p.locator("#base-list button").count() === 0, "daftar peta dasar tanpa tombol Kutip");
   await p.click("#map", { position: { x: 300, y: 600 } });
   ok(!(await p.locator("#base-list").isVisible()), "klik peta menutup daftar peta dasar");
 

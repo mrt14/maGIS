@@ -421,7 +421,6 @@
     C.bases.forEach(function (b) {
       var row = document.createElement("div"); row.className = "base-row";
       row.innerHTML = "<label><input type='radio' name='base' value='" + esc(b.id) + "'> " + esc(b.name) + "</label>";
-      row.appendChild(citeBtn(b.id));
       row.querySelector("input").addEventListener("change", function () { A.setBase(b.id); A.status("Peta dasar: " + b.name); });
       box.appendChild(row);
     });
