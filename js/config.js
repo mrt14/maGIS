@@ -1,7 +1,7 @@
 /* maGIS — konfigurasi. Dimuat pertama; tanpa ketergantungan. */
 window.App = window.App || {};
 App.config = {
-  version: "0.2.19",
+  version: "0.2.20",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -189,10 +189,10 @@ App.config = {
         { group: "Kebakaran hutan dan lahan", name: "Rawan kebakaran hutan dan lahan", path: "RAWAN_KARHUTLA_AR_250K" },
         { group: "Kebakaran hutan dan lahan", name: "Areal terbakar 2025", path: "Areal_Kebakaran_Hutan_dan_Lahan_2025" },
         { group: "Kebakaran hutan dan lahan", name: "Areal terbakar periode berjalan", path: "Areal_Kebakaran_Hutan_dan_Lahan_Periode_Berjalan" },
-        { group: "PIPPIB, PIAPS, hutan adat, dan DAS", name: "PIPPIB (penghentian izin baru)", path: "PIPPIB_AR_250K" },
-        { group: "PIPPIB, PIAPS, hutan adat, dan DAS", name: "Peta indikatif perhutanan sosial (PIAPS)", path: "PIAPS_AR_250K" },
-        { group: "PIPPIB, PIAPS, hutan adat, dan DAS", name: "Hutan adat", path: "HUTAN_ADAT_AR_50K" },
-        { group: "PIPPIB, PIAPS, hutan adat, dan DAS", name: "Daerah aliran sungai (DAS)", path: "DAS_AR_50K" }
+        { group: "Hutan sosial", name: "Hutan adat", path: "HUTAN_ADAT_AR_50K" },
+        { group: "PIPPIB, PIAPS, dan DAS", name: "PIPPIB (penghentian izin baru)", path: "PIPPIB_AR_250K" },
+        { group: "PIPPIB, PIAPS, dan DAS", name: "Peta indikatif perhutanan sosial (PIAPS)", path: "PIAPS_AR_250K" },
+        { group: "PIPPIB, PIAPS, dan DAS", name: "Daerah aliran sungai (DAS)", path: "DAS_AR_50K" }
       ] },
     // ESDM: server ArcGIS Badan Geologi (gis4). CORS memantulkan asal halaman. Diuji 20 Des 2026: tampilan seluruh
     // pulau bisa 15 sampai 60 detik per ubin, skala kota 1 sampai 5 detik. Prakiraan gerakan tanah bulanan tidak
