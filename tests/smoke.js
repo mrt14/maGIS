@@ -278,11 +278,11 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   console.log("Geoportal Kemenhut eks-KLHK (ArcGIS MapServer)");
   const kreqs = []; p.on("request", r => { if (/planologi.*\/export\?/.test(r.url())) kreqs.push(r.url()); });
   await p.selectOption("#gpt-preset", "kemenhut-ipsdh");
-  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 27, "27 layer Kemenhut tampil");
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 28, "28 layer Kemenhut tampil");
   ok(JSON.stringify(await p.locator("#gpt-list .gl-group").allInnerTexts()) === JSON.stringify(["Kawasan hutan", "Penggunaan lahan (PL)", "Perizinan dan pemanfaatan hutan", "Deforestasi, reforestasi, dan lahan kritis", "Kebakaran hutan dan lahan", "PIPPIB, PIAPS, hutan adat, dan DAS"]), "layer Kemenhut dikelompokkan; Kawasan hutan, Penggunaan lahan, Perizinan berurutan");
   ok(/KHKP[\s\S]*KHDTK[\s\S]*KPHK[\s\S]*KPHP dan KPHL[\s\S]*Blok kawasan konservasi[\s\S]*PKK[\s\S]*Penggunaan lahan \(PL\)/.test(await p.locator("#gpt-list").innerText()), "grup Kawasan hutan memuat KHKP, KHDTK, KPHK, KPHP/KPHL, Blok KK, PKK");
   ok(/Penggunaan lahan \(PL\)[\s\S]*Penutupan lahan 2025[\s\S]*Penutupan lahan 2024[\s\S]*Pelepasan kawasan hutan[\s\S]*Deforestasi, reforestasi/.test(await p.locator("#gpt-list").innerText()), "grup Penggunaan lahan memuat penutupan lahan 2025 dan 2024 serta pelepasan kawasan hutan");
-  ok(/Perizinan dan pemanfaatan hutan[\s\S]*PAPH[\s\S]*PPHD[\s\S]*PPHKm[\s\S]*PPHTR[\s\S]*PPKH: persetujuan[\s\S]*PPKH eksplorasi[\s\S]*PPTPKH[\s\S]*Deforestasi, reforestasi/.test(await p.locator("#gpt-list").innerText()), "grup Perizinan dan pemanfaatan hutan memuat PAPH, PPHD, PPHKm, PPHTR, PPKH, PPKH eksplorasi, PPTPKH");
+  ok(/Perizinan dan pemanfaatan hutan[\s\S]*PAPH[\s\S]*PPHD[\s\S]*PPHKm[\s\S]*PPHTR[\s\S]*PPKH: persetujuan[\s\S]*PPKH eksplorasi[\s\S]*PPTPKH[\s\S]*PBPH[\s\S]*Deforestasi, reforestasi/.test(await p.locator("#gpt-list").innerText()), "grup Perizinan dan pemanfaatan hutan memuat PAPH, PPHD, PPHKm, PPHTR, PPKH, PPKH eksplorasi, PPTPKH");
   const ppkhReqs = []; p.on("request", r => { if (/PPKH_AR_50K_012026\/MapServer\/export\?/.test(r.url())) ppkhReqs.push(decodeURIComponent(r.url())); });
   await p.locator("#gpt-list").getByRole("checkbox", { name: /^PPKH eksplorasi/ }).check();
   await p.waitForTimeout(600);
