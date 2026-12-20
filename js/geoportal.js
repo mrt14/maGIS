@@ -180,9 +180,9 @@
   // Dua pilihan yang selalu sama: #ov-layer di Geodata dan #ov-layer2 di GeoTools.
   function ovFill() {
     var s1 = $("#ov-layer"), s2 = $("#ov-layer2"); if (!s1) return;
-    var keep = s1.value, ks = Object.keys(items).filter(function (k) { return items[k].on && items[k].kind === "map"; });
+    var keep = s1.value, ks = Object.keys(items).filter(function (k) { return items[k].on; });
     var html = ks.length ? ks.map(function (k) { return "<option value='" + esc(k) + "'>" + esc(items[k].name) + "</option>"; }).join("")
-      : "<option value=''>Belum ada layer peta aktif di tab Geodata</option>";
+      : "<option value=''>Belum ada layer geoportal aktif di tab Geodata</option>";
     [s1, s2].forEach(function (sel) { if (!sel) return; sel.innerHTML = html; if (ks.indexOf(keep) >= 0) sel.value = keep; sel.disabled = !ks.length; });
   }
   function ovSync(e) { var o = e.target.id === "ov-layer" ? $("#ov-layer2") : $("#ov-layer"); if (o) o.value = e.target.value; }
@@ -234,16 +234,52 @@
     return cx.getImageData(0, 0, w, h).data;
   }
   var ha = function (m2) { return G.fmtNum(m2 / 1e4, m2 < 1e6 ? 2 : m2 < 1e9 ? 1 : 0); };
+  // ImageServer (InaRISK): nilai indeks 0 sampai 1 dibaca mentah dari exportImage (TIFF float32), bukan dari warna gambar.
+  // Kelas rendah, sedang, tinggi memakai batas 1/3 dan 2/3 (catatan InaRISK di config); batas ini diterapkan ke semua bahaya.
+  var IMG_BREAKS = [0, 1 / 3, 2 / 3], IMG_LABELS = ["Rendah (indeks 0 sampai 0,33)", "Sedang (0,33 sampai 0,67)", "Tinggi (0,67 sampai 1)"];
+  async function fetchBuf(url, ms) {
+    var ac = new AbortController(), t = setTimeout(function () { ac.abort(); }, ms);
+    try {
+      var rs = await fetch(url, { signal: ac.signal, mode: "cors", credentials: "omit" });
+      if (!rs.ok) throw new Error("server menjawab " + rs.status);
+      var buf = await rs.arrayBuffer(), ct = rs.headers.get("content-type") || "";
+      if (!/tiff/i.test(ct)) throw new Error("server tidak memberi TIFF (" + (ct || "tanpa jenis") + ")");
+      return buf;
+    } catch (e) { throw new Error(e.name === "AbortError" ? "server tidak menjawab dalam " + ms / 1000 + " detik" : e.message); }
+    finally { clearTimeout(t); }
+  }
+  async function ovRunImage(it, r, st, box, sw, y0, x1, ne, px, w, h) {
+    note(st, "Membaca nilai indeks " + w + "×" + h + " piksel dari server… bisa sampai satu menit.");
+    var q = { bbox: [sw.x, y0, x1, ne.y].join(","), bboxSR: 3857, imageSR: 3857, size: w + "," + h, format: "tiff", pixelType: "F32", noData: -1, interpolation: "RSP_NearestNeighbor", compression: "None", f: "image" };
+    var tif = G.parseTiffF32(await fetchBuf(it.url.replace(/\/+$/, "") + "/exportImage?" + A.qs(q), 90000));
+    if (tif.w !== w || tif.h !== h) throw new Error("ukuran gambar dari server (" + tif.w + "×" + tif.h + ") tidak sama dengan permintaan");
+    var res = G.tallyValues(tif.data, maskOf(r.fc, sw.x, ne.y, px, w, h), w, h, IMG_BREAKS, IMG_LABELS, G.mercRowAreas(y0, ne.y, h, px));
+    if (!res.n) throw new Error("batas wilayah terlalu kecil untuk resolusi gambar");
+    var geo = turf.area(r.fc), mpx = Math.sqrt(res.total / res.n), pct = function (m2) { return G.fmtNum(100 * m2 / res.total, 1); };
+    var rows = res.classes.filter(function (c) { return c.m2 > 0; }).map(function (c) { return [c.label, c.m2, ""]; });
+    if (res.none > 0) rows.push(["Tanpa nilai (di luar cakupan data layer)", res.none, ""]);
+    ovLast = { region: r, layer: it.name, url: it.url, rows: rows, total: res.total, geo: geo, mpx: mpx, date: new Date(), metode: "nilai indeks mentah ImageServer (tidak resmi)" };
+    box.innerHTML = "<table class='ov-table'><thead><tr><th>Kelas indeks</th><th>Luas (ha)</th><th>%</th></tr></thead><tbody>" +
+      rows.map(function (x) { return "<tr><td>" + esc(x[0]) + "</td><td>" + ha(x[1]) + "</td><td>" + pct(x[1]) + "</td></tr>"; }).join("") +
+      "</tbody></table><p class='meta'>" + esc(it.name) + " di dalam batas " + esc(LVL[r.level] || "") + " " + esc(r.name) + "." +
+      (res.mean != null ? " Rata-rata indeks di piksel bernilai: " + G.fmtNum(res.mean, 2) + "." : "") + " Luas batas " + ha(res.total) + " ha dari piksel, " + ha(geo) +
+      " ha geodesik. Resolusi sekitar " + G.fmtNum(mpx, mpx < 10 ? 1 : 0) + " m per piksel (data sumber 100 m). Dihitung dari nilai indeks mentah server, dikelompokkan dengan batas 1/3 dan 2/3 yang maGIS pakai sendiri, bukan kelas resmi BNPB. Informatif dan tidak resmi; bukan dasar keputusan hukum, perizinan, atau batas tanah.</p>" +
+      "<div class='row'><button id='ov-csv' type='button' class='small'>Unduh CSV</button></div>";
+    $("#ov-csv").addEventListener("click", ovCsv);
+    note(st, "Selesai. Diakses " + G.formatDateTimeID(ovLast.date) + ".");
+    A.log("analisis", "Tumpang susun " + it.name + " di " + r.name, { layanan: it.url, batas: r.src, piksel: w + "x" + h, kelas: rows.length });
+  }
   async function ovRun() {
     var st = "ov-status", box = $("#ov-result"), r = A.region, it = items[$("#ov-layer").value];
     box.innerHTML = "";
     if (!r) { note(st, "Pilih batas wilayah di tab Cari dahulu (provinsi sampai desa).", true); return; }
-    if (!it || !it.on) { note(st, "Nyalakan satu layer peta (MapServer) di tab Geodata dahulu.", true); return; }
+    if (!it || !it.on) { note(st, "Nyalakan satu layer geoportal (peta atau citra) di tab Geodata dahulu.", true); return; }
     var btn = $("#ov-run"); btn.disabled = true;
     try {
       var P = L.CRS.EPSG3857, bb = turf.bbox(r.fc), sw = P.project(L.latLng(bb[1], bb[0])), ne = P.project(L.latLng(bb[3], bb[2]));
       var W = ne.x - sw.x, H = ne.y - sw.y, px = Math.max(W, H) / OV_MAX, w = Math.max(1, Math.ceil(W / px)), h = Math.max(1, Math.ceil(H / px));
       var x1 = sw.x + w * px, y0 = ne.y - h * px;
+      if (it.kind === "image") { await ovRunImage(it, r, st, box, sw, y0, x1, ne, px, w, h); return; }
       note(st, "Membaca legenda dan gambar " + w + "×" + h + " piksel dari server… bisa sampai satu menit.");
       var pal = await ovPalette(it);
       var q = { bbox: [sw.x, y0, x1, ne.y].join(","), bboxSR: 3857, imageSR: 3857, size: w + "," + h, dpi: 96, format: "png32", transparent: "true", f: "image" };
@@ -273,7 +309,7 @@
     var q = function (s) { s = String(s); return /[",\n;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     var lines = ["kelas,luas_ha,persen,metode,layer,batas,sumber_batas,resolusi_m,diakses"];
     o.rows.forEach(function (x) {
-      lines.push([q(x[0]), (x[1] / 1e4).toFixed(2), (100 * x[1] / o.total).toFixed(2), "perkiraan piksel gambar server (tidak resmi)", q(o.layer + " " + o.url), q(o.region.name + " (" + (LVL[o.region.level] || "") + ")"), q(o.region.src), o.mpx.toFixed(1), G.isoDate(o.date)].join(","));
+      lines.push([q(x[0]), (x[1] / 1e4).toFixed(2), (100 * x[1] / o.total).toFixed(2), (o.metode || "perkiraan piksel gambar server (tidak resmi)"), q(o.layer + " " + o.url), q(o.region.name + " (" + (LVL[o.region.level] || "") + ")"), q(o.region.src), o.mpx.toFixed(1), G.isoDate(o.date)].join(","));
     });
     A.download("magis-tumpang-susun.csv", lines.join("\n") + "\n", "text/csv;charset=utf-8");
   }

@@ -24,7 +24,18 @@ const makePng = (w, h, fn) => {
 const swatch = rgb => makePng(20, 20, () => [...rgb, 255]).toString("base64");
 // Gambar tumpang susun: separuh kiri Hutan Produksi Terbatas, separuh kanan APL (putih), seperti server Kemenhut.
 const OVPNG = makePng(64, 64, x => x < 32 ? [138, 242, 0, 255] : [255, 255, 255, 255]);
-const imgFulfill = (route, u) => /planologi\.kehutanan.*\/export\?/.test(u) && !/size=256%2C256/.test(u)
+// exportImage InaRISK format=tiff: GeoTIFF float32 per strip tanpa kompresi. Baris atas 10% tanpa data, sisanya kiri 0,2 dan kanan 0,8.
+const tiffFor = u => {
+  const [w, h] = new URL(u).searchParams.get("size").split(",").map(Number), ifd = 2 + 12 * 10 + 4, base = 8 + ifd, b = Buffer.alloc(base + w * h * 4);
+  b.write("II", 0); b.writeUInt16LE(42, 2); b.writeUInt32LE(8, 4); b.writeUInt16LE(10, 8);
+  [[256, 3, w], [257, 3, h], [258, 3, 32], [259, 3, 1], [262, 3, 1], [273, 4, base], [277, 3, 1], [278, 3, h], [279, 4, w * h * 4], [339, 3, 3]]
+    .forEach((t, i) => { const o = 10 + 12 * i; b.writeUInt16LE(t[0], o); b.writeUInt16LE(t[1], o + 2); b.writeUInt32LE(1, o + 4); if (t[1] === 3) b.writeUInt16LE(t[2], o + 8); else b.writeUInt32LE(t[2], o + 8); });
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) b.writeFloatLE(y < h * 0.1 ? -1 : x < w / 2 ? 0.2 : 0.8, base + 4 * (y * w + x));
+  return b;
+};
+const imgFulfill = (route, u) => /gis\.bnpb.*exportImage\?.*format=tiff/.test(u)
+  ? route.fulfill({ status: 200, contentType: "image/tiff", headers: { "access-control-allow-origin": "*" }, body: tiffFor(u) })
+  : /planologi\.kehutanan.*\/export\?/.test(u) && !/size=256%2C256/.test(u)
   ? route.fulfill({ status: 200, contentType: "image/png", headers: { "access-control-allow-origin": "*" }, body: OVPNG })
   : route.fulfill({ status: 200, contentType: "image/png", body: PNG });
 const now = Date.now();
@@ -310,7 +321,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.evaluate(() => App.showTab("geotools"));
   await p.click("#ov-run");
   ok(/Pilih batas wilayah di tab Cari/.test(await p.locator("#ov-status").innerText()), "tumpang susun tanpa batas wilayah: petunjuk jelas");
-  ok(/Kawasan hutan/.test(await p.locator("#ov-layer").innerText()) && !/InaRISK/.test(await p.locator("#ov-layer").innerText()), "pilihan layer hanya layer peta aktif, bukan citra InaRISK");
+  ok(/Kawasan hutan/.test(await p.locator("#ov-layer").innerText()) && /InaRISK/.test(await p.locator("#ov-layer").innerText()), "pilihan layer memuat layer peta dan citra InaRISK yang aktif");
   await p.evaluate(() => App.showTab("cari"));
   ok(await p.locator("#reg-analyze").isDisabled(), "tombol Pakai untuk analisis nonaktif tanpa batas");
   await p.selectOption("#reg-kec", "Sukajadi");
@@ -335,6 +346,19 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok(!/<b>x/.test(await p.locator("#ov-result").innerHTML()), "label kelas dari server di-escape");
   const [dOv] = await Promise.all([p.waitForEvent("download"), p.click("#ov-csv")]);
   ok(/^kelas,luas_ha,persen,metode/.test(fs.readFileSync(await dOv.path(), "utf8")) && /perkiraan piksel/.test(fs.readFileSync(await dOv.path(), "utf8")), "hasil tumpang susun bisa diunduh sebagai CSV bermetadata");
+  // ImageServer: nilai indeks mentah (TIFF float32), bukan warna gambar
+  await p.selectOption("#ov-layer2", { label: "InaRISK: Bahaya banjir bandang" });
+  const tifReqs = []; p.on("request", r => { if (/format=tiff/.test(r.url())) tifReqs.push(decodeURIComponent(r.url())); });
+  await p.click("#ov-run");
+  await p.waitForFunction(() => /Selesai|Gagal/.test(document.getElementById("ov-status").textContent), null, { timeout: 15000 });
+  const ivTxt = await p.locator("#ov-result").innerText();
+  const ipct = k => { const m = ivTxt.split("\n").find(l => l.includes(k)); return m ? parseFloat(m.trim().split(/\s+/).pop().replace(",", ".")) : NaN; };
+  ok(/Selesai/.test(await p.locator("#ov-status").innerText()), "tumpang susun ImageServer selesai (" + (await p.locator("#ov-status").innerText()) + ")");
+  ok(tifReqs.length === 1 && /\/exportImage\?/.test(tifReqs[0]) && /pixelType=F32/.test(tifReqs[0]) && /compression=None/.test(tifReqs[0]) && /RSP_NearestNeighbor/.test(tifReqs[0]) && !/renderingRule/.test(tifReqs[0]), "meminta nilai mentah: TIFF float32 tanpa kompresi, tetangga terdekat, tanpa fungsi raster");
+  ok(Math.abs(ipct("Rendah") - 45) < 4 && Math.abs(ipct("Tinggi") - 45) < 4 && Math.abs(ipct("Tanpa nilai") - 10) < 3 && !/Sedang/.test(ivTxt), "ImageServer: sekitar 45% rendah, 45% tinggi, 10% tanpa nilai (" + ipct("Rendah") + " / " + ipct("Tinggi") + " / " + ipct("Tanpa nilai") + ")");
+  ok(/Rata-rata indeks[^.]*0,5/.test(ivTxt) && /bukan kelas resmi/.test(ivTxt) && /tidak resmi/.test(ivTxt), "hasil ImageServer menyebut rata-rata, batas kelas buatan maGIS, dan penafian");
+  const [dIv] = await Promise.all([p.waitForEvent("download"), p.click("#ov-csv")]);
+  ok(/nilai indeks mentah ImageServer/.test(fs.readFileSync(await dIv.path(), "utf8")), "CSV ImageServer mencatat metode nilai mentah");
   await p.evaluate(() => App.showTab("cari"));
   const nSrc = await p.evaluate(() => App.sources.length);
   await p.click("#reg-analyze");

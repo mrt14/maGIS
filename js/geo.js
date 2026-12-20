@@ -383,6 +383,65 @@
     return res;
   };
 
+
+  // Baca GeoTIFF float32 satu pita tanpa kompresi (hasil exportImage ArcGIS ImageServer, format=tiff, compression=None).
+  // Mendukung ubin (tile) dan strip. Ubin atau strip berukuran 0 dianggap tanpa data. Mengembalikan { w, h, data: Float32Array }.
+  G.parseTiffF32 = function (buf) {
+    var dv = new DataView(buf), le;
+    if (buf.byteLength < 16) throw new Error("berkas TIFF terlalu pendek");
+    var b0 = dv.getUint16(0);
+    if (b0 === 0x4949) le = true; else if (b0 === 0x4d4d) le = false; else throw new Error("bukan berkas TIFF");
+    if (dv.getUint16(2, le) !== 42) throw new Error("bukan berkas TIFF klasik");
+    var ifd = dv.getUint32(4, le), n = dv.getUint16(ifd, le), tg = {}, TS = { 1: 1, 2: 1, 3: 2, 4: 4, 11: 4, 12: 8 };
+    for (var i = 0; i < n; i++) {
+      var e = ifd + 2 + 12 * i, tag = dv.getUint16(e, le), ty = dv.getUint16(e + 2, le), cnt = dv.getUint32(e + 4, le), sz = (TS[ty] || 1) * cnt;
+      var vo = sz <= 4 ? e + 8 : dv.getUint32(e + 8, le), vals = [];
+      if (ty === 3 || ty === 4) for (var k = 0; k < Math.min(cnt, 100000); k++) vals.push(ty === 3 ? dv.getUint16(vo + 2 * k, le) : dv.getUint32(vo + 4 * k, le));
+      tg[tag] = vals;
+    }
+    var w = tg[256] && tg[256][0], h = tg[257] && tg[257][0];
+    if (!w || !h || w * h > 16e6) throw new Error("ukuran TIFF tidak wajar");
+    if ((tg[259] || [1])[0] !== 1) throw new Error("TIFF terkompresi tidak didukung");
+    if ((tg[258] || [0])[0] !== 32 || (tg[339] || [1])[0] !== 3 || (tg[277] || [1])[0] !== 1) throw new Error("TIFF bukan float32 satu pita");
+    var out = new Float32Array(w * h).fill(-1), get = function (o) { return dv.getFloat32(o, le); };
+    if (tg[322]) {
+      var tw = tg[322][0], th = tg[323][0], offs = tg[324], cnts = tg[325], across = Math.ceil(w / tw);
+      for (var t = 0; t < offs.length; t++) {
+        if (!cnts[t] || !offs[t]) continue;
+        var tx = (t % across) * tw, ty0 = Math.floor(t / across) * th;
+        for (var y = 0; y < th && ty0 + y < h; y++) for (var x = 0; x < tw && tx + x < w; x++) out[(ty0 + y) * w + tx + x] = get(offs[t] + 4 * (y * tw + x));
+      }
+    } else {
+      var rps = (tg[278] || [h])[0], so = tg[273], sc = tg[279];
+      for (var s2 = 0; s2 < so.length; s2++) {
+        if (!sc[s2] || !so[s2]) continue;
+        for (var r = 0; r < rps && s2 * rps + r < h; r++) for (var xx = 0; xx < w; xx++) out[(s2 * rps + r) * w + xx] = get(so[s2] + 4 * (r * w + xx));
+      }
+    }
+    return { w: w, h: h, data: out };
+  };
+
+  // Hitung luas per kelas dari nilai raster mentah. breaks = batas bawah tiap kelas (naik), labels sama panjang.
+  // Nilai < 0, NaN, atau tak hingga dianggap tanpa data. mask: ImageData RGBA (alpha >= 128 = di dalam batas).
+  G.tallyValues = function (vals, mask, w, h, breaks, labels, rowArea) {
+    var res = { total: 0, none: 0, n: 0, sumVA: 0, sumA: 0 }, m2 = breaks.map(function () { return 0; });
+    for (var y = 0; y < h; y++) {
+      var a = rowArea[y];
+      for (var x = 0; x < w; x++) {
+        var p = y * w + x;
+        if (mask[p * 4 + 3] < 128) continue;
+        res.total += a; res.n++;
+        var v = vals[p];
+        if (!(v >= 0) || !isFinite(v)) { res.none += a; continue; }
+        var c = 0; while (c + 1 < breaks.length && v >= breaks[c + 1]) c++;
+        m2[c] += a; res.sumVA += v * a; res.sumA += a;
+      }
+    }
+    res.mean = res.sumA > 0 ? res.sumVA / res.sumA : null;
+    res.classes = breaks.map(function (b, i) { return { label: labels[i], m2: m2[i] }; });
+    return res;
+  };
+
   if (typeof module === "object" && module.exports) module.exports = G;
   else { root.App = root.App || {}; root.App.geo = G; }
 })(typeof window !== "undefined" ? window : this);

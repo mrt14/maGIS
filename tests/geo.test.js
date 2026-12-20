@@ -141,3 +141,54 @@ test("tumpang susun: kelas berpola (sawah) dihitung utuh, celah di luar pola tet
   assert.strictEqual(r3.other, 1);
   assert.strictEqual(r3.classes.find(c => c.label === "Transmigrasi").m2, 1);
 });
+
+// GeoTIFF float32 tiruan: little-endian, tanpa kompresi. tiled=true memakai ubin tw x tw; ubin ber-byte 0 dianggap kosong.
+function makeTiff(w, h, fn, tiled, tw, emptyTiles) {
+  const ent = []; // [tag, type, count, value]
+  const T = tiled ? tw : 0, across = tiled ? Math.ceil(w / T) : 1, down = tiled ? Math.ceil(h / T) : 1, nT = across * down;
+  const dataLen = tiled ? nT * T * T * 4 : w * h * 4, ifdLen = 2 + 12 * 12 + 4, extra = tiled ? nT * 8 : 0, base = 8 + ifdLen + extra;
+  const buf = Buffer.alloc(base + dataLen);
+  buf.write("II", 0); buf.writeUInt16LE(42, 2); buf.writeUInt32LE(8, 4);
+  const offsArr = 8 + ifdLen, cntArr = offsArr + nT * 4;
+  const tags = tiled
+    ? [[256, 3, 1, w], [257, 3, 1, h], [258, 3, 1, 32], [259, 3, 1, 1], [262, 3, 1, 1], [277, 3, 1, 1], [322, 3, 1, T], [323, 3, 1, T], [324, 4, nT, offsArr], [325, 4, nT, cntArr], [339, 3, 1, 3]]
+    : [[256, 3, 1, w], [257, 3, 1, h], [258, 3, 1, 32], [259, 3, 1, 1], [262, 3, 1, 1], [273, 4, 1, base], [277, 3, 1, 1], [278, 3, 1, h], [279, 4, 1, w * h * 4], [339, 3, 1, 3]];
+  buf.writeUInt16LE(tags.length, 8);
+  tags.forEach((t, i) => { const o = 10 + 12 * i; buf.writeUInt16LE(t[0], o); buf.writeUInt16LE(t[1], o + 2); buf.writeUInt32LE(t[2], o + 4); if (t[1] === 3) buf.writeUInt16LE(t[3], o + 8); else buf.writeUInt32LE(t[3], o + 8); });
+  if (tiled) {
+    for (let k = 0; k < nT; k++) {
+      const empty = (emptyTiles || []).includes(k), o = base + k * T * T * 4;
+      buf.writeUInt32LE(empty ? 0 : o, offsArr + 4 * k); buf.writeUInt32LE(empty ? 0 : T * T * 4, cntArr + 4 * k);
+      if (!empty) for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) { const X = (k % across) * T + x, Y = Math.floor(k / across) * T + y; buf.writeFloatLE(X < w && Y < h ? fn(X, Y) : -1, o + 4 * (y * T + x)); }
+    }
+  } else for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) buf.writeFloatLE(fn(x, y), base + 4 * (y * w + x));
+  return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length);
+}
+
+test("parseTiffF32: strip dan ubin, ubin kosong menjadi tanpa data", () => {
+  const f = (x, y) => x / 10 + y / 100;
+  const a = G.parseTiffF32(makeTiff(10, 6, f, false));
+  assert.strictEqual(a.w, 10); assert.strictEqual(a.h, 6);
+  assert.ok(Math.abs(a.data[3 * 10 + 7] - f(7, 3)) < 1e-6);
+  const b = G.parseTiffF32(makeTiff(10, 6, f, true, 4, [2]));
+  assert.ok(Math.abs(b.data[1 * 10 + 3] - f(3, 1)) < 1e-6);
+  assert.strictEqual(b.data[1 * 10 + 9], -1, "ubin kosong (indeks 2, kolom 8 sampai 9, baris 0 sampai 3) bernilai -1");
+  assert.ok(b.data[5 * 10 + 2] >= 0, "ubin terisi di bawah tetap terbaca");
+});
+
+test("parseTiffF32 menolak berkas bukan TIFF, terkompresi, atau bukan float32", () => {
+  assert.throws(() => G.parseTiffF32(new ArrayBuffer(32)), /TIFF/);
+  const c = Buffer.from(makeTiff(4, 4, () => 0.5, false)); c.writeUInt16LE(5, 10 + 12 * 3 + 8); // kompresi LZW
+  assert.throws(() => G.parseTiffF32(c.buffer.slice(c.byteOffset, c.byteOffset + c.length)), /terkompresi/);
+  const d = Buffer.from(makeTiff(4, 4, () => 0.5, false)); d.writeUInt16LE(8, 10 + 12 * 2 + 8); // 8 bit
+  assert.throws(() => G.parseTiffF32(d.buffer.slice(d.byteOffset, d.byteOffset + d.length)), /float32/);
+});
+
+test("tallyValues: kelas menurut batas, tanpa data, rata-rata berbobot luas, hanya dalam mask", () => {
+  const w = 4, h = 2, vals = Float32Array.from([0.1, 0.2, 0.5, 0.9, -1, 0.34, 0.66, 1]);
+  const mask = new Uint8ClampedArray(w * h * 4); for (let i = 0; i < w * h; i++) mask[i * 4 + 3] = i === 7 ? 0 : 255; // piksel terakhir di luar batas
+  const r = G.tallyValues(vals, mask, w, h, [0, 1 / 3, 2 / 3], ["R", "S", "T"], [1, 1]);
+  assert.strictEqual(r.total, 7); assert.strictEqual(r.none, 1);
+  assert.deepStrictEqual(r.classes.map(c => c.m2), [2, 3, 1]);
+  assert.ok(Math.abs(r.mean - (0.1 + 0.2 + 0.5 + 0.9 + 0.34 + 0.66) / 6) < 1e-6);
+});
