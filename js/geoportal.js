@@ -1,4 +1,4 @@
-/* maGIS — layanan peta geoportal pihak lain: ArcGIS MapServer (mis. BIG Batas Wilayah) dan ImageServer (InaRISK BNPB).
+/* maGIS — layanan peta geoportal pihak lain: ArcGIS MapServer (mis. BIG Batas Wilayah, Kemenhut) dan ImageServer (InaRISK BNPB).
  * Daftar sublayer dibaca dari browser (?f=json, butuh CORS). Gambar diambil lewat /export sebagai ubin;
  * gambar lintas-asal tidak butuh CORS, jadi tidak perlu proxy. Data tidak diunduh atau diubah. */
 (function () {
@@ -13,8 +13,9 @@
     },
     getTileUrl: function (c) {
       var b = this._tileCoordsToBounds(c), crs = this._map.options.crs, sw = crs.project(b.getSouthWest()), ne = crs.project(b.getNorthEast());
-      return this._svc + "/export?" + A.qs({ bbox: [sw.x, sw.y, ne.x, ne.y].join(","), bboxSR: 3857, imageSR: 3857, size: "256,256", dpi: 96,
-        format: "png32", transparent: "true", layers: "show:" + this._ids.join(","), f: "image" });
+      var q = { bbox: [sw.x, sw.y, ne.x, ne.y].join(","), bboxSR: 3857, imageSR: 3857, size: "256,256", dpi: 96, format: "png32", transparent: "true", f: "image" };
+      if (this._ids) q.layers = "show:" + this._ids.join(","); // tanpa ids: layer bawaan layanan
+      return this._svc + "/export?" + A.qs(q);
     }
   });
 
@@ -47,13 +48,14 @@
     return j;
   }
 
-  function addLayer(key, label, ids, img) {
+  // src (opsional): { kind: "image" | "map", url, fn } untuk layer dari daftar tetap.
+  function addLayer(key, label, ids, src) {
     var it = items[key] || (items[key] = { on: false, layer: null, name: label, cite: null });
-    var url = img ? img.url : svc.url;
+    var img = src && src.kind === "image" ? src : null, url = src ? src.url : svc.url;
     it.cite = { publisher: svc.publisher, title: label + (img ? " (layanan citra ArcGIS)" : " (layanan peta ArcGIS)"), url: url };
     if (!it.layer) {
       var errs = 0, loads = 0, o = parseFloat($("#gpt-op-all").value), lo = { zIndex: 6, opacity: o, maxZoom: 19, attribution: esc(svc.publisher) };
-      it.layer = img ? new ImgExport(img.url, img.fn, lo) : new ArcExport(svc.url, ids, lo);
+      it.layer = img ? new ImgExport(img.url, img.fn, lo) : new ArcExport(url, ids, lo);
       it.layer.on("tileload", function () { loads++; });
       it.layer.on("tileerror", function () { errs++; });
       it.layer.on("load", function () {
@@ -85,7 +87,27 @@
     if (!n) box.innerHTML = "<p class='empty-box'>Tidak ada layer yang cocok dengan “" + esc(filter) + "”.</p>";
   }
 
+  // Legenda dari server MapServer (/legend?f=json, butuh CORS). Gambar simbol hanya diterima bila PNG base64.
+  async function fillServerLegend(box, url, fallbackName) {
+    box.innerHTML = "<p class='meta'>Memuat legenda…</p>";
+    try {
+      var j = await A.getJSON(url + "/legend?f=json", { timeout: 30000 }), rows = [];
+      (j.layers || []).forEach(function (ly) {
+        (ly.legend || []).forEach(function (x) {
+          var ok = x.contentType === "image/png" && /^[A-Za-z0-9+/=]+$/.test(x.imageData || "");
+          rows.push("<div class='gl-sym'>" + (ok ? "<img alt='' width='16' height='16' src='data:image/png;base64," + x.imageData + "'>" : "<span class='gl-nosym'></span>") +
+            "<span>" + esc(x.label || ly.layerName || fallbackName) + "</span></div>");
+        });
+      });
+      if (!rows.length) throw new Error("server tidak memberi legenda");
+      box.innerHTML = rows.slice(0, 40).join("") + (rows.length > 40 ? "<p class='meta'>…dan " + (rows.length - 40) + " kelas lain.</p>" : "") +
+        "<p class='meta'>Legenda dari server pemilik data.</p>";
+      box.dataset.done = "1";
+    } catch (e) { box.innerHTML = "<p class='meta error'>Legenda gagal dimuat: " + esc(e.message) + ". Layer tetap tampil.</p>"; }
+  }
+
   function legendHTML(p, l) {
+    if (p.type === "map") return "<div class='gl-legend' hidden></div>";
     var pal = p.palettes && p.palettes[l.pal]; if (!pal) return "";
     return "<div class='gl-legend' hidden><div class='gl-ramp' style='background:linear-gradient(to right," + pal.join(",") + ")'></div>" +
       "<div class='gl-ticks'><span>0</span><span>0,33</span><span>0,67</span><span>1</span></div>" +
@@ -105,9 +127,12 @@
       row.innerHTML = "<label><input type='checkbox' " + (items[k] && items[k].on ? "checked" : "") + "> " + esc(l.name) + "</label><span class='meta' id='gl-st-" + k + "'></span>" + legendHTML(p, l);
       var cb = row.querySelector("input"), lg = row.querySelector(".gl-legend");
       if (lg) lg.hidden = !cb.checked;
+      if (lg && cb.checked && p.type === "map") fillServerLegend(lg, p.base + "/" + l.path + "/MapServer", l.name);
       cb.addEventListener("change", function () {
         if (lg) lg.hidden = !cb.checked;
-        if (cb.checked) { note("gl-st-" + k, "Memuat… server bisa lambat."); addLayer(k, p.short + ": " + l.name, null, { url: p.base + "/" + l.path + "/ImageServer", fn: l.fn }); }
+        var url = p.base + "/" + l.path + (p.type === "map" ? "/MapServer" : "/ImageServer");
+        if (cb.checked && p.type === "map" && lg && !lg.dataset.done) fillServerLegend(lg, url, l.name);
+        if (cb.checked) { note("gl-st-" + k, "Memuat… server bisa lambat."); addLayer(k, p.short + ": " + l.name, null, { kind: p.type === "map" ? "map" : "image", url: url, fn: l.fn }); }
         else if (items[k]) { A.map.removeLayer(items[k].layer); items[k].on = false; note("gl-st-" + k, ""); A.updateBadges(); }
       });
       box.appendChild(row);

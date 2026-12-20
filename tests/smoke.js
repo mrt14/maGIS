@@ -25,9 +25,10 @@ const MOCK = [
   [/satellite\.bmkg\.go\.id\/api22\/modelrun/, () => ({ himawari9: ["202612200000", "202612200010", "202612200020"] })],
   [/geoservices\.big\.go\.id\/rbi\/rest\/services\/BATASWILAYAH\/BATAS_WILAYAH\/MapServer\?f=json/, () => ({ mapName: "BATAS_WILAYAH", copyrightText: "BIG", layers: [{ id: 0, name: "Batas Provinsi", parentLayerId: -1, subLayerIds: null }, { id: 1, name: "Grup Kabupaten", parentLayerId: -1, subLayerIds: [2] }, { id: 2, name: "Batas Kabupaten", parentLayerId: 1, subLayerIds: null }] })],
   [/emsifa\.github\.io.*provinces/, () => [{ id: "31", name: "DKI JAKARTA" }, { id: "32", name: "JAWA BARAT" }]],
+  [/planologi\.kehutanan\.go\.id.*KWSHUTAN_AR_250K\/MapServer\/legend\?f=json/, () => ({ layers: [{ layerName: "KWSHUTAN", legend: [{ label: "Hutan Lindung", contentType: "image/png", imageData: "iVBORw0KGgo=" }, { label: "<b>x</b>", contentType: "image/png", imageData: "bad\"onerror=alert(1)" }] }] })],
   [/emsifa\.github\.io.*regencies\/31/, () => [{ id: "3171", name: "KOTA JAKARTA PUSAT" }]]
 ];
-const IMG = /geoservices\.big\.go\.id.*\/export\?|gis\.bnpb\.go\.id.*\/exportImage\?|tile\.openstreetmap|basemaps\.cartocdn|opentopomap|arcgisonline|gibs\.earthdata|tilecache\.rainviewer|satellite\.bmkg\.go\.id\/api22\/tile/;
+const IMG = /planologi\.kehutanan\.go\.id.*\/export\?|geoservices\.big\.go\.id.*\/export\?|gis\.bnpb\.go\.id.*\/exportImage\?|tile\.openstreetmap|basemaps\.cartocdn|opentopomap|arcgisonline|gibs\.earthdata|tilecache\.rainviewer|satellite\.bmkg\.go\.id\/api22\/tile/;
 
 let fail = 0;
 const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fail++; };
@@ -159,6 +160,19 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok(await p.locator("#gpt-list .gl-legend:visible").count() === 1 && /Rendah[\s\S]*Sedang[\s\S]*Tinggi/.test(await p.locator("#gpt-list .gl-legend:visible").innerText()), "legenda tampil hanya untuk layer InaRISK yang aktif");
   ok((await p.locator("#bd-geodata").innerText()) === "2", "lencana Geodata menghitung layer BIG dan InaRISK");
   ok((await p.evaluate(() => App.activeCites())).some(c => /Badan Nasional Penanggulangan Bencana\. \(t\.t\.\)\. InaRISK: Bahaya banjir bandang/.test(c)), "sitasi InaRISK masuk daftar aktif");
+
+  console.log("Geoportal Kemenhut eks-KLHK (ArcGIS MapServer)");
+  const kreqs = []; p.on("request", r => { if (/planologi.*\/export\?/.test(r.url())) kreqs.push(r.url()); });
+  await p.selectOption("#gpt-preset", "kemenhut-ipsdh");
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 12, "12 layer Kemenhut tampil");
+  await p.locator("#gpt-list label", { hasText: "Kawasan hutan" }).locator("input").check();
+  await p.waitForFunction(() => /Hutan Lindung/.test(document.getElementById("gpt-list").innerText), null, { timeout: 8000 }).catch(() => {});
+  const lgH = await p.locator("#gpt-list .gl-legend:visible").innerHTML();
+  ok(/Hutan Lindung/.test(lgH) && /data:image\/png;base64,iVBORw0KGgo=/.test(lgH), "legenda dari server tampil dengan simbol");
+  ok(!/onerror/.test(lgH) && /&lt;b&gt;x/.test(lgH), "simbol legenda yang tidak sah ditolak dan teks label di-escape");
+  await p.waitForTimeout(500);
+  ok(kreqs.length > 0 && /KWSHUTAN_AR_250K\/MapServer\/export\?/.test(kreqs[0]) && !/layers=/.test(kreqs[0]), "ubin /export Kemenhut memakai layer bawaan layanan");
+  ok((await p.locator("#bd-geodata").innerText()) === "3", "lencana Geodata menghitung tiga geoportal");
 
   console.log("F-24 sitasi");
   await p.evaluate(() => { navigator.clipboard.writeText = async t => { window.__clip = t; }; });

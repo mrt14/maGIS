@@ -1,7 +1,7 @@
 /* maGIS — konfigurasi. Dimuat pertama; tanpa ketergantungan. */
 window.App = window.App || {};
 App.config = {
-  version: "0.1.7",
+  version: "0.1.8",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -119,6 +119,26 @@ App.config = {
         { name: "Bahaya kekeringan", path: "layer_bahaya_kekeringan", pal: "b", fn: "layer_bahaya_kekeringan" },
         { name: "Bahaya kebakaran hutan dan lahan", path: "layer_bahaya_kebakaran_hutan_dan_lahan", pal: "b", fn: "layer_bahaya_kebakaran_hutan_dan_lahan" },
         { name: "Bahaya multi (gabungan)", path: "layer_bahaya_multi", pal: "a", fn: "layer_bahaya_multi" }
+      ] },
+    // Eks-KLHK: sejak 2024 data kehutanan dikelola Kementerian Kehutanan. Domain menlhk.go.id tidak lagi
+    // terdaftar di DNS (20 Des 2026). Tiap layer satu MapServer; legenda dibaca dari /legend server.
+    { id: "kemenhut-ipsdh", name: "Kemenhut (eks-KLHK): Kehutanan dan lahan", short: "Kemenhut", type: "map",
+      publisher: "Kementerian Kehutanan, Direktorat Jenderal Planologi Kehutanan",
+      base: "https://geoportal.planologi.kehutanan.go.id/server/rest/services/Peta_Interaktif_2026",
+      note: "Peta interaktif IPSDH 2026. Skala 1:50.000 sampai 1:250.000; batas kawasan hutan di sini bukan dasar penetapan atau perizinan.",
+      items: [
+        { name: "Kawasan hutan", path: "KWSHUTAN_AR_250K" },
+        { name: "Penutupan lahan 2024", path: "PL2024_AR_50K" },
+        { name: "Deforestasi 2024-2025", path: "DEFORESTASI_2024_2025_AR_50K" },
+        { name: "Reforestasi 2024-2025", path: "REFORESTASI_2024_2025_AR_50K" },
+        { name: "Lahan kritis", path: "LAHAN_KRITIS_AR_50K" },
+        { name: "Rawan kebakaran hutan dan lahan", path: "RAWAN_KARHUTLA_AR_250K" },
+        { name: "Areal terbakar 2025", path: "Areal_Kebakaran_Hutan_dan_Lahan_2025" },
+        { name: "Areal terbakar periode berjalan", path: "Areal_Kebakaran_Hutan_dan_Lahan_Periode_Berjalan" },
+        { name: "PIPPIB (penghentian izin baru)", path: "PIPPIB_AR_250K" },
+        { name: "Peta indikatif perhutanan sosial (PIAPS)", path: "PIAPS_AR_250K" },
+        { name: "Hutan adat", path: "HUTAN_ADAT_AR_50K" },
+        { name: "Daerah aliran sungai (DAS)", path: "DAS_AR_50K" }
       ] }
   ],
 
