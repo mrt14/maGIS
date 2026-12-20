@@ -3,7 +3,7 @@ window.App = window.App || {};
 App.config = {
   version: "0.1.0",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
-  contactEmail: "",
+  contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
   proxyUrl: "",
   nominatim: "https://nominatim.openstreetmap.org",
