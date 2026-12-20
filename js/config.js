@@ -1,7 +1,7 @@
 /* maGIS — konfigurasi. Dimuat pertama; tanpa ketergantungan. */
 window.App = window.App || {};
 App.config = {
-  version: "0.2.16",
+  version: "0.2.17",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -159,8 +159,10 @@ App.config = {
       publisher: "Kementerian Kehutanan, Direktorat Jenderal Planologi Kehutanan",
       base: "https://geoportal.planologi.kehutanan.go.id/server/rest/services/Peta_Interaktif_2026",
       note: "Peta interaktif IPSDH 2026. Skala 1:50.000 sampai 1:250.000; batas kawasan hutan di sini bukan dasar penetapan atau perizinan.",
-      // Grup "Kawasan hutan" mengikuti Peta Interaktif Kemenhut. Item yang hanya ada di folder INTERAKTIF_SIGAP (KHG, FEG,
-      // KHDPK, RPKHDPK, Tata Hutan KPH, Daerah Penyangga dan Profil KK, Potensi hutan) tidak dipakai: folder itu meminta token.
+      // Grup "Kawasan hutan" dan "Penggunaan lahan (PL)" mengikuti Peta Interaktif Kemenhut. Item yang hanya ada di folder
+      // INTERAKTIF_SIGAP (KHG, FEG, KHDPK, RPKHDPK, Tata Hutan KPH, Daerah Penyangga dan Profil KK, Potensi hutan, Areal
+      // Penggunaan Lain SIGAP 50K 2025) tidak dipakai: folder itu meminta token. Layanan PL_AR_250K berisi layer
+      // PL2025_AR_50K (penutupan lahan 2025 skala 1:50.000), jadi "250K" pada nama layanan menyesatkan.
       items: [
         { group: "Kawasan hutan", name: "Kawasan hutan", path: "KWSHUTAN_AR_250K" },
         { group: "Kawasan hutan", name: "KHKP: kawasan hutan untuk ketahanan pangan, 1:50.000", path: "KHKP_AR_50K" },
@@ -169,10 +171,12 @@ App.config = {
         { group: "Kawasan hutan", name: "KPHP dan KPHL: kesatuan pengelolaan hutan produksi dan lindung", path: "KPHP_KPHL" },
         { group: "Kawasan hutan", name: "Blok kawasan konservasi, 1:50.000", path: "BLOK_KK_AR_50K" },
         { group: "Kawasan hutan", name: "PKK: persetujuan kemitraan kehutanan, 1:50.000", path: "PKK_AR_50K" },
-        { group: "Tutupan dan perubahan lahan", name: "Penutupan lahan 2024", path: "PL2024_AR_50K" },
-        { group: "Tutupan dan perubahan lahan", name: "Deforestasi 2024-2025", path: "DEFORESTASI_2024_2025_AR_50K" },
-        { group: "Tutupan dan perubahan lahan", name: "Reforestasi 2024-2025", path: "REFORESTASI_2024_2025_AR_50K" },
-        { group: "Tutupan dan perubahan lahan", name: "Lahan kritis", path: "LAHAN_KRITIS_AR_50K" },
+        { group: "Penggunaan lahan (PL)", name: "Penutupan lahan 2025, 1:50.000", path: "PL_AR_250K" },
+        { group: "Penggunaan lahan (PL)", name: "Penutupan lahan 2024", path: "PL2024_AR_50K" },
+        { group: "Penggunaan lahan (PL)", name: "Pelepasan kawasan hutan (kebun dan transmigrasi), 1:50.000", path: "PLSKWSHUTAN_AR_50K" },
+        { group: "Deforestasi, reforestasi, dan lahan kritis", name: "Deforestasi 2024-2025", path: "DEFORESTASI_2024_2025_AR_50K" },
+        { group: "Deforestasi, reforestasi, dan lahan kritis", name: "Reforestasi 2024-2025", path: "REFORESTASI_2024_2025_AR_50K" },
+        { group: "Deforestasi, reforestasi, dan lahan kritis", name: "Lahan kritis", path: "LAHAN_KRITIS_AR_50K" },
         { group: "Kebakaran hutan dan lahan", name: "Rawan kebakaran hutan dan lahan", path: "RAWAN_KARHUTLA_AR_250K" },
         { group: "Kebakaran hutan dan lahan", name: "Areal terbakar 2025", path: "Areal_Kebakaran_Hutan_dan_Lahan_2025" },
         { group: "Kebakaran hutan dan lahan", name: "Areal terbakar periode berjalan", path: "Areal_Kebakaran_Hutan_dan_Lahan_Periode_Berjalan" },

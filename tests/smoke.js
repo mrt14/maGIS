@@ -278,9 +278,10 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   console.log("Geoportal Kemenhut eks-KLHK (ArcGIS MapServer)");
   const kreqs = []; p.on("request", r => { if (/planologi.*\/export\?/.test(r.url())) kreqs.push(r.url()); });
   await p.selectOption("#gpt-preset", "kemenhut-ipsdh");
-  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 18, "18 layer Kemenhut tampil");
-  ok(JSON.stringify(await p.locator("#gpt-list .gl-group").allInnerTexts()) === JSON.stringify(["Kawasan hutan", "Tutupan dan perubahan lahan", "Kebakaran hutan dan lahan", "Perizinan, perhutanan sosial, dan DAS"]), "layer Kemenhut dikelompokkan; grup Kawasan hutan pertama");
-  ok(/KHKP[\s\S]*KHDTK[\s\S]*KPHK[\s\S]*KPHP dan KPHL[\s\S]*Blok kawasan konservasi[\s\S]*PKK[\s\S]*Tutupan dan perubahan/.test(await p.locator("#gpt-list").innerText()), "grup Kawasan hutan memuat KHKP, KHDTK, KPHK, KPHP/KPHL, Blok KK, PKK");
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 20, "20 layer Kemenhut tampil");
+  ok(JSON.stringify(await p.locator("#gpt-list .gl-group").allInnerTexts()) === JSON.stringify(["Kawasan hutan", "Penggunaan lahan (PL)", "Deforestasi, reforestasi, dan lahan kritis", "Kebakaran hutan dan lahan", "Perizinan, perhutanan sosial, dan DAS"]), "layer Kemenhut dikelompokkan; Kawasan hutan pertama, Penggunaan lahan kedua");
+  ok(/KHKP[\s\S]*KHDTK[\s\S]*KPHK[\s\S]*KPHP dan KPHL[\s\S]*Blok kawasan konservasi[\s\S]*PKK[\s\S]*Penggunaan lahan \(PL\)/.test(await p.locator("#gpt-list").innerText()), "grup Kawasan hutan memuat KHKP, KHDTK, KPHK, KPHP/KPHL, Blok KK, PKK");
+  ok(/Penggunaan lahan \(PL\)[\s\S]*Penutupan lahan 2025[\s\S]*Penutupan lahan 2024[\s\S]*Pelepasan kawasan hutan[\s\S]*Deforestasi, reforestasi/.test(await p.locator("#gpt-list").innerText()), "grup Penggunaan lahan memuat penutupan lahan 2025 dan 2024 serta pelepasan kawasan hutan");
   ok(!(await p.evaluate(() => App.config.geoportals.some(g => (g.base + JSON.stringify(g.items || [])).includes("INTERAKTIF_SIGAP")))), "folder SIGAP yang meminta token tidak dipakai");
   await p.locator("#gpt-list").getByRole("checkbox", { name: "Kawasan hutan", exact: true }).check();
   await p.waitForFunction(() => /Hutan Lindung/.test(document.getElementById("gpt-list").innerText), null, { timeout: 8000 }).catch(() => {});
