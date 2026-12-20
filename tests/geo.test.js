@@ -88,3 +88,31 @@ test("esc menyaring HTML", () => {
 test("tanggal WIB", () => {
   assert.strictEqual(G.formatDateTimeID(new Date("2026-12-20T17:05:00Z")), "21 Desember 2026 00.05 WIB");
 });
+
+test("tumpang susun: warna dominan simbol legenda", () => {
+  const px = [0, 0, 0, 0, 138, 242, 0, 255, 138, 242, 0, 255, 10, 10, 10, 255];
+  assert.deepStrictEqual(G.dominantColor(px), [138, 242, 0]);
+  assert.strictEqual(G.dominantColor([1, 2, 3, 0]), null);
+});
+
+test("tumpang susun: luas piksel Mercator dikoreksi lintang", () => {
+  const eq = G.mercRowAreas(-50, 50, 1, 100)[0];
+  assert.ok(Math.abs(eq - 10000) < 1, String(eq));
+  const y60 = 6378137 * Math.log(Math.tan(Math.PI / 4 + Math.PI / 6)); // lintang 60°
+  const a60 = G.mercRowAreas(y60 - 50, y60 + 50, 1, 100)[0];
+  assert.ok(Math.abs(a60 - 2500) < 5, String(a60));
+});
+
+test("tumpang susun: hitung kelas, gabung warna sama, transparan dan tak terkelaskan", () => {
+  const P = (r, g, b, a) => [r, g, b, a];
+  // 4×2: HPT, HPT, putih, transparan / HPT pudar, hitam (garis), putih, putih (di luar topeng)
+  const img = [].concat(P(138, 242, 0, 255), P(138, 242, 0, 255), P(255, 255, 255, 255), P(0, 0, 0, 0),
+    P(167, 245, 64, 255), P(0, 0, 0, 255), P(255, 255, 255, 255), P(255, 255, 255, 255));
+  const mask = [].concat(...Array(7).fill(P(0, 0, 0, 255)), P(0, 0, 0, 0));
+  const pal = [{ label: "HPT", rgb: [138, 242, 0] }, { label: "APL", rgb: [255, 255, 255] }, { label: "APL2", rgb: [255, 255, 255] }];
+  const r = G.tallyPixels(img, mask, 4, 2, pal, [1, 1]);
+  assert.strictEqual(r.total, 7);
+  assert.strictEqual(r.none, 1);
+  assert.strictEqual(r.other, 1);
+  assert.deepStrictEqual(r.classes.map(c => [c.label, c.m2]), [["HPT", 3], ["APL / APL2", 2]]);
+});

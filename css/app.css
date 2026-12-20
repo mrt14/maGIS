@@ -154,3 +154,7 @@ dialog ul { padding-left: 1.2rem; margin: var(--space-md) 0; display: flex; flex
 .gl-sym img, .gl-nosym { width: 16px; height: 16px; flex: 0 0 16px; }
 .gl-nosym { border: 1px solid var(--muted); }
 .cap-desc { max-height: 12em; overflow: auto; margin: 4px 0; }
+.ov-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: var(--space-sm) 0; }
+.ov-table th, .ov-table td { text-align: left; padding: 3px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.ov-table th:not(:first-child), .ov-table td:not(:first-child) { text-align: right; white-space: nowrap; }
+.ov-sw { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border: 1px solid var(--line); vertical-align: -1px; }

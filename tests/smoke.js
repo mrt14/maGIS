@@ -10,6 +10,23 @@ const server = http.createServer((req, res) => {
 });
 
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
+// PNG RGBA kecil untuk tiruan legenda dan gambar /export tumpang susun. fn(x, y) -> [r, g, b, a]
+const zlib = require("zlib");
+const CRC = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+const crc32 = b => { let c = 0xffffffff; for (const x of b) c = CRC[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+const chunk = (t, d) => { const l = Buffer.alloc(4), c = Buffer.alloc(4), td = Buffer.concat([Buffer.from(t), d]); l.writeUInt32BE(d.length); c.writeUInt32BE(crc32(td)); return Buffer.concat([l, td, c]); };
+const makePng = (w, h, fn) => {
+  const raw = Buffer.alloc((w * 4 + 1) * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) raw.set(fn(x, y), y * (w * 4 + 1) + 1 + x * 4);
+  const ih = Buffer.alloc(13); ih.writeUInt32BE(w, 0); ih.writeUInt32BE(h, 4); ih[8] = 8; ih[9] = 6;
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", ih), chunk("IDAT", zlib.deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
+};
+const swatch = rgb => makePng(20, 20, () => [...rgb, 255]).toString("base64");
+// Gambar tumpang susun: separuh kiri Hutan Produksi Terbatas, separuh kanan APL (putih), seperti server Kemenhut.
+const OVPNG = makePng(64, 64, x => x < 32 ? [138, 242, 0, 255] : [255, 255, 255, 255]);
+const imgFulfill = (route, u) => /planologi\.kehutanan.*\/export\?/.test(u) && !/size=256%2C256/.test(u)
+  ? route.fulfill({ status: 200, contentType: "image/png", headers: { "access-control-allow-origin": "*" }, body: OVPNG })
+  : route.fulfill({ status: 200, contentType: "image/png", body: PNG });
 const now = Date.now();
 const capXml = (head, sev, exp, web) => `<?xml version="1.0" ?><alert xmlns="urn:oasis:names:tc:emergency:cap:1.2"><identifier>2.49.0.1</identifier><sent>2026-12-20T12:41:00+07:00</sent><status>Actual</status><msgType>Alert</msgType><scope>Public</scope>
 <info><language>id</language><event>Hujan Lebat dan Petir</event><severity>${sev}</severity><effective>${new Date(now - 600e3).toISOString()}</effective><expires>${exp.toISOString()}</expires>
@@ -57,7 +74,8 @@ const MOCK = [
   [/Wilayah_Administrasi_Kecamatan_1\/FeatureServer\/0\/query.*f=geojson/, () => ({ type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[[107.6, -6.9], [107.63, -6.9], [107.63, -6.87], [107.6, -6.87], [107.6, -6.9]]] } }] })],
   [/Admin_Desa_Kelurahan_2024\/FeatureServer\/0\/query.*f=json/, () => ({ features: [{ attributes: { wadmkd: "Dago" } }, { attributes: { wadmkd: "Lebakgede" } }, { attributes: { wadmkd: "Sekeloa" } }] })],
   [/Admin_Desa_Kelurahan_2024\/FeatureServer\/0\/query.*f=geojson/, () => ({ type: "FeatureCollection", features: [] })],
-  [/planologi\.kehutanan\.go\.id.*KWSHUTAN_AR_250K\/MapServer\/legend\?f=json/, () => ({ layers: [{ layerName: "KWSHUTAN", legend: [{ label: "Hutan Lindung", contentType: "image/png", imageData: "iVBORw0KGgo=" }, { label: "<b>x</b>", contentType: "image/png", imageData: "bad\"onerror=alert(1)" }] }] })],
+  [/planologi\.kehutanan\.go\.id.*KWSHUTAN_AR_250K\/MapServer\/legend\?f=json/, () => ({ layers: [{ layerName: "KWSHUTAN", legend: [{ label: "Hutan Lindung", contentType: "image/png", imageData: swatch([2, 173, 0]) }, { label: "Hutan Produksi Terbatas", contentType: "image/png", imageData: swatch([138, 242, 0]) },
+    { label: "Area Penggunaan Lain", contentType: "image/png", imageData: swatch([255, 255, 255]) }, { label: "<b>x</b>", contentType: "image/png", imageData: "bad\"onerror=alert(1)" }] }] })],
   [/emsifa\.github\.io/, () => { throw "tidak dipakai lagi"; }]
 ];
 const IMG = /sigi\.pu\.go\.id.*\/export\?|geoportal\.esdm\.go\.id.*\/export\?|planologi\.kehutanan\.go\.id.*\/export\?|geoservices\.big\.go\.id.*\/export\?|gis\.bnpb\.go\.id.*\/exportImage\?|tile\.openstreetmap|basemaps\.cartocdn|opentopomap|arcgisonline|gibs\.earthdata|tilecache\.rainviewer/;
@@ -74,7 +92,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   p.on("pageerror", e => jsErrors.push(e.message));
   await p.route(/^https?:\/\/(?!localhost)/, route => {
     const u = route.request().url();
-    if (IMG.test(u)) return route.fulfill({ status: 200, contentType: "image/png", body: PNG });
+    if (IMG.test(u)) return imgFulfill(route, u);
     for (const [re, fn] of MOCK) if (re.test(u)) { hits.push(u); try { const r = fn(), x = r && r.__xml; return route.fulfill({ status: 200, contentType: x ? "application/xml" : "application/json", headers: { "access-control-allow-origin": "*" }, body: x || JSON.stringify(r) }); } catch (e) { return route.abort(); } }
     hits.push("TAK DITIRU " + u); return route.abort();
   });
@@ -154,7 +172,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.unroute(/^https?:\/\/(?!localhost)/);
   await p.route(/^https?:\/\/(?!localhost)/, route => { const u = route.request().url();
     if (/open-meteo\.com\/v1\/elevation/.test(u)) return route.abort();
-    if (IMG.test(u)) return route.fulfill({ status: 200, contentType: "image/png", body: PNG });
+    if (IMG.test(u)) return imgFulfill(route, u);
     for (const [re, fn] of MOCK) if (re.test(u)) { try { const r = fn(), x = r && r.__xml; return route.fulfill({ status: 200, contentType: x ? "application/xml" : "application/json", headers: { "access-control-allow-origin": "*" }, body: x || JSON.stringify(r) }); } catch (e) { return route.abort(); } }
     return route.abort(); });
   await p.click("#map", { position: { x: 700, y: 350 } });
@@ -249,11 +267,40 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.locator("#gpt-list label", { hasText: "Kawasan hutan" }).locator("input").check();
   await p.waitForFunction(() => /Hutan Lindung/.test(document.getElementById("gpt-list").innerText), null, { timeout: 8000 }).catch(() => {});
   const lgH = await p.locator("#gpt-list .gl-legend:visible").innerHTML();
-  ok(/Hutan Lindung/.test(lgH) && /data:image\/png;base64,iVBORw0KGgo=/.test(lgH), "legenda dari server tampil dengan simbol");
+  ok(/Hutan Lindung/.test(lgH) && /data:image\/png;base64,iVBORw0KGgo/.test(lgH), "legenda dari server tampil dengan simbol");
   ok(!/onerror/.test(lgH) && /&lt;b&gt;x/.test(lgH), "simbol legenda yang tidak sah ditolak dan teks label di-escape");
   await p.waitForTimeout(500);
   ok(kreqs.length > 0 && /KWSHUTAN_AR_250K\/MapServer\/export\?/.test(kreqs[0]) && !/layers=/.test(kreqs[0]), "ubin /export Kemenhut memakai layer bawaan layanan");
   ok((await p.locator("#bd-geodata").innerText()) === "3", "lencana Geodata menghitung tiga geoportal");
+
+  console.log("Hitung tumpang susun dan batas untuk analisis");
+  await p.click("#ov-run");
+  ok(/Pilih batas wilayah di tab Cari/.test(await p.locator("#ov-status").innerText()), "tumpang susun tanpa batas wilayah: petunjuk jelas");
+  ok(/Kawasan hutan/.test(await p.locator("#ov-layer").innerText()) && !/InaRISK/.test(await p.locator("#ov-layer").innerText()), "pilihan layer hanya layer peta aktif, bukan citra InaRISK");
+  await p.evaluate(() => App.showTab("cari"));
+  ok(await p.locator("#reg-analyze").isDisabled(), "tombol Pakai untuk analisis nonaktif tanpa batas");
+  await p.selectOption("#reg-kec", "Sukajadi");
+  await p.waitForFunction(() => /Sukajadi: batas ditampilkan/.test(document.getElementById("reg-status").textContent), null, { timeout: 8000 });
+  ok(!(await p.locator("#reg-analyze").isDisabled()), "tombol Pakai untuk analisis aktif setelah batas tampil");
+  await p.evaluate(() => App.showTab("geodata"));
+  await p.selectOption("#ov-layer", { label: "Kemenhut: Kawasan hutan" });
+  await p.click("#ov-run");
+  await p.waitForFunction(() => /Selesai|Gagal/.test(document.getElementById("ov-status").textContent), null, { timeout: 15000 });
+  const ovTxt = await p.locator("#ov-result").innerText();
+  const pctOf = k => { const m = ovTxt.split("\n").find(l => l.includes(k)); return m ? parseFloat(m.trim().split(/\s+/).pop().replace(",", ".")) : NaN; };
+  ok(Math.abs(pctOf("Hutan Produksi Terbatas") - 50) < 3 && Math.abs(pctOf("Area Penggunaan Lain") - 50) < 3, "tumpang susun: separuh HPT, separuh APL (" + pctOf("Hutan Produksi Terbatas") + "% / " + pctOf("Area Penggunaan Lain") + "%)");
+  ok(/kecamatan Sukajadi/.test(ovTxt) && /tidak resmi/.test(ovTxt) && /bukan data vektor/.test(ovTxt), "hasil menyebut batas, metode perkiraan, dan penafian");
+  const ovm = ovTxt.match(/Luas batas ([\d.,]+) ha dari piksel, ([\d.,]+) ha geodesik/), num = s => parseFloat(s.replace(/\./g, "").replace(",", "."));
+  ok(ovm && Math.abs(num(ovm[1]) / num(ovm[2]) - 1) < 0.02, "luas dari piksel cocok dengan luas geodesik (" + (ovm ? ovm[1] + " vs " + ovm[2] : "-") + ")");
+  ok(!/<b>x/.test(await p.locator("#ov-result").innerHTML()), "label kelas dari server di-escape");
+  const [dOv] = await Promise.all([p.waitForEvent("download"), p.click("#ov-csv")]);
+  ok(/^kelas,luas_ha,persen,metode/.test(fs.readFileSync(await dOv.path(), "utf8")) && /perkiraan piksel/.test(fs.readFileSync(await dOv.path(), "utf8")), "hasil tumpang susun bisa diunduh sebagai CSV bermetadata");
+  await p.evaluate(() => App.showTab("cari"));
+  const nSrc = await p.evaluate(() => App.sources.length);
+  await p.click("#reg-analyze");
+  ok(await p.evaluate(n => App.sources.length === n + 1 && /^Batas kecamatan Sukajadi$/.test(App.sources[n].name) && App.sources[n].fc.features[0].properties.tingkat === "kecamatan", nSrc), "Pakai untuk analisis: batas masuk GeoTools sebagai sumber");
+  ok(/GeoTools/.test(await p.locator("#panel-title").innerText()) && /Batas kecamatan Sukajadi/.test(await p.locator("#gp-a").innerText()), "panel pindah ke GeoTools; batas bisa dipilih untuk geoprocessing");
+  await p.evaluate(() => App.showTab("geodata"));
   await p.selectOption("#gpt-preset", "batas-wilayah");
   ok(await p.locator("#gpt-list input[type=checkbox]").count() === 2 && /provinsi[\s\S]*kabupaten/.test(await p.locator("#gpt-list").innerText()), "preset batas wilayah RBI berisi provinsi dan kabupaten/kota");
 

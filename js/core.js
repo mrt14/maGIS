@@ -308,10 +308,21 @@
     var setSt = function (t, err) { st.textContent = t; st.className = "meta" + (err ? " error" : ""); };
     regNames("prov", C.wilayah.prov, "1=1", REG_FIELD.prov).then(function (l) { fillSel(sel.prov, l, "Pilih provinsi"); setSt("Pilih wilayah untuk menampilkan batasnya. Sumber: SIGI Kementerian PU (data BIG), tidak resmi untuk penetapan batas."); })
       .catch(function (e) { sel.prov.innerHTML = "<option value=''>Gagal dimuat</option>"; setSt("Gagal dimuat: " + e.message + ". Pencarian tempat tetap bisa dipakai.", true); });
-    $("#reg-clear").addEventListener("click", function () { ++regSeq; showBoundary(null); setSt("Batas wilayah dihapus dari peta."); });
+    var LVL = { prov: "provinsi", kab: "kabupaten/kota", kec: "kecamatan", desa: "desa/kelurahan" }, btnA = $("#reg-analyze");
+    var setRegion = function (r) { A.region = r; btnA.disabled = !r; };
+    $("#reg-clear").addEventListener("click", function () { ++regSeq; showBoundary(null); setRegion(null); setSt("Batas wilayah dihapus dari peta."); });
+    // Kirim batas yang tampil ke GeoTools sebagai sumber data (untuk irisan, hapus bagian, buffer dengan data lain).
+    btnA.addEventListener("click", function () {
+      var r = A.region; if (!r || !A.tools || !A.tools.addSource) return;
+      var props = { nama: r.name, tingkat: LVL[r.level], sumber: "SIGI Kementerian PU (data BIG), tidak resmi" };
+      var fc = { type: "FeatureCollection", features: r.fc.features.map(function (f) { return { type: "Feature", geometry: f.geometry, properties: Object.assign({}, props) }; }) };
+      A.tools.addSource("Batas " + LVL[r.level] + " " + r.name, fc, "batas wilayah", { sumber: r.src });
+      A.showTab("geotools");
+      A.toast("Batas " + r.name + " masuk GeoTools. Pilih sebagai Sumber A atau B untuk geoprocessing.");
+    });
     order.forEach(function (lvl, i) {
       sel[lvl].addEventListener("change", async function () {
-        var my = ++regSeq;
+        var my = ++regSeq; setRegion(null);
         for (var j = i + 1; j < order.length; j++) { var k = order[j]; sel[k].innerHTML = "<option value=''>" + esc(reset[k]) + "</option>"; sel[k].disabled = true; }
         var v = { prov: sel.prov.value, kab: sel.kab.value, kec: sel.kec.value, desa: sel.desa.value };
         if (!sel[lvl].value) return;
@@ -323,7 +334,7 @@
         try {
           var gj = await regBoundary(lvl, v);
           if (my !== regSeq) return;
-          showBoundary(gj);
+          showBoundary(gj); setRegion({ name: label, level: lvl, src: REG_SRC[lvl], fc: gj });
           if (searchLayer) A.map.fitBounds(searchLayer.getBounds(), { padding: [20, 20], maxZoom: 15 });
           setSt(label + ": batas ditampilkan. " + REG_SRC[lvl] + " Tidak resmi untuk penetapan batas.");
           A.log("wilayah", "Menampilkan batas " + label, { sumber: "SIGI Kementerian PU" });

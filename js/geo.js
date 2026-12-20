@@ -304,6 +304,57 @@
     return "berbahaya";
   };
 
+  /* ---------- tumpang susun dari gambar (perkiraan) ---------- */
+  // Warna dominan pada simbol legenda (RGBA datar). Piksel transparan atau setengah transparan diabaikan.
+  G.dominantColor = function (data) {
+    var n = {}, best = null, bn = 0;
+    for (var i = 0; i + 3 < data.length; i += 4) {
+      if (data[i + 3] < 200) continue;
+      var k = data[i] + "," + data[i + 1] + "," + data[i + 2];
+      n[k] = (n[k] || 0) + 1;
+      if (n[k] > bn) { bn = n[k]; best = k; }
+    }
+    return best ? best.split(",").map(Number) : null;
+  };
+  // Luas sebenarnya (m²) satu piksel per baris pada gambar EPSG:3857: ukuran piksel Mercator dikali cos²(lintang).
+  G.mercRowAreas = function (ymin, ymax, h, dx) {
+    var R = 6378137, dy = (ymax - ymin) / h, out = [];
+    for (var r = 0; r < h; r++) {
+      var y = ymax - (r + 0.5) * dy, lat = 2 * Math.atan(Math.exp(y / R)) - Math.PI / 2, k = Math.cos(lat);
+      out.push(dx * dy * k * k);
+    }
+    return out;
+  };
+  // Hitung luas tiap kelas warna di dalam topeng. img, mask: RGBA datar w×h. palette: [{label, rgb:[r,g,b]}].
+  // Warna sama digabung. Piksel transparan = tanpa simbol; jauh dari semua warna (> tol) = tak terkelaskan.
+  G.tallyPixels = function (img, mask, w, h, palette, rowArea, tol) {
+    var cls = [], byKey = {}, t2 = (tol == null ? 80 : tol) * (tol == null ? 80 : tol);
+    palette.forEach(function (p) {
+      var k = p.rgb.join(",");
+      if (byKey[k]) { if (byKey[k].labels.indexOf(p.label) < 0) byKey[k].labels.push(p.label); return; }
+      byKey[k] = { labels: [p.label], rgb: p.rgb, m2: 0, n: 0 }; cls.push(byKey[k]);
+    });
+    var res = { total: 0, none: 0, other: 0, n: 0 };
+    for (var y = 0; y < h; y++) {
+      var a = rowArea[y];
+      for (var x = 0; x < w; x++) {
+        var i = (y * w + x) * 4;
+        if (mask[i + 3] < 128) continue;
+        res.total += a; res.n++;
+        if (img[i + 3] < 128) { res.none += a; continue; }
+        var bi = -1, bd = Infinity;
+        for (var c = 0; c < cls.length; c++) {
+          var dr = img[i] - cls[c].rgb[0], dg = img[i + 1] - cls[c].rgb[1], db = img[i + 2] - cls[c].rgb[2], d = dr * dr + dg * dg + db * db;
+          if (d < bd) { bd = d; bi = c; }
+        }
+        if (bi < 0 || bd > t2) res.other += a; else { cls[bi].m2 += a; cls[bi].n++; }
+      }
+    }
+    res.classes = cls.map(function (c) { return { label: c.labels.join(" / "), rgb: c.rgb, m2: c.m2, n: c.n }; })
+      .sort(function (p, q) { return q.m2 - p.m2; });
+    return res;
+  };
+
   if (typeof module === "object" && module.exports) module.exports = G;
   else { root.App = root.App || {}; root.App.geo = G; }
 })(typeof window !== "undefined" ? window : this);

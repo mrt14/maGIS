@@ -150,7 +150,7 @@
     var s = { id: uid(), name: name, fc: fc, layer: layer, color: color, origin: origin, visible: true, date: today() };
     A.sources.push(s); renderSources(); refreshSelects();
     try { var b = layer.getBounds(); if (b.isValid()) A.map.fitBounds(b, { padding: [30, 30], maxZoom: 17 }); } catch (e) { /* kosong */ }
-    A.log(origin === "impor" ? "impor" : "geoproses", name + ": " + fc.features.length + " objek", params || {});
+    A.log(origin === "geoproses" ? "geoproses" : "impor", name + ": " + fc.features.length + " objek", params || {});
     return s;
   }
   function renderSources() {
@@ -331,6 +331,6 @@
     isDrawing: function () { return !!mode; },
     onMapClick: onMapClick,
     init: function () { initDraw(); initImport(); initGP(); initConverter(); renderSources(); },
-    _parseFile: parseFile, _runGP: runGP
+    addSource: addSource, _parseFile: parseFile, _runGP: runGP
   };
 })();
