@@ -23,10 +23,11 @@ const MOCK = [
   [/data\.bmkg\.go\.id/, () => { throw "blok"; }], // CORS belum terbukti: uji jalur gagal
   [/api\.rainviewer\.com/, () => ({ host: "https://tilecache.rainviewer.com", radar: { past: [{ time: now / 1000 - 600, path: "/v2/radar/1" }, { time: now / 1000, path: "/v2/radar/2" }] } })],
   [/satellite\.bmkg\.go\.id\/api22\/modelrun/, () => ({ himawari9: ["202612200000", "202612200010", "202612200020"] })],
+  [/geoservices\.big\.go\.id\/rbi\/rest\/services\/BATASWILAYAH\/BATAS_WILAYAH\/MapServer\?f=json/, () => ({ mapName: "BATAS_WILAYAH", copyrightText: "BIG", layers: [{ id: 0, name: "Batas Provinsi", parentLayerId: -1, subLayerIds: null }, { id: 1, name: "Grup Kabupaten", parentLayerId: -1, subLayerIds: [2] }, { id: 2, name: "Batas Kabupaten", parentLayerId: 1, subLayerIds: null }] })],
   [/emsifa\.github\.io.*provinces/, () => [{ id: "31", name: "DKI JAKARTA" }, { id: "32", name: "JAWA BARAT" }]],
   [/emsifa\.github\.io.*regencies\/31/, () => [{ id: "3171", name: "KOTA JAKARTA PUSAT" }]]
 ];
-const IMG = /tile\.openstreetmap|basemaps\.cartocdn|opentopomap|arcgisonline|gibs\.earthdata|tilecache\.rainviewer|satellite\.bmkg\.go\.id\/api22\/tile/;
+const IMG = /geoservices\.big\.go\.id.*\/export\?|tile\.openstreetmap|basemaps\.cartocdn|opentopomap|arcgisonline|gibs\.earthdata|tilecache\.rainviewer|satellite\.bmkg\.go\.id\/api22\/tile/;
 
 let fail = 0;
 const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fail++; };
@@ -114,6 +115,21 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.selectOption("#lp-bmkgsat", "WV");
   ok((await p.evaluate(() => App.layerState.bmkgsat.layer._url)).includes("param=WV"), "produk satelit memengaruhi URL ubin");
   ok(await p.locator("#layer-list").innerText().then(t => t.includes("Resolusi:") && t.includes("Legenda:")), "metadata dan legenda layer tampil (F-26)");
+
+  console.log("Geoportal BIG (ArcGIS MapServer)");
+  await p.selectOption("#gpt-preset", { index: 1 });
+  await p.waitForSelector("#gpt-list input[type=checkbox]");
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 2 && /grup/.test(await p.locator("#gpt-list").innerText()), "daftar sublayer terbaca; grup tidak bisa dicentang");
+  const reqs = []; p.on("request", r => { if (/\/export\?/.test(r.url())) reqs.push(r.url()); });
+  await p.locator("#gpt-list input[type=checkbox]").nth(1).check();
+  await p.waitForFunction(() => /Aktif|Tidak ada gambar/.test(document.getElementById("gpt-list").innerText), null, { timeout: 8000 }).catch(() => {});
+  ok(reqs.length > 0 && /bbox=/.test(reqs[0]) && /layers=show%3A2/.test(reqs[0]) && /bboxSR=3857/.test(reqs[0]), "ubin /export meminta bbox EPSG:3857 dan layer yang dipilih");
+  ok((await p.evaluate(() => App.activeCites())).some(c => /Badan Informasi Geospasial\. \(t\.t\.\)\. BIG: Batas wilayah administrasi: Batas Kabupaten/.test(c)), "sitasi layer geoportal masuk daftar aktif");
+  await p.fill("#gpt-url", "http://bukan-https.example/x"); await p.click("#gpt-load");
+  ok(/alamat harus berbentuk/.test(await p.locator("#gpt-status").innerText()), "alamat tidak valid ditolak dengan pesan");
+  await p.fill("#gpt-url", "https://contoh.go.id/rest/services/X/MapServer"); await p.click("#gpt-load");
+  await p.waitForFunction(() => /Gagal dimuat/.test(document.getElementById("gpt-status").textContent));
+  ok(await p.locator("#gpt-manual").isVisible(), "CORS ditolak: kolom nomor layer manual muncul");
 
   console.log("F-24 sitasi");
   await p.evaluate(() => { navigator.clipboard.writeText = async t => { window.__clip = t; }; });

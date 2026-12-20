@@ -83,6 +83,25 @@
       <div id="base-list" class="stack"></div>
       <h2 class="section-label">Layer tematik</h2>
       <div id="layer-list" class="stack"></div>
+
+      <h2 class="section-label">Geoportal pihak lain</h2>
+      <p class="hint">Layanan peta ArcGIS (MapServer). Ditampilkan sebagai gambar dari server pemilik data; maGIS tidak mengunduh atau mengubah datanya. Informatif dan tidak resmi.</p>
+      <div class="stack">
+        <label class="field-label" for="gpt-preset">Layanan siap pakai</label>
+        <select id="gpt-preset"><option value="">Pilih layanan…</option></select>
+        <label class="field-label" for="gpt-url">Atau alamat layanan MapServer</label>
+        <input id="gpt-url" type="url" placeholder="https://…/rest/services/…/MapServer" autocomplete="off">
+        <div class="row"><button id="gpt-load" type="button" class="btn-primary">Muat daftar layer</button></div>
+      </div>
+      <p id="gpt-status" class="meta" aria-live="polite"></p>
+      <label class="sr-only" for="gpt-filter">Cari layer</label>
+      <input id="gpt-filter" type="search" placeholder="Cari nama layer" hidden>
+      <div id="gpt-list" class="stack"></div>
+      <div id="gpt-manual" class="stack" hidden>
+        <label class="field-label" for="gpt-ids">Nomor layer manual (pisahkan koma)</label>
+        <div class="row"><input id="gpt-ids" type="text" placeholder="0,1" inputmode="numeric"><button id="gpt-manual-go" type="button">Tampilkan</button></div>
+      </div>
+      <div class="row"><label class="field-label" for="gpt-op-all">Opasitas layer geoportal</label><input type="range" id="gpt-op-all" min="0.1" max="1" step="0.05" value="0.8"></div>
     </section>
 
     <!-- GAMBAR -->
@@ -229,6 +248,7 @@
 <script src="js/config.js"></script>
 <script src="js/geo.js"></script>
 <script src="js/core.js"></script>
+<script src="js/geoportal.js"></script>
 <script src="js/context.js"></script>
 <script src="js/tools.js"></script>
 <script>App.start();</script>

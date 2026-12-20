@@ -314,6 +314,7 @@
   A.activeCites = function () {
     var list = [A.citeFor(A.base)];
     Object.keys(A.layerState).forEach(function (id) { if (A.layerState[id].on) list.push(A.citeFor(id)); });
+    if (A.geoportal) list = list.concat(A.geoportal.activeCites());
     return list;
   };
   function renderCitePreview() { var p = $("#cite-preview"); if (p) p.textContent = A.activeCites().join("\n\n"); }
@@ -597,7 +598,7 @@
     G.setProj(window.proj4);
     initTabs(); initMap(); initLocate(); initSearch(); initRegions(); initFavs();
     buildBaseUI(); buildLayerUI(); buildInfo(); initResearch(); initPrint();
-    A.context.init(); A.tools.init();
+    A.context.init(); A.tools.init(); A.geoportal.init();
     initDisclaimer();
     A.showTab("cari");
   };

@@ -127,3 +127,7 @@ dialog ul { padding-left: 1.2rem; margin: var(--space-md) 0; display: flex; flex
   #print-header h1 { font-size: 18pt; }
   #print-header p { font-size: 9pt; }
 }
+
+.gl-row { display: flex; flex-direction: column; gap: 0; padding-top: 2px; }
+.gl-row label { display: flex; gap: var(--space-sm); align-items: flex-start; }
+#gp-list { max-height: 320px; overflow-y: auto; margin-top: var(--space-sm); }

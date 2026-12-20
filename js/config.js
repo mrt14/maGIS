@@ -90,6 +90,12 @@ App.config = {
       cite: { publisher: "Badan Meteorologi, Klimatologi, dan Geofisika", title: "Citra satelit Himawari-9", url: "https://satellite.bmkg.go.id/" } }
   ],
 
+  // Layanan geoportal pihak lain (ArcGIS MapServer). Daftar sublayer dibaca saat dipakai, bukan ditulis di sini.
+  geoportals: [
+    { id: "big-batas", name: "BIG: Batas wilayah administrasi", publisher: "Badan Informasi Geospasial",
+      url: "https://geoservices.big.go.id/rbi/rest/services/BATASWILAYAH/BATAS_WILAYAH/MapServer" }
+  ],
+
   // Kategori fasilitas untuk Overpass. Tiap filter adalah kumpulan pasangan tag.
   facilities: [
     { id: "kesehatan", name: "Kesehatan", filters: ['["amenity"~"^(hospital|clinic|doctors|pharmacy)$"]'] },
