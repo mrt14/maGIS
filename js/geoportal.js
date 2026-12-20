@@ -85,6 +85,14 @@
     if (!n) box.innerHTML = "<p class='empty-box'>Tidak ada layer yang cocok dengan “" + esc(filter) + "”.</p>";
   }
 
+  function legendHTML(p, l) {
+    var pal = p.palettes && p.palettes[l.pal]; if (!pal) return "";
+    return "<div class='gl-legend' hidden><div class='gl-ramp' style='background:linear-gradient(to right," + pal.join(",") + ")'></div>" +
+      "<div class='gl-ticks'><span>0</span><span>0,33</span><span>0,67</span><span>1</span></div>" +
+      "<div class='gl-classes'><span>Rendah</span><span>Sedang</span><span>Tinggi</span></div>" +
+      "<p class='meta'>Indeks bahaya. Warna dibaca maGIS dari gambar server BNPB, bukan legenda resmi.</p></div>";
+  }
+
   // Preset dengan daftar layer tetap (tanpa membaca ?f=json, jadi tidak butuh CORS).
   function loadFixed(p) {
     var box = $("#gpt-list"); last = null;
@@ -94,9 +102,11 @@
     p.items.forEach(function (l) {
       var k = (svc.key + "_" + l.path).replace(/[^\w-]/g, "_"), row = document.createElement("div");
       row.className = "gl-row";
-      row.innerHTML = "<label><input type='checkbox' " + (items[k] && items[k].on ? "checked" : "") + "> " + esc(l.name) + "</label><span class='meta' id='gl-st-" + k + "'></span>";
-      var cb = row.querySelector("input");
+      row.innerHTML = "<label><input type='checkbox' " + (items[k] && items[k].on ? "checked" : "") + "> " + esc(l.name) + "</label><span class='meta' id='gl-st-" + k + "'></span>" + legendHTML(p, l);
+      var cb = row.querySelector("input"), lg = row.querySelector(".gl-legend");
+      if (lg) lg.hidden = !cb.checked;
       cb.addEventListener("change", function () {
+        if (lg) lg.hidden = !cb.checked;
         if (cb.checked) { note("gl-st-" + k, "Memuat… server bisa lambat."); addLayer(k, p.short + ": " + l.name, null, { url: p.base + "/" + l.path + "/ImageServer", fn: l.fn }); }
         else if (items[k]) { A.map.removeLayer(items[k].layer); items[k].on = false; note("gl-st-" + k, ""); A.updateBadges(); }
       });

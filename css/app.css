@@ -144,3 +144,9 @@ dialog ul { padding-left: 1.2rem; margin: var(--space-md) 0; display: flex; flex
 /* Lencana jumlah layer aktif pada menu */
 #nav button { position: relative; }
 .badge { display: inline-block; min-width: 1.25rem; height: 1.25rem; line-height: 1.25rem; margin-left: 0.35rem; padding: 0 0.3rem; border-radius: 999px; background: var(--accent); color: var(--brand); font-size: 0.72rem; font-weight: 700; text-align: center; vertical-align: middle; }
+
+/* Legenda layer geoportal (InaRISK) */
+.gl-legend { margin: 4px 0 6px 1.6rem; }
+.gl-ramp { height: 12px; border-radius: 2px; border: 1px solid rgba(0,0,0,0.15); }
+.gl-ticks, .gl-classes { display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--muted); }
+.gl-classes span { flex: 1; text-align: center; font-weight: 600; }

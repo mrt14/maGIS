@@ -1,7 +1,7 @@
 /* maGIS — konfigurasi. Dimuat pertama; tanpa ketergantungan. */
 window.App = window.App || {};
 App.config = {
-  version: "0.1.6",
+  version: "0.1.7",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -98,20 +98,27 @@ App.config = {
     // rasterFunctionInfos tiap layanan pada 20 Des 2026. Nilai indeks 0 sampai 1, piksel 100 m.
     { id: "bnpb-inarisk", name: "BNPB InaRISK: Indeks bahaya bencana", short: "InaRISK", publisher: "Badan Nasional Penanggulangan Bencana",
       base: "https://gis.bnpb.go.id/server/rest/services/inarisk",
-      note: "Kelas bahaya rendah, sedang, tinggi; warna mengikuti penyajian server BNPB. Resolusi 100 m, cakupan Indonesia. Bukan peta zona resmi untuk perizinan.",
+      note: "Indeks bahaya 0 sampai 1; warna mengikuti penyajian server BNPB. Resolusi 100 m, cakupan Indonesia. Bukan peta zona resmi untuk perizinan.",
+      // Legenda: server tidak menyediakan legenda warna (hanya "RGB Composite"). Warna dibaca dari gambar
+      // exportImage dan dipasangkan dengan nilai indeks mentah pada piksel yang sama, per 0,1 (20 Des 2026).
+      // Batas kelas rendah/sedang/tinggi 0,333 dan 0,667 mengikuti nilai kelas pada layer tanah longsor.
+      palettes: {
+        a: ["#147218", "#4d9e17", "#7db815", "#a4cf22", "#d9f022", "#f7f025", "#fccf1e", "#ffaa17", "#ff860f", "#fe3c19"],
+        b: ["#47b100", "#69c300", "#8ed400", "#b3e300", "#e3f500", "#ffe600", "#ffb600", "#ff8000", "#ff5000", "#ff0000"]
+      },
       items: [
-        { name: "Bahaya banjir", path: "layer_bahaya_banjir", fn: "index_bahaya_banjir" },
-        { name: "Bahaya banjir bandang", path: "layer_bahaya_banjir_bandang", fn: "layer indeks bahaya banjir" },
-        { name: "Bahaya tanah longsor", path: "layer_bahaya_tanah_longsor", fn: "layer_bahaya_tanah_longsor" },
-        { name: "Bahaya gempa bumi", path: "layer_bahaya_gempabumi", fn: "layer_bahaya_gempabumi" },
-        { name: "Bahaya tsunami", path: "layer_bahaya_tsunami", fn: "layer_bahaya_tsunami" },
-        { name: "Bahaya likuefaksi", path: "layer_bahaya_likuefaksi", fn: "layer_bahaya_likuefaksi" },
-        { name: "Bahaya letusan gunung api", path: "layer_bahaya_letusan_gunungapi", fn: "layer_bahaya_letusan_gunungapi" },
-        { name: "Bahaya cuaca ekstrem", path: "layer_bahaya_cuaca_ekstrim", fn: "layer_bahaya_cuaca_ekstrim" },
-        { name: "Bahaya gelombang ekstrem dan abrasi", path: "layer_bahaya_gelombang_ekstrim_dan_abrasi", fn: "layer_bahaya_gelombang_ekstrim_dan_abrasi" },
-        { name: "Bahaya kekeringan", path: "layer_bahaya_kekeringan", fn: "layer_bahaya_kekeringan" },
-        { name: "Bahaya kebakaran hutan dan lahan", path: "layer_bahaya_kebakaran_hutan_dan_lahan", fn: "layer_bahaya_kebakaran_hutan_dan_lahan" },
-        { name: "Bahaya multi (gabungan)", path: "layer_bahaya_multi", fn: "layer_bahaya_multi" }
+        { name: "Bahaya banjir", path: "layer_bahaya_banjir", pal: "a", fn: "index_bahaya_banjir" },
+        { name: "Bahaya banjir bandang", path: "layer_bahaya_banjir_bandang", pal: "a", fn: "layer indeks bahaya banjir" },
+        { name: "Bahaya tanah longsor", path: "layer_bahaya_tanah_longsor", pal: "b", fn: "layer_bahaya_tanah_longsor" },
+        { name: "Bahaya gempa bumi", path: "layer_bahaya_gempabumi", pal: "a", fn: "layer_bahaya_gempabumi" },
+        { name: "Bahaya tsunami", path: "layer_bahaya_tsunami", pal: "a", fn: "layer_bahaya_tsunami" },
+        { name: "Bahaya likuefaksi", path: "layer_bahaya_likuefaksi", pal: "a", fn: "layer_bahaya_likuefaksi" },
+        { name: "Bahaya letusan gunung api", path: "layer_bahaya_letusan_gunungapi", pal: "a", fn: "layer_bahaya_letusan_gunungapi" },
+        { name: "Bahaya cuaca ekstrem", path: "layer_bahaya_cuaca_ekstrim", pal: "b", fn: "layer_bahaya_cuaca_ekstrim" },
+        { name: "Bahaya gelombang ekstrem dan abrasi", path: "layer_bahaya_gelombang_ekstrim_dan_abrasi", pal: "b", fn: "layer_bahaya_gelombang_ekstrim_dan_abrasi" },
+        { name: "Bahaya kekeringan", path: "layer_bahaya_kekeringan", pal: "b", fn: "layer_bahaya_kekeringan" },
+        { name: "Bahaya kebakaran hutan dan lahan", path: "layer_bahaya_kebakaran_hutan_dan_lahan", pal: "b", fn: "layer_bahaya_kebakaran_hutan_dan_lahan" },
+        { name: "Bahaya multi (gabungan)", path: "layer_bahaya_multi", pal: "a", fn: "layer_bahaya_multi" }
       ] }
   ],
 

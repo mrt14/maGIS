@@ -156,6 +156,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.waitForFunction(() => /Aktif|Tidak ada gambar/.test(document.getElementById("gpt-list").innerText), null, { timeout: 8000 }).catch(() => {});
   const iu = ireqs[0] ? decodeURIComponent(ireqs[0]) : "";
   ok(/inarisk\/layer_bahaya_banjir_bandang\/ImageServer\/exportImage/.test(iu) && /"rasterFunction":"layer indeks bahaya banjir"/.test(iu) && /bboxSR=3857/.test(iu), "ubin /exportImage memakai fungsi raster dan bbox EPSG:3857");
+  ok(await p.locator("#gpt-list .gl-legend:visible").count() === 1 && /Rendah[\s\S]*Sedang[\s\S]*Tinggi/.test(await p.locator("#gpt-list .gl-legend:visible").innerText()), "legenda tampil hanya untuk layer InaRISK yang aktif");
   ok((await p.locator("#bd-geodata").innerText()) === "2", "lencana Geodata menghitung layer BIG dan InaRISK");
   ok((await p.evaluate(() => App.activeCites())).some(c => /Badan Nasional Penanggulangan Bencana\. \(t\.t\.\)\. InaRISK: Bahaya banjir bandang/.test(c)), "sitasi InaRISK masuk daftar aktif");
 
