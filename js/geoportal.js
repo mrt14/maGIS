@@ -122,7 +122,9 @@
     svc = { url: p.base, key: p.id.replace(/[^\w-]/g, "_"), name: p.name, publisher: p.publisher };
     $("#gpt-url").value = ""; $("#gpt-filter").hidden = true; $("#gpt-manual").hidden = true; box.innerHTML = "";
     note("gpt-status", p.items.length + " layer dari " + p.name + ". " + (p.note || ""));
+    var lastGroup = null;
     p.items.forEach(function (l) {
+      if (l.group && l.group !== lastGroup) { lastGroup = l.group; var gh = document.createElement("p"); gh.className = "gl-group"; gh.textContent = l.group; box.appendChild(gh); }
       var k = (svc.key + "_" + l.path).replace(/[^\w-]/g, "_"), row = document.createElement("div");
       row.className = "gl-row";
       row.innerHTML = "<label><input type='checkbox' " + (items[k] && items[k].on ? "checked" : "") + "> " + esc(l.name) + "</label><span class='meta' id='gl-st-" + k + "'></span>" + legendHTML(p, l);

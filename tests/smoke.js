@@ -278,8 +278,11 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   console.log("Geoportal Kemenhut eks-KLHK (ArcGIS MapServer)");
   const kreqs = []; p.on("request", r => { if (/planologi.*\/export\?/.test(r.url())) kreqs.push(r.url()); });
   await p.selectOption("#gpt-preset", "kemenhut-ipsdh");
-  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 12, "12 layer Kemenhut tampil");
-  await p.locator("#gpt-list label", { hasText: "Kawasan hutan" }).locator("input").check();
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 18, "18 layer Kemenhut tampil");
+  ok(JSON.stringify(await p.locator("#gpt-list .gl-group").allInnerTexts()) === JSON.stringify(["Kawasan hutan", "Tutupan dan perubahan lahan", "Kebakaran hutan dan lahan", "Perizinan, perhutanan sosial, dan DAS"]), "layer Kemenhut dikelompokkan; grup Kawasan hutan pertama");
+  ok(/KHKP[\s\S]*KHDTK[\s\S]*KPHK[\s\S]*KPHP dan KPHL[\s\S]*Blok kawasan konservasi[\s\S]*PKK[\s\S]*Tutupan dan perubahan/.test(await p.locator("#gpt-list").innerText()), "grup Kawasan hutan memuat KHKP, KHDTK, KPHK, KPHP/KPHL, Blok KK, PKK");
+  ok(!(await p.evaluate(() => App.config.geoportals.some(g => (g.base + JSON.stringify(g.items || [])).includes("INTERAKTIF_SIGAP")))), "folder SIGAP yang meminta token tidak dipakai");
+  await p.locator("#gpt-list").getByRole("checkbox", { name: "Kawasan hutan", exact: true }).check();
   await p.waitForFunction(() => /Hutan Lindung/.test(document.getElementById("gpt-list").innerText), null, { timeout: 8000 }).catch(() => {});
   const lgH = await p.locator("#gpt-list .gl-legend:visible").innerHTML();
   ok(/Hutan Lindung/.test(lgH) && /data:image\/png;base64,iVBORw0KGgo/.test(lgH), "legenda dari server tampil dengan simbol");
