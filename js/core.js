@@ -380,9 +380,14 @@
       return g;
     },
     gibs: async function (def, st) {
-      if (!st.date) { var d = new Date(Date.now() - (def.dayOffset || 0) * 864e5); st.date = G.isoDate(d); }
+      if (!st.date) {
+        st.date = await probeGibsDate(def);
+        st.probed = !!st.date;
+        if (!st.date) st.date = G.isoDate(new Date(Date.now() - 864e5)); // pemeriksaan gagal: tebak kemarin
+        var inp = $("#ld-" + def.id); if (inp) inp.value = st.date;
+      }
       var layer = L.tileLayer(gibsUrl(def, st.date), { maxNativeZoom: def.maxNative, maxZoom: 19, noWrap: true, zIndex: 5, attribution: "NASA GIBS" });
-      st.note = "Tanggal citra: " + G.formatDateID(new Date(st.date + "T12:00:00Z"));
+      st.note = "Tanggal citra: " + G.formatDateID(new Date(st.date + "T12:00:00Z")) + (st.probed ? " (terbaru yang tersedia)" : " (tidak bisa memeriksa ketersediaan; ubah tanggal bila kosong)");
       return layer;
     },
     rainviewer: async function (def, st) {
@@ -403,6 +408,22 @@
       return layer;
     }
   };
+
+  // GIBS membalas 404 untuk tanggal yang belum tersedia. Periksa ubin 0/0/0 (selalu ada bila tanggalnya ada) untuk 15 hari terakhir.
+  function probeGibsDate(def) {
+    var pr = def.probe || { layer: def.layer, level: def.level, ext: def.ext };
+    var tryDay = function (off) {
+      return new Promise(function (res) {
+        var d = G.isoDate(new Date(Date.now() - off * 864e5)), img = new Image(), done = false;
+        var end = function (ok) { if (!done) { done = true; res(ok ? d : null); } };
+        img.onload = function () { end(true); }; img.onerror = function () { end(false); };
+        setTimeout(function () { end(false); }, 8000);
+        img.src = C.gibs + pr.layer + "/default/" + d + "/GoogleMapsCompatible_Level" + pr.level + "/0/0/0." + pr.ext;
+      });
+    };
+    var all = []; for (var i = 0; i < 15; i++) all.push(tryDay(i));
+    return Promise.all(all).then(function (r) { return r.filter(Boolean)[0] || null; });
+  }
 
   function gibsUrl(def, date) {
     return C.gibs + def.layer + "/default/" + date + "/GoogleMapsCompatible_Level" + def.level + "/{z}/{y}/{x}." + def.ext;
@@ -462,7 +483,7 @@
       if (!st.layer) {
         st.layer = await makers[def.kind](def, st);
         var tiles = st.layer.on && st.layer instanceof L.TileLayer, errs = 0;
-        if (tiles) st.layer.on("tileerror", function () { if (++errs === 3) setNote(def.id, "Sebagian ubin gagal dimuat. Layanan mungkin tidak mencakup area ini atau sedang gangguan. Layer lain tidak terpengaruh.", true); });
+        if (tiles && !def.sparse) st.layer.on("tileerror", function () { if (++errs === 3) setNote(def.id, "Sebagian ubin gagal dimuat. Layanan mungkin tidak mencakup area ini atau sedang gangguan. Layer lain tidak terpengaruh.", true); });
       }
       if (!st.on) return; // dimatikan saat memuat
       st.layer.addTo(A.map); setOpacity(st, st.opacity);
@@ -489,7 +510,7 @@
       var extra = document.createElement("div"); extra.className = "stack";
       if (def.kind === "gibs") {
         var today = G.isoDate(new Date());
-        extra.innerHTML = "<label class='field-label' for='ld-" + def.id + "'>Tanggal citra</label><input type='date' id='ld-" + def.id + "' max='" + today + "' min='2000-02-24' value='" + G.isoDate(new Date(Date.now() - def.dayOffset * 864e5)) + "'>";
+        extra.innerHTML = "<label class='field-label' for='ld-" + def.id + "'>Tanggal citra</label><input type='date' id='ld-" + def.id + "' max='" + today + "' min='2000-02-24' value='" + today + "'>";
         extra.querySelector("input").addEventListener("change", function (e) {
           st.date = e.target.value || st.date; if (!st.layer) return;
           st.layer.setUrl(gibsUrl(def, st.date)); setNote(def.id, "Tanggal citra: " + G.formatDateID(new Date(st.date + "T12:00:00Z")));

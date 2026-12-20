@@ -14,7 +14,7 @@ Status verifikasi per 20 Desember 2026. "Belum diuji" berarti belum dipanggil da
 | USGS | Gempa 7 hari dan kartu 30 hari | earthquake.usgs.gov | Bisa | Data publik pemerintah AS | Belum diuji |
 | BMKG TEWS | Gempa M 5,0+ dan dirasakan | data.bmkg.go.id/DataMKG/TEWS/ | CORS belum terbukti | Wajib mencantumkan BMKG | Belum diuji |
 | BMKG satelit (api22) | Himawari-9 | satellite.bmkg.go.id/api22 | `modelrun` butuh CORS | Tidak terdokumentasi; dipakai atas keputusan pemilik (20 Des 2026); ketentuan belum terverifikasi. Format `modelrun` dan makna produk EH, NC, WV, RP disimpulkan, bukan dari respons asli | Belum diuji |
-| NASA GIBS | Citra MODIS, titik panas VIIRS | gibs.earthdata.nasa.gov/wmts | Bisa | Data terbuka NASA. Nama layer dan level zoom belum dicocokkan ke GetCapabilities | Belum diuji |
+| NASA GIBS | Citra MODIS, titik panas VIIRS | gibs.earthdata.nasa.gov/wmts | Bisa | Data terbuka NASA. Diperiksa 20 Des 2026 lewat Firecrawl: pola URL benar; MODIS Level9 tersedia sampai sekitar 1 Des 2026 (8 Des sudah 404), jadi tanggal bawaan dicari otomatis; titik panas VIIRS memakai Level8 (Level7 dan Level9 ditolak) dan ubin kosong membalas 404 (wajar) | Sebagian terverifikasi |
 | RainViewer | Radar hujan | api.rainviewer.com | Bisa | Zoom asli maks. 7; kuota gratis bisa berubah; bukan radar BMKG | Belum diuji |
 | api-wilayah-indonesia | Daftar wilayah | emsifa.github.io | Bisa | Proyek komunitas, bukan sumber resmi | Belum diuji |
 
