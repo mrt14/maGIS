@@ -494,7 +494,6 @@
             else if (loads > 0) setNote(def.id, st.note || "Aktif.");
           });
         }
-        if (tiles && !def.sparse) st.layer.on("tileerror", function () { if (++errs === 3) setNote(def.id, "Sebagian ubin gagal dimuat. Layanan mungkin tidak mencakup area ini atau sedang gangguan. Layer lain tidak terpengaruh.", true); });
       }
       if (!st.on) return; // dimatikan saat memuat
       st.layer.addTo(A.map); setOpacity(st, st.opacity);
