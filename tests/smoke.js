@@ -87,9 +87,12 @@ const MOCK = [
   [/Admin_Desa_Kelurahan_2024\/FeatureServer\/0\/query.*f=geojson/, () => ({ type: "FeatureCollection", features: [] })],
   [/planologi\.kehutanan\.go\.id.*KWSHUTAN_AR_250K\/MapServer\/legend\?f=json/, () => ({ layers: [{ layerName: "KWSHUTAN", legend: [{ label: "Hutan Lindung", contentType: "image/png", imageData: swatch([2, 173, 0]) }, { label: "Hutan Produksi Terbatas", contentType: "image/png", imageData: swatch([138, 242, 0]) },
     { label: "Area Penggunaan Lain", contentType: "image/png", imageData: swatch([255, 255, 255]) }, { label: "<b>x</b>", contentType: "image/png", imageData: "bad\"onerror=alert(1)" }] }] })],
+  [/kspservices\.big\.go\.id.*PERENCANAAN_RUANG\/MapServer\/legend/, () => ({ layers: [
+    { layerId: 0, layerName: "Peta Penutup Lahan", legend: [{ label: "Penutup Lahan", contentType: "image/png", imageData: swatch([10, 120, 10]) }] },
+    { layerId: 108, layerName: "POLA RUANG - ALUR PELAYARAN", legend: [{ label: "ALUR PELAYARAN", contentType: "image/png", imageData: swatch([0, 0, 200]) }] }] })],
   [/emsifa\.github\.io/, () => { throw "tidak dipakai lagi"; }]
 ];
-const IMG = /sigi\.pu\.go\.id.*\/export\?|geoportal\.esdm\.go\.id.*\/export\?|planologi\.kehutanan\.go\.id.*\/export\?|geoservices\.big\.go\.id.*\/export\?|gis\.bnpb\.go\.id.*\/exportImage\?|tile\.openstreetmap|basemaps\.cartocdn|opentopomap|arcgisonline|gibs\.earthdata|tilecache\.rainviewer/;
+const IMG = /kspservices\.big\.go\.id.*\/export\?|sigi\.pu\.go\.id.*\/export\?|geoportal\.esdm\.go\.id.*\/export\?|planologi\.kehutanan\.go\.id.*\/export\?|geoservices\.big\.go\.id.*\/export\?|gis\.bnpb\.go\.id.*\/exportImage\?|tile\.openstreetmap|basemaps\.cartocdn|opentopomap|arcgisonline|gibs\.earthdata|tilecache\.rainviewer/;
 
 let fail = 0;
 const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fail++; };
@@ -389,6 +392,18 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.evaluate(() => App.showTab("geodata"));
   await p.selectOption("#gpt-preset", "batas-wilayah");
   ok(await p.locator("#gpt-list input[type=checkbox]").count() === 2 && /provinsi[\s\S]*kabupaten/.test(await p.locator("#gpt-list").innerText()), "preset batas wilayah RBI berisi provinsi dan kabupaten/kota");
+
+  console.log("Geoportal Satu Peta BIG: kelautan dan tata ruang laut");
+  const sreqs = []; p.on("request", r => { if (/kspservices\.big\.go\.id.*\/export\?/.test(r.url())) sreqs.push(decodeURIComponent(r.url())); });
+  await p.selectOption("#gpt-preset", "satupeta-kelautan");
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 8 && JSON.stringify(await p.locator("#gpt-list .gl-group").allInnerTexts()) === JSON.stringify(["Konservasi", "Tata ruang laut dan zonasi"]), "8 layer Satu Peta dalam dua grup");
+  await p.locator("#gpt-list label", { hasText: "RTRL nasional" }).locator("input").check();
+  await p.waitForTimeout(500);
+  ok(sreqs.length > 0 && sreqs.every(u => /satupeta\/rest\/services\/PUBLIK\/PERENCANAAN_RUANG\/MapServer\/export\?/.test(u) && /layers=show:103(&|$)/.test(u)), "ubin RTRL memakai layanan PERENCANAAN_RUANG dan grup 103");
+  await p.waitForFunction(() => /ALUR PELAYARAN/.test(document.getElementById("gpt-list").innerText), null, { timeout: 8000 }).catch(() => {});
+  const rtTxt = await p.locator("#gpt-list .gl-legend:visible").innerText().catch(() => "");
+  ok(/ALUR PELAYARAN/.test(rtTxt) && !/Penutup Lahan/.test(rtTxt), "legenda grup RTRL dibaca dari sublayernya, bukan dari layer lain di layanan");
+  await p.locator("#gpt-list label", { hasText: "RTRL nasional" }).locator("input").uncheck();
 
   console.log("Geoportal ESDM Badan Geologi (ArcGIS MapServer)");
   const ereqs = []; p.on("request", r => { if (/geoportal\.esdm\.go\.id.*\/export\?/.test(r.url())) ereqs.push(r.url()); });

@@ -1,7 +1,7 @@
 /* maGIS — konfigurasi. Dimuat pertama; tanpa ketergantungan. */
 window.App = window.App || {};
 App.config = {
-  version: "0.2.28",
+  version: "0.2.29",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -203,6 +203,25 @@ App.config = {
         { group: "PIPPIB, PIAPS, dan DAS", name: "Daerah aliran sungai (DAS)", path: "DAS_AR_50K" },
         { group: "PIPPIB, PIAPS, dan DAS", name: "Klasifikasi DAS, 1:50.000 (dipertahankan atau dipulihkan)", path: "KLASIFIKASI_DAS_AR_50K" },
         { group: "Lainnya", name: "Klaster industri hasil hutan (titik), 1:250.000 (2025)", path: "KLASTERIHN_PNT_250K" }
+      ] },
+    // Satu Peta BIG (kspservices): folder PUBLIK terbuka, CORS memantulkan asal GitHub Pages (diuji 20 Des 2026). Folder lain
+    // (2021, 2022, KSP, PERENCANAANRUANG, PORTAL, dll.) meminta token, jangan dipakai. RZWP3K per provinsi, igt makroalga,
+    // padang lamun, substrat dasar, OECM, potensi karang, dan data KK 2025 dari katalog KKP tidak ada di folder PUBLIK.
+    // Layer 35 (Zonasi Kawasan Konservasi Perairan) tidak dipakai: query gagal dan gambar kosong di semua uji.
+    // legend: id sublayer yang legendanya dibaca bila layers menunjuk sublayer grup (legenda server per sublayer, bukan per grup).
+    { id: "satupeta-kelautan", name: "Satu Peta BIG: Kelautan, pesisir, dan tata ruang laut", short: "Satu Peta", type: "map",
+      publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial",
+      base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK",
+      note: "IGT dari Kebijakan Satu Peta (akses masyarakat), sebagian besar bersumber dari walidata KKP. Server pernah tidak menjawab berhari-hari; bila layer kosong, coba lagi nanti. Bukan dasar perizinan ruang laut.",
+      items: [
+        { group: "Konservasi", name: "Zonasi kawasan konservasi (8 zona)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [33] },
+        { group: "Konservasi", name: "Blok kawasan konservasi, 1:50.000", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [34] },
+        { group: "Konservasi", name: "Terumbu karang, 1:50.000 (cakupan terbatas)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [41] },
+        { group: "Konservasi", name: "Batas kewenangan pengelolaan laut provinsi", path: "BATAS_WILAYAH", layers: [21] },
+        { group: "Tata ruang laut dan zonasi", name: "RTRL nasional (rencana tata ruang laut, semua sublayer)", path: "PERENCANAAN_RUANG", layers: [103], legend: [104, 105, 106, 107, 108, 109, 110, 111] },
+        { group: "Tata ruang laut dan zonasi", name: "RTRL: alur pelayaran dan ALKI", path: "PERENCANAAN_RUANG", layers: [108] },
+        { group: "Tata ruang laut dan zonasi", name: "RZKAW Selat Makassar (rencana zonasi kawasan antarwilayah)", path: "PERENCANAAN_RUANG", layers: [142], legend: [144, 145, 146, 147, 148] },
+        { group: "Tata ruang laut dan zonasi", name: "Alur pelayaran laut, 1:50.000", path: "SARANA_PRASARANA", layers: [29] }
       ] },
     // ESDM: server ArcGIS Badan Geologi (gis4). CORS memantulkan asal halaman. Diuji 20 Des 2026: tampilan seluruh
     // pulau bisa 15 sampai 60 detik per ubin, skala kota 1 sampai 5 detik. Prakiraan gerakan tanah bulanan tidak
