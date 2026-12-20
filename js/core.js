@@ -63,6 +63,12 @@
   }
 
   /* ---------- jaringan ---------- */
+  A.getXML = async function (url, opt) {
+    var t = await A.getJSON(url, Object.assign({}, opt, { text: true }));
+    var doc = new DOMParser().parseFromString(t, "application/xml");
+    if (doc.getElementsByTagName("parsererror").length) throw new Error("respons bukan XML yang valid");
+    return doc;
+  };
   A.getJSON = async function (url, opt) {
     opt = opt || {};
     var ctl = new AbortController(), ms = opt.timeout || 15000, timer = setTimeout(function () { ctl.abort(); }, ms), res;
@@ -74,6 +80,7 @@
     }
     clearTimeout(timer);
     if (!res.ok) throw new Error("layanan menjawab status " + res.status);
+    if (opt.text) return await res.text();
     try { return await res.json(); } catch (e) { throw new Error("respons bukan JSON yang valid"); }
   };
   A.qs = function (o) {
@@ -419,6 +426,58 @@
     return n;
   }
 
+  // Peringatan dini nowcast BMKG (CAP 1.2). RSS memberi daftar tautan; tiap peringatan diambil sekali lalu disimpan
+  // menurut alamatnya, sehingga muat ulang hanya mengambil peringatan baru. Isi ditampilkan utuh (Ketentuan BMKG Pasal 9.2).
+  var CAP_URL = /^https:\/\/www\.bmkg\.go\.id\/alerts\/nowcast\/id\/[A-Za-z0-9]+_alert\.xml$/;
+  var CAP_IMG = /^https:\/\/nowcasting\.bmkg\.go\.id\/infografis\/[A-Za-z0-9\/_-]+\.(jpe?g|png)$/i;
+  var CAP_SEV = { Extreme: ["Ekstrem", "#7b1fa2", 4], Severe: ["Parah", "#c0392b", 3], Moderate: ["Sedang", "#e67e22", 2], Minor: ["Ringan", "#f1c40f", 1] };
+  function xText(el, tag) { var n = el.getElementsByTagName(tag)[0]; return n ? n.textContent.trim() : ""; }
+  function parseCap(doc, url) {
+    var info = doc.getElementsByTagName("info")[0];
+    if (!info) throw new Error("CAP tanpa info");
+    var polys = [];
+    Array.prototype.forEach.call(info.getElementsByTagName("polygon"), function (pg) {
+      var ring = pg.textContent.trim().split(/\s+/).map(function (pair) { var c = pair.split(",").map(parseFloat); return c.length === 2 && c.every(isFinite) ? c : null; }).filter(Boolean);
+      if (ring.length >= 3) polys.push(ring);
+    });
+    return { url: url, status: xText(doc, "status"), msgType: xText(doc, "msgType"), headline: xText(info, "headline"), event: xText(info, "event"),
+      severity: xText(info, "severity"), effective: new Date(xText(info, "effective")), expires: new Date(xText(info, "expires")),
+      description: xText(info, "description"), web: xText(info, "web"), areaDesc: xText(info, "areaDesc"), polys: polys };
+  }
+  function capPopup(a) {
+    var sv = CAP_SEV[a.severity] || [a.severity || "-", "#f1c40f"];
+    var img = CAP_IMG.test(a.web) ? " · <a href='" + esc(a.web) + "' target='_blank' rel='noopener noreferrer'>Infografis BMKG</a>" : "";
+    return "<b>" + esc(a.headline || a.event || "Peringatan dini cuaca") + "</b><br>Tingkat: " + esc(sv[0]) +
+      "<br>Berlaku: " + esc(G.formatDateTimeID(a.effective)) + " sampai " + esc(G.formatDateTimeID(a.expires)) +
+      "<div class='cap-desc'>" + esc(a.description).replace(/\n/g, "<br>") + "</div>" +
+      "<a href='" + esc(a.url) + "' target='_blank' rel='noopener noreferrer'>Dokumen CAP</a>" + img +
+      "<br><span class='meta'>Sumber: BMKG. Pantau juga kanal BMKG untuk pembaruan.</span>";
+  }
+  async function fillNowcast(g, st) {
+    var rss = await A.getXML(C.bmkgNowcast);
+    var links = Array.prototype.map.call(rss.getElementsByTagName("item"), function (it) { return xText(it, "link"); })
+      .filter(function (u) { return CAP_URL.test(u); }).slice(0, 60);
+    st.cap = st.cap || {};
+    var todo = links.filter(function (u) { return !st.cap[u]; }), failed = 0;
+    for (var i = 0; i < todo.length; i += 4) { // paling banyak 4 sekaligus; jauh di bawah batas 60/menit
+      await Promise.all(todo.slice(i, i + 4).map(function (u) {
+        return A.getXML(u).then(function (d) { st.cap[u] = parseCap(d, u); }).catch(function () { failed++; });
+      }));
+    }
+    Object.keys(st.cap).forEach(function (u) { if (links.indexOf(u) < 0) delete st.cap[u]; });
+    var now = Date.now();
+    var act = links.map(function (u) { return st.cap[u]; }).filter(function (a) {
+      return a && a.status === "Actual" && a.msgType !== "Cancel" && !(a.expires.getTime() < now) && a.polys.length;
+    }).sort(function (x, y) { return ((CAP_SEV[x.severity] || [0, 0, 0])[2]) - ((CAP_SEV[y.severity] || [0, 0, 0])[2]); });
+    g.clearLayers();
+    act.forEach(function (a) {
+      var col = (CAP_SEV[a.severity] || [0, "#f1c40f"])[1];
+      L.polygon(a.polys.map(function (r) { return [r]; }), { color: col, weight: 1, fillColor: col, fillOpacity: 0.35, bubblingMouseEvents: false }).bindPopup(capPopup(a), { maxWidth: 320 }).addTo(g);
+    });
+    st.note = act.length + " peringatan berlaku" + (failed ? " (" + failed + " gagal diambil)" : "") + " · dimuat " + G.formatDateTimeID(new Date()) + " · Sumber: BMKG";
+    return act.length;
+  }
+
   var makers = {
     usgs: async function (def, st) {
       var j = await A.getJSON(C.usgsWeek);
@@ -478,6 +537,16 @@
       var layer = L.tileLayer(j.host + f.path + "/256/{z}/{x}/{y}/2/1_1.png", { maxNativeZoom: 7, maxZoom: 19, zIndex: 5, attribution: "RainViewer" });
       st.note = "Frame radar: " + G.formatDateTimeID(new Date(f.time * 1000));
       return layer;
+    },
+    bmkgnowcast: async function (def, st) {
+      var g = L.layerGroup();
+      await fillNowcast(g, st);
+      clearInterval(st.timer);
+      st.timer = setInterval(function () {
+        fillNowcast(g, st).then(function () { setNote(def.id, st.note); setOpacity(st, st.opacity); })
+          .catch(function (e) { setNote(def.id, "Pembaruan gagal: " + e.message + ". Data sebelumnya tetap tampil.", true); });
+      }, 10 * 60 * 1000);
+      return g;
     },
     petabencana: async function (def, st) {
       var g = L.layerGroup();

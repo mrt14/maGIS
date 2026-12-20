@@ -153,3 +153,4 @@ dialog ul { padding-left: 1.2rem; margin: var(--space-md) 0; display: flex; flex
 .gl-sym { display: flex; align-items: center; gap: 6px; font-size: 0.78rem; margin: 2px 0; }
 .gl-sym img, .gl-nosym { width: 16px; height: 16px; flex: 0 0 16px; }
 .gl-nosym { border: 1px solid var(--muted); }
+.cap-desc { max-height: 12em; overflow: auto; margin: 4px 0; }

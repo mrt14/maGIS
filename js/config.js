@@ -1,7 +1,7 @@
 /* maGIS — konfigurasi. Dimuat pertama; tanpa ketergantungan. */
 window.App = window.App || {};
 App.config = {
-  version: "0.2.2",
+  version: "0.2.3",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -16,6 +16,7 @@ App.config = {
   // Alamat lama data.bmkg.go.id/DataMKG/TEWS/ dialihkan (301) ke halaman situs sejak Desember 2026.
   bmkgGempa: "https://www.bmkg.go.id/publik/gempa/",
   bmkgPm25: "https://www.bmkg.go.id/publik/pm25",
+  bmkgNowcast: "https://www.bmkg.go.id/alerts/nowcast/id", // RSS; tiap item menaut ke dokumen CAP 1.2
   gibs: "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/",
   rainviewer: "https://api.rainviewer.com/public/weather-maps.json",
   petabencana: "https://data.petabencana.id/reports?timeperiod=604800&geoformat=geojson", // 7 hari
@@ -46,7 +47,7 @@ App.config = {
       cite: { publisher: "Esri", title: "World Imagery", url: "https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9" } }
   ],
 
-  // Delapan layer tematik. Warna data berasal dari penyedia; legenda menjelaskannya dengan kata.
+  // Sembilan layer tematik. Warna data berasal dari penyedia; legenda menjelaskannya dengan kata.
   layers: [
     { id: "usgs", kind: "usgs", name: "Gempa USGS, 7 hari",
       note: "Magnitudo ≥ 2,5, seluruh dunia. Ukuran lingkaran mengikuti magnitudo.",
@@ -69,6 +70,11 @@ App.config = {
       legend: "Hijau = Baik (0 sampai 15,5 µg/m³), biru = Sedang (sampai 55,4), kuning = Tidak Sehat (sampai 150,4), merah = Sangat Tidak Sehat (sampai 250,4), hitam = Berbahaya.",
       meta: { resolusi: "Titik stasiun", cakupan: "Indonesia (stasiun BMKG)", pembaruan: "Per jam; dimuat ulang tiap 30 menit saat aktif" },
       cite: { publisher: "Badan Meteorologi, Klimatologi, dan Geofisika (BMKG)", title: "Data terbuka: konsentrasi PM2,5", url: "https://www.bmkg.go.id/data" } },
+    { id: "bmkgnowcast", kind: "bmkgnowcast", name: "Peringatan dini cuaca BMKG (nowcast)",
+      note: "Wilayah dengan peringatan dini cuaca yang sedang berlaku, dari dokumen CAP BMKG. Peringatan kedaluwarsa tidak ditampilkan. Untuk keselamatan, pantau juga kanal BMKG. Sumber: BMKG.",
+      legend: "Kuning = ringan, jingga = sedang, merah = parah, ungu = ekstrem (tingkat keparahan CAP).",
+      meta: { resolusi: "Poligon kecamatan", cakupan: "Indonesia", pembaruan: "Beberapa kali per jam; dimuat ulang tiap 10 menit saat aktif" },
+      cite: { publisher: "Badan Meteorologi, Klimatologi, dan Geofisika (BMKG)", title: "Data terbuka: peringatan dini cuaca nowcast (CAP)", url: "https://www.bmkg.go.id/alerts/nowcast/id" } },
     { id: "gibs", kind: "gibs", name: "Citra NASA GIBS (MODIS Terra)", layer: "MODIS_Terra_CorrectedReflectance_TrueColor",
       level: 9, ext: "jpg", maxNative: 9,
       note: "Citra warna asli harian. Tanggal bawaan adalah tanggal terbaru yang tersedia di GIBS, yang bisa tertinggal beberapa hari.",

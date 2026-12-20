@@ -11,6 +11,11 @@ const server = http.createServer((req, res) => {
 
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
 const now = Date.now();
+const capXml = (head, sev, exp, web) => `<?xml version="1.0" ?><alert xmlns="urn:oasis:names:tc:emergency:cap:1.2"><identifier>2.49.0.1</identifier><sent>2026-12-20T12:41:00+07:00</sent><status>Actual</status><msgType>Alert</msgType><scope>Public</scope>
+<info><language>id</language><event>Hujan Lebat dan Petir</event><severity>${sev}</severity><effective>${new Date(now - 600e3).toISOString()}</effective><expires>${exp.toISOString()}</expires>
+<headline>${head.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</headline><description>Hujan lebat akan terjadi.
+Masyarakat dihimbau waspada.</description><web>${web}</web><area><areaDesc>Wilayah</areaDesc>
+<polygon>-0.9,100.3 -0.9,100.5 -1.1,100.5 -1.1,100.3 -0.9,100.3</polygon><polygon>-0.5,100.1 -0.5,100.2 -0.6,100.2 -0.5,100.1</polygon></area></info></alert>`;
 const MOCK = [
   [/nominatim\.openstreetmap\.org\/search/, () => [{ display_name: "Monas, Gambir, Jakarta, Indonesia", lat: "-6.1754", lon: "106.8272", type: "attraction", boundingbox: ["-6.18", "-6.17", "106.82", "106.83"], geojson: { type: "Polygon", coordinates: [[[106.82, -6.18], [106.83, -6.18], [106.83, -6.17], [106.82, -6.17], [106.82, -6.18]]] } }]],
   [/nominatim\.openstreetmap\.org\/reverse/, () => ({ display_name: "Jalan Medan Merdeka, Gambir, Jakarta", address: { suburb: "Gambir", city: "Jakarta Pusat", state: "DKI Jakarta" } })],
@@ -28,6 +33,15 @@ const MOCK = [
     { location: "Sleman <b>x</b>", lat: -7.731, lon: 110.354, time: "2026-12-20T11:00:00+07:00", pm25: 12.2, category: "Berbahaya" },
     { location: "Rusak", lat: "abc", lon: 110, time: "x", pm25: 5, category: "Baik" }
   ]],
+  // Nowcast BMKG: bentuk RSS dan CAP 1.2 asli (20 Des 2026). Satu berlaku, satu kedaluwarsa, satu tautan asing, satu CAP gagal.
+  [/www\.bmkg\.go\.id\/alerts\/nowcast\/id$/, () => ({ __xml: `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Peringatan Dini Cuaca BMKG</title>
+    <item><title>A</title><link>https://www.bmkg.go.id/alerts/nowcast/id/CSB20261220003_alert.xml</link></item>
+    <item><title>B</title><link>https://www.bmkg.go.id/alerts/nowcast/id/CKS20261220001_alert.xml</link></item>
+    <item><title>C</title><link>https://evil.example/x_alert.xml</link></item>
+    <item><title>D</title><link>https://www.bmkg.go.id/alerts/nowcast/id/CJT20261220009_alert.xml</link></item></channel></rss>` })],
+  [/CSB20261220003_alert\.xml/, () => ({ __xml: capXml("Hujan Lebat disertai Petir di Sumatera Barat <img src=x onerror=alert(1)>", "Severe", new Date(now + 2 * 3600e3), "https://nowcasting.bmkg.go.id/infografis/CSB/2026/12/20/infografis.jpg") })],
+  [/CKS20261220001_alert\.xml/, () => ({ __xml: capXml("Hujan di Kalimantan Selatan", "Moderate", new Date(now - 3600e3), "javascript:alert(1)") })],
+  [/CJT20261220009_alert\.xml/, () => { throw "blok"; }],
   [/data\.petabencana\.id\/reports/, () => ({ statusCode: 200, result: { type: "FeatureCollection", features: [
     { type: "Feature", geometry: { type: "Point", coordinates: [106.84, -6.21] }, properties: { created_at: new Date(now - 7200e3).toISOString(), disaster_type: "flood", report_data: { report_type: "flood", flood_depth: 70 }, tags: { city: "JAKARTA" }, text: "Air setinggi lutut <script>x()</script>", image_url: "https://images.petabencana.id/abc-123.jpg" } },
     { type: "Feature", geometry: { type: "Point", coordinates: [106.78, -6.55] }, properties: { created_at: new Date(now - 3600e3).toISOString(), disaster_type: "fire", report_data: { report_type: "fire", personLocation: { lng: 111.111111, lat: -9.999999 } }, tags: { city: "BOGOR" }, text: "Asap tebal", image_url: "javascript:alert(1)" } }
@@ -53,7 +67,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.route(/^https?:\/\/(?!localhost)/, route => {
     const u = route.request().url();
     if (IMG.test(u)) return route.fulfill({ status: 200, contentType: "image/png", body: PNG });
-    for (const [re, fn] of MOCK) if (re.test(u)) { hits.push(u); try { return route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(fn()) }); } catch (e) { return route.abort(); } }
+    for (const [re, fn] of MOCK) if (re.test(u)) { hits.push(u); try { const r = fn(), x = r && r.__xml; return route.fulfill({ status: 200, contentType: x ? "application/xml" : "application/json", headers: { "access-control-allow-origin": "*" }, body: x || JSON.stringify(r) }); } catch (e) { return route.abort(); } }
     hits.push("TAK DITIRU " + u); return route.abort();
   });
   await p.goto(base + "#-6.2/106.8/10/carto-light");
@@ -113,7 +127,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.route(/^https?:\/\/(?!localhost)/, route => { const u = route.request().url();
     if (/open-meteo\.com\/v1\/elevation/.test(u)) return route.abort();
     if (IMG.test(u)) return route.fulfill({ status: 200, contentType: "image/png", body: PNG });
-    for (const [re, fn] of MOCK) if (re.test(u)) { try { return route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(fn()) }); } catch (e) { return route.abort(); } }
+    for (const [re, fn] of MOCK) if (re.test(u)) { try { const r = fn(), x = r && r.__xml; return route.fulfill({ status: 200, contentType: x ? "application/xml" : "application/json", headers: { "access-control-allow-origin": "*" }, body: x || JSON.stringify(r) }); } catch (e) { return route.abort(); } }
     return route.abort(); });
   await p.click("#map", { position: { x: 700, y: 350 } });
   await p.waitForFunction(() => !/Memuat/.test(document.getElementById("cards").textContent), null, { timeout: 20000 });
@@ -145,6 +159,18 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.fill("#ld-gibs", "2026-12-10");
   ok(/10 Desember 2026/.test(await note("gibs")), "pemilih tanggal GIBS memperbarui layer");
   ok(await p.locator("#layer-list").innerText().then(t => t.includes("Resolusi:") && t.includes("Legenda:")), "metadata dan legenda layer tampil (F-26)");
+
+  console.log("Peringatan dini nowcast BMKG (CAP)");
+  await p.check("#lc-bmkgnowcast");
+  await p.waitForFunction(() => /peringatan berlaku|Gagal/.test(document.getElementById("ls-bmkgnowcast").textContent), null, { timeout: 8000 });
+  ok(/^1 peringatan berlaku \(1 gagal diambil\).*Sumber: BMKG/.test(await note("bmkgnowcast")), "nowcast: hanya peringatan berlaku, CAP gagal dihitung, atribusi BMKG");
+  const capHtml = await p.evaluate(() => { const o = []; App.layerState.bmkgnowcast.layer.eachLayer(l => o.push(l.getPopup().getContent() + "|" + l.options.color + "|" + l.getLatLngs().length + "|" + l.getLatLngs()[1].length)); return o.join("\n"); });
+  ok(/&lt;img src=x/.test(capHtml) && !/<img/.test(capHtml), "nowcast: judul di-escape");
+  ok(/Tingkat: Parah/.test(capHtml) && /\|#c0392b\|2\|1$/.test(capHtml), "nowcast: tingkat parah merah, dua poligon terpisah (bukan lubang)");
+  ok(/Hujan lebat akan terjadi\.<br>Masyarakat/.test(capHtml), "nowcast: uraian ditampilkan utuh");
+  ok(/href='https:\/\/nowcasting\.bmkg\.go\.id\/infografis\//.test(capHtml) && !/javascript:|evil\.example/.test(capHtml), "nowcast: hanya tautan BMKG yang dipakai");
+  ok(!hits.some(u => /evil\.example/.test(u)), "nowcast: tautan asing di RSS tidak diambil");
+  await p.uncheck("#lc-bmkgnowcast");
 
   console.log("Layer PetaBencana.id (laporan warga)");
   await p.check("#lc-petabencana");
@@ -210,7 +236,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.locator("#layer-list .layer-item").first().getByText("Kutip").click();
   const clip = await p.evaluate(() => window.__clip);
   ok(/^U\.S\. Geological Survey\. \(t\.t\.\)\. .* \[Data set\]\. Diakses \d+ \w+ 2026, dari https:\/\//.test(clip || ""), "sitasi APA 7 bahasa Indonesia: " + (clip || "").slice(0, 60));
-  ok(await p.evaluate(() => App.config.bases.length + App.config.layers.length) === 13, "13 entri sitasi (5 peta dasar, 8 layer tematik)");
+  ok(await p.evaluate(() => App.config.bases.length + App.config.layers.length) === 14, "14 entri sitasi (5 peta dasar, 9 layer tematik)");
 
   console.log("F-09 gambar dan ukur");
   await p.click("#t-gambar");
