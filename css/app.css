@@ -129,7 +129,7 @@ dialog ul { padding-left: 1.2rem; margin: var(--space-md) 0; display: flex; flex
 /* cetak */
 @media print {
   @page { margin: 12mm; }
-  #topbar, #panel, #statusbar, #toast, .leaflet-control-zoom, dialog { display: none !important; }
+  #topbar, #panel, #statusbar, #toast, .leaflet-control-zoom, .base-ctl, dialog { display: none !important; }
   #app { display: block; height: auto; }
   #mapwrap { position: relative; height: 170mm; border: 1px solid #000; }
   #print-header { display: block; margin-bottom: 8px; color: #000; }
@@ -158,3 +158,8 @@ dialog ul { padding-left: 1.2rem; margin: var(--space-md) 0; display: flex; flex
 .ov-table th, .ov-table td { text-align: left; padding: 3px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .ov-table th:not(:first-child), .ov-table td:not(:first-child) { text-align: right; white-space: nowrap; }
 .ov-sw { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border: 1px solid var(--line); vertical-align: -1px; }
+.base-ctl { background: #fff; }
+.base-ctl .base-btn { display: block; border: 0; background: #fff; padding: 6px 10px; font: inherit; font-size: 0.85rem; font-weight: 600; color: var(--brand); cursor: pointer; border-radius: 4px; }
+.base-ctl .base-btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+.base-ctl .base-list { padding: 4px 8px 8px; min-width: 13rem; max-height: 60vh; overflow: auto; border-top: 1px solid var(--line); }
+.base-ctl .base-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 2px 0; font-size: 0.85rem; }

@@ -16,7 +16,7 @@ maGIS: webgis pribadi, situs statik. Acuan: PRD dan TRD maGIS (20 Desember 2026)
 - Layer baru wajib punya `cite` di `config.js`, satu baris di `docs/DATA_SOURCES.md`, dan uji dengan sampel respons asli bila ada.
 
 ## Tata letak
-Menu delapan tab ada di bilah atas (`#nav`); geoportal ArcGIS ada di tab Geodata. Lencana `#bd-layer` dan `#bd-geodata` menghitung layer aktif lewat `App.updateBadges()`; panggil fungsi itu setiap kali layer dinyalakan atau dimatikan. Mengeklik satu tab membuka panel kiri (`App.showTab`); mengeklik tab yang sama atau tombol Tutup menutupnya. Panel tertutup saat mulai, peta penuh.
+Menu tujuh tab ada di bilah atas (`#nav`). Tab Layer dihapus (v0.2.12): layer pantauan (`#layer-list`) dan geoportal ArcGIS ada di tab Geodata; peta dasar dipilih lewat kontrol `#btn-base` di pojok kanan atas peta. Lencana `#bd-geodata` menghitung semua layer aktif lewat `App.updateBadges()`; panggil fungsi itu setiap kali layer dinyalakan atau dimatikan. Mengeklik satu tab membuka panel kiri (`App.showTab`); mengeklik tab yang sama atau tombol Tutup menutupnya. Panel tertutup saat mulai, peta penuh.
 
 ## Desain
 Pakai token di `css/tokens.css`; jangan menambah warna baru untuk antarmuka. `accent` hanya di bilah atas, alat gambar aktif, dan titik ikon. Di dalam panel, cincin fokus dan tepi kolom isian memakai `brand` dan `muted` (lihat catatan aksesibilitas di buku merek). Teks: Indonesia baku ringan, "Anda", tanpa emoji dan tanda seru. Tulis selalu **maGIS**.

@@ -152,7 +152,7 @@
     var def = C.bases.filter(function (b) { return b.id === id; })[0] || C.bases[0];
     if (A.baseLayer) A.map.removeLayer(A.baseLayer);
     A.baseLayer = L.tileLayer(def.url, { maxZoom: def.maxZoom, subdomains: def.subdomains || "abc", attribution: def.attr, zIndex: 1 }).addTo(A.map);
-    A.baseLayer.on("tileerror", function () { A.status("Sebagian ubin peta dasar gagal dimuat. Coba peta dasar lain di tab Layer."); });
+    A.baseLayer.on("tileerror", function () { A.status("Sebagian ubin peta dasar gagal dimuat. Coba peta dasar lain lewat tombol Peta dasar di pojok peta."); });
     A.base = def.id;
     $$("input[name=base]").forEach(function (r) { r.checked = r.value === def.id; });
     writeHash();
@@ -401,8 +401,23 @@
     b.setAttribute("aria-label", "Salin sitasi " + id); b.addEventListener("click", function () { A.copy(A.citeFor(id), "Sitasi tersalin."); });
     return b;
   }
+  // Pemilih peta dasar sebagai kontrol di pojok kanan atas peta (bukan di panel).
   function buildBaseUI() {
-    var box = $("#base-list");
+    var Ctl = L.Control.extend({
+      options: { position: "topright" },
+      onAdd: function () {
+        var c = L.DomUtil.create("div", "leaflet-bar base-ctl");
+        c.innerHTML = "<button type='button' id='btn-base' class='base-btn' aria-expanded='false' aria-controls='base-list'>Peta dasar</button><div id='base-list' class='base-list' hidden></div>";
+        L.DomEvent.disableClickPropagation(c); L.DomEvent.disableScrollPropagation(c);
+        return c;
+      }
+    });
+    new Ctl().addTo(A.map);
+    var box = $("#base-list"), btn = $("#btn-base");
+    var show = function (on) { box.hidden = !on; btn.setAttribute("aria-expanded", on ? "true" : "false"); };
+    btn.addEventListener("click", function () { show(box.hidden); });
+    box.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.stopPropagation(); show(false); btn.focus(); } });
+    A.map.on("click", function () { show(false); });
     C.bases.forEach(function (b) {
       var row = document.createElement("div"); row.className = "base-row";
       row.innerHTML = "<label><input type='radio' name='base' value='" + esc(b.id) + "'> " + esc(b.name) + "</label>";
@@ -637,9 +652,10 @@
   }
 
   A.updateBadges = function () {
+    // Satu lencana di Geodata: layer pantauan dan layer geoportal yang aktif.
     var n = Object.keys(A.layerState).filter(function (k) { return A.layerState[k].on; }).length;
-    var g = A.geoportal && A.geoportal.count ? A.geoportal.count() : 0;
-    [["layer", n, "layer tematik aktif"], ["geodata", g, "layer geoportal aktif"]].forEach(function (x) {
+    var g = (A.geoportal && A.geoportal.count ? A.geoportal.count() : 0) + n;
+    [["geodata", g, "layer aktif"]].forEach(function (x) {
       var b = $("#bd-" + x[0]); if (!b) return;
       b.hidden = !x[1]; b.textContent = x[1]; b.setAttribute("aria-label", x[1] + " " + x[2]);
     });
