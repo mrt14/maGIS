@@ -89,10 +89,16 @@ test("tanggal WIB", () => {
   assert.strictEqual(G.formatDateTimeID(new Date("2026-12-20T17:05:00Z")), "21 Desember 2026 00.05 WIB");
 });
 
-test("tumpang susun: warna dominan simbol legenda", () => {
+test("tumpang susun: warna dominan dan simbol berpola", () => {
   const px = [0, 0, 0, 0, 138, 242, 0, 255, 138, 242, 0, 255, 10, 10, 10, 255];
-  assert.deepStrictEqual(G.dominantColor(px), [138, 242, 0]);
+  assert.deepStrictEqual(G.dominantColor(px), [138, 242, 0, 255]);
   assert.strictEqual(G.dominantColor([1, 2, 3, 0]), null);
+  // Simbol Sawah Kemenhut: titik semitransparan (alpha 91), tiap kolom dan baris keempat kosong
+  const W = 20, sw = [];
+  for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) sw.push(...(y % 4 && x % 4 !== 3 ? [168, 213, 255, 91] : [0, 0, 0, 0]));
+  assert.deepStrictEqual(G.dominantColor(sw), [168, 213, 255, 91]);
+  assert.ok(G.isPatternSwatch(sw, W, W));
+  assert.ok(!G.isPatternSwatch(Array(W * W).fill([2, 173, 0, 255]).flat(), W, W));
 });
 
 test("tumpang susun: luas piksel Mercator dikoreksi lintang", () => {
@@ -105,7 +111,7 @@ test("tumpang susun: luas piksel Mercator dikoreksi lintang", () => {
 
 test("tumpang susun: hitung kelas, gabung warna sama, transparan dan tak terkelaskan", () => {
   const P = (r, g, b, a) => [r, g, b, a];
-  // 4×2: HPT, HPT, putih, transparan / HPT pudar, hitam (garis), putih, putih (di luar topeng)
+  // 4×2: HPT, HPT, putih, transparan / HPT pudar (tepi), hitam (garis), putih, putih (di luar topeng)
   const img = [].concat(P(138, 242, 0, 255), P(138, 242, 0, 255), P(255, 255, 255, 255), P(0, 0, 0, 0),
     P(167, 245, 64, 255), P(0, 0, 0, 255), P(255, 255, 255, 255), P(255, 255, 255, 255));
   const mask = [].concat(...Array(7).fill(P(0, 0, 0, 255)), P(0, 0, 0, 0));
@@ -113,6 +119,25 @@ test("tumpang susun: hitung kelas, gabung warna sama, transparan dan tak terkela
   const r = G.tallyPixels(img, mask, 4, 2, pal, [1, 1]);
   assert.strictEqual(r.total, 7);
   assert.strictEqual(r.none, 1);
-  assert.strictEqual(r.other, 1);
-  assert.deepStrictEqual(r.classes.map(c => [c.label, c.m2]), [["HPT", 3], ["APL / APL2", 2]]);
+  assert.strictEqual(r.other, 2, "HPT pudar di tepi dan garis hitam tak terkelaskan");
+  assert.deepStrictEqual(r.classes.map(c => [c.label, c.m2]), [["HPT", 2], ["APL / APL2", 2]]);
+});
+
+test("tumpang susun: kelas berpola (sawah) dihitung utuh, celah di luar pola tetap tanpa simbol", () => {
+  // 12×4: kolom 0-7 pola sawah (titik alpha 28-91, kolom 1 dan 5 kosong), kolom 8-11 transparan (celah data)
+  const w = 12, h = 4, img = [];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) img.push(...(x < 8 && x % 4 !== 1 ? [168, 213, 255, [91, 62, 28][x % 3]] : [0, 0, 0, 0]));
+  const mask = Array(w * h * 4).fill(255);
+  const pal = [{ label: "Sawah", rgb: [168, 213, 255], pattern: true }, { label: "Mangrove", rgb: [142, 167, 4] }];
+  const r = G.tallyPixels(img, mask, w, h, pal, Array(h).fill(1));
+  assert.strictEqual(r.classes[0].label, "Sawah");
+  assert.strictEqual(r.classes[0].m2, 32, "8 kolom × 4 baris, sela pola ikut sawah");
+  assert.strictEqual(r.none, 16);
+  // Campuran permukiman-pertanian tidak boleh jadi mangrove
+  const r2 = G.tallyPixels([158, 162, 39, 255], [0, 0, 0, 255], 1, 1, pal, [1]);
+  assert.strictEqual(r2.other, 1);
+  // Titik sawah semitransparan di atas tepi permukiman mirip warna Transmigrasi, tetapi tidak opak: bukan Transmigrasi
+  const r3 = G.tallyPixels([126, 149, 170, 132, 114, 142, 167, 255], [0, 0, 0, 255, 0, 0, 0, 255], 2, 1, pal.concat([{ label: "Transmigrasi", rgb: [114, 142, 167, 255] }]), [1]);
+  assert.strictEqual(r3.other, 1);
+  assert.strictEqual(r3.classes.find(c => c.label === "Transmigrasi").m2, 1);
 });

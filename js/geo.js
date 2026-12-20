@@ -305,16 +305,24 @@
   };
 
   /* ---------- tumpang susun dari gambar (perkiraan) ---------- */
-  // Warna dominan pada simbol legenda (RGBA datar). Piksel transparan atau setengah transparan diabaikan.
+  // Warna dominan pada simbol legenda (RGBA datar), dikelompokkan menurut RGB. Piksel hampir transparan diabaikan.
+  // Hasil [r, g, b, alpha tertinggi warna itu] atau null. Server bisa menggambar kelas semitransparan atau berpola
+  // (mis. Sawah Kemenhut: titik alpha 91).
   G.dominantColor = function (data) {
-    var n = {}, best = null, bn = 0;
+    var n = {}, amax = {}, best = null, bn = 0;
     for (var i = 0; i + 3 < data.length; i += 4) {
-      if (data[i + 3] < 200) continue;
+      if (data[i + 3] < 24) continue;
       var k = data[i] + "," + data[i + 1] + "," + data[i + 2];
-      n[k] = (n[k] || 0) + 1;
+      n[k] = (n[k] || 0) + 1; amax[k] = Math.max(amax[k] || 0, data[i + 3]);
       if (n[k] > bn) { bn = n[k]; best = k; }
     }
-    return best ? best.split(",").map(Number) : null;
+    return best ? best.split(",").map(Number).concat([amax[best]]) : null;
+  };
+  // Simbol berpola (titik, arsiran): bagian dalam simbol berlubang transparan lebih dari 10%.
+  G.isPatternSwatch = function (data, w, h) {
+    var n = 0, t = 0;
+    for (var y = 2; y < h - 2; y++) for (var x = 2; x < w - 2; x++) { n++; if (data[(y * w + x) * 4 + 3] < 24) t++; }
+    return n > 0 && t / n > 0.1;
   };
   // Luas sebenarnya (m²) satu piksel per baris pada gambar EPSG:3857: ukuran piksel Mercator dikali cos²(lintang).
   G.mercRowAreas = function (ymin, ymax, h, dx) {
@@ -325,32 +333,52 @@
     }
     return out;
   };
-  // Hitung luas tiap kelas warna di dalam topeng. img, mask: RGBA datar w×h. palette: [{label, rgb:[r,g,b]}].
-  // Warna sama digabung. Piksel transparan = tanpa simbol; jauh dari semua warna (> tol) = tak terkelaskan.
+  // Hitung luas tiap kelas warna di dalam topeng. img, mask: RGBA datar w×h. palette: [{label, rgb:[r,g,b], pattern}].
+  // Warna sama digabung. Piksel berwarna dicocokkan ke warna RGB terdekat (alpha diabaikan); lebih jauh dari tol =
+  // tak terkelaskan (tepi dua kelas yang tercampur, garis). Tol sengaja ketat: isian server berwarna datar, sedangkan
+  // campuran dua kelas bisa mirip kelas ketiga (mis. mangrove di desa pedalaman). Piksel transparan di sela kelas
+  // berpola ikut kelas itu bila minimal 4 dari 8 tetangganya kelas tersebut (di dalam pola selalu 4 atau lebih,
+  // di batas lurus pola paling banyak 3); selain itu "tanpa simbol".
   G.tallyPixels = function (img, mask, w, h, palette, rowArea, tol) {
-    var cls = [], byKey = {}, t2 = (tol == null ? 80 : tol) * (tol == null ? 80 : tol);
+    var cls = [], byKey = {}, tt = tol == null ? 24 : tol, t2 = tt * tt;
     palette.forEach(function (p) {
-      var k = p.rgb.join(",");
-      if (byKey[k]) { if (byKey[k].labels.indexOf(p.label) < 0) byKey[k].labels.push(p.label); return; }
-      byKey[k] = { labels: [p.label], rgb: p.rgb, m2: 0, n: 0 }; cls.push(byKey[k]);
+      var k = p.rgb.slice(0, 3).join(",");
+      if (byKey[k]) { if (byKey[k].labels.indexOf(p.label) < 0) byKey[k].labels.push(p.label); if (p.pattern) { byKey[k].pattern = true; byKey[k].minA = 24; } return; }
+      // Kelas non-pola: piksel harus hampir sepekat simbolnya. Campuran semitransparan di tepi (mis. titik sawah di atas
+      // permukiman) bisa berwarna mirip kelas lain, tetapi alphanya lebih rendah.
+      byKey[k] = { labels: [p.label], rgb: p.rgb.slice(0, 3), pattern: !!p.pattern, minA: p.pattern ? 24 : 0.8 * (p.rgb.length > 3 ? p.rgb[3] : 255), m2: 0, n: 0 }; cls.push(byKey[k]);
     });
-    var res = { total: 0, none: 0, other: 0, n: 0 };
+    var lab = new Int16Array(w * h), NONE = -1, OTHER = -2;
+    for (var i = 0, j = 0; j < w * h; j++, i += 4) {
+      if (img[i + 3] < 24) { lab[j] = NONE; continue; }
+      var bi = OTHER, bd = t2;
+      for (var c = 0; c < cls.length; c++) {
+        var q = cls[c].rgb, dr = img[i] - q[0], dg = img[i + 1] - q[1], db = img[i + 2] - q[2], d = dr * dr + dg * dg + db * db;
+        if (d <= bd && img[i + 3] >= cls[c].minA) { bd = d; bi = c; }
+      }
+      lab[j] = bi;
+    }
+    var res = { total: 0, none: 0, other: 0, n: 0, filled: 0 }, cnt = new Int16Array(cls.length);
     for (var y = 0; y < h; y++) {
       var a = rowArea[y];
       for (var x = 0; x < w; x++) {
-        var i = (y * w + x) * 4;
-        if (mask[i + 3] < 128) continue;
+        var p0 = y * w + x;
+        if (mask[p0 * 4 + 3] < 128) continue;
         res.total += a; res.n++;
-        if (img[i + 3] < 128) { res.none += a; continue; }
-        var bi = -1, bd = Infinity;
-        for (var c = 0; c < cls.length; c++) {
-          var dr = img[i] - cls[c].rgb[0], dg = img[i + 1] - cls[c].rgb[1], db = img[i + 2] - cls[c].rgb[2], d = dr * dr + dg * dg + db * db;
-          if (d < bd) { bd = d; bi = c; }
+        var L0 = lab[p0];
+        if (L0 === NONE) {
+          cnt.fill(0); var bc = -1, bn = 0;
+          for (var yy = Math.max(0, y - 1); yy <= Math.min(h - 1, y + 1); yy++) for (var xx = Math.max(0, x - 1); xx <= Math.min(w - 1, x + 1); xx++) {
+            var Ln = lab[yy * w + xx];
+            if (Ln >= 0 && cls[Ln].pattern && ++cnt[Ln] > bn) { bn = cnt[Ln]; bc = Ln; }
+          }
+          if (bn >= 4) { L0 = bc; res.filled += a; } else { res.none += a; continue; }
         }
-        if (bi < 0 || bd > t2) res.other += a; else { cls[bi].m2 += a; cls[bi].n++; }
+        if (L0 === OTHER) { res.other += a; continue; }
+        cls[L0].m2 += a; cls[L0].n++;
       }
     }
-    res.classes = cls.map(function (c) { return { label: c.labels.join(" / "), rgb: c.rgb, m2: c.m2, n: c.n }; })
+    res.classes = cls.map(function (c) { return { label: c.labels.join(" / "), rgb: c.rgb, pattern: c.pattern, m2: c.m2, n: c.n }; })
       .sort(function (p, q) { return q.m2 - p.m2; });
     return res;
   };

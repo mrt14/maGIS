@@ -178,7 +178,7 @@
     var sel = $("#ov-layer"); if (!sel) return;
     var keep = sel.value, ks = Object.keys(items).filter(function (k) { return items[k].on && items[k].kind === "map"; });
     sel.innerHTML = ks.length ? ks.map(function (k) { return "<option value='" + esc(k) + "'>" + esc(items[k].name) + "</option>"; }).join("")
-      : "<option value=''>Belum ada layer peta (MapServer) aktif</option>";
+      : "<option value=''>Belum ada layer peta aktif di tab Geodata</option>";
     if (ks.indexOf(keep) >= 0) sel.value = keep;
     sel.disabled = !ks.length;
   }
@@ -205,8 +205,8 @@
         var x = lg[b];
         if (x.contentType !== "image/png" || !/^[A-Za-z0-9+/=]+$/.test(x.imageData || "")) continue;
         try {
-          var im = await loadImg("data:image/png;base64," + x.imageData, 5000), d = pixels(im, im.naturalWidth || 20, im.naturalHeight || 20), rgb = G.dominantColor(d);
-          if (rgb) out.push({ label: String(x.label || ly[a].layerName || "Tanpa nama"), rgb: rgb });
+          var im = await loadImg("data:image/png;base64," + x.imageData, 5000), sw = im.naturalWidth || 20, sh = im.naturalHeight || 20, d = pixels(im, sw, sh), rgb = G.dominantColor(d);
+          if (rgb) out.push({ label: String(x.label || ly[a].layerName || "Tanpa nama"), rgb: rgb, pattern: G.isPatternSwatch(d, sw, sh) });
         } catch (e) { /* simbol rusak dilewati */ }
       }
     }
@@ -234,7 +234,7 @@
     var st = "ov-status", box = $("#ov-result"), r = A.region, it = items[$("#ov-layer").value];
     box.innerHTML = "";
     if (!r) { note(st, "Pilih batas wilayah di tab Cari dahulu (provinsi sampai desa).", true); return; }
-    if (!it || !it.on) { note(st, "Nyalakan satu layer peta (MapServer) di daftar atas dahulu.", true); return; }
+    if (!it || !it.on) { note(st, "Nyalakan satu layer peta (MapServer) di tab Geodata dahulu.", true); return; }
     var btn = $("#ov-run"); btn.disabled = true;
     try {
       var P = L.CRS.EPSG3857, bb = turf.bbox(r.fc), sw = P.project(L.latLng(bb[1], bb[0])), ne = P.project(L.latLng(bb[3], bb[2]));
@@ -250,7 +250,7 @@
       var geo = turf.area(r.fc), mpx = Math.sqrt(res.total / res.n), pct = function (m2) { return G.fmtNum(100 * m2 / res.total, 1); };
       var rows = res.classes.filter(function (c) { return c.m2 > 0; }).map(function (c) { return [c.label, c.m2, "rgb(" + c.rgb.join(",") + ")"]; });
       if (res.none > 0) rows.push(["Tanpa simbol (di luar cakupan data layer)", res.none, ""]);
-      if (res.other > 0) rows.push(["Tak terkelaskan (tepi kelas, garis, atau arsiran)", res.other, ""]);
+      if (res.other > 0) rows.push(["Tak terkelaskan (tepi antarkelas atau garis)", res.other, ""]);
       ovLast = { region: r, layer: it.name, url: it.url, rows: rows, total: res.total, geo: geo, mpx: mpx, date: new Date() };
       box.innerHTML = "<table class='ov-table'><thead><tr><th>Kelas</th><th>Luas (ha)</th><th>%</th></tr></thead><tbody>" +
         rows.map(function (x) { return "<tr><td>" + (x[2] ? "<span class='ov-sw' style='background:" + x[2] + "'></span>" : "") + esc(x[0]) + "</td><td>" + ha(x[1]) + "</td><td>" + pct(x[1]) + "</td></tr>"; }).join("") +
