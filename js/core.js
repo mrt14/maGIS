@@ -671,7 +671,7 @@
       st.on = false; clearInterval(st.timer);
       if (st.layer) A.map.removeLayer(st.layer);
       if (def.kind !== "gibs") st.layer = null; // muat ulang data saat diaktifkan lagi
-      setNote(def.id, "Nonaktif."); return;
+      setNote(def.id, ""); return;
     }
     st.on = true; setNote(def.id, "Memuat…");
     try {
@@ -704,14 +704,17 @@
     var box = $("#layer-list");
     C.layers.forEach(function (def) {
       var st = A.layerState[def.id] = { def: def, on: false, layer: null, opacity: 0.85 };
+      // Kartu ringkas: judul dan status selalu tampil; rincian (keterangan, metadata, legenda, opasitas, tanggal, Kutip)
+      // hanya saat layer menyala, seperti legenda layer geoportal.
       var el = document.createElement("div"); el.className = "card layer-item"; st.ui = el;
       el.innerHTML =
         "<label class='card-title'><input type='checkbox' id='lc-" + def.id + "'> " + esc(def.name) + "</label>" +
-        "<p class='meta'>" + esc(def.note) + "</p>" +
+        "<p class='meta layer-status' id='ls-" + def.id + "' aria-live='polite'></p>" +
+        "<div class='layer-detail' hidden><p class='meta'>" + esc(def.note) + "</p>" +
         "<p class='meta'>Resolusi: " + esc(def.meta.resolusi) + " · Cakupan: " + esc(def.meta.cakupan) + " · Pembaruan: " + esc(def.meta.pembaruan) + "</p>" +
         "<p class='meta'>Legenda: " + esc(def.legend) + "</p>" +
-        "<p class='meta' id='ls-" + def.id + "' aria-live='polite'>Nonaktif.</p>" +
-        "<div class='row'><label class='field-label' for='lo-" + def.id + "'>Opasitas</label><input type='range' id='lo-" + def.id + "' min='0.1' max='1' step='0.05' value='0.85'></div>";
+        "<div class='row'><label class='field-label' for='lo-" + def.id + "'>Opasitas</label><input type='range' id='lo-" + def.id + "' min='0.1' max='1' step='0.05' value='0.85'></div></div>";
+      var det = el.querySelector(".layer-detail");
       var extra = document.createElement("div"); extra.className = "stack";
       if (def.kind === "gibs") {
         var today = G.isoDate(new Date());
@@ -722,10 +725,12 @@
           A.log("layer", def.name + ": tanggal " + st.date, { sumber: def.cite.publisher });
         });
       }
-      if (extra.children.length) el.appendChild(extra);
-      var row = document.createElement("div"); row.className = "row"; row.appendChild(citeBtn(def.id)); el.appendChild(row);
+      if (extra.children.length) det.appendChild(extra);
+      var row = document.createElement("div"); row.className = "row"; row.appendChild(citeBtn(def.id)); det.appendChild(row);
       box.appendChild(el);
-      el.querySelector("#lc-" + def.id).addEventListener("change", function (e) { toggleLayer(def, e.target.checked); });
+      var cb = el.querySelector("#lc-" + def.id);
+      // Kotak bisa tercentang atau lepas oleh kode (mis. layer gagal); rincian mengikuti keadaan kotak.
+      cb.addEventListener("change", function (e) { det.hidden = !e.target.checked; toggleLayer(def, e.target.checked).then(function () { det.hidden = !cb.checked; }); });
       el.querySelector("#lo-" + def.id).addEventListener("input", function (e) { st.opacity = parseFloat(e.target.value); setOpacity(st, st.opacity); });
     });
   }

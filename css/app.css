@@ -163,3 +163,7 @@ dialog ul { padding-left: 1.2rem; margin: var(--space-md) 0; display: flex; flex
 .base-ctl .base-btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
 .base-ctl .base-list { padding: 4px 8px 8px; min-width: 13rem; max-height: 60vh; overflow: auto; border-top: 1px solid var(--line); }
 .base-ctl .base-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 2px 0; font-size: 0.85rem; }
+.layer-item { gap: 2px; }
+.layer-item .layer-status:empty { display: none; }
+.layer-item .layer-detail { display: flex; flex-direction: column; gap: var(--space-xs); margin-top: var(--space-xs); }
+.layer-item .layer-detail[hidden] { display: none; }

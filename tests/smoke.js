@@ -192,6 +192,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   console.log("F-06/07/08/16 layer pantauan (tab Geodata)");
   await p.click("#t-geodata");
   ok(await p.locator("#tab-geodata #layer-list .layer-item").count() === 9, "sembilan layer pantauan ada di tab Geodata");
+  ok(await p.locator("#layer-list .layer-detail:visible").count() === 0 && await p.locator("#lo-usgs").isHidden(), "kartu pantauan ringkas: rincian tersembunyi saat layer mati");
   for (const id of ["usgs", "gibs", "hotspot", "radar", "bmkg", "bmkgfelt"]) await p.check("#lc-" + id);
   await p.waitForFunction(() => ["usgs", "radar", "bmkg", "bmkgfelt"].every(i => !/Memuat/.test(document.getElementById("ls-" + i).textContent)), null, { timeout: 15000 });
   const note = id => p.locator("#ls-" + id).innerText();
@@ -202,6 +203,8 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok(/Tidak berpotensi tsunami/.test(bmHtml) && !/<img/.test(bmHtml) && /Sumber: BMKG/.test(bmHtml), "popup BMKG: potensi tsunami tampil dan di-escape");
   ok(/Gagal dimuat/.test(await note("bmkgfelt")) && !/Gagal/.test(await note("usgs")) && !/Gagal/.test(await note("bmkg")), "BMKG dirasakan gagal sendiri, layer lain tidak terpengaruh");
   ok(await gBadge(0), "lencana Geodata menghitung layer pantauan yang aktif");
+  ok(await p.locator("#lo-usgs").isVisible() && /Resolusi:/.test(await p.locator("#lc-usgs").locator("xpath=ancestor::div[contains(@class,'layer-item')]").innerText()), "rincian dan opasitas tampil saat layer menyala");
+  ok(await p.locator("#ls-bmkgfelt").isVisible() && await p.locator("#lo-bmkgfelt").isHidden(), "layer gagal: rincian tertutup, pesan gagal tetap tampil");
   ok(await p.locator("#lc-bmkgfelt").isChecked() === false, "kotak BMKG dirasakan kembali tidak tercentang");
   await p.check("#lc-bmkgpm25");
   await p.waitForFunction(() => /stasiun|Gagal/.test(document.getElementById("ls-bmkgpm25").textContent), null, { timeout: 8000 });
