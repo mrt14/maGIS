@@ -1,7 +1,7 @@
 /* maGIS — konfigurasi. Dimuat pertama; tanpa ketergantungan. */
 window.App = window.App || {};
 App.config = {
-  version: "0.2.52",
+  version: "0.2.53",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -140,13 +140,18 @@ App.config = {
   geoportals: [
     // Batas wilayah: pengganti preset BIG (geoservices.big.go.id tidak menjawab dari luar, 20 Des 2026).
     // Data RBI 1:50.000 (Rupabumi Indonesia), disajikan ulang oleh server Kementerian Kehutanan.
-    { id: "batas-wilayah", name: "Batas wilayah administrasi (RBI 1:50.000)", short: "Batas wilayah", type: "map",
+    { id: "batas-wilayah", name: "Batas wilayah administrasi", short: "Batas wilayah", type: "map",
       publisher: "Kementerian Kehutanan, Direktorat Jenderal Planologi Kehutanan",
       base: "https://geoportal.planologi.kehutanan.go.id/server/rest/services/Peta_Interaktif_2026",
-      note: "Basis data RBI 1:50.000, disajikan server Kementerian Kehutanan. Garis batas indikatif; bukan dasar penegasan batas daerah atau batas tanah.",
+      note: "Dua sumber dengan edisi berbeda: RBI 1:50.000 dari server Kementerian Kehutanan (2025 dan 2026) dan Satu Peta BIG (2021 dan 2022, tidak selengkap atau semutakhir RBI). Garis batas indikatif; bukan dasar penegasan batas daerah atau batas tanah.",
       items: [
-        { name: "Batas provinsi (pemutakhiran 2025)", path: "RBI50K_ADMINISTRASI_PROVINSI_202512" },
-        { name: "Batas kabupaten/kota (edisi Juni 2026)", path: "RBI50K_ADMINISTRASI_KAB_KOTA_202512" }
+        { group: "RBI 1:50.000, Kementerian Kehutanan", name: "Batas provinsi (pemutakhiran 2025)", path: "RBI50K_ADMINISTRASI_PROVINSI_202512" },
+        { group: "RBI 1:50.000, Kementerian Kehutanan", name: "Batas kabupaten/kota (edisi Juni 2026)", path: "RBI50K_ADMINISTRASI_KAB_KOTA_202512" },
+        { group: "Satu Peta, Badan Informasi Geospasial", name: "Batas provinsi, garis (Satu Peta)", path: "BATAS_WILAYAH", layers: [0], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
+        { group: "Satu Peta, Badan Informasi Geospasial", name: "Batas kabupaten/kota, garis (Satu Peta)", path: "BATAS_WILAYAH", layers: [1], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
+        { group: "Satu Peta, Badan Informasi Geospasial", name: "Wilayah kabupaten/kota, area (Satu Peta, edisi 2022)", path: "BATAS_WILAYAH", layers: [2], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
+        { group: "Satu Peta, Badan Informasi Geospasial", name: "Wilayah kecamatan (Satu Peta, edisi 2022)", path: "BATAS_WILAYAH", layers: [3], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
+        { group: "Satu Peta, Badan Informasi Geospasial", name: "Batas desa (Satu Peta, 2021; cakupan sangat terbatas, 1.419 desa)", path: "BATAS_WILAYAH", layers: [4], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" }
       ] },
     // InaRISK: layanan ImageServer, satu layanan per bahaya. Nama fungsi raster (fn) dibaca dari
     // rasterFunctionInfos tiap layanan pada 20 Des 2026. Nilai indeks 0 sampai 1, piksel 100 m.
