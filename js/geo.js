@@ -652,8 +652,19 @@
     } catch (x) { throw bad(); }
     return out;
   };
+  // Kelas per piksel (0 sampai 7) dipadatkan sebagai deret berulang, satu bait = kelas + 8 * (panjang - 1), lalu base64.
+  G.rle = function (px) {
+    var o = [], s = "", i = 0; while (i < px.length) { var v = px[i], n = 1; while (n < 32 && px[i + n] === v) n++; o.push(v + 8 * (n - 1)); i += n; }
+    for (i = 0; i < o.length; i += 8192) s += String.fromCharCode.apply(null, o.slice(i, i + 8192)); return btoa(s);
+  };
+  // null bila rusak, panjangnya tidak tepat n, atau ada kelas di atas max.
+  G.unrle = function (t, n, max) {
+    var s, out = new Uint8Array(n), p = 0; try { s = atob(t); } catch (e) { return null; }
+    for (var i = 0; i < s.length; i++) { var c = s.charCodeAt(i), e = p + (c >> 3) + 1; if ((c & 7) > max || e > n) return null; out.fill(c & 7, p, e); p = e; }
+    return p === n ? out : null;
+  };
   // Layer di tautan peta: "/L=" lalu token dipisah koma, teratas dulu. Token: id, lalu ~periode, ~o80 (opasitas %), ~h (disembunyikan).
-  var LID = /^(g\.[\w-]{1,160}|p\.[\w-]{1,40}|s\.\d{1,3}|d)$/, LT = /^\d{4}(-\d\d)?$/;
+  var LID = /^(g\.[\w-]{1,160}|p\.[\w-]{1,40}|s\.\d{1,3}|d|h)$/, LT = /^\d{4}(-\d\d)?$/;
   G.layersToHash = function (list) {
     var t = (list || []).filter(function (x) { return /^[gp]\./.test(x.id); }).map(function (x) { return x.id + (x.t ? "~" + x.t : "") + "~o" + Math.round(x.o * 100) + (x.h ? "~h" : ""); });
     return t.length ? "/L=" + t.join(",") : "";
@@ -683,12 +694,24 @@
     };
     var v = j.view; if (!num(v.lat, -90, 90) || !num(v.lon, -540, 540) || !num(v.z, 1, 22)) throw new Error("posisi peta di berkas ini rusak");
     var r = j.region, p = j.point, KIND = { point: "Point", line: "LineString", polygon: "Polygon", circle: "Polygon" }, rf = r ? fc(r.fc) : null;
+    // Hasil kelas lereng: kisi, angka tabel, dan piksel padat. Satu bagian rusak = seluruh hasil dilewati.
+    var lereng = function (q) {
+      var t = q && q.stat, B = 2.1e7, pos0 = function (v) { return num(v, 0, 1e15); };
+      var ok = t && [q.w, q.h].every(function (v) { return num(v, 1, 9e6) && v % 1 === 0; }) && q.w * q.h <= 9e6 && num(q.x0, -B, B) && num(q.y1, -B, B) && num(q.px, 1, 1e4) && num(q.cell, 1, 1e4) &&
+        Array.isArray(q.kotak) && q.kotak.length === 4 && num(q.kotak[0], -180, 180) && num(q.kotak[1], -90, 90) && num(q.kotak[2], -180, 180) && num(q.kotak[3], -90, 90) && isFinite(Date.parse(q.date)) &&
+        [t.n, t.total, t.land, t.sea, t.none, t.slope].every(pos0) && t.land > 0 && t.total > 0 && num(t.min, -1e4, 1e4) && num(t.max, -1e4, 1e4) && num(t.mean, -1e4, 1e4) && Array.isArray(t.cls) && t.cls.length === 5 && t.cls.every(pos0) &&
+        typeof q.data === "string" && G.unrle(q.data, q.w * q.h, 5);
+      if (!ok) { lost++; return null; }
+      return { name: str(q.name, 200), src: str(q.src, 300), gem: q.gem === true, date: new Date(q.date).toISOString(), w: q.w, h: q.h, x0: q.x0, y1: q.y1, px: q.px, cell: q.cell, kotak: q.kotak, data: q.data,
+        stat: { n: t.n, total: t.total, land: t.land, sea: t.sea, none: t.none, min: t.min, max: t.max, mean: t.mean, slope: t.slope, cls: t.cls } };
+    };
     var out = {
       app: "maGIS", v: 1, name: str(j.name, 80) || "Proyek", view: { lat: v.lat, lon: v.lon, z: Math.round(v.z) }, base: str(j.base, 40), custom: j.custom === true,
       layers: arr(j.layers).slice(0, 200).filter(function (x) { return x && LID.test(x.id); }).map(function (x) { return { id: x.id, t: LT.test(x.t) ? x.t : null, o: num(x.o, 0.1, 1) ? x.o : 0.8, h: x.h === true }; }),
       sources: arr(j.sources).slice(0, 100).map(function (s) { s = s || {}; return { name: str(s.name, 200) || "Data", fc: fc(s.fc), origin: /^(impor|geoproses|batas wilayah)$/.test(s.origin) ? s.origin : "impor", date: /^\d{4}-\d\d-\d\d$/.test(s.date) ? s.date : null, visible: s.visible !== false }; }),
       draw: arr(j.draw).slice(0, 5000).map(function (o) { var g = o && geom(o.geom), rad = o && o.extra && o.extra.radius; return g && Object.prototype.hasOwnProperty.call(KIND, o.kind) && KIND[o.kind] === g.type && (o.kind !== "circle" || num(rad, 0, 2.1e7)) ? { kind: o.kind, geom: g, name: str(o.name, 200), extra: o.kind === "circle" ? { radius: rad } : {} } : null; }).filter(keep),
       region: rf && rf.features.length && /^(prov|kab|kec|desa)$/.test(r.level) ? { name: str(r.name, 120), level: r.level, src: str(r.src, 300), fc: rf } : null,
+      hasil: j.hasil ? lereng(j.hasil) : null,
       point: p && num(p.lat, -90, 90) && num(p.lon, -180, 180) ? { lat: p.lat, lon: p.lon, r: num(p.r, 0, 100) ? p.r : 2 } : null
     };
     out.lost = lost; // objek berbentuk rusak yang dilewati; diberitahukan ke pemakai

@@ -10,7 +10,7 @@
   /* ---------- keadaan peta ---------- */
   function mapId(id) { // id di Layer aktif -> id tetap
     if (/^pantau-/.test(id)) return "p." + id.slice(7);
-    if (id === "gambar") return "d";
+    if (id === "gambar") return "d"; if (id === "hasil-lereng") return "h";
     if (/^src-/.test(id)) { var n = A.sources.map(function (s) { return "src-" + s.id; }).indexOf(id); return n < 0 ? null : "s." + n; }
     return /^geo-/.test(id) && A.geoportal.period(id.slice(4)) !== undefined ? "g." + id.slice(4) : null;
   }
@@ -24,16 +24,17 @@
     var c = A.map.getCenter(), l = A.context.last;
     return { app: "maGIS", v: 1, view: { lat: c.lat, lon: c.lng, z: A.map.getZoom() }, base: A.base, layers: layers(),
       sources: A.sources.map(function (s) { return { name: s.name, fc: s.fc, origin: s.origin, date: s.date, visible: s.visible }; }),
-      draw: A.tools.drawn(), region: A.region || null, point: l ? { lat: l.lat, lon: l.lon, r: l.r } : null };
+      draw: A.tools.drawn(), region: A.region || null, hasil: A.dem.saveResult(), point: l ? { lat: l.lat, lon: l.lon, r: l.r } : null };
   }
   // Pasang layer saja. Mengembalikan jumlah layer yang tidak dikenal.
   function putLayers(list, srcIds) {
-    A.dem.clearResult(); A.geoportal.allOff(); Object.keys(A.layerState).forEach(function (id) { var cb = document.getElementById("lc-" + id); if (A.layerState[id].on && cb && cb.checked) cb.click(); });
+    A.geoportal.allOff(); Object.keys(A.layerState).forEach(function (id) { var cb = document.getElementById("lc-" + id); if (A.layerState[id].on && cb && cb.checked) cb.click(); });
     var miss = 0, on = [];
     list.forEach(function (x) {
       var k = x.id.slice(2), t = x.id[0];
       if (t === "g") { if (A.geoportal.has(k)) on.push(["geo-" + k, x]); else miss++; }
       else if (t === "p") { if (document.getElementById("lc-" + k)) on.push(["pantau-" + k, x]); else miss++; }
+      else if (t === "h") on.push(["hasil-lereng", x]);
       else if (t === "d") on.push(["gambar", x]);
       else if (srcIds && srcIds[+k]) on.push(["src-" + srcIds[+k], x]);
     });
@@ -51,6 +52,7 @@
     try {
       A.tools.clearSources(); if (opt.draw !== false) A.tools.setDrawn(s.draw || []);
       var ids = (s.sources || []).map(function (d) { return A.tools.addSource(d.name, d.fc, d.origin, null, d).id; });
+      A.dem.restoreResult(s.hasil || null);
       miss = putLayers(s.layers || [], ids);
       A.peta.region(s.region || null);
       if (opt.view !== false && C.bases.some(function (b) { return b.id === s.base; })) A.setBase(s.base);
@@ -65,14 +67,14 @@
   function linkOf(s) { return location.origin + location.pathname + "#" + [s.view.lat.toFixed(5), s.view.lon.toFixed(5), s.view.z, s.base].join("/") + G.layersToHash(s.layers); }
   function copyLink(s) {
     var tinggal = [];
-    if ((s.draw || []).length) tinggal.push("gambar"); if ((s.sources || []).length) tinggal.push("data impor"); if (s.region) tinggal.push("batas wilayah"); if (s.point) tinggal.push("titik terpilih");
+    if ((s.draw || []).length) tinggal.push("gambar"); if ((s.sources || []).length) tinggal.push("data impor"); if (s.region) tinggal.push("batas wilayah"); if (s.point) tinggal.push("titik terpilih"); if (s.hasil) tinggal.push("hasil kelas lereng");
     if (s.custom) tinggal.push("layer dari layanan buatan sendiri");
     A.copy(linkOf(s), "Tautan tersalin." + (tinggal.length ? " " + A.t("Tidak ikut di tautan:") + " " + tinggal.map(A.t).join(", ") + "." : ""));
   }
   // Alamat peramban mengikuti layer yang menyala, supaya muat ulang dan menyalin alamat memberi peta yang sama.
   function changed() { if (!ready) return; clearTimeout(timer); timer = setTimeout(A.peta.hash, 400); }
   function openHash(list) {
-    A.peta.quiet(true); var miss = 0; try { miss = putLayers(list.slice(0, MAX)) + Math.max(0, list.length - MAX); } finally { A.peta.quiet(false); }
+    A.peta.quiet(true); var miss = 0; try { A.dem.clearResult(); miss = putLayers(list.slice(0, MAX)) + Math.max(0, list.length - MAX); } finally { A.peta.quiet(false); }
     if (miss) A.toast(missNote(miss).trim(), 6000);
   }
 
@@ -129,7 +131,7 @@
   }
   function count(p) {
     var n = p.layers.filter(function (x) { return /^[gp]/.test(x.id); }).length, o = [n + " layer"];
-    if (p.draw.length) o.push(p.draw.length + " gambar"); if (p.sources.length) o.push(p.sources.length + " data impor"); if (p.region) o.push("batas wilayah");
+    if (p.draw.length) o.push(p.draw.length + " gambar"); if (p.sources.length) o.push(p.sources.length + " data impor"); if (p.region) o.push("batas wilayah"); if (p.hasil) o.push("hasil kelas lereng");
     return o.join(" · ");
   }
   async function render() {

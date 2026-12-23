@@ -511,3 +511,11 @@ test("berkas proyek: bukan maGIS ditolak, isi rusak dan bidang asing dibuang", (
   assert.ok(!JSON.stringify(c).includes("RAHASIA")); assert.strictEqual(c.name, "Proyek"); assert.deepStrictEqual(c.layers, [{ id: "g.a", t: null, o: 0.8, h: false }]);
   assert.deepStrictEqual(c.draw, [{ kind: "point", geom: P, name: "A", extra: {} }]); assert.strictEqual(c.sources[0].fc.features.length, 2); assert.strictEqual(c.sources[0].origin, "impor"); assert.strictEqual(c.lost, 4); assert.strictEqual(c.region, null); assert.strictEqual(c.point, null);
 });
+test("hasil lereng di proyek: piksel padat bolak-balik, isi rusak dilewati", () => {
+  const px = Uint8Array.from({ length: 6000 }, (_, i) => i < 3000 ? 0 : (i * 7 >> 4) % 6), d = G.rle(px); assert.deepStrictEqual(G.unrle(d, 6000, 5), px); assert.ok(d.length < 4000);
+  assert.strictEqual(G.unrle(d, 5999, 5), null); assert.strictEqual(G.unrle(d, 6001, 5), null); assert.strictEqual(G.unrle("***", 5, 5), null); assert.strictEqual(G.unrle(btoa("\x07"), 1, 5), null);
+  const q = { name: "<b>", src: "s", gem: true, date: "2026-12-24T00:00:00.000Z", w: 100, h: 60, x0: 1e7, y1: -6e5, px: 30, cell: 30, kotak: [105, -6, 106, -5], data: d, stat: { n: 1, total: 2, land: 2, sea: 0, none: 0, min: -1, max: 9, mean: 4, slope: 3, cls: [1, 1, 0, 0, 0] } }, J = h => G.projectClean({ app: "maGIS", v: 1, view: { lat: 0, lon: 0, z: 5 }, layers: [{ id: "h", o: 0.5 }], hasil: h });
+  let c = J(q); assert.deepStrictEqual(c.hasil, q); assert.strictEqual(c.layers[0].id, "h"); assert.strictEqual(J(undefined).lost, 0);
+  for (const x of [{ w: 101 }, { w: 1e9 }, { data: 5 }, { stat: {} }, { px: 0 }, { kotak: [1] }, { date: "x" }]) { c = J(Object.assign({}, q, x)); assert.strictEqual(c.hasil, null); assert.strictEqual(c.lost, 1); }
+  assert.strictEqual(G.layersToHash([{ id: "h", o: 1 }]), "");
+});

@@ -237,14 +237,24 @@
   });
   var WARNA = G.SLOPE.map(function (s) { return hex(s.color); });
   function hapusHasil() { if (!hasil) return; A.map.removeLayer(hasil.layer); hasil = null; A.layers.refresh(); }
-  function gambarHasil(a, kelas, g, cell, gem) {
+  // simpan: isian untuk proyek (tanpa piksel, yang baru dipadatkan saat diminta).
+  function gambarHasil(a, res, g, cell, gem, bb, date) {
     if (hasil) A.map.removeLayer(hasil.layer);
-    var bb = turf.bbox(a.fc), kotak = L.latLngBounds([bb[1], bb[0]], [bb[3], bb[2]]), cite = gem ? C.gemCite : C.demCite;
-    hasil = { info: a.name + " · " + (gem ? "GEM-15" : "SRTM") + " · " + G.fmtNum(cell, 0) + " m", kotak: kotak, cite: cite,
+    var kelas = res.px, pulih = !!bb, stat = {}; ["n", "total", "land", "sea", "none", "min", "max", "mean", "slope", "cls"].forEach(function (k) { stat[k] = res[k]; }); bb = bb || turf.bbox(a.fc).slice(0, 4);
+    var kotak = L.latLngBounds([bb[1], bb[0]], [bb[3], bb[2]]), cite = gem ? C.gemCite : C.demCite;
+    hasil = { kelas: kelas, simpan: { name: a.name, src: a.src || "", gem: gem, date: (date || new Date()).toISOString(), w: g.w, h: g.h, x0: g.x0, y1: g.y1, px: g.px, cell: cell, kotak: bb, stat: stat }, info: a.name + " · " + (gem ? "GEM-15" : "SRTM") + " · " + G.fmtNum(cell, 0) + " m", kotak: kotak, cite: cite,
       layer: new HasilLayer({ kisi: { kelas: kelas, x0: g.x0, y1: g.y1, px: g.px, w: g.w, h: g.h }, bounds: kotak, maxZoom: 19, noWrap: true, attribution: esc(cite.publisher) }) };
     A.layers.mount(HID, hasil.layer, 5, 0.75);
     A.map.getPane("lyr-" + HID).style.pointerEvents = "none"; // objek di bawahnya tetap bisa diklik
-    if (!A.map.getBounds().intersects(kotak)) A.map.fitBounds(kotak, { padding: [30, 30] });
+    if (!pulih && !A.map.getBounds().intersects(kotak)) A.map.fitBounds(kotak, { padding: [30, 30] });
+  }
+  function simpanHasil() { if (!hasil) return null; if (!hasil.simpan.data) hasil.simpan.data = G.rle(hasil.kelas); return hasil.simpan; }
+  // Peta dan tabelnya kembali dari simpanan, tanpa mengunduh data ketinggian lagi.
+  function pulihkanHasil(q) {
+    hapusHasil(); $("#ds-result").innerHTML = ""; note("ds-status", ""); if (!q) return;
+    var px = G.unrle(q.data, q.w * q.h, 5); if (!px) return;
+    var a = { name: q.name, src: q.src }, res = Object.assign({}, q.stat, { px: px }), d = new Date(q.date);
+    gambarHasil(a, res, q, q.cell, q.gem, q.kotak, d); showStats($("#ds-result"), a, res, true, q.cell, q.gem, d);
   }
   function entries() {
     return hasil ? [{ id: HID, name: "Hasil hitungan kelas lereng", label: "Hasil kelas lereng", info: hasil.info, rank: 5, layer: hasil.layer, source: hasil.cite.publisher, status: "",
@@ -258,7 +268,7 @@
     if (!a) { note("ds-status", "Pilih area dahulu: batas wilayah dari tab Cari, data impor berisi poligon, atau poligon dari tab Gambar.", true); A.invalid("ds-area", "ds-status"); return; }
     var gem = isGem(); b.disabled = true; note("ds-status", "Membaca ketinggian di dalam area…");
     try {
-      if (gem) { var g = await gemTally(a.fc); if (g.res.n < 20) throw new Error("area terlalu kecil untuk data 30 m (minimal sekitar 3 ha)"); if (!g.res.land) throw new Error("tidak ada data GEM-15 di area ini; coba SRTM"); if (g.slope && g.res.land) gambarHasil(a, g.res.px, g, g.cell, true); else hapusHasil(); showStats(box, a, g.res, g.slope, g.cell, true); return; }
+      if (gem) { var g = await gemTally(a.fc); if (g.res.n < 20) throw new Error("area terlalu kecil untuk data 30 m (minimal sekitar 3 ha)"); if (!g.res.land) throw new Error("tidak ada data GEM-15 di area ini; coba SRTM"); if (g.slope && g.res.land) gambarHasil(a, g.res, g, g.cell, true); else hapusHasil(); showStats(box, a, g.res, g.slope, g.cell, true); return; }
       var bb = turf.bbox(a.fc), z = Z + 1, X, Y, w, h;
       do {
         z--; var p = L.CRS.EPSG3857.latLngToPoint(L.latLng(bb[3], bb[0]), z), q = L.CRS.EPSG3857.latLngToPoint(L.latLng(bb[1], bb[2]), z);
@@ -267,7 +277,7 @@
       var e = await patch(z, X - 1, Y - 1, w + 2, h + 2), px = pxSize(z), x0 = X * px - Math.PI * R, y1 = Math.PI * R - Y * px;
       var res = G.demTally(e, A.geoportal.mask(a.fc, x0, y1, px, w, h), w, h, G.mercRowAreas(y1 - h * px, y1, h, px), z === Z);
       if (res.n < 20) throw new Error("area terlalu kecil untuk data 30 m (minimal sekitar 3 ha)");
-      if (z === Z && res.land) gambarHasil(a, res.px, { x0: x0, y1: y1, px: px, w: w, h: h }, Math.sqrt(res.total / res.n), false); else hapusHasil();
+      if (z === Z && res.land) gambarHasil(a, res, { x0: x0, y1: y1, px: px, w: w, h: h }, Math.sqrt(res.total / res.n), false); else hapusHasil();
       showStats(box, a, res, z === Z, Math.sqrt(res.total / res.n), false);
     } catch (x) { note("ds-status", "Gagal dihitung: " + x.message + ". Layer dan alat lain tidak terpengaruh.", true); }
     finally { b.disabled = false; }
@@ -285,8 +295,8 @@
     }
     throw new Error("area terlalu luas; pilih area yang lebih kecil");
   }
-  function showStats(box, a, res, slope, cell, gem) {
-    var now = new Date(), ha = function (m2) { return G.fmtNum(m2 / 1e4, m2 < 1e6 ? 2 : m2 < 1e9 ? 1 : 0); };
+  function showStats(box, a, res, slope, cell, gem, date) { // date: hasil lama dari proyek
+    var now = date || new Date(), ha = function (m2) { return G.fmtNum(m2 / 1e4, m2 < 1e6 ? 2 : m2 < 1e9 ? 1 : 0); };
     var rows = slope ? G.SLOPE.map(function (s, i) { return [slopeName(s), res.cls[i], s.color]; }) : [];
     if (res.sea > 0) rows.push(["Laut atau ketinggian 0 m ke bawah", res.sea, ""]);
     if (!slope && res.land > 0) rows.unshift([gem ? "Daratan" : "Daratan di atas 0 m", res.land, ""]);
@@ -308,7 +318,7 @@
       A.download("magis-ketinggian-lereng.csv", out.join("\n") + "\n", "text/csv;charset=utf-8");
     });
     note("ds-status", "Selesai. Diakses " + G.formatDateTimeID(now) + "." + (hasil ? " Kelas lereng digambar di peta. Atur atau matikan di Layer aktif." : ""));
-    A.log("analisis", "Ketinggian dan lereng di " + a.name, { sumber: (gem ? C.gemCite : C.demCite).title, batas: a.src, resolusi: Math.round(cell) + " m", piksel: res.n });
+    if (!date) A.log("analisis", "Ketinggian dan lereng di " + a.name, { sumber: (gem ? C.gemCite : C.demCite).title, batas: a.src, resolusi: Math.round(cell) + " m", piksel: res.n });
   }
 
   function refresh() {
@@ -320,7 +330,7 @@
     runProfile().then(function () { A.reveal(window.innerWidth > 820 ? f : $("#dp-status")); }); // di ponsel grafik berada di bawah lipatan layar
   }
   A.dem = {
-    clearResult: hapusHasil, activeCites: function () { return hasil ? [G.cite(hasil.cite, new Date())] : []; },
+    clearResult: hapusHasil, saveResult: simpanHasil, restoreResult: pulihkanHasil, activeCites: function () { return hasil ? [G.cite(hasil.cite, new Date())] : []; },
     layer: layer, legend: legend, bounds: bounds, refresh: refresh, useLine: useLine,
     init: function () {
       A.layers.provide(entries);

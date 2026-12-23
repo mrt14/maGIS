@@ -1001,11 +1001,13 @@
   var RESUME = "magis.resume";
   A.beforeLang = function () {
     var geo = A.geoportal.resumeList(), full = A.proyek.capture(); full.tab = $("#app").classList.contains("panel-closed") ? null : activeTab; delete full.draw; // gambar sudah tersimpan sendiri
-    var kept = false;
+    var kept = false, lereng = !!full.hasil;
     try { sessionStorage.setItem(RESUME, JSON.stringify(full)); kept = true; }
-    catch (e) { full.sources = []; full.region = null; try { sessionStorage.setItem(RESUME, JSON.stringify(full)); } catch (x) { /* diblokir */ } }
+    catch (e) { full.hasil = null; try { sessionStorage.setItem(RESUME, JSON.stringify(full)); kept = true; } catch (y) { /* masih terlalu besar */ } }
+    if (!kept) { full.sources = []; full.region = null; try { sessionStorage.setItem(RESUME, JSON.stringify(full)); } catch (x) { /* diblokir */ } }
     var lost = [];
     if (geo.custom) lost.push(A.t("layer dari layanan yang Anda tambahkan"));
+    if (lereng && !full.hasil) lost.push(A.t("hasil kelas lereng"));
     if (!kept && A.sources.length) lost.push(A.t("data impor dan hasil olahan"));
     if (lost.length && !confirm(A.t("Halaman dimuat ulang untuk mengganti bahasa.") + " " + A.t("Yang akan hilang:") + " " + lost.join(", ") + ". " + A.t("Lanjutkan?"))) { try { sessionStorage.removeItem(RESUME); } catch (e) { /* diblokir */ } return false; }
     return true;
