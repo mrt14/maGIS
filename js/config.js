@@ -1,7 +1,7 @@
 /* maGIS — konfigurasi. Dimuat pertama; tanpa ketergantungan. */
 window.App = window.App || {};
 App.config = {
-  version: "0.2.30",
+  version: "0.2.31",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -129,7 +129,7 @@ App.config = {
       ] },
     // InaRISK: layanan ImageServer, satu layanan per bahaya. Nama fungsi raster (fn) dibaca dari
     // rasterFunctionInfos tiap layanan pada 20 Des 2026. Nilai indeks 0 sampai 1, piksel 100 m.
-    { id: "bnpb-inarisk", name: "BNPB InaRISK: Indeks bahaya bencana", short: "InaRISK", publisher: "Badan Nasional Penanggulangan Bencana",
+    { id: "bnpb-inarisk", name: "BNPB", short: "InaRISK", publisher: "Badan Nasional Penanggulangan Bencana",
       base: "https://gis.bnpb.go.id/server/rest/services/inarisk",
       note: "Indeks bahaya 0 sampai 1; warna mengikuti penyajian server BNPB. Resolusi 100 m, cakupan Indonesia. Bukan peta zona resmi untuk perizinan.",
       // Legenda: server tidak menyediakan legenda warna (hanya "RGB Composite"). Warna dibaca dari gambar
@@ -155,7 +155,7 @@ App.config = {
       ] },
     // Eks-KLHK: sejak 2024 data kehutanan dikelola Kementerian Kehutanan. Domain menlhk.go.id tidak lagi
     // terdaftar di DNS (20 Des 2026). Tiap layer satu MapServer; legenda dibaca dari /legend server.
-    { id: "kemenhut-ipsdh", name: "Kemenhut (eks-KLHK): Kehutanan dan lahan", short: "Kemenhut", type: "map",
+    { id: "kemenhut-ipsdh", name: "Kementerian Kehutanan", short: "Kemenhut", type: "map",
       publisher: "Kementerian Kehutanan, Direktorat Jenderal Planologi Kehutanan",
       base: "https://geoportal.planologi.kehutanan.go.id/server/rest/services/Peta_Interaktif_2026",
       note: "Peta interaktif IPSDH 2026. Skala 1:50.000 sampai 1:250.000; batas kawasan hutan di sini bukan dasar penetapan atau perizinan.",
@@ -204,31 +204,10 @@ App.config = {
         { group: "PIPPIB, PIAPS, dan DAS", name: "Klasifikasi DAS, 1:50.000 (dipertahankan atau dipulihkan)", path: "KLASIFIKASI_DAS_AR_50K" },
         { group: "Lainnya", name: "Klaster industri hasil hutan (titik), 1:250.000 (2025)", path: "KLASTERIHN_PNT_250K" }
       ] },
-    // Satu Peta BIG (kspservices): folder PUBLIK terbuka, CORS memantulkan asal GitHub Pages (diuji 20 Des 2026). Folder lain
-    // (2021, 2022, KSP, PERENCANAANRUANG, PORTAL, dll.) meminta token, jangan dipakai. RZWP3K per provinsi, igt makroalga,
-    // padang lamun, substrat dasar, OECM, potensi karang, dan data KK 2025 dari katalog KKP tidak ada di folder PUBLIK.
-    // Layer 35 (Zonasi Kawasan Konservasi Perairan) tidak dipakai: query gagal dan gambar kosong di semua uji.
-    // legend: id sublayer yang legendanya dibaca bila layers menunjuk sublayer grup (legenda server per sublayer, bukan per grup).
-    { id: "satupeta-kelautan", name: "Satu Peta BIG: Kelautan, pesisir, dan tata ruang laut", short: "Satu Peta", type: "map",
-      publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial",
-      base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK",
-      note: "IGT dari Kebijakan Satu Peta (akses masyarakat), sebagian besar bersumber dari walidata KKP. Server pernah tidak menjawab berhari-hari; bila layer kosong, coba lagi nanti. Bukan dasar perizinan ruang laut.",
-      items: [
-        { group: "Konservasi", name: "Zonasi kawasan konservasi (8 zona)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [33] },
-        { group: "Konservasi", name: "Blok kawasan konservasi, 1:50.000", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [34] },
-        { group: "Konservasi", name: "Terumbu karang, 1:50.000 (cakupan terbatas)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [41] },
-        { group: "Konservasi", name: "Batas kewenangan pengelolaan laut provinsi", path: "BATAS_WILAYAH", layers: [21] },
-        { group: "Tata ruang laut dan zonasi", name: "RTRL nasional (rencana tata ruang laut, semua sublayer)", path: "PERENCANAAN_RUANG", layers: [103], legend: [104, 105, 106, 107, 108, 109, 110, 111] },
-        { group: "Tata ruang laut dan zonasi", name: "RTRL: alur pelayaran dan ALKI", path: "PERENCANAAN_RUANG", layers: [108] },
-        { group: "Tata ruang laut dan zonasi", name: "RZKAW Selat Makassar (rencana zonasi kawasan antarwilayah)", path: "PERENCANAAN_RUANG", layers: [142], legend: [144, 145, 146, 147, 148] },
-        { group: "Tata ruang laut dan zonasi", name: "Alur pelayaran laut, 1:50.000", path: "SARANA_PRASARANA", layers: [29] },
-        { group: "Gambut", name: "KHG: kesatuan hidrologis gambut, 1:50.000", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [37] },
-        { group: "Gambut", name: "FEG: fungsi ekosistem gambut (lindung dan budidaya), 1:50.000", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [48] }
-      ] },
     // ESDM: server ArcGIS Badan Geologi (gis4). CORS memantulkan asal halaman. Diuji 20 Des 2026: tampilan seluruh
     // pulau bisa 15 sampai 60 detik per ubin, skala kota 1 sampai 5 detik. Prakiraan gerakan tanah bulanan tidak
     // dipakai karena datanya tertinggal (Juni 2026). MAGMA (status gunung api) butuh token dan robots.txt melarang akses otomatis.
-    { id: "esdm-geologi", name: "ESDM (Badan Geologi): Geologi dan bencana geologi", short: "ESDM", type: "map",
+    { id: "esdm-geologi", name: "Kementerian ESDM", short: "ESDM", type: "map",
       publisher: "Kementerian Energi dan Sumber Daya Mineral, Badan Geologi",
       base: "https://geoportal.esdm.go.id/gis4/rest/services",
       note: "Data Badan Geologi, sebagian besar berstatus 2018 sampai 2020, skala regional. Pada tampilan seluruh pulau ubin bisa sangat lambat; perbesar peta untuk hasil cepat. Bukan dasar perizinan atau penetapan zona.",
@@ -246,6 +225,27 @@ App.config = {
         { name: "Cekungan air tanah", path: "BGE_AT/Cekungan_Air_Tanah" },
         { name: "Kawasan bentang alam karst", path: "BGE_GL/Kawasan_Bentang_Alam_Karst" },
         { name: "Potensi panas bumi", path: "BGD_TU/Potensi_Sumber_Daya_dan_Cadangan_Panas_Bumi" }
+      ] },
+    // Satu Peta BIG (kspservices): folder PUBLIK terbuka, CORS memantulkan asal GitHub Pages (diuji 20 Des 2026). Folder lain
+    // (2021, 2022, KSP, PERENCANAANRUANG, PORTAL, dll.) meminta token, jangan dipakai. RZWP3K per provinsi, igt makroalga,
+    // padang lamun, substrat dasar, OECM, potensi karang, dan data KK 2025 dari katalog KKP tidak ada di folder PUBLIK.
+    // Layer 35 (Zonasi Kawasan Konservasi Perairan) tidak dipakai: query gagal dan gambar kosong di semua uji.
+    // legend: id sublayer yang legendanya dibaca bila layers menunjuk sublayer grup (legenda server per sublayer, bukan per grup).
+    { id: "satupeta-kelautan", name: "Kementerian KKP", short: "Satu Peta", type: "map",
+      publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial",
+      base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK",
+      note: "IGT dari Kebijakan Satu Peta (akses masyarakat), sebagian besar bersumber dari walidata KKP. Server pernah tidak menjawab berhari-hari; bila layer kosong, coba lagi nanti. Bukan dasar perizinan ruang laut.",
+      items: [
+        { group: "Konservasi", name: "Zonasi kawasan konservasi (8 zona)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [33] },
+        { group: "Konservasi", name: "Blok kawasan konservasi, 1:50.000", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [34] },
+        { group: "Konservasi", name: "Terumbu karang, 1:50.000 (cakupan terbatas)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [41] },
+        { group: "Konservasi", name: "Batas kewenangan pengelolaan laut provinsi", path: "BATAS_WILAYAH", layers: [21] },
+        { group: "Tata ruang laut dan zonasi", name: "RTRL nasional (rencana tata ruang laut, semua sublayer)", path: "PERENCANAAN_RUANG", layers: [103], legend: [104, 105, 106, 107, 108, 109, 110, 111] },
+        { group: "Tata ruang laut dan zonasi", name: "RTRL: alur pelayaran dan ALKI", path: "PERENCANAAN_RUANG", layers: [108] },
+        { group: "Tata ruang laut dan zonasi", name: "RZKAW Selat Makassar (rencana zonasi kawasan antarwilayah)", path: "PERENCANAAN_RUANG", layers: [142], legend: [144, 145, 146, 147, 148] },
+        { group: "Tata ruang laut dan zonasi", name: "Alur pelayaran laut, 1:50.000", path: "SARANA_PRASARANA", layers: [29] },
+        { group: "Gambut", name: "KHG: kesatuan hidrologis gambut, 1:50.000", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [37] },
+        { group: "Gambut", name: "FEG: fungsi ekosistem gambut (lindung dan budidaya), 1:50.000", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [48] }
       ] },
     // Kementerian PU (eks-PUPR): SIGI serverpu. CORS memantulkan asal halaman. Server memuat ribuan layanan, termasuk
     // layanan uji dan data internal; hanya layanan prasarana publik yang dipilih di sini. Diuji 20 Des 2026.
