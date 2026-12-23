@@ -605,6 +605,16 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.evaluate(() => App.map.fire("locationerror", { code: 1, message: "denied" }));
   ok(/Izin lokasi ditolak/.test(await p.locator("#toast").innerText()), "izin lokasi ditolak: pesan, bukan galat diam");
 
+  console.log("Halaman pengenal");
+  const bp = await ctx.newPage(); const bext = []; bp.on("pageerror", e => jsErrors.push(e.message));
+  bp.on("request", r => { if (!r.url().startsWith(base)) bext.push(r.url()); });
+  await bp.setViewportSize({ width: 360, height: 740 }); await bp.goto(base + "beranda.html");
+  ok(bext.length === 0 && await bp.locator(".cards li").count() === 4 && /tidak resmi/.test(await bp.locator("body").innerText()), "beranda.html: tanpa permintaan luar, empat kegiatan, penafian");
+  ok(await bp.evaluate(() => document.documentElement.scrollWidth <= 360), "beranda.html tanpa gulir horizontal di 360 px");
+  await bp.locator(".hero .cta").click(); await bp.waitForSelector("#map.leaflet-container");
+  ok(!(await bp.locator("#tab-beranda").isVisible()), "Buka peta langsung ke peta tanpa tab Beranda");
+  await bp.close();
+
   console.log("Ponsel 360 px");
   const m = await b.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true }); const mp = await m.newPage();
   mp.on("pageerror", e => jsErrors.push("mobile: " + e.message));
