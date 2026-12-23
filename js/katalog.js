@@ -6,6 +6,11 @@
 App.config.agencyShort = { "Kementerian Kehutanan": "Kemenhut", "Satu Peta, Badan Informasi Geospasial": "Satu Peta BIG", "Kementerian KKP": "KKP", "Kementerian ESDM": "ESDM",
   "Kementerian PU": "PU", "Global Forest Watch (WRI)": "GFW", "Protected Planet, UNEP-WCMC dan IUCN": "Protected Planet", "Impact Observatory dan Esri": "Impact Observatory, Esri" };
 App.config.katalog = {
+  udara: [
+    ["Peta kualitas udara", [
+      ["NO2 troposfer bulanan, sekitar 5,5 km (Sentinel-5P)", "NO2 troposfer", "Sentinel-5P · bulanan · sekitar 5,5 km"]
+    ]]
+  ],
   iklim: [
     ["Peta iklim bulanan", [
       ["Suhu udara 2 m, rata-rata bulanan (MERRA-2)", "Suhu udara", "MERRA-2 · rata-rata bulanan · 2 m di atas tanah"],

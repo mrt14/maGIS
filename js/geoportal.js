@@ -124,7 +124,7 @@
       var it = items[k];
       return { id: "geo-" + k, name: it.name, label: it.label, info: it.info, rank: 1, layer: it.layer, source: it.cite.publisher, status: it.status === "Aktif." ? "" : it.status, error: it.error, legend: it.legend,
         bounds: function () { return extentOf(it); }, off: function () { switchOff(k); },
-        calc: it.kind === "map" || it.kind === "image" ? function () { useLayer(k); } : it.kind === "raster" ? A.emisi.open : null, calcText: it.kind === "raster" ? "Hitung total emisi per wilayah" : null };
+        calc: it.kind === "map" || it.kind === "image" ? function () { useLayer(k); } : it.kind === "raster" && it.raster.emisi ? A.emisi.open : null, calcText: it.kind === "raster" && it.raster.emisi ? "Hitung total emisi per wilayah" : null };
     });
   }
 
@@ -154,7 +154,8 @@
       });
     }
     // Layer berperiode: objek layer yang sama dipakai lagi dengan tanggal baru, lalu dimuat ulang bila sudah di peta.
-    var ulang = (gib || it.time) && A.map.hasLayer(it.layer);
+    var ulang = (gib || it.time || (ras && !ras.emisi)) && A.map.hasLayer(it.layer);
+    if (ras) it.layer.options.raster = ras;
     if (gib) it.layer.setUrl(url, true); else if (it.time) it.layer.time = it.time;
     it.legend = (src && src.fillLegend) || (it.kind === "map" ? function (b) { fillServerLegend(b, url, label, ids); } : null);
     it.on = true; state(key, "Memuat… server bisa lambat.");
@@ -212,13 +213,14 @@
     return c === null ? { status: "none", text: "Tidak ada terumbu yang dipetakan di titik ini." } : { status: "ok", head: it.vektor.label(c), rows: [], note: "Kelas perkiraan dari citra satelit." };
   }
   // Pilihan untuk js/raster.js. keys: [warna, keterangan, batas atas]; kelas terakhir tanpa batas atas.
-  function rasterOf(l) {
+  function rasterOf(l, v) {
+    if (v) l = Object.assign({}, l, { url: l.url.replace("{b}", v) });
     var ks = l.keys.map(function (k) { return { rgb: [1, 3, 5].map(function (i) { return parseInt(k[0].substr(i, 2), 16); }), max: k[2] }; });
-    return { url: l.url, scale: l.scale, unit: l.unit, color: function (v) { for (var i = 0; i < ks.length - 1 && v >= ks[i].max; i++); return ks[i].rgb; } };
+    return { url: new URL(l.url, location.href).href, scale: l.scale, unit: l.unit, kosong: l.kosong, titik: l.titik, emisi: !l.step, color: function (v) { for (var i = 0; i < ks.length - 1 && v >= ks[i].max; i++); return ks[i].rgb; } };
   }
   async function pointRaster(it, lat, lon) {
-    var o = it.raster, v = await A.raster.at(o, lat, lon); if (v === null) return { status: "none", text: "Tidak ada data di titik ini. Menurut sumbernya, di sini bukan lahan gambut yang dikeringkan untuk pertanian." };
-    return { status: "ok", head: G.fmtNum(v, v < 1 ? 2 : 1) + " " + A.t(o.unit), rows: [], note: "Hasil model per piksel sekitar 1 km, bukan pengukuran di titik ini." };
+    var o = it.raster, v = await A.raster.at(o, lat, lon); if (v === null) return { status: "none", text: o.kosong || "Tidak ada data di titik ini. Menurut sumbernya, di sini bukan lahan gambut yang dikeringkan untuk pertanian." };
+    return { status: "ok", head: G.fmtNum(v, v < 1 ? 2 : 1) + " " + A.t(o.unit), rows: [], note: o.titik || "Hasil model per piksel sekitar 1 km, bukan pengukuran di titik ini." };
   }
   // Periode layer berwaktu (l.step "bulan" atau "tahun"): daftar yang tersedia dibaca dari server sekali, pilihan pemakai diingat per layer.
   var avail = {}, chosen = {};
@@ -226,6 +228,7 @@
     var k = p.id + "|" + l.path;
     if (!avail[k]) {
       avail[k] = p.type === "gibs" ? A.getJSON(C.gibs + "1.0.0/" + l.path + "/default/GoogleMapsCompatible_Level" + l.level + "/all/all.xml", { text: true, timeout: 30000 }).then(function (x) { return G.gibsPeriods(x, l.step === "tahun"); })
+        : l.index ? A.getJSON(base, { timeout: 30000 }).then(function (j) { return (j.bulan || []).map(function (x) { return x.b; }).filter(function (b) { return /^\d{4}-\d\d$/.test(b); }).sort(); })
         : A.getJSON(base + "?f=json", { timeout: 30000 }).then(function (j) { var t = j.timeInfo && j.timeInfo.timeExtent, out = []; if (t) for (var y = new Date(t[0]).getUTCFullYear(); y <= new Date(t[1]).getUTCFullYear(); y++) out.push(String(y)); return out; });
       avail[k] = avail[k].then(function (a) { if (!a.length) throw new Error("server tidak menyebut periode yang tersedia"); return a; });
       avail[k].catch(function () { delete avail[k]; });
@@ -248,7 +251,7 @@
   }
   function legendHTML(p, l) {
     if (l.ramp) return "<div class='gl-legend'><div class='gl-ramp' style='background:linear-gradient(to right," + l.ramp.join(",") + ")'></div><div class='gl-ticks'>" + l.ticks.map(function (t) { return "<span>" + esc(G.fmtNum(t, t % 1 ? (t * 10 % 1 ? 2 : 1) : 0)) + "</span>"; }).join("") + "</div><p class='meta'>" + esc(l.unit) + "</p></div>";
-    if (l.keys && l.step) return "<div class='gl-legend'>" + l.keys.map(function (k) { return "<div class='gl-sym'><span class='gl-nosym' style='background:" + esc(k[0]) + "'></span><span>" + esc(k[1]) + "</span></div>"; }).join("") + "</div>";
+    if (l.keys && l.step && p.type !== "raster") return "<div class='gl-legend'>" + l.keys.map(function (k) { return "<div class='gl-sym'><span class='gl-nosym' style='background:" + esc(k[0]) + "'></span><span>" + esc(k[1]) + "</span></div>"; }).join("") + "</div>";
     if (p.type === "raster") return "<div class='gl-legend'>" + l.keys.map(function (k) { return "<div class='gl-sym'><span class='gl-nosym' style='background:" + esc(k[0]) + "'></span><span>" + esc(k[1]) + "</span></div>"; }).join("") + "<p class='meta'>" + esc(l.legend) + "</p></div>";
     if (p.type === "view" || p.type === "vektor") return "<div class='gl-legend'>" + l.keys.map(function (k) { return "<div class='gl-sym'><span class='gl-nosym' style='background:" + esc(k[0]) + "'></span><span>" + esc(k[1]) + "</span></div>"; }).join("") + "</div>";
     if (p.type === "xyz") return "<div class='gl-legend'><div class='gl-sym'><span class='gl-nosym' style='background:" + esc(l.color) + "'></span><span>" + esc(l.legend) + "</span></div></div>";
@@ -268,11 +271,11 @@
     row.className = "gl-row";
     row.innerHTML = "<label title='" + esc(l.name) + "'><input type='checkbox' aria-describedby='gl-in-" + k + "' " + (items[k] && items[k].on ? "checked" : "") + "> " + esc(x.label) + "</label><span class='meta gl-info' id='gl-in-" + k + "' title='" + esc(x.from) + "'>" + esc(x.info) + "</span><span class='meta' id='gl-st-" + k + "'></span>";
     var cb = row.querySelector("input");
-    var url = p.type === "gibs" ? C.gibs : p.type === "xyz" || p.type === "vektor" || p.type === "raster" ? l.url : (l.base || p.base) + "/" + l.path + (p.type === "map" || p.type === "view" ? "/MapServer" : "/ImageServer");
+    var url = l.index ? new URL(l.index, location.href).href : p.type === "gibs" ? C.gibs : p.type === "xyz" || p.type === "vektor" || p.type === "raster" ? l.url : (l.base || p.base) + "/" + l.path + (p.type === "map" || p.type === "view" ? "/MapServer" : "/ImageServer");
     // Legenda tampil di Layer aktif, di samping petanya, bukan di daftar ini.
     var fillLegend = function (box) { box.innerHTML = legendHTML(p, l); if (p.type === "map") fillServerLegend(box.firstChild, url, l.name, l.legend || l.layers); };
     // v: periode terpilih untuk layer berwaktu, kosong untuk layer lain.
-    var add = function (v) { addLayer(k, p.short + ": " + l.name + (v ? " · " + periodName(v) : ""), l.layers || null, { kind: p.type === "gibs" ? "gibs" : p.type === "map" ? "map" : p.type === "xyz" ? "xyz" : p.type === "view" ? "view" : p.type === "vektor" ? "vektor" : p.type === "raster" ? "raster" : "image", url: v && p.type === "gibs" ? C.gibs + l.path + "/default/" + (v.length === 4 ? v + "-01" : v) + "-01/GoogleMapsCompatible_Level" + l.level + "/{z}/{y}/{x}.png" : url, level: l.level, classes: p.type === "image" && l.keys ? l.keys : null, time: v && p.type === "image" ? Date.UTC(+v, 0, 1) + "," + Date.UTC(+v, 11, 31) : null, vektor: p.type === "vektor" ? vektorOf(l) : null, raster: p.type === "raster" ? rasterOf(l) : null, fn: l.fn, tile: l.tile, legend: p.type === "raster" ? null : l.legend || null, fillLegend: fillLegend, label: x.label + (v ? " · " + periodName(v) : ""), info: x.info, ref: [x.theme, l.name, v || null], publisher: l.publisher || p.publisher, credit: p.credit }); };
+    var add = function (v) { addLayer(k, p.short + ": " + l.name + (v ? " · " + periodName(v) : ""), l.layers || null, { kind: p.type === "gibs" ? "gibs" : p.type === "map" ? "map" : p.type === "xyz" ? "xyz" : p.type === "view" ? "view" : p.type === "vektor" ? "vektor" : p.type === "raster" ? "raster" : "image", url: v && p.type === "gibs" ? C.gibs + l.path + "/default/" + (v.length === 4 ? v + "-01" : v) + "-01/GoogleMapsCompatible_Level" + l.level + "/{z}/{y}/{x}.png" : url, level: l.level, classes: p.type === "image" && l.keys ? l.keys : null, time: v && p.type === "image" ? Date.UTC(+v, 0, 1) + "," + Date.UTC(+v, 11, 31) : null, vektor: p.type === "vektor" ? vektorOf(l) : null, raster: p.type === "raster" ? rasterOf(l, v) : null, fn: l.fn, tile: l.tile, legend: p.type === "raster" ? null : l.legend || null, fillLegend: fillLegend, label: x.label + (v ? " · " + periodName(v) : ""), info: x.info, ref: [x.theme, l.name, v || null], publisher: l.publisher || p.publisher, credit: p.credit }); };
     var time = null, ask = async function () {
       var list, me = {}; time.token = me; if (!(items[k] && items[k].on)) note("gl-st-" + k, "Mencari periode terbaru…");
       try { list = await periods(p, l, url); } catch (e) { if (time.token === me && cb.checked && !(items[k] && items[k].on)) { cb.checked = false; cb.dispatchEvent(new Event("change", { bubbles: true })); note("gl-st-" + k, "Gagal dimuat: " + e.message + ". Layer lain tidak terpengaruh.", true); } return; }
@@ -361,7 +364,7 @@
   // Hanya daftar tetap di config; sublayer layanan kustom tidak ikut. Tiap hasil menyebut sumbernya.
   var before = null; // tampilan sebelum mencari: {status, cls, filter, manual}
   function searchIndex() {
-    return allItems().map(function (x) {
+    return allItems().filter(function (x) { return !C.katalogGlobal.some(function (t) { return t.id === x.theme && t.tunggu; }); }).map(function (x) {
       x.text = [x.l.name, x.label, x.info, x.l.group || "", x.p.name, x.p.short, x.from].concat(A.lang === "en" ? [x.label, x.info, x.topic, x.from].map(A.t) : []).join(" ").toLowerCase();
       x.alt = [x.l.name, x.label, x.p.name, x.from].join(" ").toLowerCase();
       return x;
@@ -743,7 +746,9 @@
     activeCites: function () { return Object.keys(items).filter(function (k) { return items[k].on; }).map(function (k) { return G.cite(items[k].cite, new Date()); }); },
     init: function () {
       A.layers.provide(entries);
-      C.katalogGlobal.forEach(function (t) { var b = $("#kat-" + t.id); allItems().forEach(function (x) { if (x.theme === t.id) b.appendChild(noteRow(x)); }); });
+      C.katalogGlobal.forEach(function (t) { var b = $("#kat-" + t.id); allItems().forEach(function (x) { if (x.theme === t.id) b.appendChild(noteRow(x)); });
+        // Kategori yang datanya dibuat alur kerja: tampil hanya bila daftar bulannya berisi.
+        if (t.tunggu) A.getJSON(t.tunggu).then(function (j) { if ((j.bulan || []).length) { t.tunggu = null; $("#fold-" + t.id).hidden = false; } }, function () { /* belum ada data */ }); });
       var sel = $("#gpt-preset");
       (C.themes || []).forEach(function (t) { var o = document.createElement("option"); o.value = t.id; o.textContent = t.name + " (" + allItems().filter(function (x) { return x.theme === t.id; }).length + ")"; sel.appendChild(o); });
       sel.addEventListener("change", function () {

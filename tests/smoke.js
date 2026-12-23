@@ -278,7 +278,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok(await p.locator("#tab-geodata #layer-list .layer-item").count() === 12, "dua belas layer pantauan ada di tab Geodata");
   ok(await p.locator("#layer-list .layer-detail:visible").count() === 0, "kartu pantauan ringkas: rincian tersembunyi saat layer mati");
   ok(await p.locator("#layer-list .layer-topic").count() === 4 && await p.evaluate(() => [...document.querySelectorAll("#layer-list .layer-item")].every(e => e.querySelector(".layer-info").textContent && document.getElementById(e.querySelector("input").getAttribute("aria-describedby")))), "layer pantauan: empat kelompok, pemilik data disebut di bawah tiap nama");
-  for (const id of ["usgs", "gibs", "hotspot", "radar", "bmkg", "bmkgfelt"]) await p.check("#lc-" + id);
+  for (const id of ["usgs", "gibs", "hotspot", "radar", "bmkg", "bmkgfelt"]) await p.evaluate(i => document.getElementById(i).click(), "lc-" + id); // bukan p.check: baris bergeser saat status layer sebelumnya masuk
   await p.waitForFunction(() => ["usgs", "radar", "bmkg", "bmkgfelt"].every(i => !/Memuat/.test(document.getElementById("ls-" + i).textContent)), null, { timeout: 15000 });
   const note = id => p.locator("#ls-" + id).innerText();
   ok(/1 gempa/.test(await note("usgs")), "USGS tampil dengan jumlah");

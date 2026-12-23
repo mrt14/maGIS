@@ -307,7 +307,7 @@ test("bahasa: bawaan Indonesia, App.t tidak mengubah apa pun", () => {
 test("bahasa: tiap nama, kelompok, keterangan, dan catatan layer punya padanan Inggris", () => {
   const { A, C, t } = muatI18n(), exact = A.en.exact, kurang = new Set();
   // Potongan tanpa padanan hanya boleh berupa nama diri, singkatan, angka, tahun, atau skala.
-  const NAMA = /^(NASA|MERRA-2|MODIS Aqua|GLDAS|IGBP|0-10 cm|°C|Terrain Tiles|SRTM|BNPB|GFW|Allen Coral Atlas|GBIF|BMKG|USGS|RainViewer|NASA GIBS|OpenStreetMap|OpenTopoMap|Esri|PuSGeN 2024|PetaBencana\.id|CEPF 2016|MODIS Terra|VIIRS SNPP|WDPA|Global Forest Watch \(WRI\)|Global Mangrove Watch v3|Protected Planet|Sentinel-2, EOX|UNEP-WCMC|Global|Indonesia|Mangrove|\d+ k?m|Hansen\/UMD|VIIRS|1:[\d.]+|[\d.,:\/ -]+)$/;
+  const NAMA = /^(NASA|Copernicus|Sentinel-5P|MERRA-2|MODIS Aqua|GLDAS|IGBP|0-10 cm|°C|Terrain Tiles|SRTM|BNPB|GFW|Allen Coral Atlas|GBIF|BMKG|USGS|RainViewer|NASA GIBS|OpenStreetMap|OpenTopoMap|Esri|PuSGeN 2024|PetaBencana\.id|CEPF 2016|MODIS Terra|VIIRS SNPP|WDPA|Global Forest Watch \(WRI\)|Global Mangrove Watch v3|Protected Planet|Sentinel-2, EOX|UNEP-WCMC|Global|Indonesia|Mangrove|\d+ k?m|Hansen\/UMD|VIIRS|1:[\d.]+|[\d.,:\/ -]+)$/;
   const cek = s => String(s || "").split(" · ").forEach(x => { if (x && !(x in exact) && t(x) === x && !NAMA.test(x)) kurang.add(x); });
   const kalimat = s => String(s || "").replace(/([.?!])\s+(?=[A-Z]|maGIS )/g, "$1\n").split("\n").forEach(x => { if (x && t(x) === x) kurang.add(x); });
   for (const th of C.themes.concat(C.katalogGlobal)) cek(th.name);
@@ -483,10 +483,17 @@ test("deret waktu iklim: satuan bulanan, bulan ke-13, data kosong, dan bulan tid
   assert.deepStrictEqual(G.climYears(rows, "hujan"), [[2024, 1200]]); assert.deepStrictEqual(G.climYears(rows, "suhu"), [[2024, 26.5]]); assert.strictEqual(G.climMonths(rows, "hujan")[0], 200); assert.strictEqual(G.climMonths(rows, "suhu")[11], 32);
 });
 test("katalog global: tiap layer punya periode, legenda lengkap, dan kelas unik", () => {
-  const { C } = muatI18n(), ids = C.katalogGlobal.map(t => t.id), ps = C.geoportals.filter(p => ids.includes(p.theme)); assert.strictEqual(ids.join(), "iklim,tutupan");
-  ps.forEach(p => p.items.forEach(l => { assert.ok(l.note || p.note, l.name); assert.match(l.step, /^(bulan|tahun)$/); if (l.ramp) { assert.strictEqual(l.ramp.length, l.ticks.length, l.name); assert.ok(l.unit); } else { assert.strictEqual(new Set(l.keys.map(k => k[0])).size, l.keys.length, l.name); } }));
+  const { C } = muatI18n(), ids = C.katalogGlobal.map(t => t.id), ps = C.geoportals.filter(p => ids.includes(p.theme)); assert.strictEqual(ids.join(), "iklim,tutupan,udara");
+  ps.forEach(p => p.items.forEach(l => { assert.ok(l.note || p.note, l.name); assert.match(l.step, /^(bulan|tahun)$/); if (p.type === "raster") assert.ok(l.index && l.url.includes("{b}") && l.legend); if (l.ramp) { assert.strictEqual(l.ramp.length, l.ticks.length, l.name); assert.ok(l.unit); } else { assert.strictEqual(new Set(l.keys.map(k => k[0])).size, l.keys.length, l.name); } }));
   assert.ok(!C.themes.some(t => ids.includes(t.id)));
 });
 test("kelas indeks InaRISK di klik titik sama dengan kelas di hitung luas", () => {
   const b = [0, 1 / 3, 2 / 3]; assert.deepStrictEqual([0, 0.2, 0.33, 0.34, 0.5, 0.66, 0.67, 1, -1].map(v => G.classOf(v, b)), [0, 0, 0, 1, 1, 1, 2, 2, -1]);
+});
+test("NO2 Sentinel-5P: berkas buatan tools/no2.py terbaca oleh pembaca raster maGIS", () => {
+  const fs = require("node:fs"), path = require("node:path"), f = fs.readFileSync(path.join(__dirname, "no2-uji.tif")), u8 = new Uint8Array(f), h = G.cogHead(u8.buffer.slice(0, 65536), true), l = h.levels[0];
+  assert.deepStrictEqual([h.x0, h.y0, l.w, l.h, l.tile], [94, 8, 960, 400, 256]); assert.ok(Math.abs(h.res - 0.05) < 1e-12 && h.levels.length >= 2);
+  const at = (lat, lon) => { const x = Math.floor((lon - 94) / 0.05), y = Math.floor((8 - lat) / 0.05), i = Math.floor(y / 256) * Math.ceil(l.w / 256) + Math.floor(x / 256); return new Float32Array(G.tiffLzw(u8.subarray(l.offs[i], l.offs[i] + l.lens[i]), 4 * 256 * 256).buffer)[(y % 256) * 256 + x % 256]; };
+  assert.strictEqual(at(-6.2, 106.8), 120); assert.strictEqual(at(-6.2, 105), 12); assert.strictEqual(at(-3, 140), 30); assert.ok(Number.isNaN(at(7, 120)));
+  const idx = JSON.parse(fs.readFileSync(path.join(__dirname, "../data/udara/no2.json"), "utf8")); idx.bulan.forEach(x => assert.ok(fs.existsSync(path.join(__dirname, "../data/udara/no2-" + x.b + ".tif")), x.b));
 });

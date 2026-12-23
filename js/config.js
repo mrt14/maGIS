@@ -5,7 +5,7 @@ App.DEM_CITE = { publisher: "Mapzen; U.S. Geological Survey; National Oceanic an
 // GEM-15 v1.1 (eksperimental, pracetak doi:10.31223/X55N75): dipakai profil garis dan statistik area. Atribusi wajib: "This dataset is produced by Google".
 App.GEM_CITE = { publisher: "Google Research", title: "GEM-15 v1.1: Near-Global Surface and Terrain Elevation Models (15 m). This dataset is produced by Google. CC BY 4.0", url: "https://doi.org/10.31223/X55N75" };
 App.config = {
-  version: "0.4.0",
+  version: "0.4.1",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -184,6 +184,7 @@ App.config = {
     ["suhu", "temperatur", "panas"],
     ["hujan", "curah hujan", "presipitasi"],
     ["vegetasi", "ndvi", "kehijauan"],
+    ["no2", "nitrogen dioksida", "polusi", "kualitas udara", "pencemaran udara", "tropomi"],
     ["sungai", "das", "bendungan"],
     ["batas", "administrasi"],
     ["sampah", "tpa"],
@@ -205,7 +206,8 @@ App.config = {
   // Katalog data global (v0.4.0): di bawah database geoportal, tidak ikut daftar tema instansi. Sumbernya tetap di geoportals.
   katalogGlobal: [
     { id: "iklim", name: "Iklim" },
-    { id: "tutupan", name: "Tutupan lahan" }
+    { id: "tutupan", name: "Tutupan lahan" },
+    { id: "udara", name: "Kualitas udara", tunggu: "data/udara/no2.json" } // disembunyikan sampai alur kerja no2.yml menghasilkan data
   ],
   geoportals: [
     // Batas wilayah: pengganti preset BIG (geoservices.big.go.id tidak menjawab dari luar, 20 Des 2026).
@@ -507,6 +509,14 @@ App.config = {
           note: "Klasifikasi otomatis 500 m untuk seluruh dunia. Kebun sawit dan karet sering terbaca sebagai hutan atau sabana berkayu; jangan dipakai untuk menghitung deforestasi. Hanya gambar, luasnya tidak bisa dihitung di maGIS." },
         { name: "Kehijauan vegetasi NDVI bulanan, 1 km (MODIS Terra)", path: "MODIS_Terra_L3_NDVI_Monthly", level: 7, step: "bulan", unit: "indeks NDVI", ramp: ["#f1ecec", "#b19883", "#8fb716", "#398700", "#056400", "#003601"], ticks: [0, 0.2, 0.4, 0.6, 0.8, 0.95],
           note: "Makin tinggi makin hijau dan rapat. NDVI tidak membedakan hutan, sawit, dan sawah yang sedang hijau; awan tebal di musim hujan menurunkan nilainya." }
+      ] },
+    // Berkas buatan sendiri: tools/no2.py lewat GitHub Actions (Earth Engine COPERNICUS/S5P/OFFL/L3_NO2). {b} = bulan; daftar bulan di index.
+    { id: "s5p", theme: "udara", agency: "Copernicus", name: "Copernicus Sentinel-5P", short: "Sentinel-5P", type: "raster", publisher: "Uni Eropa, ESA, dan Copernicus (Sentinel-5P TROPOMI)", credit: "Memuat data Copernicus Sentinel yang diolah, Sentinel-5P TROPOMI",
+      note: "Jumlah NO2 di kolom udara dari permukaan sampai sekitar 10 km, bukan kadar yang dihirup dan tidak bisa dibandingkan dengan baku mutu udara. Diukur satelit sekitar pukul 13.30 pada hari cukup cerah, jadi puncak lalu lintas pagi dan sore tidak terlihat. Piksel dengan kurang dari 4 lintasan bersih dikosongkan. Perubahan versi pengolahan dapat menimbulkan lompatan antartahun.",
+      items: [
+        { name: "NO2 troposfer bulanan, sekitar 5,5 km (Sentinel-5P)", path: "no2", step: "bulan", url: "data/udara/no2-{b}.tif", index: "data/udara/no2.json", scale: 1, unit: "µmol/m²", legend: "Mikromol NO2 per meter persegi, rata-rata sebulan.",
+          kosong: "Tidak ada data di titik ini: terlalu sedikit hari cerah pada bulan ini, atau di luar cakupan.", titik: "Rata-rata sebulan untuk satu piksel sekitar 5,5 km, bukan kadar di permukaan.",
+          keys: [["#fee5d9", "Kurang dari 15", 15], ["#fcbba1", "15 sampai 25", 25], ["#fc9272", "25 sampai 40", 40], ["#fb6a4a", "40 sampai 60", 60], ["#de2d26", "60 sampai 100", 100], ["#99000d", "100 atau lebih"]] }
       ] },
     // Esri Living Atlas, layanan terbuka tanpa kunci (CORS memantulkan asal). Data CC BY 4.0; layanannya di bawah ketentuan Esri. Tahun dibaca dari timeInfo.
     { id: "esri-lulc", theme: "tutupan", agency: "Impact Observatory dan Esri", name: "Sentinel-2 Land Cover", short: "Sentinel-2", type: "image", base: "https://ic.imagery1.arcgis.com/arcgis/rest/services",

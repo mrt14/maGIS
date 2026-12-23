@@ -1,0 +1,53 @@
+name: NO2 Sentinel-5P bulanan
+# Mengambil rata-rata bulanan NO2 dari Earth Engine, menyimpannya di data/udara/, lalu menerbitkan ulang halaman.
+# Perlu rahasia EE_KUNCI (isi berkas JSON kunci akun layanan). Lihat docs/NO2_SENTINEL5P.md.
+on:
+  schedule:
+    - cron: "17 19 18,26 * *" # tanggal 19 dan 27 pukul 02.17 WIB; yang kedua cadangan bila data sumber terlambat
+  workflow_dispatch:
+    inputs:
+      mulai:
+        description: Bulan paling awal (YYYY-MM)
+        default: "2024-01"
+      ulang:
+        description: Hitung ulang bulan yang sudah ada
+        type: boolean
+        default: false
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: no2
+jobs:
+  no2:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Pasang pustaka
+        run: "pip install --only-binary=:all: -r tools/syarat-no2.txt"
+      - name: Ambil dan olah
+        env:
+          EE_KUNCI: ${{ secrets.EE_KUNCI }}
+          EE_PROYEK: ${{ vars.EE_PROYEK }}
+          MULAI: ${{ inputs.mulai || '2024-01' }}
+          ULANG: ${{ inputs.ulang && '--ulang' || '' }}
+        run: python tools/no2.py --mulai "$MULAI" $ULANG
+      - name: Simpan dan terbitkan
+        if: ${{ !cancelled() }} # bulan yang berhasil tetap disimpan walau ada yang gagal
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add data/udara
+          if git diff --cached --quiet; then echo "Tidak ada data baru."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "Data NO2 Sentinel-5P: perbarui bulanan"
+          git pull -q --rebase
+          git push -q
+          # Push dari alur kerja tidak memicu penerbitan Pages, jadi diminta langsung.
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" --silent || echo "::warning::Data tersimpan, tetapi penerbitan Pages perlu dipicu manual."
