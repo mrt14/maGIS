@@ -1,7 +1,7 @@
 /* maGIS — konfigurasi. Dimuat pertama; tanpa ketergantungan. */
 window.App = window.App || {};
 App.config = {
-  version: "0.2.80",
+  version: "0.2.81",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -162,7 +162,7 @@ App.config = {
     ["amblesan", "subsiden", "penurunan muka tanah"],
     ["konservasi", "taman nasional"]
   ],
-  // Tampilan database geoportal per tema (v0.2.80). Sumber tetap didefinisikan di geoportals; tiap sumber punya theme dan agency,
+  // Tampilan database geoportal per tema (v0.2.81). Sumber tetap didefinisikan di geoportals; tiap sumber punya theme dan agency,
   // item boleh menimpanya. Judul kelompok di daftar = grup item + nama instansi.
   themes: [
     { id: "batas", name: "Batas administrasi dan negara" },

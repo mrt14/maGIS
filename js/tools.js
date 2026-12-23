@@ -59,7 +59,7 @@
       vecLayer({ type: "Feature", properties: {}, geometry: o.geom }, "#e8a317", function () { return esc(o.text); }).addTo(drawGroup);
     });
     var ul = $("#draw-list");
-    ul.innerHTML = drawn.length ? "" : "<li class='empty-box'>Belum ada objek. Pilih alat, lalu klik peta.</li>";
+    ul.innerHTML = drawn.length ? "" : "<li class='empty-box'>Belum ada objek. Pilih alat di kiri atas peta, lalu klik peta.</li>";
     drawn.forEach(function (o, i) {
       var li = document.createElement("li"), isArea = o.kind === "polygon" || o.kind === "circle"; li.className = "obj";
       li.innerHTML = "<label class='sr-only' for='dn-" + esc(o.id) + "'>Nama objek gambar</label><input id='dn-" + esc(o.id) + "' class='draw-name' type='text' maxlength='60' value='" + esc(o.name) + "'><span class='meta'>" + esc(o.text) + "</span><span class='row tight'>" + (isArea ? "<button type='button' class='small' data-a='analisis'>Pakai untuk analisis</button>" : "") + "<button type='button' class='small' data-a='zoom'>Zoom</button><button type='button' class='small' data-a='dl'>GeoJSON</button><button type='button' class='small danger' data-a='del' aria-label='Hapus objek " + (i + 1) + "'>Hapus</button></span>";
@@ -88,7 +88,9 @@
     document.body.classList.toggle("drawing", !!mode);
     var line = mode === "line" || mode === "polygon";
     $("#btn-draw-finish").hidden = !line; $("#btn-draw-cancel").hidden = !mode;
-    $("#draw-hint").textContent = mode ? HINT[mode] : "Pilih alat, lalu klik peta.";
+    $("#btn-draw-undo").hidden = !line; $("#draw-bar").hidden = !mode;
+    $("#draw-hint").textContent = mode ? HINT[mode] : "";
+    if (mode && window.innerWidth <= 820) A.openPanel(false); // lembar bawah menutupi area gambar
     if (mode) A.map.doubleClickZoom.disable(); else A.map.doubleClickZoom.enable();
     A.map.getContainer().style.cursor = mode ? "crosshair" : "";
   }
@@ -106,6 +108,7 @@
     A.log("gambar", o.name + ": " + o.text, { jenis: kind });
     A.toast(o.name + ": " + o.text);
   }
+  function undo() { if (pts.length) { pts.pop(); preview(); } }
   function finish() {
     if (mode === "line") {
       if (pts.length < 2) { A.toast("Garis butuh minimal dua simpul."); return; }
@@ -132,7 +135,15 @@
     pts.push(ll); preview();
   }
 
+  // Bilah alat di kiri atas peta, di bawah tombol zoom.
+  function buildToolbar() {
+    var Ctl = L.Control.extend({ options: { position: "topleft" }, onAdd: function () {
+      var c = $("#draw-tools"); c.hidden = false; L.DomEvent.disableClickPropagation(c); L.DomEvent.disableScrollPropagation(c); return c;
+    } });
+    new Ctl().addTo(A.map);
+  }
   function initDraw() {
+    buildToolbar();
     drawGroup = L.featureGroup(); A.layers.mount("gambar", drawGroup, 4); A.layers.provide(entries); tmp = L.layerGroup().addTo(A.map);
     var saved = A.store.get("magis.draw", []);
     drawn = Array.isArray(saved) ? saved.filter(function (o) { return o && o.geom && o.geom.type && o.kind; }) : [];
@@ -140,12 +151,13 @@
     renderDrawn();
     $$("#tool-grid button").forEach(function (b) { b.addEventListener("click", function () { setMode(b.dataset.tool); }); });
     $("#btn-draw-finish").addEventListener("click", finish);
+    $("#btn-draw-undo").addEventListener("click", undo);
     $("#btn-draw-cancel").addEventListener("click", function () { setMode(mode); });
     A.map.on("mousemove", function (e) { if (mode && pts.length) { cursor = e.latlng; preview(); } });
     A.map.on("dblclick", function () { if (mode === "line" || mode === "polygon") finish(); });
     document.addEventListener("keydown", function (e) {
       if (!mode || /INPUT|TEXTAREA|SELECT/.test((e.target.tagName || ""))) return;
-      if (e.key === "Enter") finish(); else if (e.key === "Escape") setMode(mode);
+      if (e.key === "Enter" && !(e.target.closest && e.target.closest("button"))) finish(); else if (e.key === "Backspace") { e.preventDefault(); undo(); } else if (e.key === "Escape") setMode(mode);
     });
     $("#btn-draw-export").addEventListener("click", function () {
       if (!drawn.length) { A.toast("Belum ada objek untuk diunduh."); return; }

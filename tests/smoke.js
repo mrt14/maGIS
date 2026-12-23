@@ -620,6 +620,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.click("#btn-draw-finish");
   ok(/Poligon, luas .* (ha|km²|m²), keliling/.test(await p.locator("#draw-list").innerText()), "poligon: luas dan keliling geodesik");
   await p.click('[data-tool=line]');
+  ok(await p.locator("#draw-bar").isVisible() && /Klik untuk menambah simpul/.test(await p.locator("#draw-hint").innerText()) && await p.locator("#map .leaflet-left #tool-grid").count() === 1, "alat gambar ada di peta; petunjuk dan tombol selesai muncul saat menggambar");
   await p.click("#map", { position: { x: 450, y: 600 } }); await p.click("#map", { position: { x: 650, y: 650 } }); await p.keyboard.press("Enter");
   ok(/Garis, panjang/.test(await p.locator("#draw-list").innerText()), "garis: panjang");
   await p.click('[data-tool=circle]');
@@ -731,7 +732,17 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await mp.click("#btn-accept");
   await mp.click("#t-cari");
   const box = await mp.locator("#panel").boundingBox();
-  ok(box.width >= 359 && Math.abs(box.height - 740 * 0.55) < 6, "panel menjadi lembar bawah setinggi 55%");
+  const ruang = await mp.evaluate(() => innerHeight - document.getElementById("topbar").offsetHeight - document.getElementById("statusbar").offsetHeight);
+  ok(Math.abs(box.height / ruang - 0.55) < 0.02, "panel menjadi lembar bawah setinggi 55% ruang peta");
+  ok(await mp.evaluate(() => [...document.querySelectorAll("#nav [role=tab]")].every(b => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && b.scrollWidth <= b.clientWidth + 1; })), "ketujuh menu terlihat utuh di 360 px");
+  const tinggi = async () => { await mp.waitForTimeout(280); return (await mp.locator("#panel").boundingBox()).height / ruang; };
+  const seret = async dy => { const h = await mp.locator("#panel-title").boundingBox(); await mp.mouse.move(120, h.y + 8); await mp.mouse.down(); await mp.mouse.move(120, h.y + 8 + dy, { steps: 5 }); await mp.mouse.up(); };
+  await seret(-ruang * 0.4); ok(Math.abs(await tinggi() - 1) < 0.02, "lembar diseret ke atas menjadi penuh");
+  await seret(ruang * 0.7); ok(Math.abs(await tinggi() - 0.24) < 0.03, "lembar diseret ke bawah menjadi ringkas");
+  await mp.click("#sheet-grip"); ok(Math.abs(await tinggi() - 0.55) < 0.02, "ketuk pegangan menaikkan lembar");
+  await mp.click("[data-tool=polygon]");
+  ok(!(await mp.locator("#panel").isVisible()) && await mp.locator("#draw-bar").isVisible(), "alat gambar di ponsel menutup lembar supaya peta terlihat");
+  await mp.click("#btn-draw-cancel"); await mp.click("#t-cari");
   ok(await mp.evaluate(() => document.documentElement.scrollWidth <= 360), "tanpa gulir horizontal di 360 px");
   await mp.screenshot({ path: process.env.SHOT_MOBILE || path.join(tmp, "mobile.png") });
 

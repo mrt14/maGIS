@@ -123,7 +123,7 @@
   A.showTab = function (name, opt) {
     activeTab = name;
     $$(".tabpanel").forEach(function (p) { p.hidden = p.id !== "tab-" + name; });
-    var btn = $("#t-" + name); $("#panel-title").textContent = btn ? (btn.firstChild.textContent || btn.textContent) : "";
+    var btn = $("#t-" + name); $("#panel-title").textContent = btn ? btn.querySelector(".t-l").textContent : "";
     if (!opt || opt.open !== false) A.openPanel(true); else syncTabs();
     if (name === "riset") renderCitePreview();
   };
@@ -145,6 +145,36 @@
         !$("#disclaimer").open && document.activeElement && $("#panel").contains(document.activeElement)) A.openPanel(false);
     });
     $("#app").classList.add("panel-closed");
+    initSheet();
+  }
+
+  // Ponsel: panel berupa lembar bawah dengan tiga tinggi. Seret kepala panel, ketuk pegangan, atau tombol panah pada pegangan.
+  function initSheet() {
+    var pn = $("#panel"), head = $("#panel-head"), gp = $("#sheet-grip"), STOPS = [0.24, 0.55, 1], at = 1, start = null;
+    var room = function () { return window.innerHeight - $("#topbar").offsetHeight - $("#statusbar").offsetHeight; };
+    var set = function (i) { at = Math.max(0, Math.min(2, i)); document.documentElement.style.setProperty("--sheet-h", Math.round(room() * STOPS[at]) + "px"); };
+    A.sheet = function (i) { set(i); };
+    head.addEventListener("pointerdown", function (e) {
+      if (window.innerWidth > 820 || e.button || e.target.closest("#btn-panel-close")) return;
+      start = { y: e.clientY, h: pn.offsetHeight, moved: false, grip: !!e.target.closest("#sheet-grip") }; head.setPointerCapture(e.pointerId); pn.classList.add("is-drag");
+    });
+    head.addEventListener("pointermove", function (e) {
+      if (!start) return; var d = start.y - e.clientY; if (Math.abs(d) > 4) start.moved = true;
+      document.documentElement.style.setProperty("--sheet-h", Math.max(60, Math.min(room(), start.h + d)) + "px");
+    });
+    var end = function () {
+      if (!start) return; var s = start, r = pn.offsetHeight / room(); start = null; pn.classList.remove("is-drag");
+      if (!s.moved) { set(s.grip ? (at + 1) % 3 : at); return; }
+      if (r < 0.12) { set(1); A.openPanel(false); return; }
+      set(STOPS.map(function (v, i) { return [Math.abs(v - r), i]; }).sort(function (a, b) { return a[0] - b[0]; })[0][1]);
+    };
+    head.addEventListener("pointerup", end); head.addEventListener("pointercancel", end);
+    gp.addEventListener("keydown", function (e) {
+      var d = e.key === "ArrowUp" ? 1 : e.key === "ArrowDown" ? -1 : 0; if (d) { e.preventDefault(); set(at + d); }
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); set((at + 1) % 3); }
+    });
+    window.addEventListener("resize", function () { set(at); });
+    set(1);
   }
 
   /* ---------- peta ---------- */

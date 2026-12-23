@@ -12,21 +12,21 @@ if (!location.hash) location.replace("beranda.html");</script>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/tokens.css?v=0.2.80">
-<link rel="stylesheet" href="css/app.css?v=0.2.80">
+<link rel="stylesheet" href="css/tokens.css?v=0.2.81">
+<link rel="stylesheet" href="css/app.css?v=0.2.81">
 </head>
 <body>
 <div id="app">
   <header id="topbar">
     <button type="button" id="btn-home" class="brand" aria-label="maGIS: buka layar awal" aria-haspopup="dialog"><img src="assets/mark.svg" width="28" height="28" alt=""><span class="brand-name">ma<b>GIS</b></span></button>
     <nav id="nav" role="tablist" aria-label="Menu maGIS">
-      <button role="tab" id="t-cari" data-tab="cari" aria-selected="false" aria-expanded="false" aria-controls="panel">Cari</button>
-      <button role="tab" id="t-sekitar" data-tab="sekitar" aria-selected="false" aria-expanded="false" aria-controls="panel">Sekitar</button>
-      <button role="tab" id="t-geodata" data-tab="geodata" aria-selected="false" aria-expanded="false" aria-controls="panel">Geodata<span class="badge" id="bd-geodata" hidden></span></button>
-      <button role="tab" id="t-gambar" data-tab="gambar" aria-selected="false" aria-expanded="false" aria-controls="panel">Gambar</button>
-      <button role="tab" id="t-geotools" data-tab="geotools" aria-selected="false" aria-expanded="false" aria-controls="panel">GeoTools</button>
-      <button role="tab" id="t-riset" data-tab="riset" aria-selected="false" aria-expanded="false" aria-controls="panel">Riset</button>
-      <button role="tab" id="t-info" data-tab="info" aria-selected="false" aria-expanded="false" aria-controls="panel">Info</button>
+      <button role="tab" id="t-cari" data-tab="cari" aria-selected="false" aria-expanded="false" aria-controls="panel"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><span class="t-l">Cari</span></button>
+      <button role="tab" id="t-sekitar" data-tab="sekitar" aria-selected="false" aria-expanded="false" aria-controls="panel"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg><span class="t-l">Sekitar</span></button>
+      <button role="tab" id="t-geodata" data-tab="geodata" aria-selected="false" aria-expanded="false" aria-controls="panel"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg><span class="t-l">Geodata</span><span class="badge" id="bd-geodata" hidden></span></button>
+      <button role="tab" id="t-gambar" data-tab="gambar" aria-selected="false" aria-expanded="false" aria-controls="panel"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 1-4.5L16 4.500l3.500 3.500L8.500 19z"/><path d="m13.500 7 3.500 3.500"/></svg><span class="t-l">Gambar</span></button>
+      <button role="tab" id="t-geotools" data-tab="geotools" aria-selected="false" aria-expanded="false" aria-controls="panel"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/></svg><span class="t-l">GeoTools</span></button>
+      <button role="tab" id="t-riset" data-tab="riset" aria-selected="false" aria-expanded="false" aria-controls="panel"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5z"/><path d="M8.500 11h7M8.500 15h7"/></svg><span class="t-l">Riset</span></button>
+      <button role="tab" id="t-info" data-tab="info" aria-selected="false" aria-expanded="false" aria-controls="panel"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.500v.1"/></svg><span class="t-l">Info</span></button>
     </nav>
     <span class="spacer"></span>
     <button id="btn-print" class="top-btn" type="button">Cetak</button>
@@ -34,9 +34,10 @@ if (!location.hash) location.replace("beranda.html");</script>
   </header>
 
   <aside id="panel" aria-label="Panel maGIS">
-    <div class="panel-head">
+    <div class="panel-head" id="panel-head">
+      <button id="sheet-grip" type="button" class="sheet-grip" aria-label="Ubah tinggi panel"><span></span></button>
       <h2 id="panel-title" class="card-title">Cari</h2>
-      <button id="btn-panel-close" type="button" class="small">Tutup</button>
+      <button id="btn-panel-close" type="button" class="icon-btn" aria-label="Tutup panel" title="Tutup panel"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
 
     <!-- CARI -->
@@ -134,18 +135,7 @@ if (!location.hash) location.replace("beranda.html");</script>
 
     <!-- GAMBAR -->
     <section class="tabpanel" id="tab-gambar" role="tabpanel" aria-labelledby="t-gambar" hidden>
-      <h2 class="section-label">Alat gambar</h2>
-      <div id="tool-grid" class="tool-grid">
-        <button type="button" data-tool="point" aria-pressed="false">Titik</button>
-        <button type="button" data-tool="line" aria-pressed="false">Garis</button>
-        <button type="button" data-tool="polygon" aria-pressed="false">Poligon</button>
-        <button type="button" data-tool="circle" aria-pressed="false">Lingkaran</button>
-      </div>
-      <p id="draw-hint" class="hint" aria-live="polite">Pilih alat, lalu klik peta.</p>
-      <div class="row">
-        <button id="btn-draw-finish" type="button" hidden>Selesai</button>
-        <button id="btn-draw-cancel" type="button" hidden>Batal</button>
-      </div>
+      <p class="hint">Alat titik, garis, poligon, dan lingkaran ada di kiri atas peta, di bawah tombol zoom. Panjang dan luas langsung diukur.</p>
       <h2 class="section-label">Objek gambar</h2>
       <p class="hint">Tiap objek diberi nama dan tersimpan sementara di peramban ini sampai Anda menghapusnya. Namanya bisa diubah. Objek tampil sebagai sumber di GeoTools; poligon dan lingkaran juga bisa dipakai sebagai area Hitung tumpang susun.</p>
       <ul id="draw-list" class="plain-list"></ul>
@@ -158,10 +148,10 @@ if (!location.hash) location.replace("beranda.html");</script>
     <!-- GEOTOOLS -->
     <section class="tabpanel" id="tab-geotools" role="tabpanel" aria-labelledby="t-geotools" hidden>
       <h2 class="section-label">Impor data</h2>
-      <div id="import-drop" class="empty-box" tabindex="0">
-        Seret berkas ke sini, atau pilih berkas. GeoJSON, SHP (zip, WGS84), KML, GPX, CSV berkolom lat dan lon.
+      <div id="import-drop" class="empty-box drop" role="button" tabindex="0">
+        <strong>Pilih berkas</strong> atau seret ke sini. GeoJSON, SHP (zip, WGS84), KML, GPX, CSV berkolom lat dan lon.
       </div>
-      <div class="row"><label class="sr-only" for="import-file">Pilih berkas</label><input id="import-file" type="file" multiple accept=".geojson,.json,.zip,.kml,.gpx,.csv,.txt"></div>
+      <label class="sr-only" for="import-file">Pilih berkas</label><input id="import-file" class="sr-only" tabindex="-1" type="file" multiple accept=".geojson,.json,.zip,.kml,.gpx,.csv,.txt">
       <p id="import-status" class="meta" aria-live="polite">Berkas diproses di peramban Anda dan tidak diunggah.</p>
       <ul id="source-list" class="plain-list"></ul>
 
@@ -256,6 +246,20 @@ if (!location.hash) location.replace("beranda.html");</script>
 
   <main id="mapwrap">
     <div id="map" tabindex="0" aria-label="Peta interaktif"></div>
+    <div id="draw-tools" class="leaflet-bar map-tools" hidden>
+      <div id="tool-grid" class="tool-grid" role="toolbar" aria-label="Alat gambar dan ukur">
+        <button type="button" data-tool="point" aria-pressed="false" aria-label="Gambar titik" title="Gambar titik"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/></svg></button>
+        <button type="button" data-tool="line" aria-pressed="false" aria-label="Gambar garis" title="Gambar garis"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 18 5-9 4 5 5-9"/><circle cx="5" cy="18" r="1.800" fill="currentColor"/><circle cx="19" cy="5" r="1.800" fill="currentColor"/></svg></button>
+        <button type="button" data-tool="polygon" aria-pressed="false" aria-label="Gambar poligon" title="Gambar poligon"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 4 8 6-3 9H7l-3-9z"/></svg></button>
+        <button type="button" data-tool="circle" aria-pressed="false" aria-label="Gambar lingkaran" title="Gambar lingkaran"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></button>
+      </div>
+    </div>
+    <div id="draw-bar" class="draw-bar" hidden>
+      <p id="draw-hint" aria-live="polite"></p>
+      <button id="btn-draw-undo" type="button" class="small" hidden>Urungkan</button>
+      <button id="btn-draw-finish" type="button" class="small btn-primary" hidden>Selesai</button>
+      <button id="btn-draw-cancel" type="button" class="small" hidden>Batal</button>
+    </div>
   </main>
 
   <footer id="statusbar" class="meta" role="status">
@@ -308,13 +312,13 @@ if (!location.hash) location.replace("beranda.html");</script>
 <script src="vendor/turf.min.js"></script>
 <script src="vendor/shp.min.js"></script>
 <script src="vendor/togeojson.umd.js"></script>
-<script src="js/config.js?v=0.2.80"></script>
-<script src="js/geo.js?v=0.2.80"></script>
-<script src="js/core.js?v=0.2.80"></script>
-<script src="js/layers.js?v=0.2.80"></script>
-<script src="js/geoportal.js?v=0.2.80"></script>
-<script src="js/context.js?v=0.2.80"></script>
-<script src="js/tools.js?v=0.2.80"></script>
+<script src="js/config.js?v=0.2.81"></script>
+<script src="js/geo.js?v=0.2.81"></script>
+<script src="js/core.js?v=0.2.81"></script>
+<script src="js/layers.js?v=0.2.81"></script>
+<script src="js/geoportal.js?v=0.2.81"></script>
+<script src="js/context.js?v=0.2.81"></script>
+<script src="js/tools.js?v=0.2.81"></script>
 <script>App.start();</script>
 </body>
 </html>
