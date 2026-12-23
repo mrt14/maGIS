@@ -88,7 +88,7 @@
       return "<section class='ins-layer'><h4 title='" + esc(l.name) + "'>" + esc(l.label) + "</h4>" + (l.info ? "<p class='meta'>" + esc(l.info) + "</p>" : "") + "<div class='ins-body' aria-live='polite'>" +
         (l.can ? "<p class='hint'>Memuat…</p>" : "<p class='hint'>Layer ini hanya berupa gambar; atributnya tidak bisa dibaca.</p>") + "</div></section>";
     }).join("") + (all.length > POINT_MAX ? "<p class='meta'>Hanya " + POINT_MAX + " layer pertama yang dibaca.</p>" : "") +
-      "<p class='meta ins-foot'><span translate='no'>" + esc(G.fmtDD(ll.lat, ll.lng)) + "</span><br>Informatif dan tidak resmi; bukan dasar keputusan hukum, perizinan, atau batas tanah.</p>";
+      "<p class='meta ins-foot'><span translate='no'>" + esc(G.fmtDD(ll.lat, ll.lng)) + "</span></p>";
     var pop = L.popup({ className: "ins-pop", minWidth: Math.min(260, size.x - 60), maxWidth: Math.min(380, size.x - 50), maxHeight: Math.max(160, Math.min(360, (size.y - (bottom > 10 ? bottom : 0)) * 0.7)),
       autoPanPaddingTopLeft: [wide ? 50 : 10, 10], autoPanPaddingBottomRight: [right, bottom] }).setLatLng(ll).setContent(box);
     // Di ponsel tombol pojok peta disembunyikan selama jendela terbuka supaya tidak menutupi tabel.
