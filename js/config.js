@@ -1,7 +1,7 @@
 /* maGIS — konfigurasi. Dimuat pertama; tanpa ketergantungan. */
 window.App = window.App || {};
 App.config = {
-  version: "0.2.76",
+  version: "0.2.77",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -156,7 +156,7 @@ App.config = {
     ["amblesan", "subsiden", "penurunan muka tanah"],
     ["konservasi", "taman nasional"]
   ],
-  // Tampilan database geoportal per tema (v0.2.76). Sumber tetap didefinisikan di geoportals; tiap sumber punya theme dan agency,
+  // Tampilan database geoportal per tema (v0.2.77). Sumber tetap didefinisikan di geoportals; tiap sumber punya theme dan agency,
   // item boleh menimpanya. Judul kelompok di daftar = grup item + nama instansi.
   themes: [
     { id: "batas", name: "Batas administrasi dan negara" },
@@ -314,6 +314,12 @@ App.config = {
     // padang lamun, substrat dasar, OECM, potensi karang, dan data KK 2025 dari katalog KKP tidak ada di folder PUBLIK.
     // Layer 35 (Zonasi Kawasan Konservasi Perairan) tidak dipakai: query gagal dan gambar kosong di semua uji.
     // legend: id sublayer yang legendanya dibaca bila layers menunjuk sublayer grup (legenda server per sublayer, bukan per grup).
+    // WIUP di geoportal ESDM (folder publik gis1), sudah dipotong menurut fungsi kawasan hutan.
+    { id: "esdm-minerba", theme: "geologi", agency: "Kementerian ESDM", name: "Kementerian ESDM: izin tambang", short: "ESDM", type: "map",
+      publisher: "Kementerian Energi dan Sumber Daya Mineral",
+      base: "https://geoportal.esdm.go.id/gis1/rest/services",
+      note: "Wilayah izin usaha pertambangan yang ditumpangsusunkan dengan kawasan hutan, data Maret 2026. Satu izin bisa terpecah menjadi beberapa potongan. Bukan dasar penetapan atau perizinan.",
+      items: [ { name: "WIUP menurut fungsi kawasan hutan (Maret 2026)", path: "Overlay_WIUP_vs_Kawasan_Hutan" } ] },
     { id: "esdm-migas", theme: "geologi", agency: "Kementerian ESDM", name: "Kementerian ESDM: cadangan migas", short: "ESDM", type: "map", publisher: "Kementerian Energi dan Sumber Daya Mineral",
       base: "https://geoportal.esdm.go.id/gis3/rest/services/DMEP",
       note: "Status cadangan 1 Januari 2025. Angka adalah total satu wilayah, bukan per lapangan atau blok; poligon hanya menandai anggota wilayah itu. Server tidak menyebut satuan. P1 terbukti, P2 mungkin, P3 harapan.",

@@ -229,5 +229,7 @@ test("cleanAttrs tidak membocorkan nama orang, alamat, telepon, dan nomor bidang
   const izin = { nmoprt: "Budi", tipopr: "SDR", adoprt: "Jl. A 1", phoprt: "0812", remark: "x", locate: "y", commdt: "Pasir" };
   assert.deepStrictEqual(G.cleanAttrs(izin), [["tipopr", "SDR"], ["commdt", "Pasir"]]);
   assert.deepStrictEqual(G.cleanAttrs({ nmoprt: "PT Contoh", tipopr: "PT", phoprt: "021" }), [["Pemegang izin", "PT Contoh"], ["tipopr", "PT"]]);
+  assert.deepStrictEqual(G.cleanAttrs({ nama_usaha: "Budi", badan_usah: "SDR", pejabat: "x", lokasi: "Desa A" }), [["badan_usah", "SDR"]]);
+  assert.deepStrictEqual(G.cleanAttrs({ nama_usaha: "PT Contoh", badan_usah: "PT", pejabat: "x" }), [["Pemegang izin", "PT Contoh"], ["badan_usah", "PT"]]);
   assert.deepStrictEqual(G.cleanAttrs({ kelurahan: "Sari", nib: "123" }), [["kelurahan", "Sari"]]);
 });

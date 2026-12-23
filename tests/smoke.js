@@ -495,7 +495,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   const ereqs = []; p.on("request", r => { if (/geoportal\.esdm\.go\.id.*\/export\?/.test(r.url())) ereqs.push(r.url()); });
   await p.selectOption("#gpt-preset", "geologi");
   await bukaSemua();
-  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 18, "tema Geologi dan energi: 18 layer");
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 19, "tema Geologi dan energi: 19 layer");
   await p.selectOption("#gpt-preset", "bencana");
   await bukaSemua();
   await p.locator("#gpt-list label", { hasText: "Patahan aktif, skala besar" }).locator("input").check();

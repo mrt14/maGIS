@@ -353,10 +353,11 @@
   var BADAN_USAHA = /^(PT|CV|PD|PERUM|KOPERASI|KUD|KSU)$/i;
   var FIELD_NAMES = { mikon_p1: "Minyak dan kondensat P1", mikon_p2: "Minyak dan kondensat P2", mikon_p3: "Minyak dan kondensat P3", gas_p1: "Gas P1", gas_p2: "Gas P2", gas_p3: "Gas P3", status_cad: "Status cadangan per", kode_khg: "Kode KHG", peat_thick: "Tebal gambut", tnh_gambut: "Jenis tanah", feg_peat: "Fungsi menurut tebal gambut", feg_50k: "Fungsi ekosistem gambut" };
   G.cleanAttrs = function (attrs) {
-    var a = attrs || {}, tambang = "nmoprt" in a, badan = tambang && BADAN_USAHA.test(String(a.tipopr || "").trim());
-    var keys = Object.keys(a).filter(function (k) { return !SKIP_FIELD.test(k) && !(tambang && /^(remark|locate)$/i.test(k)); });
+    // Dua skema: Satu Peta (nmoprt, tipopr) dan geoportal ESDM (nama_usaha, badan_usah).
+    var a = attrs || {}, tambang = "nmoprt" in a || "nama_usaha" in a, badan = tambang && BADAN_USAHA.test(String(a.tipopr || a.badan_usah || "").trim());
+    var keys = Object.keys(a).filter(function (k) { return !SKIP_FIELD.test(k) && !(tambang && /^(remark|locate|lokasi|pejabat|nama_usaha)$/i.test(k)); });
     var rows = keys.map(function (k) { return [k, String(a[k] == null ? "" : a[k]).trim()]; });
-    if (badan) rows.unshift(["Pemegang izin", String(a.nmoprt == null ? "" : a.nmoprt).trim()]);
+    if (badan) rows.unshift(["Pemegang izin", String(a.nmoprt || a.nama_usaha || "").trim()]);
     return rows
       .filter(function (r) { return r[1] !== "" && !/^(-|null|<null>|nodata)$/i.test(r[1]); })
       .map(function (r) { return [FIELD_NAMES[r[0].toLowerCase()] || r[0], r[1]]; });
