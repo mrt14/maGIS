@@ -53,7 +53,8 @@
   }
   function persist() { A.store.set("magis.draw", drawn); }
   function renderDrawn() {
-    drawGroup.clearLayers();
+    if (drawn.length) A.layers.mount("gambar", drawGroup, 4);
+    drawGroup.clearLayers(); A.layers.refresh();
     drawn.forEach(function (o) {
       vecLayer({ type: "Feature", properties: {}, geometry: o.geom }, "#e8a317", function () { return esc(o.text); }).addTo(drawGroup);
     });
@@ -132,7 +133,7 @@
   }
 
   function initDraw() {
-    drawGroup = L.featureGroup().addTo(A.map); tmp = L.layerGroup().addTo(A.map);
+    drawGroup = L.featureGroup(); A.layers.mount("gambar", drawGroup, 4); A.layers.provide(entries); tmp = L.layerGroup().addTo(A.map);
     var saved = A.store.get("magis.draw", []);
     drawn = Array.isArray(saved) ? saved.filter(function (o) { return o && o.geom && o.geom.type && o.kind; }) : [];
     drawn.forEach(function (o) { if (!o.id) o.id = uid(); o.name = typeof o.name === "string" && o.name ? o.name : defaultName(o.kind); });
@@ -159,22 +160,22 @@
   A.sources = [];
   function addSource(name, fc, origin, params) {
     var color = COLORS[A.sources.length % COLORS.length];
-    var layer = vecLayer(fc, color, function (f) { return popupFor(f.properties); }).addTo(A.map);
+    var layer = vecLayer(fc, color, function (f) { return popupFor(f.properties); });
     var s = { id: uid(), name: name, fc: fc, layer: layer, color: color, origin: origin, visible: true, date: today() };
-    A.sources.push(s); renderSources(); refreshSelects();
+    A.sources.push(s); A.layers.mount("src-" + s.id, layer, 3); renderSources(); refreshSelects();
     try { var b = layer.getBounds(); if (b.isValid()) A.map.fitBounds(b, { padding: [30, 30], maxZoom: 17 }); } catch (e) { /* kosong */ }
     A.log(origin === "geoproses" ? "geoproses" : "impor", name + ": " + fc.features.length + " objek", params || {});
     return s;
   }
   function renderSources() {
-    var ul = $("#source-list");
+    var ul = $("#source-list"); A.layers.refresh();
     ul.innerHTML = A.sources.length ? "" : "<li class='empty-box'>Belum ada data. Impor berkas atau jalankan geoprocessing.</li>";
     A.sources.forEach(function (s) {
       var li = document.createElement("li"); li.className = "obj";
       li.innerHTML = "<label><input type='checkbox' " + (s.visible ? "checked" : "") + " aria-label='Tampilkan " + esc(s.name) + "'> <b>" + esc(s.name) + "</b></label>" +
         "<span class='meta'>" + s.fc.features.length + " objek · " + esc(s.origin) + " · " + esc(G.formatDateID(s.date + "T12:00:00Z")) + "</span>" +
         "<span class='row tight'><button type='button' class='small' data-a='zoom'>Zoom</button><button type='button' class='small' data-a='gj'>GeoJSON</button><button type='button' class='small' data-a='csv'>CSV</button><button type='button' class='small danger' data-a='del'>Hapus</button></span>";
-      li.querySelector("input").addEventListener("change", function (e) { s.visible = e.target.checked; if (s.visible) s.layer.addTo(A.map); else A.map.removeLayer(s.layer); });
+      li.querySelector("input").addEventListener("change", function (e) { A.layers.setHidden("src-" + s.id, !e.target.checked); });
       li.addEventListener("click", function (e) {
         var a = e.target.getAttribute && e.target.getAttribute("data-a"); if (!a) return;
         var meta = { nama: s.name, sumber: s.origin + " (maGIS)", tanggal: s.date };
@@ -185,6 +186,17 @@
       });
       ul.appendChild(li);
     });
+  }
+
+  // Entri untuk Layer aktif. Di sana hanya bisa disembunyikan; menghapus data tetap di tab Gambar dan GeoTools.
+  function entries() {
+    var sw = function (color, text) { return function (box) { box.innerHTML = "<div class='gl-sym'><span class='gl-nosym' style='background:" + color + "'></span><span>" + esc(text) + "</span></div>"; }; };
+    var l = A.sources.map(function (s) {
+      return { id: "src-" + s.id, name: s.name, rank: 3, layer: s.layer, source: s.origin + " (maGIS)", status: s.fc.features.length + " objek", legend: sw(s.color, "Objek " + s.name),
+        onHide: function (v) { if (s.visible === v) { s.visible = !v; renderSources(); } } };
+    });
+    if (drawn.length) l.push({ id: "gambar", name: "Objek gambar", rank: 4, layer: drawGroup, source: "gambar Anda", status: drawn.length + " objek", legend: sw("#e8a317", "Titik, garis, poligon, lingkaran") });
+    return l;
   }
 
   function assertWGS84(fc) {

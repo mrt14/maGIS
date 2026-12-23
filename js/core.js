@@ -492,12 +492,6 @@
     $$("input[name=base]").forEach(function (r) { r.checked = r.value === A.base; });
   }
 
-  function setOpacity(st, v) {
-    if (!st.layer) return;
-    if (st.layer.setOpacity) st.layer.setOpacity(v);
-    else if (st.layer.eachLayer) st.layer.eachLayer(function (l) { if (l.setStyle) l.setStyle({ opacity: v, fillOpacity: v * 0.7 }); });
-  }
-
   // Rincian kabel (satu CSV untuk semua) dimuat saat klik pertama. Gagal: nama kabel tetap tampil.
   var kabelRows = null;
   async function kabelDetail(def, p, line) {
@@ -730,7 +724,7 @@
       await fillNowcast(g, st);
       clearInterval(st.timer);
       st.timer = setInterval(function () {
-        fillNowcast(g, st).then(function () { setNote(def.id, st.note); setOpacity(st, st.opacity); })
+        fillNowcast(g, st).then(function () { setNote(def.id, st.note); })
           .catch(function (e) { setNote(def.id, "Pembaruan gagal: " + e.message + ". Data sebelumnya tetap tampil.", true); });
       }, 10 * 60 * 1000);
       return g;
@@ -768,6 +762,7 @@
   }
 
   function setNote(id, text, isErr) {
+    var s = A.layerState[id]; if (s) { s.status = text; s.error = !!isErr; if (A.layers) A.layers.refresh(); }
     var el = $("#ls-" + id); if (!el) return; el.textContent = text; el.className = "meta" + (isErr ? " error" : "");
   }
 
@@ -779,6 +774,7 @@
       var b = $("#bd-" + x[0]); if (!b) return;
       b.hidden = !x[1]; b.textContent = x[1]; b.setAttribute("aria-label", x[1] + " " + x[2]);
     });
+    if (A.layers) A.layers.refresh();
   };
 
   async function toggleLayer(def, on) {
@@ -811,7 +807,7 @@
         }
       }
       if (!st.on) return; // dimatikan saat memuat
-      st.layer.addTo(A.map); setOpacity(st, st.opacity);
+      A.layers.mount("pantau-" + def.id, st.layer, st.layer instanceof L.TileLayer ? 0 : 2, st.layer instanceof L.TileLayer ? 0.85 : 1);
       setNote(def.id, st.note || "Aktif.");
       A.log("layer", "Mengaktifkan " + def.name, { sumber: def.cite.publisher });
     } catch (e) {
@@ -823,7 +819,7 @@
   function buildLayerUI() {
     var box = $("#layer-list");
     C.layers.forEach(function (def) {
-      var st = A.layerState[def.id] = { def: def, on: false, layer: null, opacity: 0.85 };
+      var st = A.layerState[def.id] = { def: def, on: false, layer: null };
       // Kartu ringkas: judul dan status selalu tampil; rincian (keterangan, metadata, legenda, opasitas, tanggal, Kutip)
       // hanya saat layer menyala, seperti legenda layer geoportal.
       var el = document.createElement("div"); el.className = "card layer-item"; st.ui = el;
@@ -832,8 +828,7 @@
         "<p class='meta layer-status' id='ls-" + def.id + "' aria-live='polite'></p>" +
         "<div class='layer-detail' hidden><p class='meta'>" + esc(def.note) + "</p>" +
         "<p class='meta'>Resolusi: " + esc(def.meta.resolusi) + " · Cakupan: " + esc(def.meta.cakupan) + " · Pembaruan: " + esc(def.meta.pembaruan) + "</p>" +
-        "<p class='meta'>Legenda: " + esc(def.legend) + "</p>" +
-        "<div class='row'><label class='field-label' for='lo-" + def.id + "'>Opasitas</label><input type='range' id='lo-" + def.id + "' min='0.1' max='1' step='0.05' value='0.85'></div></div>";
+        "</div>";
       var det = el.querySelector(".layer-detail");
       var extra = document.createElement("div"); extra.className = "stack";
       if (def.kind === "gibs") {
@@ -851,7 +846,16 @@
       var cb = el.querySelector("#lc-" + def.id);
       // Kotak bisa tercentang atau lepas oleh kode (mis. layer gagal); rincian mengikuti keadaan kotak.
       cb.addEventListener("change", function (e) { det.hidden = !e.target.checked; toggleLayer(def, e.target.checked).then(function () { det.hidden = !cb.checked; }); });
-      el.querySelector("#lo-" + def.id).addEventListener("input", function (e) { st.opacity = parseFloat(e.target.value); setOpacity(st, st.opacity); });
+    });
+  }
+
+  // Entri layer pantauan untuk daftar Layer aktif.
+  function monitorEntries() {
+    return Object.keys(A.layerState).filter(function (k) { return A.layerState[k].on; }).map(function (k) {
+      var s = A.layerState[k], def = s.def, raster = def.kind === "gibs" || def.kind === "rainviewer";
+      return { id: "pantau-" + k, name: def.name, rank: raster ? 0 : 2, layer: raster ? null : s.layer, source: def.cite.publisher, status: s.status, error: s.error,
+        legend: function (box) { box.innerHTML = "<p class='meta'>" + esc(def.legend) + "</p>"; },
+        off: function () { var cb = $("#lc-" + k); cb.checked = false; cb.dispatchEvent(new Event("change", { bubbles: true })); } };
     });
   }
 
@@ -885,7 +889,7 @@
     var fill = function () {
       var t = $("#print-title").value.trim() || "Peta maGIS", c = A.map.getCenter();
       $("#print-h1").textContent = t;
-      var layers = Object.keys(A.layerState).filter(function (k) { return A.layerState[k].on; }).map(function (k) { return A.layerState[k].def.name; });
+      var layers = A.layers.order().filter(function (e) { return !e.hidden; }).map(function (e) { return e.name; });
       $("#print-sub").textContent = "Pusat " + G.fmtDD(c.lat, c.lng) + " · zoom " + A.map.getZoom() + " · " + G.formatDateTimeID(new Date()) +
         " · Peta dasar: " + A.base + (layers.length ? " · Layer: " + layers.join(", ") : "");
       A.map.invalidateSize();
@@ -908,7 +912,7 @@
   A.start = function () {
     G.setProj(window.proj4);
     initTabs(); initMap(); initLocate(); initSearch(); initRegions(); initFavs();
-    buildBaseUI(); buildLayerUI(); buildInfo(); initResearch(); initPrint();
+    buildBaseUI(); A.layers.init(); A.layers.provide(monitorEntries); buildLayerUI(); buildInfo(); initResearch(); initPrint();
     A.context.init(); A.tools.init(); A.geoportal.init();
     initHome();
     A.showTab("cari", { open: false });

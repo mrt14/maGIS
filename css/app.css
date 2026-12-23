@@ -22,7 +22,7 @@ code { font-size: 0.9em; }
 #app.panel-closed #panel { visibility: hidden; }
 #topbar { grid-area: top; min-width: 0; display: flex; align-items: center; gap: var(--space-md); padding: 0 var(--space-lg); background: var(--brand); color: var(--brand-ink); }
 #panel { grid-area: panel; background: var(--panel); border-right: 1px solid var(--line); overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
-#mapwrap { grid-area: map; position: relative; min-height: 0; background: var(--map-ground); }
+#mapwrap { grid-area: map; container-type: size; position: relative; min-height: 0; background: var(--map-ground); }
 #map { position: absolute; inset: 0; }
 #statusbar { grid-area: status; display: flex; gap: var(--space-lg); align-items: center; padding: 0 var(--space-lg); background: var(--panel); border-top: 1px solid var(--line); color: var(--muted); overflow: hidden; white-space: nowrap; }
 #st-msg { overflow: hidden; text-overflow: ellipsis; }
@@ -129,7 +129,9 @@ dialog ul { padding-left: 1.2rem; margin: var(--space-md) 0; display: flex; flex
 /* cetak */
 @media print {
   @page { margin: 12mm; }
-  #topbar, #panel, #statusbar, #toast, .leaflet-control-zoom, .base-ctl, dialog { display: none !important; }
+  #topbar, #panel, #statusbar, #toast, .leaflet-control-zoom, .base-ctl:not(.lp-ctl), .lp-ctl > .base-btn, .lp-none, .lp-grip, .lp-eye, .lp-off, .lp-op, .lp-zoom, .lp-status, .lp-name::after, .lp-row.is-hidden, #lp-fold, dialog { display: none !important; }
+  .lp-panel, .lp-panel[hidden] { display: block !important; max-height: none; overflow: visible; }
+  .lp-panel.lp-none { display: none !important; }
   #app { display: block; height: auto; }
   #mapwrap { position: relative; height: 170mm; border: 1px solid #000; }
   #print-header { display: block; margin-bottom: 8px; color: #000; }
@@ -220,3 +222,30 @@ dialog ul { padding-left: 1.2rem; margin: var(--space-md) 0; display: flex; flex
 /* Hasil pencarian layer lintas sumber */
 .gl-row .gl-src, .gl-row .gl-caveat { display: block; margin: 0 0 var(--space-xs) 1.6rem; }
 .gl-row .gl-caveat[hidden] { display: none; }
+
+/* Layer aktif: daftar layer dan legenda di atas peta */
+.lp-ctl { width: max-content; max-width: 300px; }
+.lp-panel { width: 290px; max-width: calc(100vw - 24px); max-height: calc(100cqh - 150px); overflow-y: auto; padding: var(--space-sm); border-top: 1px solid var(--line); font-size: 0.85rem; }
+.lp-ctl button { min-height: 0; }
+.lp-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.lp-row { border-bottom: 1px solid var(--line); padding: var(--space-xs) 0; background: var(--panel); }
+.lp-row.is-drag { background: var(--bg); box-shadow: 0 2px 8px rgba(22, 34, 31, 0.25); }
+.lp-row.is-hidden .lp-name, .lp-row.is-hidden .lp-legend { opacity: 0.5; }
+.lp-head { display: flex; align-items: center; gap: 4px; }
+.lp-head .lp-grip, .lp-head .lp-off { border: 0; background: none; padding: 0; width: 28px; height: 28px; flex: none; color: var(--muted); font-size: 1.05rem; line-height: 1; }
+.lp-head .lp-grip { cursor: grab; touch-action: none; }
+.lp-head .lp-off:hover { color: var(--danger); }
+.lp-head .lp-eye { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--brand); }
+.lp-head .lp-name { flex: 1; min-width: 0; border: 0; background: none; padding: 2px 4px; text-align: left; font-weight: 600; font-size: 0.85rem; line-height: 1.3; }
+.lp-head .lp-name::after { content: "▾"; margin-left: 6px; color: var(--muted); }
+.lp-head .lp-name[aria-expanded=false]::after { content: "▸"; }
+.lp-status { margin-left: 32px; }
+.lp-status:empty, .lp-src:empty, .lp-legend:empty { display: none; }
+.lp-body { margin: 2px 4px 4px 32px; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.lp-body .gl-legend { margin: 0; }
+.lp-legend { width: 100%; }
+.lp-legend img { max-width: 100%; }
+.lp-op { display: flex; align-items: center; gap: 6px; width: 100%; }
+.lp-op input { flex: 1; min-width: 0; width: auto; }
+.lp-op output { width: 2.6em; text-align: right; }
+.lp-ctl :focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
