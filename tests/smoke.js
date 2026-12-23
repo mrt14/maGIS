@@ -501,7 +501,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   const nc = await b.newContext({ viewport: { width: 1280, height: 800 } }); const np = await nc.newPage(); np.on("pageerror", e => jsErrors.push(e.message));
   await np.route(/^https?:\/\/(?!localhost)/, route2);
   await np.goto(base); await np.waitForURL(/beranda\.html$/);
-  ok(/satu peta/.test(await np.locator("h1").innerText()), "alamat utama tanpa lokasi membuka beranda");
+  ok(/Jelajahi Indonesia/.test(await np.locator("h1").innerText()), "alamat utama tanpa lokasi membuka beranda");
   await np.locator(".hero .cta").first().click(); await np.waitForSelector("#map.leaflet-container"); await np.waitForTimeout(600);
   ok(/index\.html#/.test(np.url()) && await np.locator("#disc-list").isVisible() && !(await np.locator("#disc-home").isVisible()), "kunjungan pertama ke peta: penafian saja");
   await np.keyboard.press("Escape");
