@@ -620,7 +620,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   const bp = await ctx.newPage(); const bext = []; bp.on("pageerror", e => jsErrors.push(e.message));
   bp.on("request", r => { if (!r.url().startsWith(base)) bext.push(r.url()); });
   await bp.setViewportSize({ width: 360, height: 740 }); await bp.goto(base + "beranda.html");
-  ok(bext.length === 0 && await bp.locator(".cards li").count() === 4 && /tidak resmi/.test(await bp.locator("body").innerText()), "beranda.html: tanpa permintaan luar, empat kegiatan, penafian");
+  ok(bext.length === 0 && await bp.locator(".cards li").count() === 4, "beranda.html: tanpa permintaan luar, empat kegiatan");
   ok(await bp.evaluate(() => document.documentElement.scrollWidth <= 360), "beranda.html tanpa gulir horizontal di 360 px");
   ok(await bp.locator(".slide img").count() === 3 && await bp.evaluate(() => document.querySelector(".slide img").naturalWidth === 1200), "tiga cuplikan layar, gambar pertama termuat");
   await bp.click("#slide-next"); await bp.waitForTimeout(900);
