@@ -184,6 +184,7 @@
   // Daftar tetap di config (tanpa membaca ?f=json, jadi tidak butuh CORS), ditampilkan per tema. Sumber tiap layer disebut
   // di judul kelompok, dan catatan batasan sumbernya muncul begitu layer dinyalakan.
   var view = null; // tema yang sedang tampil
+  var opened = {}; // kelompok yang dibuka pemakai, per tema
   function allItems() {
     var out = [];
     (C.geoportals || []).forEach(function (p) {
@@ -209,9 +210,21 @@
       gr.items.push(x);
     });
     note("gpt-status", list.length + " layer dalam tema " + t.name + ". Judul kelompok menyebut instansi pemilik data.");
+    // Kelompok tertutup sejak awal supaya daftar tidak panjang. Yang pernah dibuka atau berisi layer aktif tetap terbuka.
     groups.forEach(function (gr) {
-      var gh = document.createElement("p"); gh.className = "gl-group"; gh.textContent = gr.title; box.appendChild(gh);
-      gr.items.forEach(function (x) { box.appendChild(noteRow(x)); });
+      var d = document.createElement("details"), sum = document.createElement("summary"), name = document.createElement("span"), count = document.createElement("span");
+      d.className = "gl-fold"; name.className = "gl-group"; name.textContent = gr.title; count.className = "meta gl-count";
+      sum.appendChild(name); sum.appendChild(count); d.appendChild(sum);
+      gr.items.forEach(function (x) { d.appendChild(noteRow(x)); });
+      var tally = function () {
+        var on = d.querySelectorAll("input[type=checkbox]:checked").length;
+        count.textContent = " " + gr.items.length + " layer" + (on ? " · " + on + " aktif" : ""); return on;
+      };
+      var key = t.id + "|" + gr.title;
+      d.open = tally() > 0 || groups.length === 1 || !!opened[key];
+      d.addEventListener("change", tally);
+      d.addEventListener("toggle", function () { opened[key] = d.open; });
+      box.appendChild(d);
     });
   }
 
@@ -552,7 +565,8 @@
   function activate(id, name) {
     openPreset(id);
     var row = A.$$("#gpt-list .gl-row").filter(function (r) { return r.querySelector("label").textContent.trim() === name; })[0];
-    var cb = row && row.querySelector("input");
+    var cb = row && row.querySelector("input"), fold = row && row.closest("details");
+    if (fold) fold.open = true;
     if (cb && !cb.checked) cb.click();
   }
 

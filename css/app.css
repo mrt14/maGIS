@@ -167,8 +167,8 @@ dialog ul { padding-left: 1.2rem; margin: var(--space-md) 0; display: flex; flex
 .layer-item .layer-status:empty { display: none; }
 .layer-item .layer-detail { display: flex; flex-direction: column; gap: var(--space-xs); margin-top: var(--space-xs); }
 .layer-item .layer-detail[hidden] { display: none; }
-.gl-group { margin: var(--space-sm) 0 0; font-size: 0.8rem; font-weight: 700; color: var(--brand); }
-.gl-group:first-child { margin-top: 0; }
+.gl-fold > summary { cursor: pointer; padding: var(--space-xs) 0; color: var(--brand); }
+.gl-group { font-size: 0.8rem; font-weight: 700; color: var(--brand); }
 .draw-name { font-weight: 600; width: 100%; }
 
 /* Sekitar: ringkasan, fasilitas, skala AQI */
