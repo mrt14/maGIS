@@ -470,7 +470,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   console.log("Geoportal ESDM Badan Geologi (ArcGIS MapServer)");
   const ereqs = []; p.on("request", r => { if (/geoportal\.esdm\.go\.id.*\/export\?/.test(r.url())) ereqs.push(r.url()); });
   await p.selectOption("#gpt-preset", "geologi");
-  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 15, "tema Geologi dan energi: 15 layer");
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 14, "tema Geologi dan energi: 14 layer");
   await p.selectOption("#gpt-preset", "bencana");
   await p.locator("#gpt-list label", { hasText: "Patahan aktif, skala besar" }).locator("input").check();
   await p.waitForTimeout(500);
@@ -479,8 +479,10 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
 
   console.log("Geoportal Kementerian PU (SIGI)");
   const preqs = []; p.on("request", r => { if (/sigi\.pu\.go\.id.*\/export\?/.test(r.url())) preqs.push(r.url()); });
+  await p.selectOption("#gpt-preset", "air");
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 16 && /Cekungan air tanah[\s\S]*Sungai ordo 1/.test(await p.locator("#gpt-list").innerText()), "tema Air: 16 layer dari ESDM, Satu Peta, dan PU");
   await p.selectOption("#gpt-preset", "prasarana");
-  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 23, "tema Prasarana: 23 layer");
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 8, "tema Prasarana dan tata ruang: 8 layer");
   ok(!/pegawai|swadaya|stunting|miskin|vehicle/i.test(await p.locator("#gpt-list").innerText()), "tidak ada layanan data pribadi atau internal di preset PU");
   await p.locator("#gpt-list label", { hasText: "RTRWN: rencana pola ruang" }).locator("input").check();
   await p.waitForTimeout(500);

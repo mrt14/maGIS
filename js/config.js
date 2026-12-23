@@ -1,7 +1,7 @@
 /* maGIS — konfigurasi. Dimuat pertama; tanpa ketergantungan. */
 window.App = window.App || {};
 App.config = {
-  version: "0.2.61",
+  version: "0.2.62",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -137,7 +137,7 @@ App.config = {
     ["amblesan", "subsiden", "penurunan muka tanah"],
     ["konservasi", "taman nasional"]
   ],
-  // Tampilan database geoportal per tema (v0.2.61). Sumber tetap didefinisikan di geoportals; tiap sumber punya theme dan agency,
+  // Tampilan database geoportal per tema (v0.2.62). Sumber tetap didefinisikan di geoportals; tiap sumber punya theme dan agency,
   // item boleh menimpanya. Judul kelompok di daftar = grup item + nama instansi.
   themes: [
     { id: "batas", name: "Batas administrasi dan negara" },
@@ -146,7 +146,8 @@ App.config = {
     { id: "bencana", name: "Kebencanaan" },
     { id: "geologi", name: "Geologi dan energi" },
     { id: "laut", name: "Kelautan dan pesisir" },
-    { id: "prasarana", name: "Prasarana, air, dan tata ruang" }
+    { id: "air", name: "Air" },
+    { id: "prasarana", name: "Prasarana dan tata ruang" }
   ],
   geoportals: [
     // Batas wilayah: pengganti preset BIG (geoservices.big.go.id tidak menjawab dari luar, 20 Des 2026).
@@ -273,7 +274,7 @@ App.config = {
         { theme: "bencana", name: "Zona kerentanan gerakan tanah", path: "BGV_GT/Zona_Kerentanan_Gerakan_Tanah" },
         { theme: "bencana", name: "Kerentanan likuefaksi", path: "BGE_GT/Kerentanan_Likuefaksi" },
         { theme: "bencana", name: "Laju penurunan muka tanah", path: "BGE_GT/Laju_Penurunan_Muka_Tanah" },
-        { name: "Cekungan air tanah", path: "BGE_AT/Cekungan_Air_Tanah" },
+        { theme: "air", name: "Cekungan air tanah", path: "BGE_AT/Cekungan_Air_Tanah" },
         { name: "Kawasan bentang alam karst", path: "BGE_GL/Kawasan_Bentang_Alam_Karst" },
         { name: "Potensi panas bumi", path: "BGD_TU/Potensi_Sumber_Daya_dan_Cadangan_Panas_Bumi" }
       ] },
@@ -314,10 +315,10 @@ App.config = {
       base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK",
       note: "IGT dari Kebijakan Satu Peta. Edisi tiap layer tidak dicantumkan server. Bukan dasar perizinan atau penetapan.",
       items: [
-        { theme: "prasarana", name: "Air tanah (titik)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [1] },
-        { theme: "prasarana", name: "Ketersediaan air: surplus atau defisit, 1:250.000", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [2] },
-        { theme: "prasarana", name: "Curah hujan (mm per tahun)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [17] },
-        { theme: "prasarana", name: "Hari hujan (titik pos, per tahun)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [18] },
+        { theme: "air", name: "Air tanah (titik)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [1] },
+        { theme: "air", name: "Ketersediaan air: surplus atau defisit, 1:250.000", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [2] },
+        { theme: "air", name: "Curah hujan (mm per tahun)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [17] },
+        { theme: "air", name: "Hari hujan (titik pos, per tahun)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [18] },
         { theme: "lahan", name: "Penggunaan tanah 1:10.000 (terutama Jawa; satu warna)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [3] },
         { theme: "lahan", name: "Penggunaan tanah 1:50.000 (satu warna)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [5] },
         { theme: "hutan", name: "Lahan gambut: jenis dan kedalaman (cakupan terbatas)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [6] },
@@ -338,10 +339,10 @@ App.config = {
         { theme: "lahan", name: "Lahan baku sawah, 1:50.000 (perbesar peta)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [36] },
         { theme: "laut", name: "Pemantauan sampah laut, 2020 (17 titik)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [39] },
         { theme: "laut", name: "Kerentanan pesisir, garis pantai (kelas lewat klik titik)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [46] },
-        { theme: "prasarana", name: "Daya dukung air, 2023 (perbesar peta)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [50] },
-        { theme: "prasarana", name: "Danau (titik)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [53] },
-        { theme: "prasarana", name: "Embung (titik)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [54] },
-        { theme: "prasarana", name: "Situ (titik)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [55] },
+        { theme: "air", name: "Daya dukung air, 2023 (perbesar peta)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [50] },
+        { theme: "air", name: "Danau (titik)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [53] },
+        { theme: "air", name: "Embung (titik)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [54] },
+        { theme: "air", name: "Situ (titik)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [55] },
         { theme: "laut", name: "Potensi perikanan budidaya, 2020", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [51] },
         { theme: "laut", name: "Lahan garam, 1:25.000 (perbesar peta)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [56] },
         { theme: "hutan", name: "Mangrove, 1:25.000", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [57] },
@@ -360,13 +361,13 @@ App.config = {
       items: [
         { name: "Jalan nasional (segmen survei Bina Marga)", path: "sigi_postgis/ast_bm_jalan_kondisi" },
         { name: "Jalan tol beroperasi (2019)", path: "IGT_2019/JALAN_TOL_2019" },
-        { name: "Bendungan eksisting (2019)", path: "IGT_2019/BENDUNGAN_EKSISTING_2019" },
-        { name: "Sungai ordo 1", path: "sigi_postgis/ast_sungai_ordo1" },
-        { name: "Sungai ordo 2", path: "sigi_postgis/ast_sungai_ordo2" },
-        { name: "Prasarana pengendali banjir", path: "sigi_postgis/igt_2021_pengendali_banjir" },
-        { name: "Pos duga air", path: "sigi_postgis/ast_sihka_dugaair" },
-        { name: "Pos curah hujan", path: "sigi_postgis/ast_sihka_curahhujan" },
-        { name: "Sarana pengolahan air minum (2019)", path: "IGT_2019/SPAM_2019" },
+        { theme: "air", name: "Bendungan eksisting (2019)", path: "IGT_2019/BENDUNGAN_EKSISTING_2019" },
+        { theme: "air", name: "Sungai ordo 1", path: "sigi_postgis/ast_sungai_ordo1" },
+        { theme: "air", name: "Sungai ordo 2", path: "sigi_postgis/ast_sungai_ordo2" },
+        { theme: "air", name: "Prasarana pengendali banjir", path: "sigi_postgis/igt_2021_pengendali_banjir" },
+        { theme: "air", name: "Pos duga air", path: "sigi_postgis/ast_sihka_dugaair" },
+        { theme: "air", name: "Pos curah hujan", path: "sigi_postgis/ast_sihka_curahhujan" },
+        { theme: "air", name: "Sarana pengolahan air minum (2019)", path: "IGT_2019/SPAM_2019" },
         { name: "Tempat pemrosesan akhir sampah (2019)", path: "IGT_2019/TPA_2019" },
         { name: "RTRWN: rencana pola ruang nasional (data ATR/BPN)", path: "RTRWN" },
         { name: "Kawasan andalan (RTRWN)", path: "Kawasan_Andalan" }
