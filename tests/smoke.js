@@ -471,7 +471,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   console.log("Geoportal ESDM Badan Geologi (ArcGIS MapServer)");
   const ereqs = []; p.on("request", r => { if (/geoportal\.esdm\.go\.id.*\/export\?/.test(r.url())) ereqs.push(r.url()); });
   await p.selectOption("#gpt-preset", "geologi");
-  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 16, "tema Geologi dan energi: 16 layer");
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 17, "tema Geologi dan energi: 17 layer");
   await p.selectOption("#gpt-preset", "bencana");
   await p.locator("#gpt-list label", { hasText: "Patahan aktif, skala besar" }).locator("input").check();
   await p.waitForTimeout(500);
