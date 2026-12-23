@@ -12,8 +12,8 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/tokens.css?v=0.5.0">
-<link rel="stylesheet" href="css/app.css?v=0.5.0">
+<link rel="stylesheet" href="css/tokens.css?v=0.5.1">
+<link rel="stylesheet" href="css/app.css?v=0.5.1">
 </head>
 <body>
 <div id="app">
@@ -406,17 +406,19 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
         <button type="button" data-tool="circle" aria-pressed="false" aria-label="Gambar lingkaran" title="Gambar lingkaran"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></button>
       </div>
     </div>
+    <div id="draw-aim" aria-hidden="true"></div>
     <div id="draw-bar" class="draw-bar" hidden>
       <p id="draw-hint" aria-live="polite"></p>
+      <button id="btn-draw-center" type="button" class="small" hidden>Taruh di tengah peta</button>
       <button id="btn-draw-undo" type="button" class="small" hidden>Urungkan</button>
       <button id="btn-draw-finish" type="button" class="small btn-primary" hidden>Selesai</button>
       <button id="btn-draw-cancel" type="button" class="small" hidden>Batal</button>
     </div>
   </main>
 
-  <footer id="statusbar" class="meta" role="status">
+  <footer id="statusbar" class="meta">
     <span id="st-coord">Arahkan kursor ke peta</span>
-    <span id="st-msg"></span>
+    <span id="st-msg" role="status"></span>
   </footer>
 </div>
 
@@ -457,6 +459,7 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
   <form method="dialog"><button id="btn-accept" autofocus class="btn-primary" value="ok">Saya mengerti</button></form>
 </dialog>
 
+<div id="live" class="sr-only" aria-live="polite" translate="no"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="vendor/leaflet.js"></script>
@@ -464,26 +467,26 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
 <script src="vendor/turf.min.js"></script>
 <script src="vendor/shp.min.js"></script>
 <script src="vendor/togeojson.umd.js"></script>
-<script src="js/config.js?v=0.5.0"></script>
-<script src="js/katalog.js?v=0.5.0"></script>
-<script src="js/en.js?v=0.5.0"></script>
-<script src="js/i18n.js?v=0.5.0"></script>
-<script src="js/geo.js?v=0.5.0"></script>
-<script src="js/core.js?v=0.5.0"></script>
-<script src="js/layers.js?v=0.5.0"></script>
-<script src="js/vektor.js?v=0.5.0"></script>
-<script src="js/raster.js?v=0.5.0"></script>
-<script src="js/geoportal.js?v=0.5.0"></script>
-<script src="js/context.js?v=0.5.0"></script>
-<script src="js/tools.js?v=0.5.0"></script>
-<script src="js/bpswil.js?v=0.5.0"></script>
-<script src="js/bpsinti.js?v=0.5.0"></script>
-<script src="js/bps.js?v=0.5.0"></script>
-<script src="js/gem.js?v=0.5.0"></script>
-<script src="js/dem.js?v=0.5.0"></script>
-<script src="js/emisi.js?v=0.5.0"></script>
-<script src="js/iklim.js?v=0.5.0"></script>
-<script src="js/proyek.js?v=0.5.0"></script>
+<script src="js/config.js?v=0.5.1"></script>
+<script src="js/katalog.js?v=0.5.1"></script>
+<script src="js/en.js?v=0.5.1"></script>
+<script src="js/i18n.js?v=0.5.1"></script>
+<script src="js/geo.js?v=0.5.1"></script>
+<script src="js/core.js?v=0.5.1"></script>
+<script src="js/layers.js?v=0.5.1"></script>
+<script src="js/vektor.js?v=0.5.1"></script>
+<script src="js/raster.js?v=0.5.1"></script>
+<script src="js/geoportal.js?v=0.5.1"></script>
+<script src="js/context.js?v=0.5.1"></script>
+<script src="js/tools.js?v=0.5.1"></script>
+<script src="js/bpswil.js?v=0.5.1"></script>
+<script src="js/bpsinti.js?v=0.5.1"></script>
+<script src="js/bps.js?v=0.5.1"></script>
+<script src="js/gem.js?v=0.5.1"></script>
+<script src="js/dem.js?v=0.5.1"></script>
+<script src="js/emisi.js?v=0.5.1"></script>
+<script src="js/iklim.js?v=0.5.1"></script>
+<script src="js/proyek.js?v=0.5.1"></script>
 <script>App.start();</script>
 </body>
 </html>

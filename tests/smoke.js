@@ -277,7 +277,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.click("#t-geodata");
   ok(await p.locator("#tab-geodata #layer-list .layer-item").count() === 12, "dua belas layer pantauan ada di tab Geodata");
   ok(await p.locator("#layer-list .layer-detail:visible").count() === 0, "kartu pantauan ringkas: rincian tersembunyi saat layer mati");
-  ok(await p.locator("#layer-list .layer-topic").count() === 4 && await p.evaluate(() => [...document.querySelectorAll("#layer-list .layer-item")].every(e => e.querySelector(".layer-info").textContent && document.getElementById(e.querySelector("input").getAttribute("aria-describedby")))), "layer pantauan: empat kelompok, pemilik data disebut di bawah tiap nama");
+  ok(await p.locator("#layer-list .layer-topic").count() === 4 && await p.evaluate(() => [...document.querySelectorAll("#layer-list .layer-item")].every(e => e.querySelector(".layer-info").textContent && e.querySelector("input").getAttribute("aria-describedby").split(" ").every(i => document.getElementById(i)))), "layer pantauan: empat kelompok, pemilik data disebut di bawah tiap nama");
   for (const id of ["usgs", "gibs", "hotspot", "radar", "bmkg", "bmkgfelt"]) await p.evaluate(i => document.getElementById(i).click(), "lc-" + id); // bukan p.check: baris bergeser saat status layer sebelumnya masuk
   await p.waitForFunction(() => ["usgs", "radar", "bmkg", "bmkgfelt"].every(i => !/Memuat/.test(document.getElementById("ls-" + i).textContent)), null, { timeout: 15000 });
   const note = id => p.locator("#ls-" + id).innerText();
@@ -385,7 +385,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok(JSON.stringify(await p.locator("#gpt-list .gl-group").allInnerTexts()) === JSON.stringify(["Kawasan hutan", "Konservasi", "Izin dan pemanfaatan hutan", "Perhutanan sosial", "Deforestasi dan reforestasi", "Gambut dan mangrove", "DAS dan pemulihan lahan", "Rencana dan perubahan hutan", "Satwa dan tumbuhan"]), "tema Kehutanan dikelompokkan menurut topik, bukan instansi");
   const teksHutan = await p.locator("#gpt-list").innerText();
   ok(/Deforestasi 2024-2025[\s\S]*Deforestasi 2023-2024\s+Kemenhut · 1:250\.000[\s\S]*Deforestasi 2020-2021[\s\S]*Reforestasi 2024-2025/.test(teksHutan), "semua tahun deforestasi berurutan dalam satu kelompok, skala di baris keterangan");
-  ok(await p.evaluate(() => [...document.querySelectorAll("#gpt-list .gl-row")].every(r => r.querySelector(".gl-info").textContent && !/1:\d/.test(r.querySelector("label").textContent) && document.getElementById(r.querySelector("input").getAttribute("aria-describedby")))), "setiap layer menyebut pemilik data di bawah nama, dan skala tidak lagi di nama");
+  ok(await p.evaluate(() => [...document.querySelectorAll("#gpt-list .gl-row")].every(r => r.querySelector(".gl-info").textContent && !/1:\d/.test(r.querySelector("label").textContent) && r.querySelector("input").getAttribute("aria-describedby").split(" ").every(i => document.getElementById(i)))), "setiap layer menyebut pemilik data di bawah nama, dan skala tidak lagi di nama");
   const ppkhReqs = []; p.on("request", r => { if (/PPKH_AR_50K_012026\/MapServer\/export\?/.test(r.url())) ppkhReqs.push(decodeURIComponent(r.url())); });
   await p.locator("#gpt-list").getByRole("checkbox", { name: /eksplorasi \(PPKH\)/ }).check();
   await p.waitForTimeout(600);

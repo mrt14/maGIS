@@ -5,7 +5,7 @@
   "description": "maGIS: webgis pribadi untuk riset lingkungan dan kebencanaan di Indonesia",
   "scripts": {
     "test": "node --test tests/*.test.js",
-    "test:ui": "node tests/smoke.js && node tests/smoke-bps.js && node tests/smoke-raster.js && node tests/smoke-iklim.js && node tests/smoke-proyek.js"
+    "test:ui": "node tests/smoke.js && node tests/smoke-bps.js && node tests/smoke-raster.js && node tests/smoke-iklim.js && node tests/smoke-proyek.js && node tests/smoke-a11y.js"
   },
   "devDependencies": {
     "proj4": "^2.15.0",

@@ -79,7 +79,7 @@
       "<input type='checkbox' class='lp-eye' checked><span class='lp-name'></span>" +
       "<button type='button' class='lp-more' title='Rincian layer' aria-expanded='false'><span aria-hidden='true'>⋮</span></button></div>" +
       "<div class='lp-op'><input type='range' min='0.1' max='1' step='0.05'><output class='meta'></output></div>" +
-      "<p class='meta lp-status' aria-live='polite'></p>" +
+      "<p class='meta lp-status'></p>" +
       "<div class='lp-body' hidden><p class='meta lp-info'></p><div class='lp-act'><button type='button' class='linkish meta lp-zoom'>Zoom ke layer</button><button type='button' class='linkish meta lp-calc' hidden>Hitung luas</button><button type='button' class='linkish meta lp-off'>Matikan layer</button></div></div>";
     var cur = function () { return list().filter(function (e) { return e.id === id; })[0]; };
     var range = li.querySelector("input[type=range]"); range.value = s.opacity;

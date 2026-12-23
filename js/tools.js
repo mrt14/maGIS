@@ -32,6 +32,40 @@
     circle: "Klik pusat lingkaran, lalu klik lagi di tepinya."
   };
 
+  var KEYS = "Papan ketik: panah menggeser peta, Shift dan panah menggeser halus, Spasi menaruh di tanda silang, Escape membatalkan.";
+  // Menggambar tanpa tetikus: tanda silang di tengah peta menjadi kursor. aim = tanda silang sedang dipakai (papan ketik atau layar sentuh).
+  var aim = false, sayTimer = null;
+  function setAim(v) { aim = v; document.body.classList.toggle("draw-aim", !!mode && v); if (mode && v) { cursor = A.map.getCenter(); preview(); } }
+  function dist(a, b) { return G.fmtDist(A.map.distance(a, b)); }
+  function sayCentre() {
+    if (!mode || !aim || document.activeElement !== A.map.getContainer()) return;
+    clearTimeout(sayTimer); sayTimer = setTimeout(function () {
+      if (!mode) return; var c = A.map.getCenter();
+      A.say(A.t("Tanda silang di") + " " + G.fmtDD(c.lat, c.lng) + (pts.length ? ", " + dist(pts[pts.length - 1], c) + " " + A.t(mode === "circle" ? "dari pusat" : "dari simpul terakhir") : "") + ".");
+    }, 600);
+  }
+  function placeCentre() {
+    var c = A.map.getCenter(), n = pts.length, prev = pts[n - 1], was = mode; setAim(true); onMapClick(c);
+    if (was === "point" || !mode) return; // hasilnya sudah dibacakan lewat pemberitahuan
+    if (was === "circle") { if (!n && pts.length) A.say("Pusat ditaruh. Geser peta ke tepi lingkaran, lalu taruh lagi."); return; }
+    if (pts.length === n) { A.toast("Geser peta dulu. Tanda silang masih di simpul terakhir."); return; }
+    A.say(A.t("Simpul") + " " + pts.length + " " + A.t("ditaruh") + (prev ? ", " + dist(prev, c) + " " + A.t("dari simpul sebelumnya") : "") + ".");
+  }
+  function initKeys() {
+    var box = A.map.getContainer(), ARAH = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+    box.addEventListener("pointermove", function (e) { if (e.pointerType === "mouse" && aim) setAim(false); });
+    box.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse") setAim(true); });
+    // Fase tangkap: mendahului geser bawaan Leaflet.
+    box.addEventListener("keydown", function (e) {
+      if (!mode || e.target !== box || e.ctrlKey || e.metaKey || e.altKey) return;
+      var a = ARAH[e.key], put = e.key === " " || (e.key === "Enter" && (mode === "point" || mode === "circle")); if (a || put) setAim(true);
+      if (put || (a && e.shiftKey)) { e.preventDefault(); e.stopImmediatePropagation(); if (a) A.map.panBy([a[0] * 5, a[1] * 5], { animate: false }); else if (!e.repeat) placeCentre(); }
+    }, true);
+    A.map.on("move", function () { if (mode && aim) { cursor = A.map.getCenter(); preview(); } });
+    A.map.on("moveend", sayCentre);
+    $("#btn-draw-center").addEventListener("click", placeCentre);
+  }
+
   // Dipanggil dari Hitung luas per kelas: poligon atau berkas berikutnya langsung menjadi area hitung.
   var picking = null;
   function pickArea(how) {
@@ -94,16 +128,20 @@
   }
 
   function setMode(m) {
+    var act = document.activeElement, keys = !!act && act.matches("button:focus-visible"), bar = $("#draw-bar").contains(act), old = mode;
     mode = (m === mode) ? null : m; if (!mode) picking = null; pts = []; cursor = null; tmp.clearLayers();
     $$("#tool-grid button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.tool === mode)); });
     document.body.classList.toggle("drawing", !!mode);
     var line = mode === "line" || mode === "polygon";
     $("#btn-draw-finish").hidden = !line; $("#btn-draw-cancel").hidden = !mode;
-    $("#btn-draw-undo").hidden = !line; $("#draw-bar").hidden = !mode;
-    $("#draw-hint").textContent = mode ? HINT[mode] : "";
+    $("#btn-draw-undo").hidden = !line; $("#btn-draw-center").hidden = $("#draw-bar").hidden = !mode;
+    $("#draw-hint").textContent = mode ? HINT[mode] + (keys ? " " + KEYS : "") : "";
+    clearTimeout(sayTimer); setAim(true);
     if (mode && window.innerWidth <= 820) A.openPanel(false); // lembar bawah menutupi area gambar
     if (mode) A.map.doubleClickZoom.disable(); else A.map.doubleClickZoom.enable();
     A.map.getContainer().style.cursor = mode ? "crosshair" : "";
+    // Dengan papan ketik, fokus pindah ke peta saat alat dipilih, dan kembali ke alatnya bila bilah gambar yang memegang fokus tertutup.
+    if (mode && keys && !bar) A.map.getContainer().focus({ preventScroll: true }); else if (!mode && bar) $("#tool-grid button[data-tool=" + old + "]").focus();
   }
   function preview() {
     tmp.clearLayers();
@@ -121,7 +159,7 @@
     if (picking === "draw" && (kind === "polygon" || kind === "circle")) { picking = null; setMode(null); A.geoportal.useArea("draw:" + o.id); }
     if (picking === "line" && kind === "line") { picking = null; setMode(null); A.dem.useLine("draw:" + o.id); }
   }
-  function undo() { if (pts.length) { pts.pop(); preview(); } }
+  function undo() { if (pts.length) { pts.pop(); preview(); A.say(A.t("Simpul terakhir dihapus. Tersisa") + " " + pts.length + "."); } }
   function finish() {
     if (mode === "line") {
       if (pts.length < 2) { A.toast("Garis butuh minimal dua simpul."); return; }
@@ -161,12 +199,12 @@
     var saved = A.store.get("magis.draw", []);
     drawn = Array.isArray(saved) ? saved.filter(function (o) { return o && o.geom && o.geom.type && o.kind; }) : [];
     drawn.forEach(function (o) { if (!o.id) o.id = uid(); o.name = typeof o.name === "string" && o.name ? o.name : defaultName(o.kind); try { o.text = A.t(measure(o)); } catch (e) { /* objek lama tanpa ukuran: teks tersimpan dipakai */ } });
-    renderDrawn();
+    renderDrawn(); initKeys();
     $$("#tool-grid button").forEach(function (b) { b.addEventListener("click", function () { setMode(b.dataset.tool); }); });
     $("#btn-draw-finish").addEventListener("click", finish);
     $("#btn-draw-undo").addEventListener("click", undo);
     $("#btn-draw-cancel").addEventListener("click", function () { setMode(mode); });
-    A.map.on("mousemove", function (e) { if (mode && pts.length) { cursor = e.latlng; preview(); } });
+    A.map.on("mousemove", function (e) { if (mode && pts.length) { if (!aim) cursor = e.latlng; preview(); } });
     A.map.on("dblclick", function () { if (mode === "line" || mode === "polygon") finish(); });
     document.addEventListener("keydown", function (e) {
       if (!mode || /INPUT|TEXTAREA|SELECT/.test((e.target.tagName || ""))) return;

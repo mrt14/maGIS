@@ -97,7 +97,7 @@
 
   // Status satu layer: di baris daftar Geodata dan di Layer aktif.
   function state(key, text, isErr) {
-    if (items[key]) { items[key].status = text; items[key].error = !!isErr; A.layers.refresh(); }
+    if (items[key]) { items[key].status = text; items[key].error = !!isErr; A.layers.refresh(); A.sayLayer("geo-" + key, items[key].label || items[key].name, text, isErr); }
     note("gl-st-" + key, text, isErr);
   }
   function turnOff(k) {
@@ -172,7 +172,7 @@
       var leaf = !l.subLayerIds || !l.subLayerIds.length, k = (svc.key + "_" + l.id).replace(/[^\w-]/g, "_"), row = document.createElement("div");
       row.className = "gl-row"; row.style.paddingLeft = (depth(l) * 14) + "px"; n++;
       if (!leaf) { row.innerHTML = "<span class='meta'><b>" + esc(l.name) + "</b> (grup)</span>"; box.appendChild(row); return; }
-      row.innerHTML = "<label><input type='checkbox' " + (items[k] && items[k].on ? "checked" : "") + "> " + esc(l.name) + "</label><span class='meta' id='gl-st-" + k + "'></span>";
+      row.innerHTML = "<label><input type='checkbox' aria-describedby='gl-st-" + k + "' " + (items[k] && items[k].on ? "checked" : "") + "> " + esc(l.name) + "</label><span class='meta' id='gl-st-" + k + "'></span>";
       var cb = row.querySelector("input");
       cb.addEventListener("change", function () {
         if (cb.checked) addLayer(k, svc.name + ": " + l.name, svc.wms ? null : [l.id], svc.wms ? { kind: "wms", url: svc.url, layers: l.wms, version: svc.wms, publisher: svc.publisher, fillLegend: function (b) { wmsLegend(b, l, true); } } : null);
@@ -270,7 +270,7 @@
     var p = x.p, l = x.l;
     var k = rowKey(x), row = document.createElement("div");
     row.className = "gl-row";
-    row.innerHTML = "<label title='" + esc(l.name) + "'><input type='checkbox' aria-describedby='gl-in-" + k + "' " + (items[k] && items[k].on ? "checked" : "") + "> " + esc(x.label) + "</label><span class='meta gl-info' id='gl-in-" + k + "' title='" + esc(x.from) + "'>" + esc(x.info) + "</span><span class='meta' id='gl-st-" + k + "'></span>";
+    row.innerHTML = "<label title='" + esc(l.name) + "'><input type='checkbox' aria-describedby='gl-in-" + k + " gl-st-" + k + "' " + (items[k] && items[k].on ? "checked" : "") + "> " + esc(x.label) + "</label><span class='meta gl-info' id='gl-in-" + k + "' title='" + esc(x.from) + "'>" + esc(x.info) + "</span><span class='meta' id='gl-st-" + k + "'></span>";
     var cb = row.querySelector("input");
     var url = l.index ? new URL(l.index, location.href).href : p.type === "gibs" ? C.gibs : p.type === "xyz" || p.type === "vektor" || p.type === "raster" ? l.url : (l.base || p.base) + "/" + l.path + (p.type === "map" || p.type === "view" ? "/MapServer" : "/ImageServer");
     // Legenda tampil di Layer aktif, di samping petanya, bukan di daftar ini.
@@ -279,7 +279,7 @@
     var add = function (v) { addLayer(k, p.short + ": " + l.name + (v ? " · " + periodName(v) : ""), l.layers || null, { kind: p.type === "gibs" ? "gibs" : p.type === "map" ? "map" : p.type === "xyz" ? "xyz" : p.type === "view" ? "view" : p.type === "vektor" ? "vektor" : p.type === "raster" ? "raster" : "image", url: v && p.type === "gibs" ? C.gibs + l.path + "/default/" + (v.length === 4 ? v + "-01" : v) + "-01/GoogleMapsCompatible_Level" + l.level + "/{z}/{y}/{x}.png" : url, level: l.level, classes: p.type === "image" && l.keys ? l.keys : null, time: v && p.type === "image" ? Date.UTC(+v, 0, 1) + "," + Date.UTC(+v, 11, 31) : null, vektor: p.type === "vektor" ? vektorOf(l) : null, raster: p.type === "raster" ? rasterOf(l, v) : null, fn: l.fn, tile: l.tile, legend: p.type === "raster" ? null : l.legend || null, fillLegend: fillLegend, label: x.label + (v ? " · " + periodName(v) : ""), info: x.info, ref: [x.theme, l.name, v || null], publisher: l.publisher || p.publisher, credit: p.credit }); };
     var time = null, ask = async function () {
       var list, me = {}; time.token = me; if (!(items[k] && items[k].on)) note("gl-st-" + k, "Mencari periode terbaru…");
-      try { list = await periods(p, l, url); } catch (e) { if (time.token === me && cb.checked && !(items[k] && items[k].on)) { cb.checked = false; cb.dispatchEvent(new Event("change", { bubbles: true })); note("gl-st-" + k, "Gagal dimuat: " + e.message + ". Layer lain tidak terpengaruh.", true); } return; }
+      try { list = await periods(p, l, url); } catch (e) { if (time.token === me && cb.checked && !(items[k] && items[k].on)) { cb.checked = false; cb.dispatchEvent(new Event("change", { bubbles: true })); var m = "Gagal dimuat: " + e.message + ". Layer lain tidak terpengaruh."; note("gl-st-" + k, m, true); A.say(A.t(x.label) + ": " + A.t(m)); } return; }
       if (time.token !== me || !cb.checked) return;
       if (chosen[k] && list.indexOf(chosen[k]) < 0) A.toast(x.label + ": " + A.t("periode yang diminta tidak tersedia; yang terbaru dipakai."), 6000);
       var v = list.indexOf(chosen[k]) >= 0 ? chosen[k] : list[list.length - 1];

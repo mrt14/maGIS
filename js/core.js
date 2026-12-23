@@ -17,6 +17,23 @@
   };
   A.status = function (msg) { $("#st-msg").textContent = msg || ""; };
 
+  // Pesan untuk pembaca layar. Diterjemahkan sebelum masuk halaman supaya tidak dibacakan dalam bahasa yang salah.
+  A.say = function (msg) {
+    var p = document.createElement("p"); p.textContent = A.t(msg); $("#live").appendChild(p); setTimeout(function () { p.remove(); }, 6000);
+  };
+  // Status layer berubah tiap kali peta digeser, jadi yang dibacakan hanya hasil pertama sesudah dinyalakan, lalu gagal dan pulihnya.
+  var told = {};
+  A.sayLayer = function (id, name, text, isErr) {
+    var t = told[id];
+    if (!text) { if (t) clearTimeout(t.wait); delete told[id]; return; }
+    if (!t) t = told[id] = { last: null, err: false, wait: 0 };
+    var say = function () { A.say(A.t(name) + ": " + A.t(text)); };
+    if (/^(Memuat|Mencari)/.test(text)) { if (t.last == null && !t.wait) t.wait = setTimeout(say, 1500); return; }
+    clearTimeout(t.wait);
+    if (t.last == null || t.err !== !!isErr || (isErr && t.last !== text)) say();
+    t.last = text; t.err = !!isErr;
+  };
+
   var storeWarned = false;
   A.store = {
     get: function (k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -804,7 +821,7 @@
   }
 
   function setNote(id, text, isErr) {
-    var s = A.layerState[id]; if (s) { s.status = text; s.error = !!isErr; if (A.layers) A.layers.refresh(); }
+    var s = A.layerState[id]; if (s) { s.status = text; s.error = !!isErr; if (A.layers) A.layers.refresh(); A.sayLayer("pantau-" + id, s.def.label || s.def.name, text, isErr); }
     var el = $("#ls-" + id); if (!el) return; el.textContent = text; el.className = "meta" + (isErr ? " error" : "");
   }
 
@@ -876,9 +893,9 @@
       // hanya saat layer menyala, seperti legenda layer geoportal.
       var el = document.createElement("div"); el.className = "card layer-item"; st.ui = el;
       el.innerHTML =
-        "<label class='card-title' title='" + esc(def.name) + "'><input type='checkbox' id='lc-" + def.id + "' aria-describedby='li-" + def.id + "'> " + esc(def.label) + "</label>" +
+        "<label class='card-title' title='" + esc(def.name) + "'><input type='checkbox' id='lc-" + def.id + "' aria-describedby='li-" + def.id + " ls-" + def.id + "'> " + esc(def.label) + "</label>" +
         "<p class='meta layer-info' id='li-" + def.id + "'>" + esc(def.info) + "</p>" +
-        "<p class='meta layer-status' id='ls-" + def.id + "' aria-live='polite'></p>" +
+        "<p class='meta layer-status' id='ls-" + def.id + "'></p>" +
         "<div class='layer-detail' hidden><p class='meta'>" + esc(def.note) + "</p>" +
         "<p class='meta'>Resolusi: " + esc(def.meta.resolusi) + " · Cakupan: " + esc(def.meta.cakupan) + " · Pembaruan: " + esc(def.meta.pembaruan) + "</p>" +
         "</div>";
