@@ -665,6 +665,18 @@
       }, 30 * 60 * 1000);
       return g;
     },
+    tambang: async function (def, st) {
+      var j = await A.getJSON(def.url, { timeout: 30000 });
+      if (!j || !Array.isArray(j.features)) throw new Error("data tambang tidak berbentuk GeoJSON");
+      var luas = 0;
+      var g = L.geoJSON(j, { style: { color: "#8a4b12", weight: 1.5, fillOpacity: 0.55 }, bubblingMouseEvents: false, attribution: "Maus dkk. 2022, CC BY-SA 4.0",
+        onEachFeature: function (f, layer) {
+          var km2 = Number(f.properties.km2) || 0; luas += km2;
+          layer.bindPopup("<b>Lahan tambang</b><br>Luas poligon: " + esc(G.fmtNum(km2 * 100, 1)) + " ha<br><span class='meta'>Dipetakan dari citra satelit 2019. Bukan batas izin.</span>");
+        } });
+      st.note = G.fmtNum(j.features.length, 0) + " poligon, sekitar " + G.fmtNum(luas, 0) + " km² di Indonesia.";
+      return g;
+    },
     kabel: async function (def, st) {
       var r = await Promise.all([A.getJSON(def.base + "cable-geo.json", { timeout: 30000 }), A.getJSON(def.base + "landing-point-geo.json", { timeout: 30000 })]);
       if (!r[0] || !Array.isArray(r[0].features) || !r[1] || !Array.isArray(r[1].features)) throw new Error("data kabel tidak berbentuk GeoJSON");

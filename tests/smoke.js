@@ -243,7 +243,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
 
   console.log("F-06/07/08/16 layer pantauan (tab Geodata)");
   await p.click("#t-geodata");
-  ok(await p.locator("#tab-geodata #layer-list .layer-item").count() === 10, "sepuluh layer pantauan ada di tab Geodata");
+  ok(await p.locator("#tab-geodata #layer-list .layer-item").count() === 11, "sebelas layer pantauan ada di tab Geodata");
   ok(await p.locator("#layer-list .layer-detail:visible").count() === 0 && await p.locator("#lo-usgs").isHidden(), "kartu pantauan ringkas: rincian tersembunyi saat layer mati");
   for (const id of ["usgs", "gibs", "hotspot", "radar", "bmkg", "bmkgfelt"]) await p.check("#lc-" + id);
   await p.waitForFunction(() => ["usgs", "radar", "bmkg", "bmkgfelt"].every(i => !/Memuat/.test(document.getElementById("ls-" + i).textContent)), null, { timeout: 15000 });
@@ -343,13 +343,13 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.selectOption("#gpt-preset", "hutan");
   ok(await p.locator("#gpt-list details[open]").count() === 0 && await p.locator("#gpt-list .gl-fold > summary").count() > 5 && await p.locator("#gpt-list input[type=checkbox]:visible").count() === 0, "kelompok layer tertutup sejak awal");
   await bukaSemua();
-  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 44, "tema Kehutanan: 44 layer tampil");
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 47, "tema Kehutanan: 47 layer tampil");
   const greqs = []; const gOn = r => { if (/kspservices\.big\.go\.id.*SUMBER_DAYA_ALAM_DAN_LINGKUNGAN\/MapServer\/export\?/.test(r.url())) greqs.push(decodeURIComponent(r.url())); }; p.on("request", gOn);
   await p.getByRole("checkbox", { name: /^KHG: kesatuan hidrologis gambut/ }).check();
   await p.waitForTimeout(500);
   ok(greqs.length > 0 && greqs.every(u => /layers=show:37(&|$)/.test(u)) && (await p.evaluate(() => App.activeCites())).some(c => /Sekretariat Kebijakan Satu Peta[\s\S]*Kemenhut: KHG/.test(c)), "KHG di tema Kehutanan memakai server Satu Peta dan sitasinya menyebut Satu Peta");
   await p.getByRole("checkbox", { name: /^KHG: kesatuan hidrologis gambut/ }).uncheck(); p.off("request", gOn);
-  ok(JSON.stringify(await p.locator("#gpt-list .gl-group").allInnerTexts()) === JSON.stringify(["Kawasan hutan (Kementerian Kehutanan)",  "Perizinan dan pemanfaatan hutan (Kementerian Kehutanan)", "Deforestasi, reforestasi, dan lahan kritis (Kementerian Kehutanan)", "Gambut (Satu Peta, Badan Informasi Geospasial)", "Hutan sosial (Kementerian Kehutanan)", "Konservasi dan biodiversitas (Kementerian Kehutanan)", "FOLU, REDD+, dan emisi (Kementerian Kehutanan)", "Vegetasi dan reforestasi (Kementerian Kehutanan)", "PIPPIB, PIAPS, dan DAS (Kementerian Kehutanan)", "Lainnya (Kementerian Kehutanan)", "Satu Peta, Badan Informasi Geospasial", "Global Forest Watch (WRI)", "Protected Planet, UNEP-WCMC dan IUCN"]), "tema Kehutanan dikelompokkan dan tiap judul menyebut instansi");
+  ok(JSON.stringify(await p.locator("#gpt-list .gl-group").allInnerTexts()) === JSON.stringify(["Kawasan hutan (Kementerian Kehutanan)",  "Perizinan dan pemanfaatan hutan (Kementerian Kehutanan)", "Deforestasi, reforestasi, dan lahan kritis (Kementerian Kehutanan)", "Gambut (Satu Peta, Badan Informasi Geospasial)", "Hutan sosial (Kementerian Kehutanan)", "Konservasi dan biodiversitas (Kementerian Kehutanan)", "FOLU, REDD+, dan emisi (Kementerian Kehutanan)", "Vegetasi dan reforestasi (Kementerian Kehutanan)", "PIPPIB, PIAPS, dan DAS (Kementerian Kehutanan)", "Lainnya (Kementerian Kehutanan)", "Satu Peta, Badan Informasi Geospasial", "Global Forest Watch (WRI)", "Protected Planet, UNEP-WCMC dan IUCN", "GBIF"]), "tema Kehutanan dikelompokkan dan tiap judul menyebut instansi");
   ok(/KHKP[\s\S]*KHDTK[\s\S]*KPHK[\s\S]*KPHP dan KPHL[\s\S]*Blok kawasan konservasi[\s\S]*PKK/.test(await p.locator("#gpt-list").innerText()), "grup Kawasan hutan memuat KHKP, KHDTK, KPHK, KPHP/KPHL, Blok KK, PKK");
   ok(/Perizinan dan pemanfaatan hutan[\s\S]*PAPH[\s\S]*PPHD[\s\S]*PPHKm[\s\S]*PPHTR[\s\S]*PPKH: persetujuan[\s\S]*PPKH eksplorasi[\s\S]*PPTPKH[\s\S]*PBPH[\s\S]*Deforestasi, reforestasi/.test(await p.locator("#gpt-list").innerText()), "grup Perizinan dan pemanfaatan hutan memuat PAPH, PPHD, PPHKm, PPHTR, PPKH, PPKH eksplorasi, PPTPKH");
   const ppkhReqs = []; p.on("request", r => { if (/PPKH_AR_50K_012026\/MapServer\/export\?/.test(r.url())) ppkhReqs.push(decodeURIComponent(r.url())); });
@@ -523,7 +523,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.locator("#layer-list .layer-item").first().getByText("Kutip").click();
   const clip = await p.evaluate(() => window.__clip);
   ok(/^U\.S\. Geological Survey\. \(t\.t\.\)\. .* \[Data set\]\. Diakses \d+ \w+ 2026, dari https:\/\//.test(clip || ""), "sitasi APA 7 bahasa Indonesia: " + (clip || "").slice(0, 60));
-  ok(await p.evaluate(() => App.config.bases.length + App.config.layers.length) === 16, "16 entri sitasi (6 peta dasar, 10 layer tematik)");
+  ok(await p.evaluate(() => App.config.bases.length + App.config.layers.length) === 17, "17 entri sitasi (6 peta dasar, 11 layer tematik)");
 
   console.log("Sekitar: kartu Di titik ini");
   await p.evaluate(() => { App.showTab("geodata"); });

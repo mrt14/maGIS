@@ -1,7 +1,7 @@
 /* maGIS — konfigurasi. Dimuat pertama; tanpa ketergantungan. */
 window.App = window.App || {};
 App.config = {
-  version: "0.2.75",
+  version: "0.2.76",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -93,6 +93,12 @@ App.config = {
       cite: { publisher: "Badan Meteorologi, Klimatologi, dan Geofisika (BMKG)", title: "Data terbuka: peringatan dini cuaca nowcast (CAP)", url: "https://www.bmkg.go.id/alerts/nowcast/id" } },
     // Kabel laut: keputusan pemakai (23 Des 2026). Repo ini menyalin peta TeleGeography yang kini komersial dan tidak
     // memberi lisensi; bila ada permintaan penghapusan, cabut layer ini. Dimuat langsung dari repo, tidak disalin ke sini.
+    { id: "tambang", kind: "tambang", name: "Lahan tambang dari citra satelit (Maus dkk. 2022)",
+      url: "data/tambang-idn.geojson",
+      note: "Jejak lahan tambang (lubang, timbunan, kolam, bangunan) yang dipetakan peneliti dari citra satelit tahun 2019. Bukan batas izin usaha, tidak menyebut komoditas atau pemilik, dan tambang kecil bisa terlewat. Lisensi CC BY-SA 4.0; maGIS hanya mengambil Indonesia dan menyederhanakan garisnya.",
+      legend: "Cokelat = lahan tambang. Klik untuk luasnya. Perbesar peta agar terlihat.",
+      meta: { resolusi: "Digitasi citra sekitar 10 m", cakupan: "Indonesia", pembaruan: "Tidak diperbarui (versi 2, keadaan 2019)" },
+      cite: { publisher: "Maus, V. dkk. (2022), PANGAEA", title: "Global-scale mining polygons (Version 2)", url: "https://doi.org/10.1594/PANGAEA.942325" } },
     { id: "kabel", kind: "kabel", name: "Kabel laut internasional (Maret 2026)",
       base: "https://raw.githubusercontent.com/JesseCallahanBryant/undersea-cables/1f5785d5aa867ab7a5a2223fd96998bcd27ce2b3/data/",
       note: "Jalur skematis, bukan posisi kabel di dasar laut; jangan dipakai untuk pelayaran atau pekerjaan laut. Data per 12 Maret 2026 dari peta TeleGeography, disalin pihak ketiga tanpa lisensi.",
@@ -150,7 +156,7 @@ App.config = {
     ["amblesan", "subsiden", "penurunan muka tanah"],
     ["konservasi", "taman nasional"]
   ],
-  // Tampilan database geoportal per tema (v0.2.75). Sumber tetap didefinisikan di geoportals; tiap sumber punya theme dan agency,
+  // Tampilan database geoportal per tema (v0.2.76). Sumber tetap didefinisikan di geoportals; tiap sumber punya theme dan agency,
   // item boleh menimpanya. Judul kelompok di daftar = grup item + nama instansi.
   themes: [
     { id: "batas", name: "Batas administrasi dan negara" },
@@ -428,6 +434,13 @@ App.config = {
         { name: "Kawasan lindung dunia (WDPA, poligon)", path: "The_World_Database_of_Protected_Areas", layers: [1], versioned: true,
           keys: [["#4ca22f", "Darat"], ["#3d77bd", "Laut dan pesisir"]] }
       ] },
+    { id: "gbif", theme: "hutan", agency: "GBIF", name: "GBIF", short: "GBIF", type: "xyz", publisher: "GBIF.org, peta kepadatan catatan kejadian",
+      note: "Menunjukkan tempat satwa dan tumbuhan pernah dicatat, bukan sebaran atau habitatnya. Daerah kosong bisa berarti belum pernah disurvei. Lisensi catatan beragam (CC0, CC BY, CC BY-NC): pakai non-komersial dan sitasi GBIF.org.",
+      items: (function (q) { return [
+        { name: "Catatan satwa dan tumbuhan (semua)", path: "gbif_all", color: "#f07b02", legend: "Heksagon: makin merah, makin banyak catatan", url: q + "", tile: { tileSize: 512, zoomOffset: -1 } },
+        { name: "Catatan mamalia", path: "gbif_mamalia", color: "#f07b02", legend: "Heksagon: makin merah, makin banyak catatan", url: q + "&taxonKey=359", tile: { tileSize: 512, zoomOffset: -1 } },
+        { name: "Catatan burung", path: "gbif_burung", color: "#f07b02", legend: "Heksagon: makin merah, makin banyak catatan", url: q + "&taxonKey=212", tile: { tileSize: 512, zoomOffset: -1 } }
+      ]; })("https://api.gbif.org/v2/map/occurrence/density/{z}/{x}/{y}@1x.png?srs=EPSG:3857&country=ID&bin=hex&hexPerTile=40&style=classic-noborder.poly") },
     { id: "pu-sigi", theme: "prasarana", agency: "Kementerian PU", name: "Kementerian PU", short: "PU", type: "map",
       publisher: "Kementerian Pekerjaan Umum, Pusat Data dan Teknologi Informasi",
       base: "https://sigi.pu.go.id/serverpu/rest/services",
