@@ -301,7 +301,7 @@
       var lines = ["Ringkasan sekitar titik " + G.fmtDD(last.lat, last.lon) + " (" + now() + ")"];
       CARDS.forEach(function (c) { lines.push(last.parts[c.id] || (c.title + ": belum tersedia")); });
       lines.push("Informatif dan tidak resmi; bukan dasar keputusan hukum, perizinan, atau batas tanah. Dibuat dengan maGIS.");
-      A.copy(lines.join("\n"), "Ringkasan tersalin.");
+      A.copy(lines.map(function (l) { return l.split("\n").map(A.t).join("\n"); }).join("\n"), "Ringkasan tersalin.");
     });
   }
   function $$radios() { return Array.prototype.slice.call(document.querySelectorAll("input[name=radius]")); }

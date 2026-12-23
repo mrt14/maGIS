@@ -263,3 +263,71 @@ test("katalog Geodata: tiap layer terdaftar sekali dan keterangan dari nama leng
   for (const l of C.layers) for (const w of l.name.match(/\d[\d.,+]*|[A-Za-z]{3,}/g)) assert.ok(pantau[l.id].includes(norm(w)), l.id + " kehilangan \"" + w + "\"");
   for (const k in cat) assert.ok(seen[k], "di katalog.js tetapi tidak di config.js: " + k);
 });
+
+/* ---------- bahasa Inggris (js/en.js, js/i18n.js) ---------- */
+function muatI18n() {
+  const fs = require("node:fs"), path = require("node:path"), vm = require("node:vm");
+  const ctx = { App: {}, URLSearchParams, WeakMap, location: { search: "" }, localStorage: { getItem: () => null }, document: { documentElement: {}, querySelectorAll: () => [] } };
+  ctx.window = ctx; vm.createContext(ctx);
+  for (const f of ["config.js", "katalog.js", "en.js", "i18n.js"]) vm.runInContext(fs.readFileSync(path.join(__dirname, "../js", f), "utf8"), ctx);
+  return { A: ctx.App, C: ctx.App.config, t: ctx.App._makeT(ctx.App.en, ctx.App.config) };
+}
+
+test("bahasa: bawaan Indonesia, App.t tidak mengubah apa pun", () => {
+  const { A } = muatI18n();
+  assert.strictEqual(A.lang, "id"); assert.strictEqual(A.t("Kawasan hutan"), "Kawasan hutan");
+});
+
+test("bahasa: tiap nama, kelompok, keterangan, dan catatan layer punya padanan Inggris", () => {
+  const { A, C, t } = muatI18n(), exact = A.en.exact, kurang = new Set();
+  // Potongan tanpa padanan hanya boleh berupa nama diri, singkatan, angka, tahun, atau skala.
+  const NAMA = /^(BNPB|GFW|GBIF|BMKG|USGS|RainViewer|NASA GIBS|OpenStreetMap|OpenTopoMap|Esri|PuSGeN 2024|PetaBencana\.id|CEPF 2016|MODIS Terra|VIIRS SNPP|WDPA|Global Forest Watch \(WRI\)|Global Mangrove Watch v3|Protected Planet|Sentinel-2, EOX|UNEP-WCMC|Global|Indonesia|Mangrove|\d+ k?m|Hansen\/UMD|VIIRS|1:[\d.]+|[\d.,:\/ -]+)$/;
+  const cek = s => String(s || "").split(" · ").forEach(x => { if (x && !(x in exact) && t(x) === x && !NAMA.test(x)) kurang.add(x); });
+  const kalimat = s => String(s || "").replace(/([.?!])\s+(?=[A-Z]|maGIS )/g, "$1\n").split("\n").forEach(x => { if (x && t(x) === x) kurang.add(x); });
+  for (const th of C.themes) cek(th.name);
+  for (const k in C.agencyShort) { cek(k); cek(C.agencyShort[k]); }
+  for (const th in C.katalog) for (const [topic, rows] of C.katalog[th]) { cek(topic); for (const [, label, info] of rows) { cek(label); cek(info); } }
+  for (const kat of [C.katalogPantauan, C.katalogDasar]) for (const [topic, rows] of kat) { cek(topic); for (const [, label, info] of rows) { cek(label); cek(info); } }
+  for (const l of C.layers) { kalimat(l.note); kalimat(l.legend); for (const k in l.meta) cek(l.meta[k]); }
+  for (const p of C.geoportals) { kalimat(p.note); cek(p.agency); for (const l of p.items || []) { kalimat(l.note); cek(l.agency); if (typeof l.legend === "string") cek(l.legend); (l.keys || []).forEach(k => cek(k[1])); } }
+  for (const f of C.facilities) cek(f.name);
+  assert.deepStrictEqual([...kurang], [], "tambahkan padanannya di js/en.js");
+});
+
+test("bahasa: teks berpola diterjemahkan, nama dan angka disalin", () => {
+  const { A, t } = muatI18n();
+  A.en.rules.forEach(r => new RegExp(r[0]));
+  const uji = {
+    "47 layer dalam tema Kehutanan. Di bawah nama: pemilik data, skala, tahun, dan batasannya.": "47 layers in the theme Forestry. Below each name: data owner, scale, year, and limits.",
+    "Kemenhut: Kawasan hutan": "Min. of Forestry: Forest area",
+    "Gagal dimuat: layanan menjawab status 500. Kartu lain tidak terpengaruh.": "Failed to load: the service answered with status 500. Other cards are not affected.",
+    "Saat ini: Cerah, 29,0 °C, kelembapan 70%, angin 5,0 km/jam dari barat laut (bertiup ke tenggara).": "Now: Clear, 29,0 °C, humidity 70%, wind 5,0 km/h from northwest (blowing to southeast).",
+    "Saat ini: Cerah, 29,0 °C, kelembapan 70%, angin 5,0 km/jam.": "Now: Clear, 29,0 °C, humidity 70%, wind 5,0 km/h.",
+    "Batas kecamatan Sukajadi: 1 objek": "Boundary: district Sukajadi: 1 object",
+    "Hasil kosong. Tidak ada data baru dibuat.": "The result is empty. No new data was created.",
+    "Selesai: 2 objek di data baru “Irisan a.geojson dan b.geojson”. Data asal tidak diubah.": "Done: 2 objects in the new dataset “Intersection of a.geojson and b.geojson”. The source data is unchanged.",
+    "Tidak ada titik panas di area yang tampil pada 2026-07-01, atau data tanggal itu belum tersedia. Geser peta ke area lain atau pilih tanggal lebih lama.": "No hotspots in the visible area on 2026-07-01, or data for that date is not available yet. Move the map to another area or pick an earlier date.",
+    "Gagal diimpor: a.zip, bukan JSON yang valid. Data lain tidak terpengaruh.": "Import failed: a.zip, not valid JSON. Other data is not affected.",
+    "Coblong: batas gagal dimuat (batas tidak ditemukan) dan tidak ditemukan di OpenStreetMap.": "Coblong: boundary failed to load (boundary not found) and was not found in OpenStreetMap.",
+    "Jalan Merdeka, Bandung": "Jalan Merdeka, Bandung"
+  };
+  for (const k in uji) assert.strictEqual(t(k), uji[k]);
+});
+
+test("bahasa: padanan Inggris tidak menyebut data resmi", () => {
+  const { A } = muatI18n();
+  for (const v of Object.values(A.en.exact).concat(A.en.rules.map(r => String(r[1])))) assert.ok(!/\bofficial\b/i.test(v) || /\b(not|unofficial)\b/i.test(v), v);
+});
+
+test("bahasa: angka, tanggal, koordinat, dan sitasi mengikuti pilihan", () => {
+  try {
+    G.setLang("en");
+    assert.strictEqual(G.fmtNum(1234567.891, 2), "1,234,567.89");
+    assert.strictEqual(G.formatDateTimeID(new Date("2026-08-17T03:05:00Z")), "17 August 2026 10:05 WIB");
+    assert.ok(/S$/.test(G.toDMS(-6.2, true)) && /E$/.test(G.toDMS(106.8, false)) && /N$/.test(G.toDMM(1.5, true)));
+    const c = G.parseCoord(G.toDMS(-6.2, true) + " " + G.toDMS(106.8, false)); assert.ok(Math.abs(c.lat + 6.2) < 1e-4 && Math.abs(c.lon - 106.8) < 1e-4);
+    const d = G.parseCoord(G.fmtDD(-6.2, 106.8)); assert.ok(Math.abs(d.lat + 6.2) < 1e-6 && Math.abs(d.lon - 106.8) < 1e-6);
+    assert.ok(/\(n\.d\.\)\. Judul \[Data set\]\. Retrieved 1 May 2026, from https/.test(G.cite({ publisher: "X", title: "Judul", url: "https://x" }, new Date("2026-05-01T00:00:00Z"))));
+  } finally { G.setLang("id"); }
+  assert.strictEqual(G.fmtNum(1234.5, 1), "1.234,5");
+});

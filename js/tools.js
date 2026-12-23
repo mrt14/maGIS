@@ -40,6 +40,7 @@
     picking = "draw";
   }
 
+  // Teks ukuran disimpan bersama objek, jadi dihitung lagi saat dimuat supaya mengikuti bahasa yang dipilih.
   function measure(o) {
     var f = { type: "Feature", properties: {}, geometry: o.geom };
     if (o.kind === "point") { var c = o.geom.coordinates; return "Titik " + G.fmtDD(c[1], c[0]); }
@@ -52,7 +53,7 @@
   var KIND_NAME = { point: "Titik", line: "Garis", polygon: "Poligon", circle: "Lingkaran" };
   // Nama bawaan "Poligon 1", "Poligon 2", dan seterusnya; nomor yang masih terpakai dilewati.
   function defaultName(kind) {
-    var n = 1, base = KIND_NAME[kind] || "Objek";
+    var n = 1, base = A.t(KIND_NAME[kind] || "Objek");
     while (drawn.some(function (o) { return o.name === base + " " + n; })) n++;
     return base + " " + n;
   }
@@ -112,7 +113,7 @@
   }
   function addObj(kind, geom, extra) {
     var o = { id: uid(), kind: kind, geom: geom, extra: extra || {}, name: defaultName(kind) };
-    o.text = measure(o); drawn.push(o); persist(); renderDrawn(); refreshSelects();
+    o.text = A.t(measure(o)); drawn.push(o); persist(); renderDrawn(); refreshSelects();
     A.log("gambar", o.name + ": " + o.text, { jenis: kind });
     A.toast(o.name + ": " + o.text);
     if (picking === "draw" && (kind === "polygon" || kind === "circle")) { picking = null; setMode(null); A.geoportal.useArea("draw:" + o.id); }
@@ -156,7 +157,7 @@
     drawGroup = L.featureGroup(); A.layers.mount("gambar", drawGroup, 4); A.layers.provide(entries); tmp = L.layerGroup().addTo(A.map);
     var saved = A.store.get("magis.draw", []);
     drawn = Array.isArray(saved) ? saved.filter(function (o) { return o && o.geom && o.geom.type && o.kind; }) : [];
-    drawn.forEach(function (o) { if (!o.id) o.id = uid(); o.name = typeof o.name === "string" && o.name ? o.name : defaultName(o.kind); });
+    drawn.forEach(function (o) { if (!o.id) o.id = uid(); o.name = typeof o.name === "string" && o.name ? o.name : defaultName(o.kind); try { o.text = A.t(measure(o)); } catch (e) { /* objek lama tanpa ukuran: teks tersimpan dipakai */ } });
     renderDrawn();
     $$("#tool-grid button").forEach(function (b) { b.addEventListener("click", function () { setMode(b.dataset.tool); }); });
     $("#btn-draw-finish").addEventListener("click", finish);
@@ -173,17 +174,19 @@
       A.download("magis-gambar-" + today() + ".geojson", JSON.stringify(G.geojsonWithMeta(drawFC(), { nama: "Gambar maGIS", catatan: "Objek gambar pemakai." }), null, 2));
     });
     $("#btn-draw-clear").addEventListener("click", function () {
-      if (drawn.length && confirm("Hapus semua objek gambar? Tindakan ini tidak bisa dibatalkan.")) { drawn = []; persist(); renderDrawn(); refreshSelects(); }
+      if (drawn.length && confirm(A.t("Hapus semua objek gambar? Tindakan ini tidak bisa dibatalkan."))) { drawn = []; persist(); renderDrawn(); refreshSelects(); }
     });
   }
 
   /* ---------- sumber data: impor dan hasil (F-10) ---------- */
   A.sources = [];
-  function addSource(name, fc, origin, params) {
+  // old: data yang dipasang ulang sesudah ganti bahasa (tanggal dan tampil atau tidaknya dipertahankan).
+  function addSource(name, fc, origin, params, old) {
     var color = COLORS[A.sources.length % COLORS.length];
     var layer = vecLayer(fc, color, function (f) { return popupFor(f.properties); });
-    var s = { id: uid(), name: name, fc: fc, layer: layer, color: color, origin: origin, visible: true, date: today() };
+    var s = { id: uid(), name: name, fc: fc, layer: layer, color: color, origin: origin, visible: true, date: (old && old.date) || today() };
     A.sources.push(s); A.layers.mount("src-" + s.id, layer, 3); renderSources(); refreshSelects();
+    if (old) { if (old.visible === false) { var cb = $$("#source-list input[type=checkbox]").pop(); if (cb && cb.checked) cb.click(); } return s; }
     try { var b = layer.getBounds(); if (b.isValid()) A.map.fitBounds(b, { padding: [30, 30], maxZoom: 17 }); } catch (e) { /* kosong */ }
     if (picking === "file" && origin === "impor") { picking = null; if (areas().some(function (a) { return a.id === "src:" + s.id; })) A.geoportal.useArea("src:" + s.id); else A.toast("Berkas ini tidak berisi poligon, jadi tidak bisa dipakai sebagai area."); }
     A.log(origin === "geoproses" ? "geoproses" : "impor", name + ": " + fc.features.length + " objek", params || {});

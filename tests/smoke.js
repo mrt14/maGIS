@@ -739,6 +739,32 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok(!(await bp.locator("#disc-home").isVisible()), "Buka peta langsung ke peta tanpa layar awal");
   await bp.close();
 
+  console.log("Bahasa Inggris");
+  const ec = await b.newContext({ viewport: { width: 1280, height: 800 } }), ep = await ec.newPage(); ep.on("pageerror", e => jsErrors.push("en: " + e.message));
+  await ep.route(/^https?:\/\/(?!localhost)/, route2);
+  // Sisa teks Indonesia di halaman, di luar nama tempat, isian, dan judul asli dari pemilik data.
+  const sisa = () => ep.evaluate(() => {
+    const re = /\b(dan|yang|tidak|dari|untuk|atau|bukan|dengan|belum|pada|dalam|gagal|memuat|tanpa|sampai|sumber|pilih|klik|luas)\b/i, out = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (w.nextNode()) { const n = w.currentNode, p = n.parentElement; if (!p.closest("script,style,[translate=no],.leaflet-control-attribution,#info-sources,#log-list,.pt-body") && re.test(n.nodeValue.replace(/\([^)]*\)/g, ""))) out.push(n.nodeValue.trim().slice(0, 90)); }
+    return out;
+  });
+  await ep.goto(base + "beranda.html"); await ep.click(".lang [data-lang=en]"); await ep.waitForFunction(() => document.documentElement.lang === "en" && /Explore Indonesia/.test(document.querySelector("h1").textContent));
+  const sB = await sisa(); ok(!sB.length, "beranda berbahasa Inggris tanpa sisa teks Indonesia" + (sB.length ? ": " + sB.join(" | ") : ""));
+  await ep.goto(base + "index.html#-6.2/106.8/10/esri-gray"); await ep.click("#btn-accept");
+  ok(await ep.locator("#t-cari").innerText() === "Search" && /106\.8/.test(await ep.locator("#st-coord").innerText()), "peta mengikuti pilihan bahasa dan format angka Inggris");
+  await ep.click("#t-geodata"); await ep.fill("#gpt-search", "forest area"); await ep.waitForSelector("#gpt-list .gl-row");
+  ok(/Forest area/.test(await ep.locator("#gpt-list").innerText()), "kotak cari layer menerima kata Inggris");
+  await ep.fill("#gpt-search", "");
+  for (const v of await ep.$$eval("#gpt-preset option[value]:not([value=''])", o => o.map(x => x.value))) {
+    await ep.selectOption("#gpt-preset", v); await ep.waitForTimeout(60); const s = await sisa(); ok(!s.length, "tema " + v + " tanpa sisa teks Indonesia" + (s.length ? ": " + s.slice(0, 5).join(" | ") : ""));
+  }
+  await ep.evaluate(() => { App.geoportal.activate("hutan", "Kawasan hutan"); document.getElementById("lc-usgs").click(); App.tools.addSource("uji.geojson", { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [106.8, -6.2] } }] }, "impor"); });
+  await ep.click("#t-sekitar"); await ep.click("#sk-center"); await ep.waitForFunction(() => document.querySelectorAll("#cards .card").length >= 7 && !/Loading/.test(document.getElementById("cards").textContent), null, { timeout: 20000 });
+  const sS = await sisa(); ok(!sS.length, "kartu Sekitar tanpa sisa teks Indonesia" + (sS.length ? ": " + sS.join(" | ") : ""));
+  await ep.click(".lang [data-lang=id]"); await ep.waitForFunction(() => document.documentElement.lang === "id" && window.App && App.map);
+  ok(await ep.evaluate(() => App.geoportal.activeLayers().some(l => /Kawasan hutan/.test(l.name)) && App.layerState.usgs.on && App.sources.length === 1 && !!App.context.last) && await ep.locator("#panel-title").innerText() === "Sekitar", "ganti bahasa mempertahankan layer, data impor, titik, dan tab");
+  await ec.close();
+
   console.log("Ponsel 360 px");
   const m = await b.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true }); const mp = await m.newPage();
   mp.on("pageerror", e => jsErrors.push("mobile: " + e.message));
@@ -765,6 +791,8 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok(!(await mp.locator("#panel").isVisible()) && await mp.locator("#draw-bar").isVisible(), "alat gambar di ponsel menutup lembar supaya peta terlihat");
   await mp.click("#btn-draw-cancel"); await mp.click("#t-cari");
   ok(await mp.evaluate(() => document.documentElement.scrollWidth <= 360), "tanpa gulir horizontal di 360 px");
+  await mp.click(".lang [data-lang=en]"); await mp.waitForFunction(() => document.documentElement.lang === "en" && window.App && App.map);
+  ok(await mp.evaluate(() => document.documentElement.scrollWidth <= 360 && [...document.querySelectorAll("#nav [role=tab], .lang button, #btn-locate")].every(b => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && b.scrollWidth <= b.clientWidth + 1; })), "menu dan tombol bahasa Inggris muat di 360 px");
   await mp.screenshot({ path: process.env.SHOT_MOBILE || path.join(tmp, "mobile.png") });
 
   await p.screenshot({ path: process.env.SHOT_DESKTOP || path.join(tmp, "desktop.png") });

@@ -4,6 +4,9 @@
   var proj = null;
   var G = {};
 
+  // Bahasa angka, tanggal, dan sitasi: "id" (bawaan) atau "en". Teks lain diterjemahkan App.t (i18n.js).
+  var en = false;
+  G.setLang = function (l) { en = l === "en"; };
   G.setProj = function (p) { proj = p; };
 
   /* ---------- teks dan angka ---------- */
@@ -19,8 +22,8 @@
     d = d == null ? 0 : d;
     var fixed = Math.abs(n).toFixed(d);
     var parts = fixed.split(".");
-    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-    var out = parts.join(",");
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, en ? "," : ".");
+    var out = parts.join(en ? "." : ",");
     return (n < 0 && Number(fixed) !== 0 ? "-" : "") + out;
   };
 
@@ -38,19 +41,20 @@
 
   var BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
   G.BULAN = BULAN;
+  var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
   // Tanggal Indonesia, zona WIB (UTC+7), tanpa bergantung pada Intl di Node.
   function wib(d) { return new Date(d.getTime() + 7 * 3600 * 1000); }
   G.formatDateID = function (d) {
     d = d instanceof Date ? d : new Date(d);
     var w = wib(d);
-    return w.getUTCDate() + " " + BULAN[w.getUTCMonth()] + " " + w.getUTCFullYear();
+    return w.getUTCDate() + " " + (en ? MONTHS : BULAN)[w.getUTCMonth()] + " " + w.getUTCFullYear();
   };
   G.formatDateTimeID = function (d) {
     d = d instanceof Date ? d : new Date(d);
     if (isNaN(d)) return "-";
     var w = wib(d), p = function (n) { return (n < 10 ? "0" : "") + n; };
-    return G.formatDateID(d) + " " + p(w.getUTCHours()) + "." + p(w.getUTCMinutes()) + " WIB";
+    return G.formatDateID(d) + " " + p(w.getUTCHours()) + (en ? ":" : ".") + p(w.getUTCMinutes()) + " WIB";
   };
   G.isoDate = function (d) { return d.toISOString().slice(0, 10); };
 
@@ -72,14 +76,15 @@
     if (m >= 60) { m = 0; d += 1; }
     return { d: d, m: m, s: s };
   }
+  function hemi(v, isLat) { return isLat ? (v < 0 ? "S" : en ? "N" : "U") : (v < 0 ? (en ? "W" : "B") : en ? "E" : "T"); }
   G.toDMS = function (v, isLat) {
-    var p = dmsParts(v), h = isLat ? (v < 0 ? "S" : "U") : (v < 0 ? "B" : "T");
+    var p = dmsParts(v), h = hemi(v, isLat);
     return p.d + "°" + p.m + "'" + G.fmtNum(p.s, 2) + "\" " + h;
   };
   G.toDMM = function (v, isLat) {
     var a = Math.abs(v), d = Math.floor(a), m = (a - d) * 60;
     if (Number(m.toFixed(4)) >= 60) { m = 0; d += 1; }
-    var h = isLat ? (v < 0 ? "S" : "U") : (v < 0 ? "B" : "T");
+    var h = hemi(v, isLat);
     return d + "° " + G.fmtNum(m, 4) + "' " + h;
   };
 
@@ -118,7 +123,7 @@
   G.parseCoord = function (input) {
     var s = String(input == null ? "" : input).trim();
     if (!s) throw new Error("Koordinat kosong.");
-    var u = s.match(/^(?:zona\s*)?(\d{1,2})\s*([SUsu])\s*[,;\s]\s*(\d+(?:[.,]\d+)?)\s*(?:m?E)?\s*[,;\s]\s*(\d+(?:[.,]\d+)?)\s*(?:m?N)?$/);
+    var u = s.match(/^(?:zon[ae]\s*)?(\d{1,2})\s*([SUNsun])\s*[,;\s]\s*(\d+(?:[.,]\d+)?)\s*(?:m?E)?\s*[,;\s]\s*(\d+(?:[.,]\d+)?)\s*(?:m?N)?$/);
     if (u) {
       var z = parseInt(u[1], 10);
       if (z < 1 || z > 60) throw new Error("Zona UTM harus 1 sampai 60.");
@@ -275,15 +280,17 @@
   /* ---------- sitasi dan metode ---------- */
   // APA 7 versi Indonesia: Penerbit. (t.t.). Judul [Data set]. Diakses tanggal, dari URL
   G.cite = function (c, date) {
+    if (en) return c.publisher + ". (n.d.). " + c.title + " [Data set]. Retrieved " + G.formatDateID(date || new Date()) + ", from " + c.url;
     return c.publisher + ". (t.t.). " + c.title + " [Data set]. Diakses " + G.formatDateID(date || new Date()) + ", dari " + c.url;
   };
 
-  G.methodText = function (log) {
-    if (!log || !log.length) return "Belum ada langkah analisis yang tercatat.";
-    var lines = ["Metode. Langkah berikut dicatat otomatis oleh maGIS (WGS84, EPSG:4326). Data hanya bersifat informatif."];
+  G.methodText = function (log, t) {
+    t = t || String;
+    if (!log || !log.length) return t("Belum ada langkah analisis yang tercatat.");
+    var lines = [t("Metode. Langkah berikut dicatat otomatis oleh maGIS (WGS84, EPSG:4326). Data hanya bersifat informatif.")];
     log.slice().reverse().forEach(function (e, i) {
-      var p = e.params && Object.keys(e.params).length ? " (" + Object.keys(e.params).map(function (k) { return k + "=" + e.params[k]; }).join("; ") + ")" : "";
-      lines.push((i + 1) + ". " + G.formatDateTimeID(new Date(e.t)) + ", " + e.type + ": " + e.text + p);
+      var p = e.params && Object.keys(e.params).length ? " (" + Object.keys(e.params).map(function (k) { return t(k) + "=" + e.params[k]; }).join("; ") + ")" : "";
+      lines.push((i + 1) + ". " + G.formatDateTimeID(new Date(e.t)) + ", " + t(e.type) + ": " + t(e.text) + p);
     });
     return lines.join("\n");
   };

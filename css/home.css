@@ -51,3 +51,11 @@ main h2 { font-size: 1.2rem; margin: 2rem 0 var(--space-md); }
 .cards a:focus-visible { outline: none; }
 .cards a:focus-visible::after { outline: 3px solid var(--brand); outline-offset: 2px; }
 .cards h3::after { content: "→"; margin-left: 0.4rem; color: var(--brand); }
+
+/* pilihan bahasa */
+.hero { position: relative; }
+.lang { position: absolute; top: var(--space-lg); right: var(--space-lg); display: flex; border: 1px solid rgba(255,255,255,0.55); border-radius: var(--radius); overflow: hidden; }
+.lang button { background: transparent; color: var(--brand-ink); border: 0; min-height: 40px; min-width: 44px; font: 600 0.85rem var(--font-sans); cursor: pointer; }
+.lang button:hover { background: rgba(255,255,255,0.16); }
+.lang button[aria-pressed=true] { background: var(--brand-ink); color: var(--brand); }
+.lang button:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }

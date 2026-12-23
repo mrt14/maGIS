@@ -4,7 +4,8 @@ maGIS: webgis pribadi, situs statik. Acuan: PRD dan TRD maGIS (20 Desember 2026)
 
 ## Aturan keras
 - HTML, CSS, JS biasa. Tanpa build, tanpa modul ES, tanpa CDN. Pustaka di `vendor/` dikunci versinya.
-- Urutan muat skrip: config, geo, core, layers, geoportal, context, tools. Yang akhir boleh memakai yang awal, tidak sebaliknya. Semua berbagi objek global `App`.
+- Urutan muat skrip: config, katalog, en, i18n, geo, core, layers, geoportal, context, tools. Yang akhir boleh memakai yang awal, tidak sebaliknya. Semua berbagi objek global `App`.
+- Bahasa ID/EN: teks di kode dan HTML selalu ditulis dalam bahasa Indonesia. `js/i18n.js` menerjemahkan teks yang masuk ke halaman memakai kamus `js/en.js` (`exact` untuk teks utuh, `rules` untuk teks berpola). Teks baru wajib diberi padanan di `js/en.js`; uji unit dan bagian "Bahasa Inggris" di uji asap memeriksanya. Teks di luar halaman (salinan, konfirmasi, CSV) lewat `App.t()`. Nama tempat, isian pemakai, dan judul data asli diberi `translate="no"`. Ganti bahasa memuat ulang halaman; keadaan peta dititipkan lewat `A.beforeLang` di core.js.
 - ID elemen di `index.html` adalah kontrak dengan JS dan `tests/smoke.js`. Mengganti ID berarti mengubah keduanya.
 - Setiap teks dari layanan luar atau berkas impor wajib lewat `esc()` sebelum masuk `innerHTML`.
 - Setiap kartu dan layer gagal sendiri dengan pesan "Gagal dimuat: ... tidak terpengaruh". Jangan sampai satu sumber mematikan yang lain.

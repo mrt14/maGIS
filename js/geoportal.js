@@ -127,7 +127,8 @@
     var it = items[key] || (items[key] = { on: false, layer: null, name: label, cite: null });
     var img = src && src.kind === "image" ? src : null, wms = src && src.kind === "wms" ? src : null, xyz = src && src.kind === "xyz", view = src && src.kind === "view", url = src ? src.url : svc.url;
     var pub = (src && src.publisher) || svc.publisher;
-    it.cite = { publisher: pub, title: label + (xyz ? " (ubin peta)" : wms ? " (layanan WMS)" : img ? " (layanan citra ArcGIS)" : " (layanan peta ArcGIS)"), url: url };
+    it.cite = { publisher: pub, title: label + " (" + A.t(xyz ? "ubin peta" : wms ? "layanan WMS" : img ? "layanan citra ArcGIS" : "layanan peta ArcGIS") + ")", url: url };
+    it.ref = (src && src.ref) || null;
     it.label = (src && src.label) || null; it.info = (src && src.info) || "";
     it.url = url; it.ids = ids || null; it.legendIds = (src && src.legend) || null; it.kind = view ? "view" : xyz ? "xyz" : wms ? "wms" : img ? "image" : "map"; it.name = label;
     if (!it.layer) {
@@ -210,7 +211,7 @@
     // Legenda tampil di Layer aktif, di samping petanya, bukan di daftar ini.
     var fillLegend = function (box) { box.innerHTML = legendHTML(p, l); if (p.type === "map") fillServerLegend(box.firstChild, url, l.name, l.legend || l.layers); };
     cb.addEventListener("change", function () {
-      if (cb.checked) { addLayer(k, p.short + ": " + l.name, l.layers || null, { kind: p.type === "map" ? "map" : p.type === "xyz" ? "xyz" : p.type === "view" ? "view" : "image", url: url, fn: l.fn, tile: l.tile, legend: l.legend || null, fillLegend: fillLegend, label: x.label, info: x.info, publisher: l.publisher || p.publisher }); }
+      if (cb.checked) { addLayer(k, p.short + ": " + l.name, l.layers || null, { kind: p.type === "map" ? "map" : p.type === "xyz" ? "xyz" : p.type === "view" ? "view" : "image", url: url, fn: l.fn, tile: l.tile, legend: l.legend || null, fillLegend: fillLegend, label: x.label, info: x.info, ref: [x.theme, l.name], publisher: l.publisher || p.publisher }); }
       else turnOff(k);
     });
     return row;
@@ -288,7 +289,7 @@
   var before = null; // tampilan sebelum mencari: {status, cls, filter, manual}
   function searchIndex() {
     return allItems().map(function (x) {
-      x.text = [x.l.name, x.label, x.info, x.l.group || "", x.p.name, x.p.short, x.from].join(" ").toLowerCase();
+      x.text = [x.l.name, x.label, x.info, x.l.group || "", x.p.name, x.p.short, x.from].concat(A.lang === "en" ? [x.label, x.info, x.topic, x.from].map(A.t) : []).join(" ").toLowerCase();
       x.alt = [x.l.name, x.label, x.p.name, x.from].join(" ").toLowerCase();
       return x;
     });
@@ -546,9 +547,9 @@
   function ovCsv() {
     var o = ovLast; if (!o) return;
     var q = function (s) { s = String(s); return /[",\n;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-    var lines = ["kelas,luas_ha,persen,metode,layer,batas,sumber_batas,resolusi_m,diakses"];
+    var lines = [A.lang === "en" ? "class,area_ha,percent,method,layer,area,area_source,resolution_m,accessed" : "kelas,luas_ha,persen,metode,layer,batas,sumber_batas,resolusi_m,diakses"];
     o.rows.forEach(function (x) {
-      lines.push([q(x[0]), (x[1] / 1e4).toFixed(2), (100 * x[1] / o.total).toFixed(2), (o.metode || "perkiraan piksel gambar server (tidak resmi)"), q(o.layer + " " + o.url), q(o.region.desc), q(o.region.src), o.mpx.toFixed(1), G.isoDate(o.date)].join(","));
+      lines.push([q(A.t(x[0])), (x[1] / 1e4).toFixed(2), (100 * x[1] / o.total).toFixed(2), q(A.t(o.metode || "perkiraan piksel gambar server (tidak resmi)")), q(A.t(o.layer) + " " + o.url), q(A.t(o.region.desc)), q(A.t(o.region.src)), o.mpx.toFixed(1), G.isoDate(o.date)].join(","));
     });
     A.download("magis-tumpang-susun.csv", lines.join("\n") + "\n", "text/csv;charset=utf-8");
   }
@@ -630,6 +631,17 @@
 
   A.geoportal = {
     openPreset: openPreset, activate: activate,
+    // Untuk ganti bahasa (core.js): layer aktif dari daftar tetap, dan apakah ada layer layanan sendiri yang tidak bisa dipasang ulang.
+    resumeList: function () {
+      var on = Object.keys(items).filter(function (k) { return items[k].on; });
+      return { list: on.filter(function (k) { return items[k].ref; }).map(function (k) { return items[k].ref; }), custom: on.some(function (k) { return !items[k].ref; }) };
+    },
+    resumeLayers: function (refs) {
+      refs.forEach(function (r) {
+        var x = allItems().filter(function (i) { return i.theme === r[0] && i.l.name === r[1]; })[0]; if (!x) return;
+        var cb = fixedRow(x).querySelector("input"); cb.checked = true; cb.dispatchEvent(new Event("change"));
+      });
+    },
     activeLayers: activeLayers, pointQuery: pointQuery,
     areasChanged: ovAreasFill, useArea: useArea, openCalc: openCalc,
     count: function () { return Object.keys(items).filter(function (k) { return items[k].on; }).length; },

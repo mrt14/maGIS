@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var A = window.App, C = A.config, G = A.geo, esc = G.esc;
-  A.esc = esc;
+  A.esc = esc; G.setLang(A.lang);
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   A.$ = $; A.$$ = $$;
@@ -47,7 +47,9 @@
   };
 
   /* ---------- riwayat analisis (F-23) ---------- */
+  var resuming = false; // layer dan data yang dipasang ulang sesudah ganti bahasa tidak dicatat lagi
   A.log = function (type, text, params) {
+    if (resuming) return;
     var log = A.store.get("magis.log", []);
     log.unshift({ t: new Date().toISOString(), type: type, text: text, params: params || {} });
     A.store.set("magis.log", log.slice(0, 500));
@@ -57,7 +59,7 @@
     var ul = $("#log-list"); if (!ul) return;
     var log = A.store.get("magis.log", []);
     ul.innerHTML = log.length ? log.slice(0, 100).map(function (e) {
-      var p = Object.keys(e.params || {}).map(function (k) { return esc(k) + "=" + esc(e.params[k]); }).join("; ");
+      var p = Object.keys(e.params || {}).map(function (k) { return esc(A.t(k)) + "=" + esc(e.params[k]); }).join("; ");
       return "<li><span class='meta'>" + esc(G.formatDateTimeID(new Date(e.t))) + " · " + esc(e.type) + "</span><br>" + esc(e.text) + (p ? "<br><span class='meta'>" + p + "</span>" : "") + "</li>";
     }).join("") : "<li class='empty-box'>Belum ada catatan. Klik peta atau impor data untuk memulai.</li>";
   }
@@ -96,7 +98,7 @@
       var wait = nomLast + C.nominatimGapMs - Date.now(); if (wait > 0) await sleep(wait);
       if (isStale && isStale()) { var s2 = new Error("basi"); s2.stale = true; throw s2; }
       nomLast = Date.now();
-      var p = Object.assign({ format: "jsonv2", "accept-language": "id" }, params);
+      var p = Object.assign({ format: "jsonv2", "accept-language": A.lang }, params);
       if (C.contactEmail) p.email = C.contactEmail;
       return A.getJSON(C.nominatim + path + "?" + A.qs(p));
     });
@@ -274,6 +276,7 @@
     A.log("pencarian", "Memilih " + (r.display_name || "").slice(0, 120), { lat: lat.toFixed(5), lon: lon.toFixed(5), sumber: "Nominatim" });
   }
   A.flyToResult = goResult;
+  var restoreRegion = null; // diisi initRegions
 
   /* ---------- beranda ---------- */
   var RECENT = "magis.recent";
@@ -416,6 +419,7 @@
       .catch(function (e) { sel.prov.innerHTML = "<option value=''>Gagal dimuat</option>"; setSt("Gagal dimuat: " + e.message + ". Pencarian tempat tetap bisa dipakai.", true); });
     var LVL = { prov: "provinsi", kab: "kabupaten/kota", kec: "kecamatan", desa: "desa/kelurahan" }, btnA = $("#reg-analyze");
     var setRegion = function (r) { A.region = r; btnA.disabled = !r; $("#reg-luas").disabled = !r; if (A.geoportal && A.geoportal.areasChanged) A.geoportal.areasChanged(r ? "region" : null); };
+    restoreRegion = function (r) { showBoundary(r.fc); setRegion(r); };
     $("#reg-clear").addEventListener("click", function () { ++regSeq; showBoundary(null); setRegion(null); setSt("Batas wilayah dihapus dari peta."); });
     $("#reg-luas").addEventListener("click", function () { if (A.region) A.geoportal.useArea("region"); });
     // Kirim batas yang tampil ke GeoTools sebagai sumber data (untuk irisan, hapus bagian, buffer dengan data lain).
@@ -935,9 +939,9 @@
     $("#btn-log-json").addEventListener("click", function () {
       A.download("magis-riwayat-" + G.isoDate(new Date()) + ".json", JSON.stringify({ app: "maGIS " + C.version, exported: new Date().toISOString(), log: A.store.get("magis.log", []) }, null, 2));
     });
-    $("#btn-log-text").addEventListener("click", function () { A.copy(G.methodText(A.store.get("magis.log", [])), "Teks metode tersalin."); });
+    $("#btn-log-text").addEventListener("click", function () { A.copy(G.methodText(A.store.get("magis.log", []), A.t), "Teks metode tersalin."); });
     $("#btn-log-clear").addEventListener("click", function () {
-      if (confirm("Hapus seluruh riwayat analisis di peramban ini?")) { A.store.set("magis.log", []); renderLog(); }
+      if (confirm(A.t("Hapus seluruh riwayat analisis di peramban ini?"))) { A.store.set("magis.log", []); renderLog(); }
     });
     $("#cite-all").addEventListener("click", function () { A.copy(A.activeCites().join("\n\n"), "Sitasi tersalin."); });
     renderLog();
@@ -946,9 +950,9 @@
   /* ---------- cetak (F-12) ---------- */
   function initPrint() {
     var fill = function () {
-      var t = $("#print-title").value.trim() || "Peta maGIS", c = A.map.getCenter();
+      var t = $("#print-title").value.trim() || A.t("Peta maGIS"), c = A.map.getCenter();
       $("#print-h1").textContent = t;
-      var layers = A.layers.order().filter(function (e) { return !e.hidden; }).map(function (e) { return e.name; });
+      var layers = A.layers.order().filter(function (e) { return !e.hidden; }).map(function (e) { return A.t(e.name); });
       $("#print-sub").textContent = "Pusat " + G.fmtDD(c.lat, c.lng) + " · zoom " + A.map.getZoom() + " · " + G.formatDateTimeID(new Date()) +
         " · Peta dasar: " + (C.bases.filter(function (b) { return b.id === A.base; })[0] || { name: A.base }).name + (layers.length ? " · Layer: " + layers.join(", ") : "");
       A.map.invalidateSize();
@@ -968,6 +972,40 @@
     if (!accepted()) openWelcome("rules");
   }
 
+  /* ---------- ganti bahasa: halaman dimuat ulang, jadi layer, data impor, tab, dan titik dititipkan ke sessionStorage ---------- */
+  var RESUME = "magis.resume";
+  A.beforeLang = function () {
+    var geo = A.geoportal.resumeList(), full = {
+      tab: $("#app").classList.contains("panel-closed") ? null : activeTab, geo: geo.list,
+      monitor: Object.keys(A.layerState).filter(function (id) { return A.layerState[id].on; }),
+      sources: A.sources.map(function (s) { return { name: s.name, fc: s.fc, origin: s.origin, date: s.date, visible: s.visible }; }),
+      region: A.region || null, point: A.context.last ? { lat: A.context.last.lat, lon: A.context.last.lon, r: A.context.last.r } : null
+    };
+    var kept = false;
+    try { sessionStorage.setItem(RESUME, JSON.stringify(full)); kept = true; }
+    catch (e) { full.sources = []; full.region = null; try { sessionStorage.setItem(RESUME, JSON.stringify(full)); } catch (x) { /* diblokir */ } }
+    var lost = [];
+    if (geo.custom) lost.push(A.t("layer dari layanan yang Anda tambahkan"));
+    if (!kept && A.sources.length) lost.push(A.t("data impor dan hasil olahan"));
+    if (lost.length && !confirm(A.t("Halaman dimuat ulang untuk mengganti bahasa.") + " " + A.t("Yang akan hilang:") + " " + lost.join(", ") + ". " + A.t("Lanjutkan?"))) { try { sessionStorage.removeItem(RESUME); } catch (e) { /* diblokir */ } return false; }
+    return true;
+  };
+  function resume() {
+    var s = null; try { s = JSON.parse(sessionStorage.getItem(RESUME)); sessionStorage.removeItem(RESUME); } catch (e) { /* diblokir atau rusak */ }
+    if (!s) return;
+    var view = { c: A.map.getCenter(), z: A.map.getZoom() };
+    resuming = true;
+    try {
+      (s.monitor || []).forEach(function (id) { var cb = document.getElementById("lc-" + id); if (cb && !cb.checked) cb.click(); });
+      A.geoportal.resumeLayers(s.geo || []);
+      (s.sources || []).forEach(function (d) { A.tools.addSource(d.name, d.fc, d.origin, null, d); });
+      if (s.region) restoreRegion(s.region);
+      A.map.setView(view.c, view.z, { animate: false });
+      if (s.point) { var r = document.querySelector("input[name=radius][value='" + parseInt(s.point.r, 10) + "']"); if (r) r.checked = true; A.context.analyze(s.point); }
+    } finally { resuming = false; }
+    if (s.tab) A.showTab(s.tab);
+  }
+
   A.start = function () {
     G.setProj(window.proj4);
     initTabs(); initMap(); initLocate(); initSearch(); initRegions(); initFavs();
@@ -975,6 +1013,6 @@
     A.context.init(); A.tools.init(); A.geoportal.init();
     initHome();
     A.showTab("cari", { open: false });
-    initDisclaimer(); runTask();
+    resume(); initDisclaimer(); runTask();
   };
 })();
