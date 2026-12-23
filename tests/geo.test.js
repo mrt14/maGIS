@@ -215,3 +215,12 @@ test("pencarian layer memakai padanan istilah", () => {
   assert.deepStrictEqual(G.matchTerms("rtrwn kementerian pu", ["tata", "ruang"], T), ["rtrw"]);
   assert.strictEqual(G.matchTerms("pippib pippib, piaps, dan das", ["sungai"], S, "pippib"), null);
 });
+
+test("arah angin: asal dan tujuan dalam delapan mata angin", () => {
+  assert.strictEqual(G.windText(0), "dari utara (bertiup ke selatan)");
+  assert.strictEqual(G.windText(95), "dari timur (bertiup ke barat)");
+  assert.strictEqual(G.windText(337.6), "dari utara (bertiup ke selatan)");
+  assert.strictEqual(G.windText(225), "dari barat daya (bertiup ke timur laut)");
+  assert.strictEqual(G.windText(null), "");
+  assert.strictEqual(G.windText(undefined), "");
+});

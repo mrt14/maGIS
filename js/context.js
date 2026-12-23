@@ -115,12 +115,12 @@
     } },
     { id: "cuaca", title: "Cuaca 3 hari", src: "Open-Meteo", run: async function (x) {
       var j = await A.getJSON(C.openMeteo + "/forecast?" + A.qs({ latitude: x.lat.toFixed(4), longitude: x.lon.toFixed(4), timezone: "auto", forecast_days: 3,
-        current: "temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m",
+        current: "temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m",
         daily: "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum" }));
       var c = j && j.current, d = j && j.daily;
       if (!c || !d || !Array.isArray(d.time)) throw new Error("respons cuaca tidak lengkap");
-      var html = "<p>Saat ini: " + esc(G.weatherText(c.weather_code)) + ", " + esc(G.fmtNum(c.temperature_2m, 1)) + " °C, kelembapan " + esc(G.fmtNum(c.relative_humidity_2m, 0)) + "%, angin " + esc(G.fmtNum(c.wind_speed_10m, 0)) + " km/jam.</p><ul class='plain-list tight'>";
-      var text = "Cuaca saat ini: " + G.weatherText(c.weather_code) + ", " + G.fmtNum(c.temperature_2m, 1) + " °C";
+      var html = "<p>Saat ini: " + esc(G.weatherText(c.weather_code)) + ", " + esc(G.fmtNum(c.temperature_2m, 1)) + " °C, kelembapan " + esc(G.fmtNum(c.relative_humidity_2m, 0)) + "%, angin " + esc(G.fmtNum(c.wind_speed_10m, 0)) + " km/jam" + esc(G.windText(c.wind_direction_10m) ? " " + G.windText(c.wind_direction_10m) : "") + ".</p><ul class='plain-list tight'>";
+      var text = "Cuaca saat ini: " + G.weatherText(c.weather_code) + ", " + G.fmtNum(c.temperature_2m, 1) + " °C, angin " + G.fmtNum(c.wind_speed_10m, 0) + " km/jam" + (G.windText(c.wind_direction_10m) ? " " + G.windText(c.wind_direction_10m) : "");
       d.time.forEach(function (t, i) {
         var l = G.formatDateID(new Date(t + "T12:00:00Z")) + ": " + G.weatherText(d.weather_code[i]) + ", " + G.fmtNum(d.temperature_2m_min[i], 0) + " sampai " + G.fmtNum(d.temperature_2m_max[i], 0) + " °C, hujan " + G.fmtNum(d.precipitation_sum[i], 1) + " mm";
         html += "<li>" + esc(l) + "</li>"; text += "\n  " + l;

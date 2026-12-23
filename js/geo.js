@@ -294,6 +294,13 @@
     66: "Hujan beku ringan", 67: "Hujan beku lebat", 71: "Salju ringan", 73: "Salju", 75: "Salju lebat",
     80: "Hujan lokal ringan", 81: "Hujan lokal sedang", 82: "Hujan lokal lebat", 95: "Badai petir", 96: "Badai petir dengan es", 99: "Badai petir lebat dengan es" };
   G.weatherText = function (c) { return WMO[c] || "Kode cuaca " + c; };
+  // Arah angin meteorologi: derajat menunjukkan asal angin, searah jarum jam dari utara.
+  var MATA_ANGIN = ["utara", "timur laut", "timur", "tenggara", "selatan", "barat daya", "barat", "barat laut"];
+  G.windText = function (deg) {
+    if (deg == null || deg === "" || !isFinite(deg)) return "";
+    var i = Math.round((((Number(deg) % 360) + 360) % 360) / 45) % 8;
+    return "dari " + MATA_ANGIN[i] + " (bertiup ke " + MATA_ANGIN[(i + 4) % 8] + ")";
+  };
   G.aqiLabel = function (v) {
     if (v == null) return "tidak tersedia";
     if (v <= 50) return "baik";

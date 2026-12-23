@@ -48,7 +48,7 @@ const MOCK = [
   [/nominatim\.openstreetmap\.org\/search/, () => [{ display_name: "Monas, Gambir, Jakarta, Indonesia", lat: "-6.1754", lon: "106.8272", type: "attraction", boundingbox: ["-6.18", "-6.17", "106.82", "106.83"], geojson: { type: "Polygon", coordinates: [[[106.82, -6.18], [106.83, -6.18], [106.83, -6.17], [106.82, -6.17], [106.82, -6.18]]] } }]],
   [/nominatim\.openstreetmap\.org\/reverse/, () => ({ display_name: "Jalan Medan Merdeka, Gambir, Jakarta", address: { suburb: "Gambir", city: "Jakarta Pusat", state: "DKI Jakarta" } })],
   [/api\.open-meteo\.com\/v1\/elevation/, () => ({ elevation: [8] })],
-  [/api\.open-meteo\.com\/v1\/forecast/, () => ({ current: { temperature_2m: 30.1, relative_humidity_2m: 70, weather_code: 3, wind_speed_10m: 9 }, daily: { time: ["2026-12-20", "2026-12-21", "2026-12-22"], weather_code: [3, 61, 80], temperature_2m_max: [32, 31, 30], temperature_2m_min: [24, 24, 23], precipitation_sum: [0, 5.2, 12] } })],
+  [/api\.open-meteo\.com\/v1\/forecast/, () => ({ current: { temperature_2m: 30.1, relative_humidity_2m: 70, weather_code: 3, wind_speed_10m: 9, wind_direction_10m: 95 }, daily: { time: ["2026-12-20", "2026-12-21", "2026-12-22"], weather_code: [3, 61, 80], temperature_2m_max: [32, 31, 30], temperature_2m_min: [24, 24, 23], precipitation_sum: [0, 5.2, 12] } })],
   [/air-quality-api\.open-meteo\.com/, () => ({ current: { us_aqi: 62, pm2_5: 18.2, pm10: 30 } })],
   [/earthquake\.usgs\.gov\/fdsnws/, () => ({ type: "FeatureCollection", features: [{ type: "Feature", properties: { mag: 5.1, time: now - 864e5, place: "Selatan Jawa" }, geometry: { type: "Point", coordinates: [107.1, -7.9, 35] } }] })],
   [/earthquake\.usgs\.gov\/earthquakes\/feed/, () => ({ type: "FeatureCollection", metadata: { generated: now }, features: [{ type: "Feature", properties: { mag: 4.4, time: now - 3600e3, place: "Sumatra" }, geometry: { type: "Point", coordinates: [100.1, -1.2, 80] } }] })],
@@ -218,6 +218,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.click("#map", { position: { x: 700, y: 350 } });
   await p.waitForFunction(() => !/Memuat/.test(document.getElementById("cards").textContent), null, { timeout: 20000 });
   const card = (id) => p.locator("#card-" + id).innerText();
+  ok(/angin 9 km\/jam dari timur \(bertiup ke barat\)/.test(await card("cuaca")), "kartu cuaca menyebut arah angin");
   ok(/Gagal dimuat/.test(await card("ketinggian")) && /Kartu lain tidak terpengaruh/.test(await card("ketinggian")), "kartu ketinggian gagal dengan pesan");
   ok(/AQI AS 62/.test(await card("udara")), "kartu lain tetap berhasil");
 
