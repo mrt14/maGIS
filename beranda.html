@@ -9,17 +9,28 @@
 <title>maGIS: tentang aplikasi</title>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<link rel="stylesheet" href="css/tokens.css?v=0.2.41">
-<link rel="stylesheet" href="css/home.css?v=0.2.41">
+<link rel="stylesheet" href="css/tokens.css?v=0.2.42">
+<link rel="stylesheet" href="css/home.css?v=0.2.42">
 </head>
 <body>
 <header class="hero">
-  <div class="wrap">
-    <p class="brand"><img src="assets/mark.svg" width="32" height="32" alt=""><span>ma<b>GIS</b></span></p>
-    <h1>Data lahan, hutan, dan kebencanaan Indonesia dalam satu peta</h1>
-    <p class="lead">Peta pribadi di peramban untuk menelusuri sumber terbuka. Tanpa akun, tanpa pemasangan, tanpa iklan.</p>
-    <p><a class="cta" href="index.html#-2.50000/118.00000/5/osm">Buka peta</a></p>
-    <p class="note">Informatif dan tidak resmi; bukan dasar keputusan hukum, perizinan, atau batas tanah.</p>
+  <div class="hero-wrap">
+    <div class="hero-text">
+      <p class="brand"><img src="assets/favicon.svg" width="32" height="32" alt=""><span>ma<b>GIS</b></span></p>
+      <h1>Periksa lahan, hutan, dan bahaya dari <em>satu peta</em></h1>
+      <p class="lead">Data spasial Indonesia dari sumber terbuka, langsung di peramban. Tanpa akun dan tanpa pemasangan.</p>
+      <p class="actions"><a class="cta" href="index.html#-2.50000/118.00000/5/osm">Buka peta</a> <a class="cta cta-plain" href="#sumber">Sumber data &#8595;</a></p>
+      <p class="note">Informatif dan tidak resmi; bukan dasar keputusan hukum, perizinan, atau batas tanah.</p>
+    </div>
+    <div class="preview" role="region" aria-roledescription="carousel" aria-label="Cuplikan layar maGIS">
+      <div class="track" id="track" tabindex="0">
+          <figure class="slide"><img src="assets/cuplikan/cuplikan-kawasan-hutan.jpg" width="1200" height="750" alt="Peta maGIS menampilkan layer kawasan hutan Indonesia beserta legendanya"><figcaption>Kawasan hutan seluruh Indonesia. Data: Kementerian Kehutanan.</figcaption></figure>
+          <figure class="slide"><img src="assets/cuplikan/cuplikan-bahaya-banjir.jpg" width="1200" height="750" alt="Peta maGIS menampilkan indeks bahaya banjir di Jawa bagian tengah" loading="lazy"><figcaption>Indeks bahaya banjir di Jawa. Data: BNPB InaRISK.</figcaption></figure>
+          <figure class="slide"><img src="assets/cuplikan/cuplikan-titik.jpg" width="1200" height="750" alt="Kartu Di titik ini di maGIS menampilkan kawasan hutan dan penutupan lahan di satu titik" loading="lazy"><figcaption>Status lahan di satu titik di Riau. Data: Kementerian Kehutanan.</figcaption></figure>
+      </div>
+      <button type="button" class="nav prev" id="slide-prev" aria-label="Cuplikan sebelumnya">&#8249;</button>
+      <button type="button" class="nav next" id="slide-next" aria-label="Cuplikan berikutnya">&#8250;</button>
+    </div>
   </div>
 </header>
 
@@ -32,7 +43,7 @@
     <li><h3>Gambar, ukur, dan olah</h3><p>Impor berkas, gambar titik sampai poligon, jalankan geoprocessing, ekspor GeoJSON, dan salin sitasi.</p></li>
   </ul>
 
-  <h2>Sumber data</h2>
+  <h2 id="sumber">Sumber data</h2>
   <dl class="sources">
     <dt>Kehutanan dan gambut</dt><dd>Kementerian Kehutanan; Satu Peta, Badan Informasi Geospasial</dd>
     <dt>Kebencanaan</dt><dd>BNPB (InaRISK); BMKG; USGS; PetaBencana.id</dd>
@@ -50,5 +61,6 @@
   </ul>
   <p><a class="cta" href="index.html#-2.50000/118.00000/5/osm">Buka peta</a></p>
 </main>
+<script src="js/home.js?v=0.2.42"></script>
 </body>
 </html>

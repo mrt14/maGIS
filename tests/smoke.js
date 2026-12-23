@@ -3,7 +3,7 @@
 const { chromium } = require("playwright");
 const http = require("http"), fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, "..");
-const MIME = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json" };
+const MIME = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".json": "application/json" };
 const server = http.createServer((req, res) => {
   let f = path.join(ROOT, decodeURIComponent(req.url.split("?")[0])); if (f.endsWith("/")) f += "index.html";
   fs.readFile(f, (e, d) => { if (e) { res.writeHead(404); res.end(); } else { res.writeHead(200, { "Content-Type": MIME[path.extname(f)] || "application/octet-stream" }); res.end(d); } });
@@ -618,7 +618,12 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await bp.setViewportSize({ width: 360, height: 740 }); await bp.goto(base + "beranda.html");
   ok(bext.length === 0 && await bp.locator(".cards li").count() === 4 && /tidak resmi/.test(await bp.locator("body").innerText()), "beranda.html: tanpa permintaan luar, empat kegiatan, penafian");
   ok(await bp.evaluate(() => document.documentElement.scrollWidth <= 360), "beranda.html tanpa gulir horizontal di 360 px");
-  await bp.locator(".hero .cta").click(); await bp.waitForSelector("#map.leaflet-container");
+  ok(await bp.locator(".slide img").count() === 3 && await bp.evaluate(() => document.querySelector(".slide img").naturalWidth === 1200), "tiga cuplikan layar, gambar pertama termuat");
+  await bp.click("#slide-next"); await bp.waitForTimeout(900);
+  const sl = await bp.evaluate(() => { const t = document.getElementById("track"); return t.scrollLeft / t.clientWidth; });
+  await bp.click("#slide-prev"); await bp.waitForTimeout(900);
+  ok(Math.abs(sl - 1) < 0.05 && await bp.evaluate(() => document.getElementById("track").scrollLeft < 5), "tombol geser cuplikan maju dan mundur");
+  await bp.locator(".hero .cta").first().click(); await bp.waitForSelector("#map.leaflet-container");
   ok(!(await bp.locator("#disc-home").isVisible()), "Buka peta langsung ke peta tanpa layar awal");
   await bp.close();
 
