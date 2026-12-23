@@ -12,8 +12,8 @@ if (!location.hash) location.replace("beranda.html");</script>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/tokens.css?v=0.2.45">
-<link rel="stylesheet" href="css/app.css?v=0.2.45">
+<link rel="stylesheet" href="css/tokens.css?v=0.2.46">
+<link rel="stylesheet" href="css/app.css?v=0.2.46">
 </head>
 <body>
 <div id="app">
@@ -105,8 +105,7 @@ if (!location.hash) location.replace("beranda.html");</script>
         </details>
       </div>
       <div class="stack">
-        <label class="field-label" for="gpt-preset">Layanan siap pakai</label>
-        <select id="gpt-preset"><option value="">Pilih layanan…</option></select>
+        <select id="gpt-preset" aria-label="Layanan siap pakai"><option value="">Pilih layanan…</option></select>
         <label class="field-label" for="gpt-url">Atau alamat layanan MapServer</label>
         <input id="gpt-url" type="url" placeholder="https://…/rest/services/…/MapServer" autocomplete="off">
         <div class="row"><button id="gpt-load" type="button" class="btn-primary">Muat daftar layer</button></div>
@@ -306,12 +305,12 @@ if (!location.hash) location.replace("beranda.html");</script>
 <script src="vendor/turf.min.js"></script>
 <script src="vendor/shp.min.js"></script>
 <script src="vendor/togeojson.umd.js"></script>
-<script src="js/config.js?v=0.2.45"></script>
-<script src="js/geo.js?v=0.2.45"></script>
-<script src="js/core.js?v=0.2.45"></script>
-<script src="js/geoportal.js?v=0.2.45"></script>
-<script src="js/context.js?v=0.2.45"></script>
-<script src="js/tools.js?v=0.2.45"></script>
+<script src="js/config.js?v=0.2.46"></script>
+<script src="js/geo.js?v=0.2.46"></script>
+<script src="js/core.js?v=0.2.46"></script>
+<script src="js/geoportal.js?v=0.2.46"></script>
+<script src="js/context.js?v=0.2.46"></script>
+<script src="js/tools.js?v=0.2.46"></script>
 <script>App.start();</script>
 </body>
 </html>
