@@ -12,8 +12,8 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/tokens.css?v=0.2.95">
-<link rel="stylesheet" href="css/app.css?v=0.2.95">
+<link rel="stylesheet" href="css/tokens.css?v=0.3.0">
+<link rel="stylesheet" href="css/app.css?v=0.3.0">
 </head>
 <body>
 <div id="app">
@@ -118,6 +118,13 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
       <label class="sr-only" for="gpt-filter">Cari layer</label>
       <input id="gpt-filter" type="search" placeholder="Cari nama layer" hidden>
       <div id="gpt-list" class="stack"></div>
+      <details class="fold" id="fold-relief">
+        <summary><h2>Relief dan lereng</h2></summary>
+        <div class="fold-body">
+      <p class="hint">Digambar maGIS dari data ketinggian (DEM). Profil garis dan luas kelas lereng ada di tab GeoTools.</p>
+      <div id="dem-list" class="stack"></div>
+        </div>
+      </details>
       <details class="fold" id="fold-pantauan">
         <summary><h2>Layer pantauan</h2></summary>
         <div class="fold-body">
@@ -170,6 +177,27 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
               <p id="ov-status" class="meta" aria-live="polite"></p>
               <div id="ov-result"></div></li>
           </ol>
+        </div>
+      </details>
+      <details class="fold" id="fold-dem">
+        <summary><span class="fold-head"><h2>Ketinggian dan lereng</h2><span class="meta">Profil garis, serta ketinggian dan lereng satu area</span></span></summary>
+        <div class="fold-body">
+      <div class="stack">
+        <h3 class="layer-topic">Profil garis</h3>
+        <label class="field-label" for="dp-line">Garis</label>
+        <select id="dp-line"></select>
+        <div class="row"><button id="dp-run" type="button" class="btn-primary">Buat profil</button><button id="dp-draw" type="button">Gambar garis</button></div>
+      </div>
+      <p id="dp-status" class="meta" aria-live="polite"></p>
+      <div id="dp-result"></div>
+      <div class="stack">
+        <h3 class="layer-topic">Satu area</h3>
+        <label class="field-label" for="ds-area">Area</label>
+        <select id="ds-area"></select>
+        <div class="row"><button id="ds-run" type="button" class="btn-primary">Hitung lereng</button><button id="ds-region" type="button">Pilih wilayah</button></div>
+      </div>
+      <p id="ds-status" class="meta" aria-live="polite"></p>
+      <div id="ds-result"></div>
         </div>
       </details>
       <details class="fold" id="fold-data" open>
@@ -345,16 +373,17 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
 <script src="vendor/turf.min.js"></script>
 <script src="vendor/shp.min.js"></script>
 <script src="vendor/togeojson.umd.js"></script>
-<script src="js/config.js?v=0.2.95"></script>
-<script src="js/katalog.js?v=0.2.95"></script>
-<script src="js/en.js?v=0.2.95"></script>
-<script src="js/i18n.js?v=0.2.95"></script>
-<script src="js/geo.js?v=0.2.95"></script>
-<script src="js/core.js?v=0.2.95"></script>
-<script src="js/layers.js?v=0.2.95"></script>
-<script src="js/geoportal.js?v=0.2.95"></script>
-<script src="js/context.js?v=0.2.95"></script>
-<script src="js/tools.js?v=0.2.95"></script>
+<script src="js/config.js?v=0.3.0"></script>
+<script src="js/katalog.js?v=0.3.0"></script>
+<script src="js/en.js?v=0.3.0"></script>
+<script src="js/i18n.js?v=0.3.0"></script>
+<script src="js/geo.js?v=0.3.0"></script>
+<script src="js/core.js?v=0.3.0"></script>
+<script src="js/layers.js?v=0.3.0"></script>
+<script src="js/geoportal.js?v=0.3.0"></script>
+<script src="js/context.js?v=0.3.0"></script>
+<script src="js/tools.js?v=0.3.0"></script>
+<script src="js/dem.js?v=0.3.0"></script>
 <script>App.start();</script>
 </body>
 </html>

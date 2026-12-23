@@ -122,6 +122,11 @@
     if (A.map) setTimeout(function () { A.map.invalidateSize({ pan: false }); }, 0);
   };
   // Menampilkan isi tab; secara bawaan juga membuka panel.
+  // Gulir isi panel sampai el di atas. Bukan scrollIntoView: itu ikut menggulir halaman sehingga bilah atas hilang.
+  A.reveal = function (el) {
+    var box = el.parentElement; while (box && !/auto|scroll/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
+    if (box) box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top;
+  };
   A.showTab = function (name, opt) {
     activeTab = name;
     $$(".tabpanel").forEach(function (p) { p.hidden = p.id !== "tab-" + name; });
@@ -430,7 +435,7 @@
       var props = { nama: r.name, tingkat: LVL[r.level], sumber: "SIGI Kementerian PU (data BIG), tidak resmi" };
       var fc = { type: "FeatureCollection", features: r.fc.features.map(function (f) { return { type: "Feature", geometry: f.geometry, properties: Object.assign({}, props) }; }) };
       A.tools.addSource("Batas " + LVL[r.level] + " " + r.name, fc, "batas wilayah", { sumber: r.src });
-      A.showTab("geotools"); $("#fold-gp").open = true; $("#fold-gp").scrollIntoView({ block: "start" });
+      A.showTab("geotools"); $("#fold-gp").open = true; A.reveal($("#fold-gp"));
       A.toast("Batas " + r.name + " masuk GeoTools. Pilih sebagai Data A atau B di Olah data.");
     });
     order.forEach(function (lvl, i) {
@@ -765,6 +770,7 @@
       st.note = "Tanggal citra: " + G.formatDateID(new Date(st.date + "T12:00:00Z")) + (st.probed ? " (terbaru yang tersedia)" : " (tidak bisa memeriksa ketersediaan; ubah tanggal bila kosong)");
       return layer;
     },
+    dem: async function (def, st) { return A.dem.layer(def, st, setNote); },
     rainviewer: async function (def, st) {
       var j = await A.getJSON(C.rainviewer);
       var past = j && j.radar && j.radar.past;
@@ -848,7 +854,7 @@
     try {
       if (!st.layer) {
         st.layer = await makers[def.kind](def, st);
-        if (st.layer instanceof L.TileLayer) {
+        if (st.layer instanceof L.GridLayer) {
           var errs = 0, loads = 0;
           st.layer.on("tileload", function () { loads++; });
           st.layer.on("tileerror", function () {
@@ -862,7 +868,7 @@
         }
       }
       if (!st.on) return; // dimatikan saat memuat
-      A.layers.mount("pantau-" + def.id, st.layer, st.layer instanceof L.TileLayer ? 0 : 2, st.layer instanceof L.TileLayer ? 0.85 : 1);
+      A.layers.mount("pantau-" + def.id, st.layer, st.layer instanceof L.GridLayer ? 0 : 2, def.opacity || (st.layer instanceof L.GridLayer ? 0.85 : 1));
       setNote(def.id, st.note || "Aktif.");
       A.log("layer", "Mengaktifkan " + def.name, { sumber: def.cite.publisher });
     } catch (e) {
@@ -872,7 +878,7 @@
   }
 
   function buildLayerUI() {
-    var box = $("#layer-list");
+    var list = $("#layer-list"), box;
     C.layers.forEach(function (def) { def.label = def.name; def.info = def.cite.publisher; def.topic = "Lainnya"; });
     var defs = [];
     C.katalogPantauan.forEach(function (g) { g[1].forEach(function (r) {
@@ -882,7 +888,8 @@
     defs = defs.concat(C.layers.filter(function (l) { return defs.indexOf(l) < 0; }));
     var topic = null;
     defs.forEach(function (def) {
-      if (def.topic !== topic) { topic = def.topic; var h = document.createElement("h3"); h.className = "layer-topic"; h.textContent = topic; box.appendChild(h); }
+      box = def.kind === "dem" ? $("#dem-list") : list; // relief dan lereng punya lipatan sendiri
+      if (def.kind !== "dem" && def.topic !== topic) { topic = def.topic; var h = document.createElement("h3"); h.className = "layer-topic"; h.textContent = topic; box.appendChild(h); }
       var st = A.layerState[def.id] = { def: def, on: false, layer: null };
       // Kartu ringkas: judul dan status selalu tampil; rincian (keterangan, metadata, legenda, opasitas, tanggal, Kutip)
       // hanya saat layer menyala, seperti legenda layer geoportal.
@@ -917,9 +924,10 @@
   // Entri layer pantauan untuk daftar Layer aktif.
   function monitorEntries() {
     return Object.keys(A.layerState).filter(function (k) { return A.layerState[k].on; }).map(function (k) {
-      var s = A.layerState[k], def = s.def, raster = def.kind === "gibs" || def.kind === "rainviewer";
+      var s = A.layerState[k], def = s.def, dem = def.kind === "dem", raster = dem || def.kind === "gibs" || def.kind === "rainviewer";
       return { id: "pantau-" + k, name: def.name, label: def.label, info: def.info, rank: raster ? 0 : 2, layer: raster ? null : s.layer, source: def.cite.publisher, status: s.status, error: s.error,
-        legend: function (box) { box.innerHTML = "<p class='meta'>" + esc(def.legend) + "</p>"; },
+        bounds: dem ? async function () { return A.dem.bounds(def); } : null,
+        legend: function (box) { if (dem) A.dem.legend(def, box); else box.innerHTML = "<p class='meta'>" + esc(def.legend) + "</p>"; },
         off: function () { var cb = $("#lc-" + k); cb.checked = false; cb.dispatchEvent(new Event("change", { bubbles: true })); } };
     });
   }
@@ -1012,7 +1020,7 @@
     G.setProj(window.proj4);
     initTabs(); initMap(); initLocate(); initSearch(); initRegions(); initFavs();
     buildBaseUI(); A.layers.init(); A.layers.provide(monitorEntries); buildLayerUI(); buildInfo(); initResearch(); initPrint();
-    A.context.init(); A.tools.init(); A.geoportal.init();
+    A.context.init(); A.tools.init(); A.geoportal.init(); A.dem.init();
     initHome();
     A.showTab("cari", { open: false });
     resume(); initDisclaimer(); runTask();

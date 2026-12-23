@@ -36,8 +36,9 @@
   var picking = null;
   function pickArea(how) {
     if (how === "file") { picking = "file"; $("#import-file").click(); return; }
-    if (mode !== "polygon") setMode("polygon");
-    picking = "draw";
+    var want = how === "line" ? "line" : "polygon"; // "line": garis berikutnya langsung dibuat profilnya (dem.js)
+    if (mode !== want) setMode(want);
+    picking = how === "line" ? "line" : "draw";
   }
 
   // Teks ukuran disimpan bersama objek, jadi dihitung lagi saat dimuat supaya mengikuti bahasa yang dipilih.
@@ -71,7 +72,7 @@
     ul.innerHTML = drawn.length ? "" : "<li class='empty-box'>Belum ada objek. Pilih alat di kiri atas peta, lalu klik peta.</li>";
     drawn.forEach(function (o, i) {
       var li = document.createElement("li"), isArea = o.kind === "polygon" || o.kind === "circle"; li.className = "obj";
-      li.innerHTML = "<label class='sr-only' for='dn-" + esc(o.id) + "'>Nama objek gambar</label><input id='dn-" + esc(o.id) + "' class='draw-name' type='text' maxlength='60' value='" + esc(o.name) + "'><span class='meta'>" + esc(o.text) + "</span><span class='row tight'>" + (isArea ? "<button type='button' class='small' data-a='analisis'>Pakai untuk analisis</button>" : "") + "<button type='button' class='small' data-a='zoom'>Zoom</button><button type='button' class='small' data-a='dl'>GeoJSON</button><button type='button' class='small danger' data-a='del' aria-label='Hapus objek " + (i + 1) + "'>Hapus</button></span>";
+      li.innerHTML = "<label class='sr-only' for='dn-" + esc(o.id) + "'>Nama objek gambar</label><input id='dn-" + esc(o.id) + "' class='draw-name' type='text' maxlength='60' value='" + esc(o.name) + "'><span class='meta'>" + esc(o.text) + "</span><span class='row tight'>" + (isArea ? "<button type='button' class='small' data-a='analisis'>Pakai untuk analisis</button>" : o.kind === "line" ? "<button type='button' class='small' data-a='profil'>Profil ketinggian</button>" : "") + "<button type='button' class='small' data-a='zoom'>Zoom</button><button type='button' class='small' data-a='dl'>GeoJSON</button><button type='button' class='small danger' data-a='del' aria-label='Hapus objek " + (i + 1) + "'>Hapus</button></span>";
       li.querySelector(".draw-name").addEventListener("change", function (e) {
         var v = String(e.target.value || "").trim().slice(0, 60) || defaultName(o.kind);
         o.name = v; e.target.value = v; persist(); refreshSelects();
@@ -80,6 +81,7 @@
         var a = e.target.getAttribute && e.target.getAttribute("data-a"); if (!a) return;
         if (a === "zoom") zoomGeom(o.geom);
         if (a === "analisis") { refreshSelects(); A.geoportal.useArea("draw:" + o.id); A.toast(o.name + " dipilih sebagai area di Hitung luas per kelas."); }
+        if (a === "profil") A.dem.useLine("draw:" + o.id);
         if (a === "dl") A.download("magis-" + slug(o.name) + ".geojson", JSON.stringify(G.geojsonWithMeta(drawFC([o]), { nama: o.name, catatan: "Objek gambar maGIS." }), null, 2));
         if (a === "del") { drawn.splice(i, 1); persist(); renderDrawn(); refreshSelects(); }
       });
@@ -117,6 +119,7 @@
     A.log("gambar", o.name + ": " + o.text, { jenis: kind });
     A.toast(o.name + ": " + o.text);
     if (picking === "draw" && (kind === "polygon" || kind === "circle")) { picking = null; setMode(null); A.geoportal.useArea("draw:" + o.id); }
+    if (picking === "line" && kind === "line") { picking = null; setMode(null); A.dem.useLine("draw:" + o.id); }
   }
   function undo() { if (pts.length) { pts.pop(); preview(); } }
   function finish() {
@@ -302,6 +305,17 @@
     });
     return out;
   }
+  // Garis untuk profil ketinggian: garis gambar, dan garis dari data impor (bagian MultiLineString berdiri sendiri; maksimal 50 per data).
+  function lines() {
+    var out = drawn.filter(function (o) { return o.kind === "line"; }).map(function (o) { return { id: "draw:" + o.id, name: o.name, coords: o.geom.coordinates }; });
+    A.sources.forEach(function (s) {
+      var parts = [];
+      s.fc.features.forEach(function (f) { var g = f.geometry; if (!g) return; if (g.type === "LineString") parts.push(g.coordinates); else if (g.type === "MultiLineString") parts = parts.concat(g.coordinates); });
+      parts = parts.filter(function (c) { return c.length > 1; });
+      parts.slice(0, 50).forEach(function (c, i) { out.push({ id: "src:" + s.id + ":" + i, name: s.name + (parts.length > 1 ? " (" + (i + 1) + ")" : ""), coords: c }); });
+    });
+    return out;
+  }
   function refreshSelects() {
     var l = srcList(), html = l.map(function (s) { return "<option value='" + esc(s.id) + "'>" + esc(s.name) + " (" + s.fc.features.length + ")</option>"; }).join("") || "<option value=''>Belum ada data</option>";
     ["#gp-a", "#gp-b"].forEach(function (sel) { var el = $(sel), v = el.value; el.innerHTML = html; if (v) el.value = v; });
@@ -412,6 +426,6 @@
     isDrawing: function () { return !!mode; },
     onMapClick: onMapClick,
     init: function () { initDraw(); initImport(); initGP(); initConverter(); renderSources(); },
-    addSource: addSource, pickArea: pickArea, areas: areas, _parseFile: parseFile, _runGP: runGP
+    addSource: addSource, pickArea: pickArea, areas: areas, lines: lines, _parseFile: parseFile, _runGP: runGP
   };
 })();

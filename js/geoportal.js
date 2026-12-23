@@ -420,10 +420,11 @@
     }).join("") : "<option value=''>Belum ada area</option>";
     sel.disabled = !list.length;
     if (list.some(function (a) { return a.id === keep; })) sel.value = keep;
+    if (A.dem && A.tools.lines) A.dem.refresh();
   }
   function ovArea() { var sel = $("#ov-area"), id = sel && sel.value; return ovAreas().filter(function (a) { return a.id === id; })[0] || null; }
   function openCalc() {
-    A.showTab("geotools"); var f = $("#fold-hitung"); f.open = true; f.scrollIntoView({ block: "start" });
+    A.showTab("geotools"); var f = $("#fold-hitung"); f.open = true; A.reveal(f);
   }
   function useArea(id) { ovAreasFill(id); openCalc(); }
   // Dipilih dari Layer aktif: layer langsung terisi di Hitung luas per kelas.
@@ -657,6 +658,7 @@
       });
     },
     activeLayers: activeLayers, pointQuery: pointQuery,
+    areas: ovAreas, mask: maskOf, // dipakai juga oleh dem.js
     areasChanged: ovAreasFill, useArea: useArea, openCalc: openCalc,
     count: function () { return Object.keys(items).filter(function (k) { return items[k].on; }).length; },
     _ovRun: ovRun,
@@ -675,7 +677,7 @@
       $("#gpt-filter").addEventListener("input", function (e) { if (last) renderList(last, e.target.value); });
       $("#gpt-manual-go").addEventListener("click", manual);
       $("#ov-run").addEventListener("click", ovRun);
-      $("#ov-pick-region").addEventListener("click", function () { A.showTab("cari"); var f = $("#fold-wilayah"); f.open = true; f.scrollIntoView({ block: "start" }); $("#reg-prov").focus(); });
+      $("#ov-pick-region").addEventListener("click", function () { A.showTab("cari"); var f = $("#fold-wilayah"); f.open = true; A.reveal(f); $("#reg-prov").focus(); });
       $("#ov-pick-draw").addEventListener("click", function () { A.tools.pickArea("draw"); });
       $("#ov-pick-file").addEventListener("click", function () { A.tools.pickArea("file"); });
       $("#ov-pick-layer").addEventListener("click", function () { A.showTab("geodata"); $("#gpt-search").focus(); });

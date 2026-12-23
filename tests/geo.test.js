@@ -307,7 +307,7 @@ test("bahasa: bawaan Indonesia, App.t tidak mengubah apa pun", () => {
 test("bahasa: tiap nama, kelompok, keterangan, dan catatan layer punya padanan Inggris", () => {
   const { A, C, t } = muatI18n(), exact = A.en.exact, kurang = new Set();
   // Potongan tanpa padanan hanya boleh berupa nama diri, singkatan, angka, tahun, atau skala.
-  const NAMA = /^(BNPB|GFW|GBIF|BMKG|USGS|RainViewer|NASA GIBS|OpenStreetMap|OpenTopoMap|Esri|PuSGeN 2024|PetaBencana\.id|CEPF 2016|MODIS Terra|VIIRS SNPP|WDPA|Global Forest Watch \(WRI\)|Global Mangrove Watch v3|Protected Planet|Sentinel-2, EOX|UNEP-WCMC|Global|Indonesia|Mangrove|\d+ k?m|Hansen\/UMD|VIIRS|1:[\d.]+|[\d.,:\/ -]+)$/;
+  const NAMA = /^(Terrain Tiles|SRTM|BNPB|GFW|GBIF|BMKG|USGS|RainViewer|NASA GIBS|OpenStreetMap|OpenTopoMap|Esri|PuSGeN 2024|PetaBencana\.id|CEPF 2016|MODIS Terra|VIIRS SNPP|WDPA|Global Forest Watch \(WRI\)|Global Mangrove Watch v3|Protected Planet|Sentinel-2, EOX|UNEP-WCMC|Global|Indonesia|Mangrove|\d+ k?m|Hansen\/UMD|VIIRS|1:[\d.]+|[\d.,:\/ -]+)$/;
   const cek = s => String(s || "").split(" · ").forEach(x => { if (x && !(x in exact) && t(x) === x && !NAMA.test(x)) kurang.add(x); });
   const kalimat = s => String(s || "").replace(/([.?!])\s+(?=[A-Z]|maGIS )/g, "$1\n").split("\n").forEach(x => { if (x && t(x) === x) kurang.add(x); });
   for (const th of C.themes) cek(th.name);
@@ -356,4 +356,32 @@ test("bahasa: angka, tanggal, koordinat, dan sitasi mengikuti pilihan", () => {
     assert.ok(/\(n\.d\.\)\. Judul \[Data set\]\. Retrieved 1 May 2026, from https/.test(G.cite({ publisher: "X", title: "Judul", url: "https://x" }, new Date("2026-05-01T00:00:00Z"))));
   } finally { G.setLang("id"); }
   assert.strictEqual(G.fmtNum(1234.5, 1), "1.234,5");
+});
+
+test("DEM: ubin terrarium dibaca, piksel kosong menjadi tanpa data", () => {
+  const e = G.demDecode(Uint8ClampedArray.from([139, 90, 128, 255, 0, 0, 0, 255, 128, 0, 0, 0]));
+  assert.strictEqual(e[0], 139 * 256 + 90 + 0.5 - 32768); assert.ok(Number.isNaN(e[1]) && Number.isNaN(e[2]));
+});
+
+test("DEM: lereng bidang miring, arah, kelas, dan statistik bertopeng", () => {
+  // Naik 3 m per piksel 30 m ke timur = 10%, mulai 100 m.
+  const w = 6, h = 4, e = new Float32Array((w + 2) * (h + 2)); for (let y = 0; y < h + 2; y++) for (let x = 0; x < w + 2; x++) e[y * (w + 2) + x] = 100 + 3 * x;
+  let n = 0; G.demGrad(e, w + 2, h + 2, () => 30, (i, gx, gy) => { n++; assert.ok(Math.abs(gx - 0.1) < 1e-6 && Math.abs(gy) < 1e-6); }); assert.strictEqual(n, w * h);
+  const utara = new Float32Array(9); for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) utara[y * 3 + x] = 50 - 6 * y; // makin ke utara makin tinggi
+  G.demGrad(utara, 3, 3, () => 30, (i, gx, gy) => assert.ok(Math.abs(gy - 0.2) < 1e-6 && Math.abs(gx) < 1e-6));
+  const mask = new Uint8ClampedArray(w * h * 4); for (let i = 0; i < w * h; i++) mask[4 * i + 3] = i % w < 3 ? 255 : 0;
+  const r = G.demTally(e, mask, w, h, Array(h).fill(900), true);
+  assert.strictEqual(r.n, 12); assert.strictEqual(r.cls[1], 12 * 900); assert.strictEqual(r.total, r.land); assert.strictEqual(r.min, 103); assert.strictEqual(r.max, 109); assert.ok(Math.abs(r.mean - 106) < 1e-6 && Math.abs(r.slope - 10) < 1e-4);
+  e.fill(-4); const laut = G.demTally(e, mask, w, h, Array(h).fill(900), true); assert.strictEqual(laut.sea, 12 * 900); assert.strictEqual(laut.land, 0);
+  assert.deepStrictEqual([0, 7.9, 8, 15, 25, 45, 300].map(G.slopeClass), [0, 0, 1, 2, 3, 4, 4]);
+});
+
+test("DEM: sampel garis berjarak sama, naik turun mengabaikan derau, sumbu bulat", () => {
+  const c = [[107, -6.8], [107.01, -6.8], [107.01, -6.79]], L = G.lineLength(c), s = G.sampleLine(c, 11);
+  assert.strictEqual(s.length, 11); assert.ok(Math.abs(s[10].d - L) < 1e-6 && Math.abs(s[10].lat + 6.79) < 1e-9 && s[0].lon === 107);
+  for (let i = 1; i < 11; i++) assert.ok(Math.abs(s[i].d - s[i - 1].d - L / 10) < 1e-6);
+  assert.deepStrictEqual(G.profileStats([100, 102, 99, 101, 100], 5), { min: 99, max: 102, up: 0, down: 0 });
+  assert.deepStrictEqual(G.profileStats([100, 150, 148, 200, 120, 130], 5), { min: 100, max: 200, up: 110, down: 80 });
+  assert.deepStrictEqual(G.profileStats([200, 100], 5), { min: 100, max: 200, up: 0, down: 100 });
+  assert.deepStrictEqual(G.niceTicks(103, 287, 4), [100, 150, 200, 250, 300]);
 });

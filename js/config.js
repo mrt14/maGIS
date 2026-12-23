@@ -1,7 +1,9 @@
 /* maGIS — konfigurasi. Dimuat pertama; tanpa ketergantungan. */
 window.App = window.App || {};
+// Ubin DEM Terrain Tiles di AWS Open Data. Sumber untuk Indonesia: SRTM, dengan GMTED2010 dan ETOPO1 sebagai tambalan.
+App.DEM_CITE = { publisher: "Mapzen; U.S. Geological Survey; National Oceanic and Atmospheric Administration", title: "Terrain Tiles (SRTM, GMTED2010, ETOPO1)", url: "https://registry.opendata.aws/terrain-tiles/" };
 App.config = {
-  version: "0.2.95",
+  version: "0.3.0",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -17,6 +19,9 @@ App.config = {
   bmkgGempa: "https://www.bmkg.go.id/publik/gempa/",
   bmkgPm25: "https://www.bmkg.go.id/publik/pm25",
   bmkgNowcast: "https://www.bmkg.go.id/alerts/nowcast/id", // RSS; tiap item menaut ke dokumen CAP 1.2
+  demTiles: "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/", // {z}/{x}/{y}.png, CORS terbuka, tanpa kunci. Diuji 23 Des 2026.
+  demAttr: "Terrain Tiles (Mapzen): SRTM dan GMTED2010 (USGS), ETOPO1 (NOAA)",
+  demCite: App.DEM_CITE,
   gibs: "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/",
   rainviewer: "https://api.rainviewer.com/public/weather-maps.json",
   petabencana: "https://data.petabencana.id/reports?timeperiod=604800&geoformat=geojson", // 7 hari
@@ -137,7 +142,20 @@ App.config = {
       note: "Laporan warga yang dihimpun PetaBencana.id, bukan pernyataan resmi. Titik menunjukkan lokasi laporan. Foto hanya dibuka bila Anda mengekliknya.",
       legend: "Biru = banjir, jingga = kebakaran, abu-abu = asap, ungu = gunung api, merah = gempa, hijau toska = angin kencang, cokelat = longsor.",
       meta: { resolusi: "Titik laporan", cakupan: "Indonesia (kota yang didukung PetaBencana.id)", pembaruan: "Dimuat ulang tiap 10 menit saat aktif" },
-      cite: { publisher: "Yayasan Peta Bencana", title: "PetaBencana.id: laporan bencana urun-daya (CC BY-NC 4.0)", url: "https://petabencana.id/" } }
+      cite: { publisher: "Yayasan Peta Bencana", title: "PetaBencana.id: laporan bencana urun-daya (CC BY-NC 4.0)", url: "https://petabencana.id/" } },
+    // Relief dan lereng: digambar maGIS dari ubin DEM (js/dem.js), tampil di lipatan sendiri di tab Geodata.
+    { id: "demrelief", kind: "dem", opacity: 0.7, name: "Relief bayangan",
+      note: "Bayangan bentuk lahan, dihitung maGIS dari data ketinggian. Di zoom jauh bayangan dilebihkan supaya terbaca.",
+      legend: "Gelap = lereng membelakangi cahaya; terang = lereng menghadap cahaya. Cahaya dari barat laut.",
+      meta: { resolusi: "Sekitar 30 m (SRTM), lebih kasar di sebagian tempat", cakupan: "Global", pembaruan: "Data tetap, direkam tahun 2000" }, cite: App.DEM_CITE },
+    { id: "demwarna", kind: "dem", opacity: 0.7, name: "Ketinggian",
+      note: "Warna menurut tinggi permukaan di atas laut. Tajuk pohon dan bangunan ikut terukur.",
+      legend: "Makin gelap makin tinggi. Laut dan tempat setinggi 0 m ke bawah tidak diwarnai.",
+      meta: { resolusi: "Sekitar 30 m (SRTM), lebih kasar di sebagian tempat", cakupan: "Global", pembaruan: "Data tetap, direkam tahun 2000" }, cite: App.DEM_CITE },
+    { id: "demlereng", kind: "dem", opacity: 0.7, name: "Kelas lereng",
+      note: "Lereng dalam persen, dihitung maGIS dari data ketinggian. Data 30 m cenderung meratakan tebing dan lembah sempit.",
+      legend: "Batas kelas 8, 15, 25, dan 45 persen, pembagian yang umum dipakai di Indonesia.",
+      meta: { resolusi: "Sekitar 30 m (SRTM), lebih kasar di sebagian tempat", cakupan: "Global", pembaruan: "Data tetap, direkam tahun 2000" }, cite: App.DEM_CITE }
   ],
 
   // Layanan geoportal pihak lain (ArcGIS MapServer). Daftar sublayer dibaca saat dipakai, bukan ditulis di sini.
@@ -162,7 +180,7 @@ App.config = {
     ["amblesan", "subsiden", "penurunan muka tanah"],
     ["konservasi", "taman nasional"]
   ],
-  // Tampilan database geoportal per tema (v0.2.95). Sumber tetap didefinisikan di geoportals; tiap sumber punya theme dan agency,
+  // Tampilan database geoportal per tema (v0.3.0). Sumber tetap didefinisikan di geoportals; tiap sumber punya theme dan agency,
   // item boleh menimpanya. Kelompok, urutan, dan nama pendek di daftar ada di katalog.js; group di item hanya membantu pencarian.
   themes: [
     { id: "batas", name: "Batas administrasi dan negara" },

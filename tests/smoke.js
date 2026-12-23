@@ -33,7 +33,14 @@ const tiffFor = u => {
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) b.writeFloatLE(y < h * 0.1 ? -1 : x < w / 2 ? 0.2 : 0.8, base + 4 * (y * w + x));
   return b;
 };
-const imgFulfill = (route, u) => /gis\.bnpb.*exportImage\?.*format=tiff/.test(u)
+// Ubin DEM terrarium: bidang yang naik 3,8 m per piksel zoom 12 ke timur (lereng sekitar 10%), sama di semua zoom.
+const demPng = u => {
+  const [z, tx] = u.match(/terrarium\/(\d+)\/(\d+)\//).slice(1).map(Number), k = 2 ** (12 - z);
+  return makePng(256, 256, x => { const v = Math.max(0, Math.min(8000, 10 + 3.8 * ((tx * 256 + x) * k - 3260 * 256))) + 32768; return [v >> 8, v & 255, Math.floor((v % 1) * 256), 255]; });
+};
+const imgFulfill = (route, u) => /elevation-tiles-prod/.test(u)
+  ? route.fulfill({ status: 200, contentType: "image/png", headers: { "access-control-allow-origin": "*" }, body: demPng(u) })
+  : /gis\.bnpb.*exportImage\?.*format=tiff/.test(u)
   ? route.fulfill({ status: 200, contentType: "image/tiff", headers: { "access-control-allow-origin": "*" }, body: tiffFor(u) })
   : /planologi\.kehutanan.*\/export\?/.test(u) && !/size=256%2C256/.test(u)
   ? route.fulfill({ status: 200, contentType: "image/png", headers: { "access-control-allow-origin": "*" }, body: OVPNG })
@@ -95,7 +102,7 @@ const MOCK = [
     { layerId: 108, layerName: "POLA RUANG - ALUR PELAYARAN", legend: [{ label: "ALUR PELAYARAN", contentType: "image/png", imageData: swatch([0, 0, 200]) }] }] })],
   [/emsifa\.github\.io/, () => { throw "tidak dipakai lagi"; }]
 ];
-const IMG = /kspservices\.big\.go\.id.*\/export\?|sigi\.pu\.go\.id.*\/export\?|geoportal\.esdm\.go\.id.*\/export\?|planologi\.kehutanan\.go\.id.*\/export\?|geoservices\.big\.go\.id.*\/export\?|gis\.bnpb\.go\.id.*\/exportImage\?|tile\.openstreetmap|basemaps\.cartocdn|opentopomap|arcgisonline|gibs\.earthdata|tilecache\.rainviewer/;
+const IMG = /elevation-tiles-prod|kspservices\.big\.go\.id.*\/export\?|sigi\.pu\.go\.id.*\/export\?|geoportal\.esdm\.go\.id.*\/export\?|planologi\.kehutanan\.go\.id.*\/export\?|geoservices\.big\.go\.id.*\/export\?|gis\.bnpb\.go\.id.*\/exportImage\?|tile\.openstreetmap|basemaps\.cartocdn|opentopomap|arcgisonline|gibs\.earthdata|tilecache\.rainviewer/;
 
 let fail = 0;
 const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fail++; };
@@ -568,7 +575,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.locator("#layer-list .layer-item", { has: p.locator("#lc-usgs") }).getByText("Kutip").click();
   const clip = await p.evaluate(() => window.__clip);
   ok(/^U\.S\. Geological Survey\. \(t\.t\.\)\. .* \[Data set\]\. Diakses \d+ \w+ 2026, dari https:\/\//.test(clip || ""), "sitasi APA 7 bahasa Indonesia: " + (clip || "").slice(0, 60));
-  ok(await p.evaluate(() => App.config.bases.length + App.config.layers.length) === 18, "18 entri sitasi (6 peta dasar, 12 layer tematik)");
+  ok(await p.evaluate(() => App.config.bases.length + App.config.layers.length) === 21, "21 entri sitasi (6 peta dasar, 12 layer tematik, 3 layer DEM)");
 
   console.log("Sekitar: kartu Di titik ini");
   await p.evaluate(() => { App.showTab("geodata"); });
@@ -609,6 +616,39 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok(await p.evaluate(() => App.map.getZoom()) > zA && await p.locator(".ins").count() === 0, "klik ganda memperbesar peta tanpa membuka tabel");
   await p.unroute(/identify|MapServer\/0\?f=json/, handler);
   await p.evaluate(() => { App.showTab("geodata"); document.querySelectorAll("#gpt-list input:checked").forEach(c => c.click()); });
+
+  console.log("Relief, lereng, dan profil ketinggian (DEM)");
+  await p.evaluate(() => { App.map.setView([-6.2, 106.86], 12, { animate: false }); App.showTab("geodata"); document.getElementById("fold-relief").open = true; });
+  ok(await p.locator("#dem-list .layer-item").count() === 3 && await p.locator("#layer-list #lc-demlereng").count() === 0, "tiga layer DEM punya lipatan sendiri, terpisah dari Layer pantauan");
+  const lencana0 = +(await p.locator("#bd-geodata").textContent()) || 0;
+  await p.check("#lc-demlereng"); await p.check("#lc-demrelief"); await p.check("#lc-demwarna");
+  const pikselDem = id => p.evaluate(i => { const c = [...App.map.getPane("lyr-pantau-" + i).querySelectorAll("canvas")].map(x => [...x.getContext("2d").getImageData(100, 100, 1, 1).data]); return c.length && c.every(x => x.join() === c[0].join()) ? c[0].join() : c.map(x => x.join()).join(" | "); }, id);
+  await p.waitForFunction(() => ["demlereng", "demrelief", "demwarna"].every(i => { const c = [...App.map.getPane("lyr-pantau-" + i).querySelectorAll("canvas")]; return c.length && c.every(x => x.getContext("2d").getImageData(100, 100, 1, 1).data[3] > 0); }), null, { timeout: 8000 }).catch(() => {});
+  ok(await pikselDem("demlereng") === "254,196,79,255", "lereng 10% diwarnai kelas Landai di semua ubin: " + await pikselDem("demlereng"));
+  ok(/^255,255,255,\d+$/.test(await pikselDem("demrelief")) || /^0,0,0,\d+$/.test(await pikselDem("demrelief")), "relief bayangan digambar seragam pada bidang miring");
+  ok(/Sangat curam/.test(await p.locator("#lp-legends [data-id=pantau-demlereng]").textContent()) && +(await p.locator("#bd-geodata").innerText()) === lencana0 + 3, "legenda kelas lereng ada di Layer aktif dan lencana ikut menghitung");
+  await p.evaluate(() => App.map.setZoom(9, { animate: false }));
+  ok(/Perbesar peta/.test(await p.locator("#ls-demlereng").innerText()), "kelas lereng di zoom jauh meminta perbesar peta, bukan menggambar lereng yang salah");
+  await p.evaluate(() => { App.map.setZoom(12, { animate: false }); ["demlereng", "demrelief", "demwarna"].forEach(i => document.getElementById("lc-" + i).click()); App.showTab("geotools"); document.getElementById("fold-dem").open = true; });
+  await p.click("#dp-run"); ok(/Gambar garis dahulu|Selesai/.test(await p.locator("#dp-status").innerText()), "profil tanpa garis memberi petunjuk");
+  await p.click("#dp-draw"); const dm = await p.locator("#map").boundingBox(), my = dm.y + dm.height - 160;
+  await p.mouse.click(dm.x + 460, my); await p.waitForTimeout(350); await p.mouse.click(dm.x + 660, my); await p.click("#btn-draw-finish");
+  await p.waitForSelector("#dp-svg", { timeout: 8000 });
+  const kvP = await p.locator("#dp-result .kv").innerText();
+  ok(/Total naik\s+7[56]\d m/.test(kvP) && /Total turun\s+0 m/.test(kvP), "garis 200 piksel ke timur naik sekitar 760 m: " + kvP.replace(/\s+/g, " "));
+  await p.focus("#dp-svg"); await p.keyboard.press("Home"); const awal = await p.locator("#dp-read").innerText(); await p.keyboard.press("End");
+  ok(/· 0 m$/.test(awal) && /km$/.test(await p.locator("#dp-read").innerText()), "grafik profil bisa dibaca dengan papan tik");
+  await p.evaluate(() => App.tools.addSource("petak.geojson", { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[[106.82, -6.22], [106.86, -6.22], [106.86, -6.18], [106.82, -6.18], [106.82, -6.22]]] } }] }));
+  await p.selectOption("#ds-area", { label: "petak.geojson (1 poligon)" }); await p.click("#ds-run"); await p.waitForSelector("#ds-result table", { timeout: 8000 });
+  const luasL = await p.evaluate(() => { const r = [...document.querySelectorAll("#ds-result tbody tr")].find(x => /Landai/.test(x.textContent)); return [r.cells[1].textContent.replace(/\./g, "").replace(",", "."), r.cells[2].textContent]; });
+  ok(Math.abs(+luasL[0] - 1967) < 25 && luasL[1] === "100,0", "area 0,04 derajat: seluruhnya Landai, luas cocok dengan geodesik (" + luasL.join(" ha, ") + "%)");
+  await p.route(/elevation-tiles-prod/, r => r.abort()); await p.evaluate(() => App.tools.addSource("jauh.geojson", { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: [[120, -3], [120.1, -3]] } }] }));
+  await p.selectOption("#dp-line", { label: "jauh.geojson" }); await p.click("#dp-run"); await p.waitForFunction(() => /Gagal/.test(document.getElementById("dp-status").textContent), null, { timeout: 8000 }).catch(() => {});
+  ok(/Gagal dihitung/.test(await p.locator("#dp-status").innerText()) && await p.locator("#dp-svg").count() === 0, "ubin DEM gagal: profil tidak digambar sebagian");
+  await p.unroute(/elevation-tiles-prod/);
+  ok(await p.evaluate(() => document.scrollingElement.scrollTop === 0 && document.getElementById("topbar").getBoundingClientRect().top === 0), "membuka alat dari Gambar tidak menggulir bilah atas keluar layar");
+  await p.evaluate(() => { [...document.querySelectorAll("#draw-list [data-a=del]")].forEach(() => document.querySelector("#draw-list [data-a=del]").click()); ["petak.geojson", "jauh.geojson"].forEach(n => { const li = [...document.querySelectorAll("#source-list li")].find(x => x.textContent.includes(n)); if (li) li.querySelector("[data-a=del]").click(); }); });
+  ok(await p.locator("#dp-svg").count() === 0 && await p.locator("#dp-line").isDisabled() || await p.evaluate(() => !App.tools.lines().some(l => /jauh|Garis 1/.test(l.name))), "garis yang dihapus hilang dari pilihan profil");
 
   console.log("Layar awal");
   const route2 = route => { const u = route.request().url(); if (IMG.test(u)) return imgFulfill(route, u);
@@ -776,6 +816,10 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
     await ep.selectOption("#gpt-preset", v); await ep.waitForTimeout(60); const s = await sisa(); ok(!s.length, "tema " + v + " tanpa sisa teks Indonesia" + (s.length ? ": " + s.slice(0, 5).join(" | ") : ""));
   }
   await ep.evaluate(() => { App.geoportal.activate("hutan", "Kawasan hutan"); document.getElementById("lc-usgs").click(); App.tools.addSource("uji.geojson", { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [106.8, -6.2] } }] }, "impor"); });
+  await ep.evaluate(() => { App.tools.addSource("garis.geojson", { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: [[106.8, -6.2], [106.85, -6.2]] } }, { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[[106.82, -6.22], [106.86, -6.22], [106.86, -6.18], [106.82, -6.22]]] } }] }); document.getElementById("lc-demlereng").click(); App.dem.useLine(document.getElementById("dp-line").value); });
+  await ep.waitForSelector("#dp-svg"); await ep.selectOption("#ds-area", { index: 0 }); await ep.click("#ds-run"); await ep.waitForSelector("#ds-result table");
+  const sD = await sisa(); ok(!sD.length && /Gentle/.test(await ep.locator("#ds-result").innerText()), "profil dan kelas lereng tanpa sisa teks Indonesia" + (sD.length ? ": " + sD.join(" | ") : ""));
+  await ep.evaluate(() => { document.getElementById("lc-demlereng").click(); [...document.querySelectorAll("#source-list [data-a=del]")].pop().click(); });
   await ep.click("#t-sekitar"); await ep.click("#sk-center"); await ep.waitForFunction(() => document.querySelectorAll("#cards .card").length >= 7 && !/Loading/.test(document.getElementById("cards").textContent), null, { timeout: 20000 });
   const sS = await sisa(); ok(!sS.length, "kartu Sekitar tanpa sisa teks Indonesia" + (sS.length ? ": " + sS.join(" | ") : ""));
   await ep.click(".lang [data-lang=id]"); await ep.waitForFunction(() => document.documentElement.lang === "id" && window.App && App.map);

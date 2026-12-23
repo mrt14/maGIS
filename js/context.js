@@ -263,7 +263,7 @@
       return "<button type='button' class='sum-tile' data-card='" + s[2] + "'><span class='meta'>" + esc(s[1]) + "</span><strong data-sum='" + s[0] + "'>…</strong></button>";
     }).join("");
     Array.prototype.forEach.call(box.querySelectorAll(".sum-tile"), function (b) {
-      b.addEventListener("click", function () { var c = $("#card-" + b.getAttribute("data-card")); if (c) { c.open = true; c.scrollIntoView({ block: "start" }); } });
+      b.addEventListener("click", function () { var c = $("#card-" + b.getAttribute("data-card")); if (c) { c.open = true; A.reveal(c); } });
     });
   }
 

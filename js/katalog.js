@@ -284,6 +284,11 @@ App.config.katalogPantauan = [
     ["tambang", "Lahan tambang dari citra satelit", "Maus dkk. 2022 · keadaan 2019 · bukan batas izin"],
     ["biohotspot", "Hotspot keanekaragaman hayati", "CEPF 2016 · skala global"],
     ["kabel", "Kabel laut internasional", "TeleGeography, salinan · Maret 2026 · jalur skematis"]
+  ]],
+  ["Relief dan lereng", [
+    ["demrelief", "Relief bayangan", "Terrain Tiles · SRTM · sekitar 30 m"],
+    ["demwarna", "Ketinggian", "Terrain Tiles · SRTM · sekitar 30 m"],
+    ["demlereng", "Kelas lereng", "Terrain Tiles · SRTM · sekitar 30 m · mulai zoom 11"]
   ]]
 ];
 /* Peta dasar (C.bases): pola yang sama, [id, nama pendek, keterangan]. */

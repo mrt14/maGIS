@@ -560,6 +560,75 @@
     return used;
   };
 
+  /* ---------- ketinggian (DEM) ---------- */
+  // Batas lereng 8, 15, 25, 45 persen: pembagian yang umum dipakai di Indonesia (SK Menteri Pertanian 837/Kpts/Um/11/1980).
+  G.SLOPE = [
+    { name: "Datar", range: "0 sampai 8%", max: 8, color: "#fff7bc" }, { name: "Landai", range: "8 sampai 15%", max: 15, color: "#fec44f" },
+    { name: "Agak curam", range: "15 sampai 25%", max: 25, color: "#ec7014" }, { name: "Curam", range: "25 sampai 45%", max: 45, color: "#b23c02" },
+    { name: "Sangat curam", range: "di atas 45%", max: Infinity, color: "#662506" }];
+  G.slopeClass = function (p) { for (var i = 0; i < 4; i++) if (p < G.SLOPE[i].max) return i; return 4; };
+  // Format terrarium: tinggi = R*256 + G + B/256 - 32768. Piksel hitam atau tembus berarti tanpa data.
+  G.demDecode = function (px) {
+    var out = new Float32Array(px.length / 4);
+    for (var i = 0, p = 0; i < out.length; i++, p += 4) { var v = px[p] * 256 + px[p + 1] + px[p + 2] / 256 - 32768; out[i] = px[p + 3] < 255 || v < -12000 || v > 9000 ? NaN : v; }
+    return out;
+  };
+  // Gradien Horn untuk bagian dalam potongan W x H (tepi satu piksel hanya tetangga). cell(y): lebar piksel (m) baris dalam ke-y.
+  // cb(indeks dalam, gradien ke timur, gradien ke utara, tinggi). Laut dianggap rata 0 m.
+  G.demGrad = function (e, W, H, cell, cb) {
+    var v = function (p) { var x = e[p]; return x < 0 ? 0 : x; };
+    for (var y = 1; y < H - 1; y++) {
+      var c = 8 * cell(y - 1);
+      for (var x = 1; x < W - 1; x++) {
+        var p = y * W + x, a = v(p - W - 1), b = v(p - W), d = v(p - W + 1), f = v(p - 1), g = v(p + 1), h = v(p + W - 1), i = v(p + W), j = v(p + W + 1);
+        cb((y - 1) * (W - 2) + x - 1, (d + 2 * g + j - a - 2 * f - h) / c, (a + 2 * b + d - h - 2 * i - j) / c, e[p]);
+      }
+    }
+  };
+  // Statistik di dalam topeng. e berukuran (w+2) x (h+2); piksel 0 m ke bawah dipisah sebagai laut.
+  G.demTally = function (e, mask, w, h, rowArea, slope) {
+    var r = { n: 0, total: 0, land: 0, sea: 0, none: 0, min: Infinity, max: -Infinity, mean: 0, slope: 0, cls: [0, 0, 0, 0, 0] }, sa = 0;
+    G.demGrad(e, w + 2, h + 2, function (y) { return Math.sqrt(rowArea[y]); }, function (i, gx, gy, v) {
+      if (mask[4 * i + 3] < 128) return;
+      var a = rowArea[Math.floor(i / w)]; r.n++; r.total += a;
+      if (v !== v) { r.none += a; return; }
+      if (v <= 0) { r.sea += a; return; }
+      if (slope && gx !== gx) { r.none += a; return; }
+      r.land += a; r.mean += a * v; if (v < r.min) r.min = v; if (v > r.max) r.max = v;
+      if (slope) { var p = 100 * Math.sqrt(gx * gx + gy * gy); r.cls[G.slopeClass(p)] += a; sa += a * p; }
+    });
+    if (r.land) { r.mean /= r.land; r.slope = sa / r.land; }
+    return r;
+  };
+  G.lineLength = function (c) { for (var i = 1, s = 0; i < c.length; i++) s += G.haversine({ lon: c[i - 1][0], lat: c[i - 1][1] }, { lon: c[i][0], lat: c[i][1] }); return s; };
+  // n titik berjarak sama di sepanjang garis, termasuk kedua ujungnya.
+  G.sampleLine = function (c, n) {
+    var tot = G.lineLength(c), out = [], i = 1, base = 0, seg = G.lineLength([c[0], c[1]]);
+    for (var k = 0; k < n; k++) {
+      var d = tot * k / (n - 1);
+      while (i < c.length - 1 && base + seg < d) { base += seg; i++; seg = G.lineLength([c[i - 1], c[i]]); }
+      var t = seg ? Math.min(1, (d - base) / seg) : 0;
+      out.push({ d: d, lon: c[i - 1][0] + t * (c[i][0] - c[i - 1][0]), lat: c[i - 1][1] + t * (c[i][1] - c[i - 1][1]) });
+    }
+    return out;
+  };
+  // Total naik dan turun. Perubahan di bawah ambang (derau data) tidak dijumlahkan.
+  G.profileStats = function (e, thr) {
+    var r = { min: Infinity, max: -Infinity, up: 0, down: 0 }, ref = e[0], hi = e[0], lo = e[0], dir = 0;
+    e.forEach(function (v) {
+      if (v < r.min) r.min = v; if (v > r.max) r.max = v;
+      if (dir >= 0) { if (v > hi) hi = v; else if (hi - v >= thr) { if (dir > 0) r.up += hi - ref; else if (hi - ref >= thr) r.up += hi - ref; ref = hi; lo = v; dir = -1; return; } }
+      if (dir <= 0) { if (v < lo) lo = v; else if (v - lo >= thr) { if (dir < 0) r.down += ref - lo; else if (ref - lo >= thr) r.down += ref - lo; ref = lo; hi = v; dir = 1; } }
+    });
+    if (dir > 0) r.up += hi - ref; else if (dir < 0) r.down += ref - lo;
+    return r;
+  };
+  // Angka sumbu yang bulat, dari bawah min sampai atas max.
+  G.niceTicks = function (min, max, n) {
+    var raw = (max - min) / n, m = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10)), s = [1, 2, 5, 10].filter(function (k) { return k * m >= raw; })[0] * m, out = [];
+    for (var v = Math.floor(min / s) * s; ; v += s) { out.push(v); if (v >= max) return out; }
+  };
+
   if (typeof module === "object" && module.exports) module.exports = G;
   else { root.App = root.App || {}; root.App.geo = G; }
 })(typeof window !== "undefined" ? window : this);
