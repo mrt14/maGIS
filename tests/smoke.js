@@ -414,7 +414,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.evaluate(() => App.showTab("geotools"));
   await p.click("#ov-run");
   ok(/Pilih area dahulu/.test(await p.locator("#ov-status").innerText()) && await p.locator("#ov-area").isDisabled(), "tumpang susun tanpa area: pilihan area nonaktif dan petunjuk jelas");
-  ok(/Kawasan hutan/.test(await p.locator("#ov-layer2").innerText()) && /InaRISK/.test(await p.locator("#ov-layer2").innerText()), "pilihan layer memuat layer peta dan citra InaRISK yang aktif");
+  ok(/Kawasan hutan/.test(await p.locator("#ov-layer2").innerText()) && /BNPB/.test(await p.locator("#ov-layer2").innerText()), "pilihan layer memuat layer peta dan citra InaRISK yang aktif");
   await p.evaluate(() => App.showTab("cari"));
   ok(await p.locator("#reg-analyze").isDisabled(), "tombol Pakai untuk analisis nonaktif tanpa batas");
   await p.selectOption("#reg-kec", "Sukajadi");
@@ -423,9 +423,9 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.click("#reg-luas");
   ok(/GeoTools/.test(await p.locator("#panel-title").innerText()) && await p.inputValue("#ov-area") === "region", "Hitung luas per kelas dari Cari: area wilayah langsung terpilih");
   await p.click("#btn-layers"); await barisAktif("InaRISK: Bahaya banjir bandang").locator(".lp-calc").click();
-  ok(await p.locator("#ov-layer2 option:checked").innerText() === "InaRISK: Bahaya banjir bandang", "Hitung luas dari Layer aktif mengisi pilihan layer");
+  ok(await p.locator("#ov-layer2 option:checked").innerText() === "Bahaya banjir bandang (BNPB)", "Hitung luas dari Layer aktif mengisi pilihan layer");
   await p.click("#btn-layers");
-  await p.selectOption("#ov-layer2", { label: "Kemenhut: Kawasan hutan" });
+  await p.selectOption("#ov-layer2", { label: "Kawasan hutan (Kemenhut)" });
   await p.click("#ov-run");
   await p.waitForFunction(() => /Selesai|Gagal/.test(document.getElementById("ov-status").textContent), null, { timeout: 15000 });
   const ovTxt = await p.locator("#ov-result").innerText();
@@ -438,7 +438,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   const [dOv] = await Promise.all([p.waitForEvent("download"), p.click("#ov-csv")]);
   ok(/^kelas,luas_ha,persen,metode/.test(fs.readFileSync(await dOv.path(), "utf8")) && /perkiraan piksel/.test(fs.readFileSync(await dOv.path(), "utf8")), "hasil tumpang susun bisa diunduh sebagai CSV bermetadata");
   // ImageServer: nilai indeks mentah (TIFF float32), bukan warna gambar
-  await p.selectOption("#ov-layer2", { label: "InaRISK: Bahaya banjir bandang" });
+  await p.selectOption("#ov-layer2", { label: "Bahaya banjir bandang (BNPB)" });
   const tifReqs = []; p.on("request", r => { if (/format=tiff/.test(r.url())) tifReqs.push(decodeURIComponent(r.url())); });
   await p.click("#ov-run");
   await p.waitForFunction(() => /Selesai|Gagal/.test(document.getElementById("ov-status").textContent), null, { timeout: 15000 });
@@ -460,7 +460,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.locator("#draw-list .obj").first().getByText("Pakai untuk analisis").click();
   ok(/GeoTools/.test(await p.locator("#panel-title").innerText()) && /Kebun uji/.test(await p.locator("#ov-area option:checked").innerText()), "Pakai untuk analisis dari Gambar: panel ke GeoTools dan area terpilih");
   ok(await p.locator("#ov-area optgroup[label='Objek gambar'] option").count() === 1 && /Batas kecamatan Sukajadi|Sukajadi/.test(await p.locator("#ov-area").innerText()), "pilihan area memuat batas wilayah dari Cari dan poligon gambar");
-  await p.selectOption("#ov-layer2", { label: "InaRISK: Bahaya banjir bandang" });
+  await p.selectOption("#ov-layer2", { label: "Bahaya banjir bandang (BNPB)" });
   await p.click("#ov-run");
   await p.waitForFunction(() => /Selesai|Gagal/.test(document.getElementById("ov-status").textContent), null, { timeout: 15000 });
   const dvTxt = await p.locator("#ov-result").innerText();
@@ -481,7 +481,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.click("#reg-analyze");
   ok(await p.evaluate(n => App.sources.length === n + 1 && /^Batas kecamatan Sukajadi$/.test(App.sources[n].name) && App.sources[n].fc.features[0].properties.tingkat === "kecamatan", nSrc), "Pakai untuk analisis: batas masuk GeoTools sebagai sumber");
   ok(/GeoTools/.test(await p.locator("#panel-title").innerText()) && /Batas kecamatan Sukajadi/.test(await p.locator("#gp-a").innerText()), "panel pindah ke GeoTools; batas bisa dipilih untuk geoprocessing");
-  ok(await p.locator("#ov-area optgroup[label='Data impor dan hasil geoproses'] option").count() === 1 && /Batas kecamatan Sukajadi \(1 poligon\)/.test(await p.locator("#ov-area").innerText()), "data bergeometri poligon masuk pilihan area Hitung tumpang susun");
+  ok(await p.locator("#ov-area optgroup[label='Data impor dan hasil olahan'] option").count() === 1 && /Batas kecamatan Sukajadi \(1 poligon\)/.test(await p.locator("#ov-area").innerText()), "data bergeometri poligon masuk pilihan area Hitung tumpang susun");
   await p.evaluate(() => App.showTab("geodata"));
   // cari layer lintas sumber
   const stAwal = await p.locator("#gpt-status").textContent(), nBefore = await p.locator("#gpt-list input[type=checkbox]").count();
@@ -686,6 +686,8 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.click("#gp-run"); await p.waitForFunction(() => App.sources.length === 6);
   const inter = await p.evaluate(() => turf.area(App.sources[5].fc));
   ok(inter > 28e6 && inter < 34e6, "intersect: luas irisan 0,05 x 0,05 derajat sekitar 31 km2 (hasil " + Math.round(inter / 1e6) + " km2)");
+  ok(/^Irisan .+ dan .+/.test(await p.evaluate(() => App.sources[5].name)) && /Atribut A dibawa/.test(await p.locator("#gp-info").innerText()), "nama hasil dan keterangan operasi memakai istilah Indonesia");
+  ok(await p.evaluate(() => [...document.querySelectorAll("#gp-op option")].every(o => { const s = document.getElementById("gp-op"); s.value = o.value; s.dispatchEvent(new Event("change")); return o.textContent.includes("(" + o.value + ")") && document.getElementById("gp-info").textContent.length > 20; })), "setiap operasi punya istilah baku dan keterangan");
   for (const [op, expect] of [["union", 1], ["erase", 1], ["dissolve", 1], ["merge", 2], ["buffer", 1]]) {
     await p.selectOption("#gp-op", op); await p.selectOption("#gp-a", idA); if (op !== "buffer" && op !== "dissolve") await p.selectOption("#gp-b", idB);
     const n = await p.evaluate(() => App.sources.length); await p.click("#gp-run");

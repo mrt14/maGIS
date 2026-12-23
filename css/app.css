@@ -288,6 +288,7 @@ dialog ul { padding-left: 1.2rem; margin: var(--space-md) 0; display: flex; flex
 .fold > summary h2 { font-size: 0.95rem; font-weight: 700; }
 .fold > summary::after, #cards .card > summary::after { content: ""; flex: none; width: 8px; height: 8px; margin-right: 4px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); }
 .fold[open] > summary::after, #cards .card[open] > summary::after { transform: rotate(-135deg); }
+.fold-head { display: flex; flex-direction: column; gap: 2px; }
 .fold > summary:hover h2 { color: var(--brand); }
 .fold-body { padding-bottom: var(--space-lg); }
 #cards .card { display: block; }

@@ -12,8 +12,8 @@ if (!location.hash) location.replace("beranda.html");</script>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/tokens.css?v=0.2.85">
-<link rel="stylesheet" href="css/app.css?v=0.2.85">
+<link rel="stylesheet" href="css/tokens.css?v=0.2.86">
+<link rel="stylesheet" href="css/app.css?v=0.2.86">
 </head>
 <body>
 <div id="app">
@@ -145,7 +145,7 @@ if (!location.hash) location.replace("beranda.html");</script>
     <section class="tabpanel" id="tab-gambar" role="tabpanel" aria-labelledby="t-gambar" hidden>
       <p class="hint">Alat titik, garis, poligon, dan lingkaran ada di kiri atas peta, di bawah tombol zoom. Panjang dan luas langsung diukur.</p>
       <h2 class="section-label">Objek gambar</h2>
-      <p class="hint">Tiap objek diberi nama dan tersimpan sementara di peramban ini sampai Anda menghapusnya. Namanya bisa diubah. Objek tampil sebagai sumber di GeoTools; poligon dan lingkaran juga bisa dipakai sebagai area Hitung luas per kelas.</p>
+      <p class="hint">Tiap objek diberi nama dan tersimpan sementara di peramban ini sampai Anda menghapusnya. Namanya bisa diubah. Objek bisa dipilih sebagai data di GeoTools; poligon dan lingkaran juga bisa dipakai sebagai area Hitung luas per kelas.</p>
       <ul id="draw-list" class="plain-list"></ul>
       <div class="row">
         <button id="btn-draw-export" type="button">Unduh semua (GeoJSON)</button>
@@ -156,10 +156,10 @@ if (!location.hash) location.replace("beranda.html");</script>
     <!-- GEOTOOLS -->
     <section class="tabpanel" id="tab-geotools" role="tabpanel" aria-labelledby="t-geotools" hidden>
       <details class="fold" id="fold-hitung" open>
-        <summary><h2>Hitung luas per kelas</h2></summary>
+        <summary><span class="fold-head"><h2>Hitung luas per kelas</h2><span class="meta">Luas tiap kelas satu layer di dalam satu area</span></span></summary>
         <div class="fold-body">
           <ol class="steps">
-            <li><div class="label-row"><label class="field-label" for="ov-area">Area</label><details class="info-tip"><summary aria-label="Tentang Hitung luas per kelas">?</summary><p class="hint">Perkiraan luas tiap kelas layer peta yang aktif di tab Geodata, di dalam area yang Anda pilih: batas wilayah dari tab Cari, data impor atau hasil geoproses yang berisi poligon, atau poligon dan lingkaran dari tab Gambar. Contohnya kawasan hutan di satu desa. Dihitung dari warna gambar server, bukan dari data vektor, jadi ketelitiannya dibatasi skala data dan resolusi gambar. Informatif dan tidak resmi.</p></details></div>
+            <li><div class="label-row"><label class="field-label" for="ov-area">Area</label><details class="info-tip"><summary aria-label="Tentang Hitung luas per kelas">?</summary><p class="hint">Perkiraan luas tiap kelas layer peta yang aktif di tab Geodata, di dalam area yang Anda pilih: batas wilayah dari tab Cari, data impor atau hasil olahan yang berisi poligon, atau poligon dan lingkaran dari tab Gambar. Contohnya kawasan hutan di satu desa. Dihitung dari warna gambar server, bukan dari data vektor, jadi ketelitiannya dibatasi skala data dan resolusi gambar. Informatif dan tidak resmi.</p></details></div>
               <select id="ov-area"></select>
               <div class="row"><button id="ov-pick-region" type="button" class="small">Pilih wilayah</button><button id="ov-pick-draw" type="button" class="small">Gambar poligon</button><button id="ov-pick-file" type="button" class="small">Impor berkas</button></div></li>
             <li><label class="field-label" for="ov-layer2">Layer yang dihitung</label>
@@ -172,7 +172,7 @@ if (!location.hash) location.replace("beranda.html");</script>
         </div>
       </details>
       <details class="fold" id="fold-data" open>
-        <summary><h2>Data saya</h2></summary>
+        <summary><span class="fold-head"><h2>Data saya</h2><span class="meta">Berkas impor dan hasil olahan, sampai halaman ditutup</span></span></summary>
         <div class="fold-body">
       <div id="import-drop" class="empty-box drop" role="button" tabindex="0">
         <strong>Pilih berkas</strong> atau seret ke sini. GeoJSON, SHP (zip, WGS84), KML, GPX, CSV berkolom lat dan lon.
@@ -184,23 +184,24 @@ if (!location.hash) location.replace("beranda.html");</script>
         </div>
       </details>
       <details class="fold" id="fold-gp">
-        <summary><h2>Geoprocessing</h2></summary>
+        <summary><span class="fold-head"><h2>Olah data (geoprocessing)</h2><span class="meta">Zona jarak, irisan, potong, dan gabung</span></span></summary>
         <div class="fold-body">
       <div class="stack">
         <label class="field-label" for="gp-op">Operasi</label>
-        <select id="gp-op">
-          <option value="buffer">Buffer</option>
-          <option value="union">Union</option>
-          <option value="intersect">Intersect (irisan)</option>
-          <option value="erase">Erase (A dikurangi B)</option>
-          <option value="dissolve">Dissolve</option>
-          <option value="merge">Merge (gabung objek)</option>
+        <select id="gp-op" aria-describedby="gp-info">
+          <option value="buffer">Zona jarak (buffer)</option>
+          <option value="intersect">Irisan (intersect)</option>
+          <option value="erase">Potong (erase)</option>
+          <option value="union">Gabung wilayah (union)</option>
+          <option value="dissolve">Lebur objek (dissolve)</option>
+          <option value="merge">Kumpulkan objek (merge)</option>
         </select>
-        <label class="field-label" for="gp-a">Sumber A</label>
+        <p id="gp-info" class="meta" aria-live="polite"></p>
+        <label class="field-label" for="gp-a">Data A</label>
         <select id="gp-a"></select>
-        <label class="field-label" for="gp-b" id="gp-b-label">Sumber B</label>
+        <label class="field-label" for="gp-b" id="gp-b-label">Data B</label>
         <select id="gp-b"></select>
-        <label class="field-label" for="gp-dist" id="gp-dist-label">Jarak buffer (km)</label>
+        <label class="field-label" for="gp-dist" id="gp-dist-label">Jarak (km)</label>
         <input id="gp-dist" type="number" min="0" step="any" value="1" inputmode="decimal">
         <button id="gp-run" type="button" class="btn-primary">Jalankan</button>
       </div>
@@ -209,7 +210,7 @@ if (!location.hash) location.replace("beranda.html");</script>
         </div>
       </details>
       <details class="fold" id="fold-cv">
-        <summary><h2>Konverter koordinat</h2></summary>
+        <summary><span class="fold-head"><h2>Konversi koordinat</h2><span class="meta">Desimal, DMS, DMM, dan UTM</span></span></summary>
         <div class="fold-body">
       <div class="stack">
         <label class="field-label" for="cv-input">Koordinat (desimal, DMS, DMM, atau UTM)</label>
@@ -226,10 +227,10 @@ if (!location.hash) location.replace("beranda.html");</script>
         </div>
       </details>
       <details class="fold" id="fold-cetak">
-        <summary><h2>Judul peta cetak</h2></summary>
+        <summary><span class="fold-head"><h2>Judul peta cetak</h2><span class="meta">Tampil di lembar dari tombol Cetak</span></span></summary>
         <div class="fold-body">
       <div class="stack">
-        <label class="field-label" for="print-title">Judul peta cetak</label>
+        <label class="sr-only" for="print-title">Judul peta cetak</label>
         <input id="print-title" type="text" placeholder="Judul peta" maxlength="120">
       </div>
         </div>
@@ -239,7 +240,7 @@ if (!location.hash) location.replace("beranda.html");</script>
     <!-- RISET -->
     <section class="tabpanel" id="tab-riset" role="tabpanel" aria-labelledby="t-riset" hidden>
       <h2 class="section-label">Riwayat analisis</h2>
-      <p class="hint">Impor, geoprocessing, dan kartu titik dicatat dengan sumber, waktu, dan parameter. Disimpan di peramban ini.</p>
+      <p class="hint">Impor, olah data, dan kartu titik dicatat dengan sumber, waktu, dan parameter. Disimpan di peramban ini.</p>
       <div class="row">
         <button id="btn-log-json" type="button">Unduh JSON</button>
         <button id="btn-log-text" type="button">Salin teks metode</button>
@@ -343,14 +344,14 @@ if (!location.hash) location.replace("beranda.html");</script>
 <script src="vendor/turf.min.js"></script>
 <script src="vendor/shp.min.js"></script>
 <script src="vendor/togeojson.umd.js"></script>
-<script src="js/config.js?v=0.2.85"></script>
-<script src="js/katalog.js?v=0.2.85"></script>
-<script src="js/geo.js?v=0.2.85"></script>
-<script src="js/core.js?v=0.2.85"></script>
-<script src="js/layers.js?v=0.2.85"></script>
-<script src="js/geoportal.js?v=0.2.85"></script>
-<script src="js/context.js?v=0.2.85"></script>
-<script src="js/tools.js?v=0.2.85"></script>
+<script src="js/config.js?v=0.2.86"></script>
+<script src="js/katalog.js?v=0.2.86"></script>
+<script src="js/geo.js?v=0.2.86"></script>
+<script src="js/core.js?v=0.2.86"></script>
+<script src="js/layers.js?v=0.2.86"></script>
+<script src="js/geoportal.js?v=0.2.86"></script>
+<script src="js/context.js?v=0.2.86"></script>
+<script src="js/tools.js?v=0.2.86"></script>
 <script>App.start();</script>
 </body>
 </html>

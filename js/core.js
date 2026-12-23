@@ -425,7 +425,7 @@
       var fc = { type: "FeatureCollection", features: r.fc.features.map(function (f) { return { type: "Feature", geometry: f.geometry, properties: Object.assign({}, props) }; }) };
       A.tools.addSource("Batas " + LVL[r.level] + " " + r.name, fc, "batas wilayah", { sumber: r.src });
       A.showTab("geotools"); $("#fold-gp").open = true; $("#fold-gp").scrollIntoView({ block: "start" });
-      A.toast("Batas " + r.name + " masuk GeoTools. Pilih sebagai Sumber A atau B untuk geoprocessing.");
+      A.toast("Batas " + r.name + " masuk GeoTools. Pilih sebagai Data A atau B di Olah data.");
     });
     order.forEach(function (lvl, i) {
       sel[lvl].addEventListener("change", async function () {

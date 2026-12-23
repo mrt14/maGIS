@@ -393,7 +393,7 @@
   function ovFill() {
     var sel = $("#ov-layer2"); if (!sel) return;
     var keep = sel.value, ks = queryable();
-    var html = ks.length ? ks.map(function (k) { return "<option value='" + esc(k) + "'>" + esc(items[k].name) + "</option>"; }).join("")
+    var html = ks.length ? ks.map(function (k) { return "<option value='" + esc(k) + "'>" + esc(items[k].label ? items[k].label + " (" + items[k].info.split(" · ")[0] + ")" : items[k].name) + "</option>"; }).join("")
       : "<option value=''>Belum ada layer yang bisa dihitung</option>";
     sel.innerHTML = html; if (ks.indexOf(keep) >= 0) sel.value = keep; sel.disabled = !ks.length;
   }
