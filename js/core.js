@@ -677,6 +677,15 @@
       st.note = G.fmtNum(j.features.length, 0) + " poligon, sekitar " + G.fmtNum(luas, 0) + " km² di Indonesia.";
       return g;
     },
+    biohotspot: async function (def, st) {
+      var j = await A.getJSON(def.url, { timeout: 30000 });
+      if (!j || !Array.isArray(j.features)) throw new Error("data hotspot tidak berbentuk GeoJSON");
+      var g = L.geoJSON(j, { bubblingMouseEvents: false, attribution: "CEPF/CI 2016, CC BY-SA 4.0",
+        style: function (f) { return { color: f.properties.name === "Wallacea" ? "#7d3c98" : "#1e8449", weight: 1.5, fillOpacity: 0.15 }; },
+        onEachFeature: function (f, layer) { layer.bindPopup("<b>Hotspot " + esc(f.properties.name) + "</b><br><span class='meta'>CEPF 2016, skala global.</span>"); } });
+      st.note = j.features.length + " hotspot: " + j.features.map(function (f) { return f.properties.name; }).join(" dan ") + ".";
+      return g;
+    },
     kabel: async function (def, st) {
       var r = await Promise.all([A.getJSON(def.base + "cable-geo.json", { timeout: 30000 }), A.getJSON(def.base + "landing-point-geo.json", { timeout: 30000 })]);
       if (!r[0] || !Array.isArray(r[0].features) || !r[1] || !Array.isArray(r[1].features)) throw new Error("data kabel tidak berbentuk GeoJSON");

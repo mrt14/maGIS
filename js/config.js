@@ -1,7 +1,7 @@
 /* maGIS — konfigurasi. Dimuat pertama; tanpa ketergantungan. */
 window.App = window.App || {};
 App.config = {
-  version: "0.2.77",
+  version: "0.2.78",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -99,6 +99,12 @@ App.config = {
       legend: "Cokelat = lahan tambang. Klik untuk luasnya. Perbesar peta agar terlihat.",
       meta: { resolusi: "Digitasi citra sekitar 10 m", cakupan: "Indonesia", pembaruan: "Tidak diperbarui (versi 2, keadaan 2019)" },
       cite: { publisher: "Maus, V. dkk. (2022), PANGAEA", title: "Global-scale mining polygons (Version 2)", url: "https://doi.org/10.1594/PANGAEA.942325" } },
+    { id: "biohotspot", kind: "biohotspot", name: "Hotspot keanekaragaman hayati (CEPF 2016)",
+      url: "data/hotspot-idn.geojson",
+      note: "Wilayah prioritas konservasi dunia: kaya tumbuhan endemik dan sudah kehilangan banyak habitat. Skala global, jadi garisnya kasar. Di Indonesia: Sundaland dan Wallacea; Papua tidak termasuk. Lisensi CC BY-SA 4.0.",
+      legend: "Hijau = Sundaland, ungu = Wallacea. Klik untuk nama.",
+      meta: { resolusi: "Skala global", cakupan: "Sundaland dan Wallacea", pembaruan: "Tidak diperbarui (2016)" },
+      cite: { publisher: "Critical Ecosystem Partnership Fund dan Conservation International", title: "Terrestrial biodiversity hotspots 2016", url: "https://www.cepf.net/our-work/biodiversity-hotspots" } },
     { id: "kabel", kind: "kabel", name: "Kabel laut internasional (Maret 2026)",
       base: "https://raw.githubusercontent.com/JesseCallahanBryant/undersea-cables/1f5785d5aa867ab7a5a2223fd96998bcd27ce2b3/data/",
       note: "Jalur skematis, bukan posisi kabel di dasar laut; jangan dipakai untuk pelayaran atau pekerjaan laut. Data per 12 Maret 2026 dari peta TeleGeography, disalin pihak ketiga tanpa lisensi.",
@@ -156,7 +162,7 @@ App.config = {
     ["amblesan", "subsiden", "penurunan muka tanah"],
     ["konservasi", "taman nasional"]
   ],
-  // Tampilan database geoportal per tema (v0.2.77). Sumber tetap didefinisikan di geoportals; tiap sumber punya theme dan agency,
+  // Tampilan database geoportal per tema (v0.2.78). Sumber tetap didefinisikan di geoportals; tiap sumber punya theme dan agency,
   // item boleh menimpanya. Judul kelompok di daftar = grup item + nama instansi.
   themes: [
     { id: "batas", name: "Batas administrasi dan negara" },
