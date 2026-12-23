@@ -1,7 +1,7 @@
 /* maGIS — konfigurasi. Dimuat pertama; tanpa ketergantungan. */
 window.App = window.App || {};
 App.config = {
-  version: "0.2.64",
+  version: "0.2.65",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -142,7 +142,7 @@ App.config = {
     ["amblesan", "subsiden", "penurunan muka tanah"],
     ["konservasi", "taman nasional"]
   ],
-  // Tampilan database geoportal per tema (v0.2.64). Sumber tetap didefinisikan di geoportals; tiap sumber punya theme dan agency,
+  // Tampilan database geoportal per tema (v0.2.65). Sumber tetap didefinisikan di geoportals; tiap sumber punya theme dan agency,
   // item boleh menimpanya. Judul kelompok di daftar = grup item + nama instansi.
   themes: [
     { id: "batas", name: "Batas administrasi dan negara" },
@@ -354,6 +354,21 @@ App.config = {
         { theme: "lahan", name: "Lahan sawah yang dilindungi, 2021", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [59] },
         { theme: "bencana", name: "Rawan banjir, 2020 (hanya sebagian wilayah)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [58] },
         { theme: "bencana", name: "Titik gempa 2010 sampai September 2022", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [60] }
+      ] },
+    { id: "satupeta-pertanahan", theme: "lahan", agency: "Satu Peta, Badan Informasi Geospasial", name: "Satu Peta BIG: perizinan dan pertanahan", short: "Satu Peta", type: "map",
+      publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial",
+      base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK",
+      note: "IGT dari Kebijakan Satu Peta. Cakupan dan tahun data tidak lengkap; area kosong tidak berarti tanpa izin atau tanpa hak. Bukan dasar perizinan, jual beli, atau batas tanah.",
+      items: [
+        { theme: "geologi", name: "Wilayah izin usaha pertambangan (WIUP)", path: "PERIZINAN_DAN_PERTANAHAN", layers: [4] },
+        { theme: "geologi", name: "Wilayah kerja migas, konvensional dan non konvensional", path: "PERIZINAN_DAN_PERTANAHAN", layers: [6, 7] },
+        { theme: "hutan", name: "Perhutanan sosial di Jawa (IPHPS)", path: "PERIZINAN_DAN_PERTANAHAN", layers: [9] },
+        { name: "Izin lokasi sawit (sebagian kabupaten)", path: "PERIZINAN_DAN_PERTANAHAN", layers: [28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49], legend: [28] },
+        { name: "Izin usaha sawit (7 kabupaten di Papua)", path: "PERIZINAN_DAN_PERTANAHAN", layers: [51, 52, 53, 54, 55, 56, 57], legend: [51] },
+        { name: "Bidang tanah hak milik (15 provinsi, tidak lengkap; perbesar peta)", path: "PERIZINAN_DAN_PERTANAHAN", layers: [11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25], legend: [11] },
+        { name: "Neraca penatagunaan tanah, 1:50.000", path: "PERIZINAN_DAN_PERTANAHAN", layers: [58] },
+        { name: "Penetapan lokasi pengadaan tanah (5 lokasi)", path: "PERIZINAN_DAN_PERTANAHAN", layers: [59] },
+        { name: "Zona nilai tanah (cakupan terbatas)", path: "PERIZINAN_DAN_PERTANAHAN", layers: [60] }
       ] },
     // Kementerian PU (eks-PUPR): SIGI serverpu. CORS memantulkan asal halaman. Server memuat ribuan layanan, termasuk
     // layanan uji dan data internal; hanya layanan prasarana publik yang dipilih di sini. Diuji 20 Des 2026.

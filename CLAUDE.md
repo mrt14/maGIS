@@ -11,6 +11,7 @@ maGIS: webgis pribadi, situs statik. Acuan: PRD dan TRD maGIS (20 Desember 2026)
 - Nominatim: satu permintaan per 1,1 detik lewat `App.nominatim`. Jangan memanggilnya langsung.
 - Tanpa ubin Google. Tanpa analitik, iklan, atau cookie pihak ketiga. Tanpa rahasia di kode.
 - Tanpa pencarian persil atau aset menurut nama orang.
+- Atribut pribadi dibuang di `G.cleanAttrs` (WIUP: nama hanya untuk badan usaha; alamat, telepon, nomor bidang tidak pernah tampil). Periksa nama kolom setiap layer baru.
 - Jangan menyebut data "resmi". Penafian: "Informatif dan tidak resmi; bukan dasar keputusan hukum, perizinan, atau batas tanah."
 - Setiap perubahan berkas js/ atau css/ wajib menaikkan nomor versi: `?v=` pada tautan di `index.html` dan `version` di `js/config.js`. GitHub Pages men-cache berkas 10 menit, dan tanpa ini pemakai bisa menerima campuran berkas lama dan baru.
 - Layer baru wajib punya `cite` di `config.js`, satu baris di `docs/DATA_SOURCES.md`, dan uji dengan sampel respons asli bila ada.

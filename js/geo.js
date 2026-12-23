@@ -347,11 +347,17 @@
   // berpola ikut kelas itu bila minimal 4 dari 8 tetangganya kelas tersebut (di dalam pola selalu 4 atau lebih,
   // di batas lurus pola paling banyak 3); selain itu "tanpa simbol".
   // Atribut hasil identify ArcGIS: buang kolom teknis, nilai kosong, dan kolom yang bisa memuat kontak orang.
-  var SKIP_FIELD = /^(objectid|shape|globalid|fid$|st_)|shape[._ ]|feature code|layer code|^(fcode|lcode|srs_id|metadata)$|spatial reference|^luas|kode pum|telp|telepon|phone|e-?mail|\bnik\b|pemilik|penanggung|kontak/i;
+  var SKIP_FIELD = /^(objectid|shape|globalid|fid$|st_)|shape[._ ]|feature code|layer code|^(fcode|lcode|srs_id|metadata)$|spatial reference|^luas|kode pum|telp|telepon|phone|e-?mail|\bnik\b|pemilik|penanggung|kontak|^(nmoprt|adoprt|phoprt|nib)$/i;
+  // Izin tambang (Satu Peta): pemegang izin bisa orang. Namanya hanya ditampilkan bila jenisnya badan usaha;
+  // keterangan bebas dan lokasi teks ikut dibuang untuk rekaman semacam ini.
+  var BADAN_USAHA = /^(PT|CV|PD|PERUM|KOPERASI|KUD|KSU)$/i;
   var FIELD_NAMES = { kode_khg: "Kode KHG", peat_thick: "Tebal gambut", tnh_gambut: "Jenis tanah", feg_peat: "Fungsi menurut tebal gambut", feg_50k: "Fungsi ekosistem gambut" };
   G.cleanAttrs = function (attrs) {
-    return Object.keys(attrs || {}).filter(function (k) { return !SKIP_FIELD.test(k); })
-      .map(function (k) { return [k, String(attrs[k] == null ? "" : attrs[k]).trim()]; })
+    var a = attrs || {}, tambang = "nmoprt" in a, badan = tambang && BADAN_USAHA.test(String(a.tipopr || "").trim());
+    var keys = Object.keys(a).filter(function (k) { return !SKIP_FIELD.test(k) && !(tambang && /^(remark|locate)$/i.test(k)); });
+    var rows = keys.map(function (k) { return [k, String(a[k] == null ? "" : a[k]).trim()]; });
+    if (badan) rows.unshift(["Pemegang izin", String(a.nmoprt == null ? "" : a.nmoprt).trim()]);
+    return rows
       .filter(function (r) { return r[1] !== "" && !/^(-|null|<null>|nodata)$/i.test(r[1]); })
       .map(function (r) { return [FIELD_NAMES[r[0].toLowerCase()] || r[0], r[1]]; });
   };
