@@ -5,7 +5,7 @@ App.DEM_CITE = { publisher: "Mapzen; U.S. Geological Survey; National Oceanic an
 // GEM-15 v1.1 (eksperimental, pracetak doi:10.31223/X55N75): dipakai profil garis dan statistik area. Atribusi wajib: "This dataset is produced by Google".
 App.GEM_CITE = { publisher: "Google Research", title: "GEM-15 v1.1: Near-Global Surface and Terrain Elevation Models (15 m). This dataset is produced by Google. CC BY 4.0", url: "https://doi.org/10.31223/X55N75" };
 App.config = {
-  version: "0.3.2",
+  version: "0.3.3",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -176,6 +176,7 @@ App.config = {
     ["izin", "perizinan", "persetujuan", "pbph", "ppkh"],
     ["perhutanan sosial", "hutan sosial", "hutan adat", "piaps", "pphkm"],
     ["kelautan", "laut", "pelayaran", "terumbu"],
+    ["terumbu", "karang", "coral", "lamun", "padang lamun", "seagrass", "habitat dasar", "bentik"],
     ["tata ruang", "rtrw", "rtrl", "rzkaw"],
     ["tutupan", "penutupan", "penggunaan lahan"],
     ["sungai", "das", "bendungan"],
@@ -374,6 +375,18 @@ App.config = {
         { group: "Tata ruang laut dan zonasi", name: "RZKAW Selat Makassar (rencana zonasi kawasan antarwilayah)", path: "PERENCANAAN_RUANG", layers: [142], legend: [144, 145, 146, 147, 148] },
         { group: "Tata ruang laut dan zonasi", name: "Alur pelayaran laut, 1:50.000", path: "SARANA_PRASARANA", layers: [29] }
       ] },
+    // Allen Coral Atlas (24 Des 2026): WMS terdokumentasi di allencoralatlas.org/resources, CC BY 4.0, CORS terbuka. Data sama dengan ACA/reef_habitat/v2_0
+    // di Earth Engine; warna kelas mengikuti katalog itu. Diminta sebagai ubin vektor zoom 12 (js/vektor.js); zoom lebih jauh berukuran jutaan bita per ubin.
+    { id: "aca", theme: "laut", agency: "Allen Coral Atlas", name: "Allen Coral Atlas", short: "Allen Coral Atlas", type: "vektor",
+      credit: "© 2018-2026 Allen Coral Atlas Partnership & ASU GDCS, CC BY 4.0",
+      publisher: "Allen Coral Atlas Partnership dan Arizona State University Center for Global Discovery and Conservation Science",
+      note: "Perkiraan komputer dari citra satelit, bukan survei lapangan dan bukan data pemerintah Indonesia. Kelas karang atau alga tidak berarti karangnya hidup atau sehat. Hanya perairan dangkal yang terlihat dari satelit; tempat kosong belum tentu tanpa terumbu. Lisensi CC BY 4.0; layanan peta untuk pemakaian pribadi dan non-komersial.",
+      items: (function (q) { return [
+        { name: "Habitat dasar terumbu, citra 2018-2020 (peta 2022, mulai zoom 12)", path: "benthic", url: q + "coral-atlas:benthic_data_verbose", field: "class_name", zoom: 12,
+          keys: [["#ff6161", "Karang atau alga", "Coral/Algae"], ["#668438", "Lamun", "Seagrass"], ["#9bcc4f", "Hamparan mikroalga", "Microalgal Mats"], ["#b19c3a", "Batuan", "Rock"], ["#e0d05e", "Pecahan karang", "Rubble"], ["#ffffbe", "Pasir", "Sand"]] },
+        { name: "Zona bentuk terumbu, citra 2018-2020 (peta 2022, mulai zoom 12)", path: "geomorphic", url: q + "coral-atlas:geomorphic_data_verbose", field: "class_name", zoom: 12,
+          keys: [["#77d0fc", "Laguna dangkal", "Shallow Lagoon"], ["#2ca2f9", "Laguna dalam", "Deep Lagoon"], ["#fbdefb", "Rataan terumbu tepi daratan", "Terrestrial Reef Flat"], ["#c5a7cb", "Rataan terumbu bagian dalam", "Inner Reef Flat"], ["#92739d", "Rataan terumbu bagian luar", "Outer Reef Flat"], ["#614272", "Puncak terumbu", "Reef Crest"], ["#10bda6", "Lereng terumbu terlindung", "Sheltered Reef Slope"], ["#288471", "Lereng terumbu terbuka", "Reef Slope"], ["#befbff", "Lereng belakang terumbu", "Back Reef Slope"], ["#cd6812", "Plato", "Plateau"], ["#ffba15", "Gosong terumbu", "Patch Reef"]] }
+      ]; })("https://allencoralatlas.org/geoserver/ows?service=WMS&version=1.1.1&request=GetMap&srs=EPSG:3857&width=256&height=256&styles=&format=application/vnd.mapbox-vector-tile&layers=") },
     // Satu Peta, layanan KEHUTANAN (23 Des 2026). Tidak dipakai karena kosong atau query gagal di server: KHDTK (1), Hutan adat (3),
     // Neraca fungsi kawasan (5), PPKH operasi produksi (9), PPHKm (12). Layer 2, 6, 7, 10, 11, 13 berfungsi tetapi kembar dengan data
     // Kemenhut dan tanpa keterangan edisi, jadi dihapus atas keputusan pemakai.

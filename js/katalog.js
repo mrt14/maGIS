@@ -197,10 +197,14 @@ App.config.katalog = {
     ]]
   ],
   laut: [
+    ["Terumbu karang dan lamun", [
+      ["Habitat dasar terumbu, citra 2018-2020 (peta 2022, mulai zoom 12)", "Habitat dasar terumbu", "citra 2018-2020 · peta 2022 · mulai zoom 12"],
+      ["Zona bentuk terumbu, citra 2018-2020 (peta 2022, mulai zoom 12)", "Zona bentuk terumbu", "citra 2018-2020 · peta 2022 · mulai zoom 12"],
+      ["Terumbu karang, 1:50.000 (cakupan terbatas)", "Terumbu karang", "1:50.000 · cakupan terbatas"]
+    ]],
     ["Konservasi laut", [
       ["Zonasi kawasan konservasi (8 zona)", "Zonasi kawasan konservasi", "8 zona"],
-      ["Blok kawasan konservasi, 1:50.000", "Blok kawasan konservasi", "1:50.000"],
-      ["Terumbu karang, 1:50.000 (cakupan terbatas)", "Terumbu karang", "1:50.000 · cakupan terbatas"]
+      ["Blok kawasan konservasi, 1:50.000", "Blok kawasan konservasi", "1:50.000"]
     ]],
     ["Tata ruang laut dan pelayaran", [
       ["RTRL nasional (rencana tata ruang laut, semua sublayer)", "Rencana tata ruang laut nasional (RTRL)", "semua sublayer"],

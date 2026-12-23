@@ -46,7 +46,13 @@ const demPng = u => {
   const [z, tx] = u.match(/terrarium\/(\d+)\/(\d+)\//).slice(1).map(Number), k = 2 ** (12 - z);
   return makePng(256, 256, x => { const v = Math.max(0, Math.min(8000, 10 + 3.8 * ((tx * 256 + x) * k - 3260 * 256))) + 32768; return [v >> 8, v & 255, Math.floor((v % 1) * 256), 255]; });
 };
-const imgFulfill = (route, u) => /climate-and-sustainability/.test(u) ? gemFulfill(route, u) : /elevation-tiles-prod/.test(u)
+// Allen Coral Atlas: tiap ubin vektor berisi pasir di separuh kiri dan karang di separuh kanan. Serentak dihitung karena server aslinya hanya melayani satu.
+const kotak = (a, b, c, d) => [[a, b], [c, b], [c, d], [a, d]], MVT = require("./mvt.js")([{ cls: "Sand", rings: [kotak(0, 0, 2048, 4096)] }, { cls: "Coral/Algae", rings: [kotak(2048, 0, 4096, 4096)] }], "class_name");
+const aca = { jalan: 0, serentak: 0, url: [], gagal: false }, acaFulfill = async (route, u) => {
+  aca.url.push(u); aca.serentak = Math.max(aca.serentak, ++aca.jalan); await new Promise(k => setTimeout(k, 15)); aca.jalan--;
+  return route.fulfill({ status: aca.gagal ? 503 : 200, contentType: "application/vnd.mapbox-vector-tile", headers: { "access-control-allow-origin": "*" }, body: aca.gagal ? "" : MVT });
+};
+const imgFulfill = (route, u) => /allencoralatlas/.test(u) ? acaFulfill(route, u) : /climate-and-sustainability/.test(u) ? gemFulfill(route, u) : /elevation-tiles-prod/.test(u)
   ? route.fulfill({ status: 200, contentType: "image/png", headers: { "access-control-allow-origin": "*" }, body: demPng(u) })
   : /gis\.bnpb.*exportImage\?.*format=tiff/.test(u)
   ? route.fulfill({ status: 200, contentType: "image/tiff", headers: { "access-control-allow-origin": "*" }, body: tiffFor(u) })
@@ -110,7 +116,7 @@ const MOCK = [
     { layerId: 108, layerName: "POLA RUANG - ALUR PELAYARAN", legend: [{ label: "ALUR PELAYARAN", contentType: "image/png", imageData: swatch([0, 0, 200]) }] }] })],
   [/emsifa\.github\.io/, () => { throw "tidak dipakai lagi"; }]
 ];
-const IMG = /climate-and-sustainability|elevation-tiles-prod|kspservices\.big\.go\.id.*\/export\?|sigi\.pu\.go\.id.*\/export\?|geoportal\.esdm\.go\.id.*\/export\?|planologi\.kehutanan\.go\.id.*\/export\?|geoservices\.big\.go\.id.*\/export\?|gis\.bnpb\.go\.id.*\/exportImage\?|tile\.openstreetmap|basemaps\.cartocdn|opentopomap|arcgisonline|gibs\.earthdata|tilecache\.rainviewer/;
+const IMG = /allencoralatlas\.org\/geoserver\/ows\?|climate-and-sustainability|elevation-tiles-prod|kspservices\.big\.go\.id.*\/export\?|sigi\.pu\.go\.id.*\/export\?|geoportal\.esdm\.go\.id.*\/export\?|planologi\.kehutanan\.go\.id.*\/export\?|geoservices\.big\.go\.id.*\/export\?|gis\.bnpb\.go\.id.*\/exportImage\?|tile\.openstreetmap|basemaps\.cartocdn|opentopomap|arcgisonline|gibs\.earthdata|tilecache\.rainviewer/;
 
 let fail = 0;
 const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fail++; };
@@ -542,7 +548,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   const sreqs = []; p.on("request", r => { if (/kspservices\.big\.go\.id.*\/export\?/.test(r.url())) sreqs.push(decodeURIComponent(r.url())); });
   await p.selectOption("#gpt-preset", "laut");
   await bukaSemua();
-  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 14 && /RTRL[\s\S]*Wilayah adat di perairan laut/.test(await p.locator("#gpt-list").innerText()), "tema Kelautan: 14 layer");
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 16 && /RTRL[\s\S]*Wilayah adat di perairan laut/.test(await p.locator("#gpt-list").innerText()), "tema Kelautan: 16 layer");
   await p.locator('#gpt-list label[title*="RTRL nasional"]').locator("input").check();
   await p.waitForTimeout(500);
   ok(sreqs.length > 0 && sreqs.every(u => /satupeta\/rest\/services\/PUBLIK\/PERENCANAAN_RUANG\/MapServer\/export\?/.test(u) && /layers=show:103(&|$)/.test(u)), "ubin RTRL memakai layanan PERENCANAAN_RUANG dan grup 103");
@@ -550,6 +556,26 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   const rtTxt = await bagianLegenda("RTRL nasional").locator(".gl-legend").textContent().catch(() => "");
   ok(/ALUR PELAYARAN/.test(rtTxt) && !/Penutup Lahan/.test(rtTxt), "legenda grup RTRL dibaca dari sublayernya, bukan dari layer lain di layanan");
   await p.locator('#gpt-list label[title*="RTRL nasional"]').locator("input").uncheck();
+
+  console.log("Allen Coral Atlas (ubin vektor)");
+  const acaCb = p.locator("#gpt-list label[title^='Habitat dasar terumbu']").locator("input"), acaSt = p.locator("[id^=gl-st-aca_benthic]");
+  const acaView = await p.evaluate(() => ({ c: App.map.getCenter(), z: App.map.getZoom() }));
+  await p.evaluate(() => App.map.setView([-5.74, 106.6], 10, { animate: false })); await acaCb.check();
+  await p.waitForFunction(() => /mulai zoom 12/.test(document.querySelector("[id^=gl-st-aca_benthic]").textContent), null, { timeout: 5000 }).catch(() => {});
+  ok(/Perbesar peta/.test(await acaSt.innerText()) && !aca.url.length, "di bawah zoom 12 diminta memperbesar peta, tanpa permintaan ke server");
+  await p.evaluate(() => App.map.setView([-5.74, 106.6], 13, { animate: false }));
+  await p.waitForFunction(() => document.querySelector("[id^=gl-st-aca_benthic]").textContent === "Aktif.", null, { timeout: 10000 }).catch(() => {});
+  ok(await acaSt.innerText() === "Aktif." && aca.serentak === 1 && new Set(aca.url).size === aca.url.length && aca.url.every(u => /format=application(\/|%2F)vnd\.mapbox-vector-tile/.test(u) && /benthic/.test(u)), "ubin diantre satu per satu dan tidak diminta dua kali");
+  const acaPx = await p.evaluate(() => { const s = {}; document.querySelectorAll(".lyr-pane canvas.leaflet-tile, .leaflet-pane canvas.leaflet-tile").forEach(c => { const d = c.getContext("2d").getImageData(100, 100, 1, 1).data; s[[...d].join()] = 1; }); return Object.keys(s).sort(); });
+  ok(acaPx.join("|") === "255,255,190,255|255,97,97,255", "kelas digambar dengan warna katalog data (" + acaPx.join("|") + ")");
+  ok(/Karang atau alga[\s\S]*Lamun[\s\S]*Pasir/.test(await bagianLegenda("Habitat dasar terumbu").textContent()), "legenda menyebut kelas dalam bahasa Indonesia");
+  const acaAt = await p.evaluate(async () => { const k = App.geoportal.activeLayers().filter(l => /terumbu/.test(l.name))[0].key, x = L.CRS.EPSG3857.latLngToPoint(L.latLng(-5.74, 106.6), 12).x / 256 | 0, ll = f => L.CRS.EPSG3857.pointToLatLng(L.point((x + f) * 256, L.CRS.EPSG3857.latLngToPoint(L.latLng(-5.74, 106.6), 12).y), 12).lng;
+    return [(await App.geoportal.pointQuery(k, -5.74, ll(0.2))).head, (await App.geoportal.pointQuery(k, -5.74, ll(0.8))).head, [...document.querySelectorAll("#ov-layer2 option")].some(o => /terumbu/i.test(o.textContent))]; });
+  ok(acaAt[0] === "Pasir" && acaAt[1] === "Karang atau alga" && !acaAt[2], "klik titik memberi nama kelas; layer tidak ditawarkan untuk hitung luas");
+  aca.gagal = true; await p.evaluate(() => App.map.setView([-8.5, 119.6], 13, { animate: false }));
+  await p.waitForFunction(() => /gagal dimuat/.test(document.querySelector("[id^=gl-st-aca_benthic]").textContent), null, { timeout: 10000 }).catch(() => {});
+  ok(/Sebagian peta gagal dimuat/.test(await acaSt.innerText()), "ubin gagal disebut gagal, bukan kosong"); aca.gagal = false;
+  await acaCb.uncheck(); await p.evaluate(v => App.map.setView(v.c, v.z, { animate: false }), acaView);
 
   console.log("Geoportal ESDM Badan Geologi (ArcGIS MapServer)");
   const ereqs = []; p.on("request", r => { if (/geoportal\.esdm\.go\.id.*\/export\?/.test(r.url())) ereqs.push(r.url()); });

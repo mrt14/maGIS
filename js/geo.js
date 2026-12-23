@@ -560,6 +560,45 @@
     return used;
   };
 
+  /* ---------- ubin vektor (MVT) ---------- */
+  // Poligon dari semua lapisan di satu ubin beserta nilai satu kolom teks: [{ cls, rings: [[x, y, x, y, …], …] }]. Hanya bagian format yang dibutuhkan.
+  G.mvtPolygons = function (b, field) {
+    var out = { extent: 4096, polys: [] }, bad = function () { return new Error("ubin vektor rusak"); };
+    var txt = function (a, z) { return new TextDecoder().decode(b.subarray(a, z)); };
+    // Baca satu pesan protobuf: cb(nomor kolom, awal, akhir, angka)
+    function walk(p, end, cb) {
+      var v = function () { var r = 0, m = 1, x; do { if (p >= end) throw bad(); x = b[p++]; r += (x & 127) * m; m *= 128; } while (x > 127); return r; };
+      while (p < end) {
+        var k = v(), t = k & 7, f = Math.floor(k / 8);
+        if (t === 0) cb(f, 0, 0, v()); else if (t === 2) { var n = v(); if (p + n > end) throw bad(); cb(f, p, p + n); p += n; } else if (t === 1) p += 8; else if (t === 5) p += 4; else throw bad();
+      }
+    }
+    function ints(p, end) { var r = [], v, m, x; while (p < end) { v = 0; m = 1; do { if (p >= end) throw bad(); x = b[p++]; v += (x & 127) * m; m *= 128; } while (x > 127); r.push(v); } return r; }
+    walk(0, b.length, function (f, a, z) {
+      if (f !== 3) return;
+      var keys = [], vals = [], feats = [];
+      walk(a, z, function (g, c, d, n) {
+        if (g === 2) feats.push([c, d]); else if (g === 3) keys.push(txt(c, d)); else if (g === 5) out.extent = n;
+        else if (g === 4) { var s = null; walk(c, d, function (h, e, i) { if (h === 1) s = txt(e, i); }); vals.push(s); }
+      });
+      var col = keys.indexOf(field);
+      feats.forEach(function (q) {
+        var tags = [], type = 0, geo = [], cls = null;
+        walk(q[0], q[1], function (g, c, d, n) { if (g === 2) tags = ints(c, d); else if (g === 3) type = n; else if (g === 4) geo = ints(c, d); });
+        if (type !== 3) return;
+        for (var i = 0; i < tags.length; i += 2) if (tags[i] === col) cls = vals[tags[i + 1]];
+        var rings = [], ring = null, x = 0, y = 0, zz = function (n) { return n % 2 ? -(n + 1) / 2 : n / 2; };
+        for (var j = 0; j < geo.length;) {
+          var op = geo[j] & 7, cnt = geo[j] >> 3; j++;
+          if (op === 7) continue; if (op !== 1 && op !== 2) throw bad();
+          for (; cnt > 0; cnt--) { if (j + 1 >= geo.length) throw bad(); x += zz(geo[j++]); y += zz(geo[j++]); if (op === 1) rings.push(ring = [x, y]); else ring.push(x, y); }
+        }
+        out.polys.push({ cls: cls || "", rings: rings });
+      });
+    });
+    return out;
+  };
+
   /* ---------- ketinggian (DEM) ---------- */
   // Batas lereng 8, 15, 25, 45 persen: pembagian yang umum dipakai di Indonesia (SK Menteri Pertanian 837/Kpts/Um/11/1980).
   G.SLOPE = [

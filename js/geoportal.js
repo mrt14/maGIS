@@ -110,7 +110,7 @@
   }
   // Cakupan dari metadata server: sublayer pertama bila ada, kalau tidak seluruh layanan. Hanya WGS84 dan Web Mercator.
   async function extentOf(it) {
-    if (it.kind === "wms" || it.kind === "xyz") return null;
+    if (it.kind === "wms" || it.kind === "xyz" || it.kind === "vektor") return null;
     var j = await A.getJSON(it.url + (it.ids && it.ids.length === 1 ? "/" + it.ids[0] : "") + "?f=json", { timeout: 20000 }), e = j.extent || j.fullExtent; if (!e) return null;
     var id = e.spatialReference && (e.spatialReference.latestWkid || e.spatialReference.wkid), v = [e.xmin, e.ymin, e.xmax, e.ymax].map(Number);
     if (!v.every(isFinite)) return null;
@@ -130,19 +130,21 @@
   // src (opsional): { kind: "image" | "map" | "wms", url, fn } untuk layer dari daftar tetap atau WMS.
   function addLayer(key, label, ids, src) {
     var it = items[key] || (items[key] = { on: false, layer: null, name: label, cite: null });
-    var img = src && src.kind === "image" ? src : null, wms = src && src.kind === "wms" ? src : null, xyz = src && src.kind === "xyz", view = src && src.kind === "view", url = src ? src.url : svc.url;
+    var img = src && src.kind === "image" ? src : null, wms = src && src.kind === "wms" ? src : null, xyz = src && src.kind === "xyz", view = src && src.kind === "view", vek = src && src.kind === "vektor" ? src.vektor : null, url = src ? src.url : svc.url;
     var pub = (src && src.publisher) || svc.publisher;
-    it.cite = { publisher: pub, title: label + " (" + A.t(xyz ? "ubin peta" : wms ? "layanan WMS" : img ? "layanan citra ArcGIS" : "layanan peta ArcGIS") + ")", url: url };
+    it.cite = { publisher: pub, title: label + " (" + A.t(xyz ? "ubin peta" : wms || vek ? "layanan WMS" : img ? "layanan citra ArcGIS" : "layanan peta ArcGIS") + ")", url: url };
     it.ref = (src && src.ref) || null;
     it.label = (src && src.label) || null; it.info = (src && src.info) || "";
-    it.url = url; it.ids = ids || null; it.legendIds = (src && src.legend) || null; it.kind = view ? "view" : xyz ? "xyz" : wms ? "wms" : img ? "image" : "map"; it.name = label;
+    it.url = url; it.ids = ids || null; it.legendIds = (src && src.legend) || null; it.vektor = vek; it.kind = vek ? "vektor" : view ? "view" : xyz ? "xyz" : wms ? "wms" : img ? "image" : "map"; it.name = label;
     if (!it.layer) {
-      var errs = 0, loads = 0, lo = { zIndex: 6, maxZoom: 19, attribution: esc(pub) };
-      it.layer = xyz ? L.tileLayer(url, Object.assign(lo, { maxNativeZoom: 12 }, src.tile)) : wms ? L.tileLayer.wms(url, Object.assign(lo, { layers: wms.layers, version: wms.version, format: "image/png", transparent: true }))
+      var errs = 0, loads = 0, isi = false, lo = { zIndex: 6, maxZoom: 19, attribution: esc((src && src.credit) || pub) };
+      it.layer = vek ? A.vektor.layer(vek, lo) : xyz ? L.tileLayer(url, Object.assign(lo, { maxNativeZoom: 12 }, src.tile)) : wms ? L.tileLayer.wms(url, Object.assign(lo, { layers: wms.layers, version: wms.version, format: "image/png", transparent: true }))
         : img ? new ImgExport(img.url, img.fn, lo) : new ArcExport(url, ids, lo);
       it.layer.on("tileload", function () { loads++; });
       it.layer.on("tileerror", function () { errs++; });
+      if (vek) it.layer.on("loading", function () { errs = 0; if (A.map.getZoom() >= vek.zoom) state(key, "Memuat… server melayani satu ubin pada satu waktu."); }).on("isi", function () { isi = true; }).on("viewreset", function () { isi = false; });
       it.layer.on("load", function () {
+        if (vek) return state(key, A.map.getZoom() < vek.zoom ? "Perbesar peta untuk melihat layer ini (mulai zoom " + vek.zoom + ")." : errs ? "Sebagian peta gagal dimuat. Geser atau perbesar peta untuk mencoba lagi." : isi ? "Aktif." : "Aktif. Tidak ada terumbu yang dipetakan di tampilan ini.", errs > 0 && A.map.getZoom() >= vek.zoom);
         if (!loads && errs) state(key, "Tidak ada gambar yang termuat. Layer ini bisa kosong pada zoom atau area tertentu, atau server sedang gangguan.", true);
         else if (loads) state(key, "Aktif.");
       });
@@ -193,8 +195,17 @@
     } catch (e) { box.innerHTML = "<p class='meta error'>Legenda gagal dimuat: " + esc(e.message) + ". Layer tetap tampil.</p>"; }
   }
 
+  // Pilihan untuk js/vektor.js: kelas yang tidak dikenal digambar abu-abu, bukan disembunyikan.
+  function vektorOf(l) {
+    var by = {}; l.keys.forEach(function (k) { by[k[2]] = k; });
+    return { url: l.url, field: l.field, zoom: l.zoom, color: function (n) { return by[n] ? by[n][0] : "#8a8a8a"; }, label: function (n) { return by[n] ? by[n][1] : n || "Kelas tanpa nama"; } };
+  }
+  async function pointVektor(it, lat, lon) {
+    var c = await A.vektor.at(it.vektor, lat, lon);
+    return c === null ? { status: "none", text: "Tidak ada terumbu yang dipetakan di titik ini." } : { status: "ok", head: it.vektor.label(c), rows: [], note: "Kelas perkiraan dari citra satelit." };
+  }
   function legendHTML(p, l) {
-    if (p.type === "view") return "<div class='gl-legend'>" + l.keys.map(function (k) { return "<div class='gl-sym'><span class='gl-nosym' style='background:" + esc(k[0]) + "'></span><span>" + esc(k[1]) + "</span></div>"; }).join("") + "</div>";
+    if (p.type === "view" || p.type === "vektor") return "<div class='gl-legend'>" + l.keys.map(function (k) { return "<div class='gl-sym'><span class='gl-nosym' style='background:" + esc(k[0]) + "'></span><span>" + esc(k[1]) + "</span></div>"; }).join("") + "</div>";
     if (p.type === "xyz") return "<div class='gl-legend'><div class='gl-sym'><span class='gl-nosym' style='background:" + esc(l.color) + "'></span><span>" + esc(l.legend) + "</span></div></div>";
     if (p.type === "map") return "<div class='gl-legend'></div>";
     var pal = p.palettes && p.palettes[l.pal]; if (!pal) return "";
@@ -212,11 +223,11 @@
     row.className = "gl-row";
     row.innerHTML = "<label title='" + esc(l.name) + "'><input type='checkbox' aria-describedby='gl-in-" + k + "' " + (items[k] && items[k].on ? "checked" : "") + "> " + esc(x.label) + "</label><span class='meta gl-info' id='gl-in-" + k + "' title='" + esc(x.from) + "'>" + esc(x.info) + "</span><span class='meta' id='gl-st-" + k + "'></span>";
     var cb = row.querySelector("input");
-    var url = p.type === "xyz" ? l.url : (l.base || p.base) + "/" + l.path + (p.type === "map" || p.type === "view" ? "/MapServer" : "/ImageServer");
+    var url = p.type === "xyz" || p.type === "vektor" ? l.url : (l.base || p.base) + "/" + l.path + (p.type === "map" || p.type === "view" ? "/MapServer" : "/ImageServer");
     // Legenda tampil di Layer aktif, di samping petanya, bukan di daftar ini.
     var fillLegend = function (box) { box.innerHTML = legendHTML(p, l); if (p.type === "map") fillServerLegend(box.firstChild, url, l.name, l.legend || l.layers); };
     cb.addEventListener("change", function () {
-      if (cb.checked) { addLayer(k, p.short + ": " + l.name, l.layers || null, { kind: p.type === "map" ? "map" : p.type === "xyz" ? "xyz" : p.type === "view" ? "view" : "image", url: url, fn: l.fn, tile: l.tile, legend: l.legend || null, fillLegend: fillLegend, label: x.label, info: x.info, ref: [x.theme, l.name], publisher: l.publisher || p.publisher }); }
+      if (cb.checked) { addLayer(k, p.short + ": " + l.name, l.layers || null, { kind: p.type === "map" ? "map" : p.type === "xyz" ? "xyz" : p.type === "view" ? "view" : p.type === "vektor" ? "vektor" : "image", url: url, vektor: p.type === "vektor" ? vektorOf(l) : null, fn: l.fn, tile: l.tile, legend: l.legend || null, fillLegend: fillLegend, label: x.label, info: x.info, ref: [x.theme, l.name], publisher: l.publisher || p.publisher, credit: p.credit }); }
       else turnOff(k);
     });
     return row;
@@ -398,7 +409,7 @@
   var ovLast = null, OV_MAX = 1024, LVL = { prov: "provinsi", kab: "kabupaten/kota", kec: "kecamatan", desa: "desa/kelurahan" };
   function ovFill() {
     var sel = $("#ov-layer2"); if (!sel) return;
-    var keep = sel.value, ks = queryable();
+    var keep = sel.value, ks = queryable().filter(function (k) { return items[k].kind !== "vektor"; });
     var html = ks.length ? ks.map(function (k) { return "<option value='" + esc(k) + "'>" + esc(items[k].label ? items[k].label + " (" + items[k].info.split(" · ")[0] + ")" : items[k].name) + "</option>"; }).join("")
       : "<option value=''>Belum ada layer yang bisa dihitung</option>";
     sel.innerHTML = html; if (ks.indexOf(keep) >= 0) sel.value = keep; sel.disabled = !ks.length;
@@ -629,6 +640,7 @@
   function pointQuery(key, lat, lon) {
     var it = items[key];
     if (!it || !it.on) return Promise.reject(new Error("layer sudah dimatikan"));
+    if (it.kind === "vektor") return pointVektor(it, lat, lon);
     return it.kind === "image" ? pointImage(it.url.replace(/\/+$/, ""), lat, lon) : pointMap(it, lat, lon);
   }
 

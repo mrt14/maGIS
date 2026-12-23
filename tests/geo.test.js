@@ -307,7 +307,7 @@ test("bahasa: bawaan Indonesia, App.t tidak mengubah apa pun", () => {
 test("bahasa: tiap nama, kelompok, keterangan, dan catatan layer punya padanan Inggris", () => {
   const { A, C, t } = muatI18n(), exact = A.en.exact, kurang = new Set();
   // Potongan tanpa padanan hanya boleh berupa nama diri, singkatan, angka, tahun, atau skala.
-  const NAMA = /^(Terrain Tiles|SRTM|BNPB|GFW|GBIF|BMKG|USGS|RainViewer|NASA GIBS|OpenStreetMap|OpenTopoMap|Esri|PuSGeN 2024|PetaBencana\.id|CEPF 2016|MODIS Terra|VIIRS SNPP|WDPA|Global Forest Watch \(WRI\)|Global Mangrove Watch v3|Protected Planet|Sentinel-2, EOX|UNEP-WCMC|Global|Indonesia|Mangrove|\d+ k?m|Hansen\/UMD|VIIRS|1:[\d.]+|[\d.,:\/ -]+)$/;
+  const NAMA = /^(Terrain Tiles|SRTM|BNPB|GFW|Allen Coral Atlas|GBIF|BMKG|USGS|RainViewer|NASA GIBS|OpenStreetMap|OpenTopoMap|Esri|PuSGeN 2024|PetaBencana\.id|CEPF 2016|MODIS Terra|VIIRS SNPP|WDPA|Global Forest Watch \(WRI\)|Global Mangrove Watch v3|Protected Planet|Sentinel-2, EOX|UNEP-WCMC|Global|Indonesia|Mangrove|\d+ k?m|Hansen\/UMD|VIIRS|1:[\d.]+|[\d.,:\/ -]+)$/;
   const cek = s => String(s || "").split(" · ").forEach(x => { if (x && !(x in exact) && t(x) === x && !NAMA.test(x)) kurang.add(x); });
   const kalimat = s => String(s || "").replace(/([.?!])\s+(?=[A-Z]|maGIS )/g, "$1\n").split("\n").forEach(x => { if (x && t(x) === x) kurang.add(x); });
   for (const th of C.themes) cek(th.name);
@@ -398,4 +398,19 @@ test("GEM-15: tepi celah data tidak menambah lereng palsu, daratan negatif tetap
   const w = 5, h = 5, W = w + 2, e = new Float32Array(W * W); for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) e[y * W + x] = -20 + 3 * x;
   e[3 * W + 3] = NaN; const mask = new Uint8ClampedArray(w * h * 4).fill(255), r = G.demTally(e, mask, w, h, Array(h).fill(900), true, true);
   assert.strictEqual(r.none, 900); assert.strictEqual(r.sea, 0); assert.strictEqual(r.cls[1], 24 * 900); assert.ok(Math.abs(r.slope - 10) < 1e-4); assert.strictEqual(r.min, -17);
+});
+
+test("Ubin vektor: poligon, lubang, dan nama kelas terbaca; ubin kosong dan rusak dibedakan", () => {
+  const buat = require("./mvt.js"), kotak = (a, b) => [[a, a], [b, a], [b, b], [a, b]];
+  const b = buat([{ cls: "Sand", rings: [kotak(-64, 2000), kotak(500, 900)] }, { cls: "Coral/Algae", rings: [kotak(2000, 4160)] }], "class_name"), d = G.mvtPolygons(new Uint8Array(b), "class_name");
+  assert.strictEqual(d.extent, 4096); assert.deepStrictEqual(d.polys.map(p => [p.cls, p.rings.length]), [["Sand", 2], ["Coral/Algae", 1]]);
+  assert.deepStrictEqual(d.polys[0].rings[1], [500, 500, 900, 500, 900, 900, 500, 900]); assert.deepStrictEqual(d.polys[1].rings[0].slice(0, 2), [2000, 2000]);
+  assert.deepStrictEqual(G.mvtPolygons(new Uint8Array(0), "class_name").polys, []);
+  assert.throws(() => G.mvtPolygons(new Uint8Array(b.subarray(0, b.length - 9)), "class_name"), /rusak/);
+  assert.strictEqual(G.mvtPolygons(new Uint8Array(b), "tidak_ada").polys[0].cls, "");
+});
+
+test("Allen Coral Atlas: warna kelas unik dan sama banyak dengan katalog datanya", () => {
+  const p = muatI18n().C.geoportals.find(x => x.id === "aca"); assert.strictEqual(p.items.map(l => l.keys.length).join(), "6,11");
+  p.items.forEach(l => { [0, 1, 2].forEach(i => assert.strictEqual(new Set(l.keys.map(k => k[i])).size, l.keys.length)); assert.ok(l.zoom >= 12, "zoom lebih jauh berukuran jutaan bita"); });
 });
