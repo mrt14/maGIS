@@ -522,6 +522,7 @@
     var list = [A.citeFor(A.base)];
     Object.keys(A.layerState).forEach(function (id) { if (A.layerState[id].on) list.push(A.citeFor(id)); });
     if (A.geoportal) list = list.concat(A.geoportal.activeCites());
+    if (A.dem) list = list.concat(A.dem.activeCites());
     return list;
   };
   function renderCitePreview() { var p = $("#cite-preview"); if (p) p.textContent = A.activeCites().join("\n\n"); }

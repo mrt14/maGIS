@@ -772,7 +772,7 @@
   };
   // Statistik di dalam topeng. e berukuran (w+2) x (h+2); piksel 0 m ke bawah dipisah sebagai laut, kecuali raw.
   G.demTally = function (e, mask, w, h, rowArea, slope, raw) {
-    var r = { n: 0, total: 0, land: 0, sea: 0, none: 0, min: Infinity, max: -Infinity, mean: 0, slope: 0, cls: [0, 0, 0, 0, 0] }, sa = 0;
+    var r = { n: 0, total: 0, land: 0, sea: 0, none: 0, min: Infinity, max: -Infinity, mean: 0, slope: 0, cls: [0, 0, 0, 0, 0], px: slope ? new Uint8Array(w * h) : null }, sa = 0; // px: kelas + 1 tiap piksel, untuk digambar
     G.demGrad(e, w + 2, h + 2, function (y) { return Math.sqrt(rowArea[y]); }, function (i, gx, gy, v) {
       if (mask[4 * i + 3] < 128) return;
       var a = rowArea[Math.floor(i / w)]; r.n++; r.total += a;
@@ -780,7 +780,7 @@
       if (v <= 0 && !raw) { r.sea += a; return; }
       if (slope && gx !== gx) { r.none += a; return; }
       r.land += a; r.mean += a * v; if (v < r.min) r.min = v; if (v > r.max) r.max = v;
-      if (slope) { var p = 100 * Math.sqrt(gx * gx + gy * gy); r.cls[G.slopeClass(p)] += a; sa += a * p; }
+      if (slope) { var p = 100 * Math.sqrt(gx * gx + gy * gy); var k = G.slopeClass(p); r.cls[k] += a; r.px[i] = k + 1; sa += a * p; }
     }, raw);
     if (r.land) { r.mean /= r.land; r.slope = sa / r.land; }
     return r;

@@ -28,7 +28,7 @@
   }
   // Pasang layer saja. Mengembalikan jumlah layer yang tidak dikenal.
   function putLayers(list, srcIds) {
-    A.geoportal.allOff(); Object.keys(A.layerState).forEach(function (id) { var cb = document.getElementById("lc-" + id); if (A.layerState[id].on && cb && cb.checked) cb.click(); });
+    A.dem.clearResult(); A.geoportal.allOff(); Object.keys(A.layerState).forEach(function (id) { var cb = document.getElementById("lc-" + id); if (A.layerState[id].on && cb && cb.checked) cb.click(); });
     var miss = 0, on = [];
     list.forEach(function (x) {
       var k = x.id.slice(2), t = x.id[0];
