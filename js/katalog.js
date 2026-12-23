@@ -263,3 +263,26 @@ App.config.katalog = {
     ]]
   ]
 };
+/* Layer pantauan (C.layers): [id, nama pendek, keterangan]. Pemilik ditulis di depan keterangan; nama lengkap tetap di config.js. */
+App.config.katalogPantauan = [
+  ["Gempa bumi", [
+    ["bmkg", "Gempa terkini M 5,0+", "BMKG · 15 kejadian · Indonesia dan sekitarnya"],
+    ["bmkgfelt", "Gempa dirasakan", "BMKG · 15 kejadian · Indonesia"],
+    ["usgs", "Gempa dunia", "USGS · 7 hari terakhir · M 2,5+"]
+  ]],
+  ["Cuaca dan udara", [
+    ["bmkgnowcast", "Peringatan dini cuaca", "BMKG · nowcast, yang sedang berlaku"],
+    ["radar", "Radar hujan", "RainViewer · bukan radar BMKG · tiap 10 menit"],
+    ["bmkgpm25", "Kualitas udara PM2,5", "BMKG · titik stasiun · per jam"]
+  ]],
+  ["Satelit dan laporan warga", [
+    ["gibs", "Citra satelit harian", "NASA GIBS · MODIS Terra · 250 m"],
+    ["hotspot", "Titik panas", "NASA GIBS · VIIRS · 375 m · indikasi, belum tentu kebakaran"],
+    ["petabencana", "Laporan bencana warga", "PetaBencana.id · 7 hari terakhir · kota tertentu"]
+  ]],
+  ["Peta rujukan, tidak diperbarui", [
+    ["tambang", "Lahan tambang dari citra satelit", "Maus dkk. 2022 · keadaan 2019 · bukan batas izin"],
+    ["biohotspot", "Hotspot keanekaragaman hayati", "CEPF 2016 · skala global"],
+    ["kabel", "Kabel laut internasional", "TeleGeography, salinan · Maret 2026 · jalur skematis"]
+  ]]
+];

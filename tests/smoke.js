@@ -252,6 +252,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.click("#t-geodata");
   ok(await p.locator("#tab-geodata #layer-list .layer-item").count() === 12, "dua belas layer pantauan ada di tab Geodata");
   ok(await p.locator("#layer-list .layer-detail:visible").count() === 0, "kartu pantauan ringkas: rincian tersembunyi saat layer mati");
+  ok(await p.locator("#layer-list .layer-topic").count() === 4 && await p.evaluate(() => [...document.querySelectorAll("#layer-list .layer-item")].every(e => e.querySelector(".layer-info").textContent && document.getElementById(e.querySelector("input").getAttribute("aria-describedby")))), "layer pantauan: empat kelompok, pemilik data disebut di bawah tiap nama");
   for (const id of ["usgs", "gibs", "hotspot", "radar", "bmkg", "bmkgfelt"]) await p.check("#lc-" + id);
   await p.waitForFunction(() => ["usgs", "radar", "bmkg", "bmkgfelt"].every(i => !/Memuat/.test(document.getElementById("ls-" + i).textContent)), null, { timeout: 15000 });
   const note = id => p.locator("#ls-" + id).innerText();
@@ -556,7 +557,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.evaluate(() => { navigator.clipboard.writeText = async t => { window.__clip = t; }; });
   await p.evaluate(() => App.showTab("geodata"));
   ok(/^Geodata$/.test(await p.locator("#panel-title").innerText()), "judul panel tidak ikut memuat angka lencana");
-  await p.locator("#layer-list .layer-item").first().getByText("Kutip").click();
+  await p.locator("#layer-list .layer-item", { has: p.locator("#lc-usgs") }).getByText("Kutip").click();
   const clip = await p.evaluate(() => window.__clip);
   ok(/^U\.S\. Geological Survey\. \(t\.t\.\)\. .* \[Data set\]\. Diakses \d+ \w+ 2026, dari https:\/\//.test(clip || ""), "sitasi APA 7 bahasa Indonesia: " + (clip || "").slice(0, 60));
   ok(await p.evaluate(() => App.config.bases.length + App.config.layers.length) === 18, "18 entri sitasi (6 peta dasar, 12 layer tematik)");

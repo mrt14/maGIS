@@ -302,10 +302,13 @@ dialog ul { padding-left: 1.2rem; margin: var(--space-md) 0; display: flex; flex
 .steps #ov-run { width: 100%; }
 /* Daftar pantauan: baris rata, bukan kartu, supaya 12 layer muat sekali lihat. */
 #layer-list { gap: 0; margin-top: var(--space-sm); }
-#layer-list .layer-item { border: 0; border-radius: 0; padding: 3px 0; }
+#layer-list .layer-item { border: 0; border-radius: 0; padding: 4px 0; gap: 0; }
 #layer-list .layer-item label.card-title { font-size: 0.9rem; font-weight: 400; align-items: flex-start; }
-#layer-list .layer-item label.card-title input { margin-top: 0.25rem; }
-#layer-list .layer-status, #layer-list .layer-detail { margin-left: 1.6rem; }
+#layer-list .layer-item label.card-title input { flex: none; margin-top: 0.2rem; }
+#layer-list .layer-info, #layer-list [id^=ls-], #layer-list .layer-detail { margin: 0 0 0 28px; }
+#layer-list .layer-item:has(input[type=checkbox]:checked) > label { font-weight: 600; }
+.layer-topic { font-size: 0.88rem; font-weight: 700; margin: 0; padding: var(--space-sm) 0 2px; border-top: 1px solid var(--line); }
+.layer-item + .layer-topic { margin-top: var(--space-sm); }
 .hint + .plain-list, .meta + .plain-list { margin-top: var(--space-sm); }
 /* Pilihan layer: nama pendek, lalu satu baris keterangan redup. */
 .gl-fold > summary { display: flex; align-items: baseline; gap: var(--space-sm); list-style: none; padding: var(--space-sm) 0; border-top: 1px solid var(--line); }

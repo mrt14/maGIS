@@ -860,13 +860,23 @@
 
   function buildLayerUI() {
     var box = $("#layer-list");
-    C.layers.forEach(function (def) {
+    C.layers.forEach(function (def) { def.label = def.name; def.info = def.cite.publisher; def.topic = "Lainnya"; });
+    var defs = [];
+    C.katalogPantauan.forEach(function (g) { g[1].forEach(function (r) {
+      var def = C.layers.filter(function (l) { return l.id === r[0]; })[0]; if (!def) return;
+      def.label = r[1]; def.info = r[2]; def.topic = g[0]; defs.push(def);
+    }); });
+    defs = defs.concat(C.layers.filter(function (l) { return defs.indexOf(l) < 0; }));
+    var topic = null;
+    defs.forEach(function (def) {
+      if (def.topic !== topic) { topic = def.topic; var h = document.createElement("h3"); h.className = "layer-topic"; h.textContent = topic; box.appendChild(h); }
       var st = A.layerState[def.id] = { def: def, on: false, layer: null };
       // Kartu ringkas: judul dan status selalu tampil; rincian (keterangan, metadata, legenda, opasitas, tanggal, Kutip)
       // hanya saat layer menyala, seperti legenda layer geoportal.
       var el = document.createElement("div"); el.className = "card layer-item"; st.ui = el;
       el.innerHTML =
-        "<label class='card-title'><input type='checkbox' id='lc-" + def.id + "'> " + esc(def.name) + "</label>" +
+        "<label class='card-title' title='" + esc(def.name) + "'><input type='checkbox' id='lc-" + def.id + "' aria-describedby='li-" + def.id + "'> " + esc(def.label) + "</label>" +
+        "<p class='meta layer-info' id='li-" + def.id + "'>" + esc(def.info) + "</p>" +
         "<p class='meta layer-status' id='ls-" + def.id + "' aria-live='polite'></p>" +
         "<div class='layer-detail' hidden><p class='meta'>" + esc(def.note) + "</p>" +
         "<p class='meta'>Resolusi: " + esc(def.meta.resolusi) + " · Cakupan: " + esc(def.meta.cakupan) + " · Pembaruan: " + esc(def.meta.pembaruan) + "</p>" +
@@ -895,7 +905,7 @@
   function monitorEntries() {
     return Object.keys(A.layerState).filter(function (k) { return A.layerState[k].on; }).map(function (k) {
       var s = A.layerState[k], def = s.def, raster = def.kind === "gibs" || def.kind === "rainviewer";
-      return { id: "pantau-" + k, name: def.name, rank: raster ? 0 : 2, layer: raster ? null : s.layer, source: def.cite.publisher, status: s.status, error: s.error,
+      return { id: "pantau-" + k, name: def.name, label: def.label, info: def.info, rank: raster ? 0 : 2, layer: raster ? null : s.layer, source: def.cite.publisher, status: s.status, error: s.error,
         legend: function (box) { box.innerHTML = "<p class='meta'>" + esc(def.legend) + "</p>"; },
         off: function () { var cb = $("#lc-" + k); cb.checked = false; cb.dispatchEvent(new Event("change", { bubbles: true })); } };
     });
