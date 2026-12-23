@@ -1,7 +1,7 @@
 /* maGIS — konfigurasi. Dimuat pertama; tanpa ketergantungan. */
 window.App = window.App || {};
 App.config = {
-  version: "0.2.65",
+  version: "0.2.66",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -142,7 +142,7 @@ App.config = {
     ["amblesan", "subsiden", "penurunan muka tanah"],
     ["konservasi", "taman nasional"]
   ],
-  // Tampilan database geoportal per tema (v0.2.65). Sumber tetap didefinisikan di geoportals; tiap sumber punya theme dan agency,
+  // Tampilan database geoportal per tema (v0.2.66). Sumber tetap didefinisikan di geoportals; tiap sumber punya theme dan agency,
   // item boleh menimpanya. Judul kelompok di daftar = grup item + nama instansi.
   themes: [
     { id: "batas", name: "Batas administrasi dan negara" },
@@ -210,6 +210,15 @@ App.config = {
       ] },
     // Eks-KLHK: sejak 2024 data kehutanan dikelola Kementerian Kehutanan. Domain menlhk.go.id tidak lagi
     // terdaftar di DNS (20 Des 2026). Tiap layer satu MapServer; legenda dibaca dari /legend server.
+    { id: "bnpb-inarisk-peta", theme: "bencana", agency: "BNPB", name: "BNPB: patahan, zona rawan, dan evakuasi", short: "InaRISK", type: "map", publisher: "Badan Nasional Penanggulangan Bencana",
+      base: "https://gis.bnpb.go.id/server/rest/services/inarisk",
+      note: "Layanan peta InaRISK tanpa keterangan edisi atau metode di server. Jangan dipakai sebagai petunjuk evakuasi; ikuti rambu dan arahan BPBD setempat.",
+      items: [
+        { name: "Patahan aktif kerak dangkal, PuSGeN 2024", path: "Faults_new", layers: [1] },
+        { name: "Zona rawan multibahaya Sumatra utara (hijau 1, kuning 2, merah 3; arti kelas tidak disebut server)", path: "ZRB_Multibahaya", layers: [1] },
+        { name: "Zona rawan hidrometeorologi tinggi (Sumatra bagian utara)", path: "ZRB_Multibahaya", layers: [0] },
+        { name: "Arah evakuasi (hanya Cilacap; perbesar peta)", path: "Arah_jalur_evakuasi", layers: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], legend: [0] }
+      ] },
     { id: "kemenhut-ipsdh", theme: "hutan", agency: "Kementerian Kehutanan", name: "Kementerian Kehutanan", short: "Kemenhut", type: "map",
       publisher: "Kementerian Kehutanan, Direktorat Jenderal Planologi Kehutanan",
       base: "https://geoportal.planologi.kehutanan.go.id/server/rest/services/Peta_Interaktif_2026",
