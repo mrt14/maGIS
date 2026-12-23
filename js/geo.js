@@ -623,18 +623,20 @@
     return proj("EPSG:4326", utmDef(zone, south), [lon, lat]);
   };
   // Kepala COG BigTIFF: letak ubin tiap tingkat. Hanya bentuk yang dipakai GEM-15 (float32, deflate, tanpa prediktor); selain itu ditolak.
-  // ll: berkas global EPSG:4326 dengan LZW (js/raster.js); tanpa ll: UTM dengan deflate (js/gem.js).
+  // ll: berkas global EPSG:4326 dengan LZW, TIFF klasik atau BigTIFF (js/raster.js); tanpa ll: UTM dengan deflate (js/gem.js).
   G.cogHead = function (buf, ll) {
     var d = new DataView(buf), bad = function () { return new Error(ll ? "bentuk berkas raster berubah" : "bentuk berkas GEM-15 berubah"); };
-    if (d.getUint16(0, true) !== 0x4949 || d.getUint16(2, true) !== 43) throw bad();
+    var big = d.getUint16(2, true) === 43; if (d.getUint16(0, true) !== 0x4949 || !(big || (ll && d.getUint16(2, true) === 42))) throw bad();
     var u64 = function (o) { return d.getUint32(o, true) + d.getUint32(o + 4, true) * 4294967296; }, SZ = { 3: 2, 4: 4, 12: 8, 16: 8 };
+    // Lebar penunjuk, jumlah entri, dan entri berbeda antara TIFF klasik dan BigTIFF.
+    var ptr = big ? u64 : function (o) { return d.getUint32(o, true); }, P = big ? 8 : 4, N = big ? 8 : 2, E = big ? 20 : 12;
     var out = { levels: [] };
     try {
-      for (var o = u64(8); o;) {
-        var n = u64(o), t = {};
+      for (var o = ptr(P); o;) {
+        var n = big ? u64(o) : d.getUint16(o, true), t = {};
         for (var i = 0; i < n; i++) {
-          var e = o + 8 + 20 * i, ty = d.getUint16(e + 2, true), c = u64(e + 4), s = SZ[ty]; if (!s) continue;
-          var p = c * s > 8 ? u64(e + 12) : e + 12, v = [];
+          var e = o + N + E * i, ty = d.getUint16(e + 2, true), c = ptr(e + 4), s = SZ[ty]; if (!s) continue;
+          var p = c * s > P ? ptr(e + 4 + P) : e + 4 + P, v = [];
           for (var j = 0; j < c; j++) { var q = p + j * s; v.push(ty === 3 ? d.getUint16(q, true) : ty === 4 ? d.getUint32(q, true) : ty === 12 ? d.getFloat64(q, true) : u64(q)); }
           t[d.getUint16(e, true)] = v;
         }
@@ -645,7 +647,7 @@
           out.zone = epsg % 100; out.south = epsg > 32700; out.res = t[33550][0]; out.x0 = t[33922][3]; out.y0 = t[33922][4];
         }
         out.levels.push({ w: t[256][0], h: t[257][0], tile: t[322][0], offs: t[324], lens: t[325] });
-        o = u64(o + 8 + 20 * n);
+        o = ptr(o + N + E * n);
       }
     } catch (x) { throw bad(); }
     return out;

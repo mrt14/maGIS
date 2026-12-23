@@ -209,11 +209,11 @@
   // Pilihan untuk js/raster.js. keys: [warna, keterangan, batas atas]; kelas terakhir tanpa batas atas.
   function rasterOf(l) {
     var ks = l.keys.map(function (k) { return { rgb: [1, 3, 5].map(function (i) { return parseInt(k[0].substr(i, 2), 16); }), max: k[2] }; });
-    return { url: l.url, scale: l.scale, unit: l.unit, raw: l.raw, color: function (v) { for (var i = 0; i < ks.length - 1 && v >= ks[i].max; i++); return ks[i].rgb; } };
+    return { url: l.url, scale: l.scale, unit: l.unit, color: function (v) { for (var i = 0; i < ks.length - 1 && v >= ks[i].max; i++); return ks[i].rgb; } };
   }
   async function pointRaster(it, lat, lon) {
-    var o = it.raster, v = await A.raster.at(o, lat, lon); if (!v) return { status: "none", text: "Tidak ada data di titik ini. Menurut sumbernya, di sini bukan lahan gambut yang dikeringkan untuk pertanian." };
-    return { status: "ok", head: G.fmtNum(v.ha, 1) + " " + A.t(o.unit), rows: [["Nilai asli per piksel", G.fmtNum(v.raw, v.raw < 0.01 ? 7 : 4) + " " + o.raw]], note: "Hasil model per piksel sekitar 1 km, bukan pengukuran di titik ini." };
+    var o = it.raster, v = await A.raster.at(o, lat, lon); if (v === null) return { status: "none", text: "Tidak ada data di titik ini. Menurut sumbernya, di sini bukan lahan gambut yang dikeringkan untuk pertanian." };
+    return { status: "ok", head: G.fmtNum(v, v < 1 ? 2 : 1) + " " + A.t(o.unit), rows: [], note: "Hasil model per piksel sekitar 1 km, bukan pengukuran di titik ini." };
   }
   function legendHTML(p, l) {
     if (p.type === "raster") return "<div class='gl-legend'>" + l.keys.map(function (k) { return "<div class='gl-sym'><span class='gl-nosym' style='background:" + esc(k[0]) + "'></span><span>" + esc(k[1]) + "</span></div>"; }).join("") + "<p class='meta'>" + esc(l.legend) + "</p></div>";

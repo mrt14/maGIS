@@ -461,7 +461,7 @@ test("Raster FAO: LZW terbuka utuh lintas lebar kode, berkas terpotong atau beru
   assert.throws(() => G.cogHead(ab), /berubah/);
 });
 test("Emisi gambut FAO: skala satu gas sama di kedua lahan, faktor ubah benar, lisensi dan faktor emisi disebut", () => {
-  const p = muatI18n().C.geoportals.find(x => x.id === "fao-gambut"); assert.strictEqual(p.items.length, 4); assert.match(p.note, /CC BY-NC-SA 4\.0/); assert.match(p.note, /IPCC 2006/);
-  assert.strictEqual(p.items[0].keys, p.items[1].keys); assert.strictEqual(p.items[2].keys, p.items[3].keys); assert.ok(Math.abs(p.items[0].scale - 3666.667) < 0.01); assert.strictEqual(p.items[2].scale, 1e6);
-  p.items.forEach(l => { assert.match(l.url, /^https:\/\/storage\.googleapis\.com\/fao-gismgr-faostat-data\/.*2018\.(CROP|GRASS)\.(CRB|N2O)\.tif$/); l.keys.slice(1, -1).forEach((k, i) => assert.ok(k[2] > l.keys[i][2])); });
+  const p = muatI18n().C.geoportals.find(x => x.id === "fao-gambut"); assert.strictEqual(p.items.length, 4); assert.match(p.note, /CC BY 4\.0/); assert.match(p.note, /IPCC 2013/);
+  assert.strictEqual(p.items[0].keys, p.items[1].keys); assert.strictEqual(p.items[2].keys, p.items[3].keys); assert.strictEqual(p.items[0].scale, 1); assert.strictEqual(p.items[2].scale, 1000);
+  p.items.forEach(l => { assert.match(l.url, /^https:\/\/storage\.googleapis\.com\/fao-gismgr-faostat-data\/.*DRAINED-GHG-(CROP|GRASS)-(CO2|N2O)\/FAOSTAT\.DRAINED-GHG-\1-\2\.2025\.tif$/); l.keys.slice(1, -1).forEach((k, i) => assert.ok(k[2] > l.keys[i][2])); });
 });
