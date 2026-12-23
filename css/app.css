@@ -285,6 +285,8 @@ dialog ul { padding-left: 1.2rem; margin: var(--space-md) 0; display: flex; flex
 .lp-leg .gl-legend { margin: 0; }
 .lp-legend img { max-width: 100%; }
 .lp-src { margin: 4px 0 0; }
+/* keterangan legenda dan sumber di tab Legenda (dan hasil cetak) miring, semua layer */
+.lp-leg .meta { font-style: italic; }
 .lp-ctl :focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
 
 /* Bagian yang bisa dilipat di dalam panel */
