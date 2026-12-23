@@ -227,11 +227,11 @@ test("arah angin: asal dan tujuan dalam delapan mata angin", () => {
 
 test("cleanAttrs tidak membocorkan nama orang, alamat, telepon, dan nomor bidang", () => {
   const izin = { nmoprt: "Budi", tipopr: "SDR", adoprt: "Jl. A 1", phoprt: "0812", remark: "x", locate: "y", commdt: "Pasir" };
-  assert.deepStrictEqual(G.cleanAttrs(izin), [["tipopr", "SDR"], ["commdt", "Pasir"]]);
+  assert.deepStrictEqual(G.cleanAttrs(izin), [["tipopr", "SDR"], ["Komoditas", "Pasir"]]);
   assert.deepStrictEqual(G.cleanAttrs({ nmoprt: "PT Contoh", tipopr: "PT", phoprt: "021" }), [["Pemegang izin", "PT Contoh"], ["tipopr", "PT"]]);
   assert.deepStrictEqual(G.cleanAttrs({ nama_usaha: "Budi", badan_usah: "SDR", pejabat: "x", lokasi: "Desa A" }), [["badan_usah", "SDR"]]);
   assert.deepStrictEqual(G.cleanAttrs({ nama_usaha: "PT Contoh", badan_usah: "PT", pejabat: "x" }), [["Pemegang izin", "PT Contoh"], ["badan_usah", "PT"]]);
-  assert.deepStrictEqual(G.cleanAttrs({ kelurahan: "Sari", nib: "123" }), [["kelurahan", "Sari"]]);
+  assert.deepStrictEqual(G.cleanAttrs({ kelurahan: "Sari", nib: "123" }), [["Desa/kelurahan", "Sari"]]);
 });
 
 test("katalog Geodata: tiap layer terdaftar sekali dan keterangan dari nama lengkap tidak ada yang hilang", () => {
@@ -269,6 +269,13 @@ test("atribut: tanggal server dibalik hanya untuk kolom bertipe tanggal, nama ko
   const a = G.dateAttrs(meta, { "Tanggal SK": "7/11/2023", "Tanggal lain": "7/11/2023" });
   assert.strictEqual(a["Tanggal SK"], "11 Juli 2023"); assert.strictEqual(a["Tanggal lain"], "7/11/2023");
   assert.deepStrictEqual(G.cleanAttrs({ NAMOBJ: "X", "Nama Pemegang izin/Pemegang Persetujuan": "Budi", tim: "Budi", "Luas": "9", "Luas SK (hektar)": "10", "bgl.x.area": "1" }), [["Nama objek", "X"], ["Luas SK (hektar)", "10"]]);
+});
+
+test("atribut Satu Peta dan PU: kolom petugas, pengelola perorangan, dan kolom teknis dibuang", () => {
+  const pu = { OBJECTID: 1, uid: "1", creator: "Budi", updater: "Budi", foto: "a.jpg", name: "Pos A", nm_balai: "BBWS X", ws_id: 3, last_sync: "x", pengelola_name: "BBWS X" };
+  assert.deepStrictEqual(G.cleanAttrs(pu), [["Nama", "Pos A"], ["Balai pengelola", "BBWS X"], ["Pengelola", "BBWS X"]]);
+  assert.deepStrictEqual(G.cleanAttrs({ nama_desa: "D", nama_pengelola: "Budi", nama_kelompok: "KTH A", tipehak: "HM", nib: "001", kdppum: "32", kdpkab: "01" }), [["Desa/kelurahan", "D"], ["Nama kelompok", "KTH A"], ["Jenis hak", "HM"]]);
+  assert.deepStrictEqual(G.cleanAttrs({ kode_das: "1", kd_ruas: "2" }), [["Kode DAS", "1"], ["kd_ruas", "2"]]);
 });
 
 /* ---------- bahasa Inggris (js/en.js, js/i18n.js) ---------- */

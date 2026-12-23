@@ -35,6 +35,11 @@
 
   function note(id, text, isErr) { var el = $("#" + id); if (el) { el.textContent = text; el.className = "meta" + (isErr ? " error" : ""); } }
 
+  // Server ArcGIS juga menjawab 499 saat portal izinnya sendiri mati (Satu Peta BIG, 23 Des 2026), jadi jangan terbaca sebagai layer terkunci.
+  function srvErr(e) {
+    if (e.code === 499 || /token required/i.test(e.message || "")) return "server meminta token; bila layer ini biasanya terbuka, server pemiliknya sedang terganggu";
+    return "server menolak: " + (e.message || e.code);
+  }
   function normalizeUrl(u) {
     u = String(u || "").trim().replace(/\?.*$/, "").replace(/\/+$/, "");
     if (!/^https:\/\/.+\/rest\/services\/.+\/MapServer$/i.test(u)) throw new Error("alamat harus berbentuk https://…/rest/services/…/MapServer, atau alamat WMS berawalan https://");
@@ -43,7 +48,7 @@
 
   async function discover(url) {
     var j = await A.getJSON(url + "?f=json", { timeout: 60000 });
-    if (j && j.error) throw new Error("server menolak: " + (j.error.message || j.error.code));
+    if (j && j.error) throw new Error(srvErr(j.error));
     if (!j || !Array.isArray(j.layers)) throw new Error("respons bukan layanan MapServer (tanpa daftar layers)");
     return j;
   }
@@ -567,7 +572,7 @@
   }
   async function pointImage(url, lat, lon) {
     var j = await A.getJSON(url + "/identify?" + A.qs({ geometry: JSON.stringify({ x: lon, y: lat, spatialReference: { wkid: 4326 } }), geometryType: "esriGeometryPoint", returnGeometry: false, returnCatalogItems: false, f: "json" }), { timeout: 30000 });
-    if (j.error) throw new Error("server menolak: " + (j.error.message || j.error.code));
+    if (j.error) throw new Error(srvErr(j.error));
     var raw = String(j.value == null ? "" : j.value).trim(), v = parseFloat(raw);
     if (!raw || /nodata/i.test(raw) || (isFinite(v) && v < 0)) return { status: "none", text: "Tidak ada data di titik ini." };
     if (!isFinite(v)) throw new Error("respons tanpa nilai");
@@ -595,7 +600,7 @@
       tolerance: 3, mapExtent: [lon - 0.005, lat - 0.005, lon + 0.005, lat + 0.005].join(","), imageDisplay: "400,400,96", returnGeometry: false, f: "json" }), { timeout: 30000 });
     if (j.error) {
       if (/not supported/i.test([j.error.message].concat(j.error.details || []).join(" "))) return pointColor(it, lat, lon);
-      throw new Error("server menolak: " + (j.error.message || j.error.code));
+      throw new Error(srvErr(j.error));
     }
     if (!Array.isArray(j.results)) throw new Error("respons identify tanpa daftar hasil");
     if (!j.results.length) return { status: "none", text: "Tidak ada objek di titik ini." };
