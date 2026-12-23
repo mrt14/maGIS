@@ -396,7 +396,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   console.log("Geoportal Satu Peta BIG: kelautan dan tata ruang laut");
   const sreqs = []; p.on("request", r => { if (/kspservices\.big\.go\.id.*\/export\?/.test(r.url())) sreqs.push(decodeURIComponent(r.url())); });
   await p.selectOption("#gpt-preset", "satupeta-kelautan");
-  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 8 && JSON.stringify(await p.locator("#gpt-list .gl-group").allInnerTexts()) === JSON.stringify(["Konservasi", "Tata ruang laut dan zonasi"]), "8 layer Satu Peta dalam dua grup");
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 10 && JSON.stringify(await p.locator("#gpt-list .gl-group").allInnerTexts()) === JSON.stringify(["Konservasi", "Tata ruang laut dan zonasi", "Gambut"]), "10 layer Satu Peta dalam tiga grup, termasuk KHG dan FEG");
   await p.locator("#gpt-list label", { hasText: "RTRL nasional" }).locator("input").check();
   await p.waitForTimeout(500);
   ok(sreqs.length > 0 && sreqs.every(u => /satupeta\/rest\/services\/PUBLIK\/PERENCANAAN_RUANG\/MapServer\/export\?/.test(u) && /layers=show:103(&|$)/.test(u)), "ubin RTRL memakai layanan PERENCANAAN_RUANG dan grup 103");

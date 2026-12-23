@@ -1,7 +1,7 @@
 /* maGIS — konfigurasi. Dimuat pertama; tanpa ketergantungan. */
 window.App = window.App || {};
 App.config = {
-  version: "0.2.29",
+  version: "0.2.30",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -221,7 +221,9 @@ App.config = {
         { group: "Tata ruang laut dan zonasi", name: "RTRL nasional (rencana tata ruang laut, semua sublayer)", path: "PERENCANAAN_RUANG", layers: [103], legend: [104, 105, 106, 107, 108, 109, 110, 111] },
         { group: "Tata ruang laut dan zonasi", name: "RTRL: alur pelayaran dan ALKI", path: "PERENCANAAN_RUANG", layers: [108] },
         { group: "Tata ruang laut dan zonasi", name: "RZKAW Selat Makassar (rencana zonasi kawasan antarwilayah)", path: "PERENCANAAN_RUANG", layers: [142], legend: [144, 145, 146, 147, 148] },
-        { group: "Tata ruang laut dan zonasi", name: "Alur pelayaran laut, 1:50.000", path: "SARANA_PRASARANA", layers: [29] }
+        { group: "Tata ruang laut dan zonasi", name: "Alur pelayaran laut, 1:50.000", path: "SARANA_PRASARANA", layers: [29] },
+        { group: "Gambut", name: "KHG: kesatuan hidrologis gambut, 1:50.000", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [37] },
+        { group: "Gambut", name: "FEG: fungsi ekosistem gambut (lindung dan budidaya), 1:50.000", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [48] }
       ] },
     // ESDM: server ArcGIS Badan Geologi (gis4). CORS memantulkan asal halaman. Diuji 20 Des 2026: tampilan seluruh
     // pulau bisa 15 sampai 60 detik per ubin, skala kota 1 sampai 5 detik. Prakiraan gerakan tanah bulanan tidak
