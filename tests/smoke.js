@@ -322,7 +322,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   console.log("Geoportal Kemenhut eks-KLHK (ArcGIS MapServer)");
   const kreqs = []; p.on("request", r => { if (/planologi.*\/export\?/.test(r.url())) kreqs.push(r.url()); });
   await p.selectOption("#gpt-preset", "hutan");
-  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 39, "tema Kehutanan: 39 layer tampil");
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 34, "tema Kehutanan: 34 layer tampil");
   const greqs = []; const gOn = r => { if (/kspservices\.big\.go\.id.*SUMBER_DAYA_ALAM_DAN_LINGKUNGAN\/MapServer\/export\?/.test(r.url())) greqs.push(decodeURIComponent(r.url())); }; p.on("request", gOn);
   await p.getByRole("checkbox", { name: /^KHG: kesatuan hidrologis gambut/ }).check();
   await p.waitForTimeout(500);
@@ -445,7 +445,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.fill("#gpt-search", "");
   ok(await p.locator("#gpt-status").textContent() === stAwal && await p.locator("#gpt-list input[type=checkbox]").count() === nBefore, "kosongkan pencarian: daftar sumber kembali");
   await p.selectOption("#gpt-preset", "lahan");
-  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 4 && /Penutupan lahan 2025[\s\S]*Penutupan lahan 2024[\s\S]*Pelepasan kawasan hutan/.test(await p.locator("#gpt-list").innerText()), "tema Penggunaan lahan: penutupan lahan 2025 dan 2024 serta pelepasan kawasan hutan");
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 3 && /Penutupan lahan 2025[\s\S]*Penutupan lahan 2024[\s\S]*Pelepasan kawasan hutan/.test(await p.locator("#gpt-list").innerText()), "tema Penggunaan lahan: penutupan lahan 2025 dan 2024 serta pelepasan kawasan hutan");
   await p.selectOption("#gpt-preset", "batas");
   ok(await p.locator("#gpt-list input[type=checkbox]").count() === 17 && /ZEE[\s\S]*kewenangan/i.test(await p.locator("#gpt-list").innerText()) && /provinsi[\s\S]*kabupaten[\s\S]*kecamatan[\s\S]*1\.419 desa/i.test(await p.locator("#gpt-list").innerText()), "tema batas: 17 layer dari RBI dan Satu Peta, cakupan desa disebut");
   ok(await p.evaluate(() => App.config.geoportals.reduce((n, g) => n + g.items.length, 0) === App.config.themes.reduce((n, t) => n + App.config.geoportals.reduce((m, g) => m + g.items.filter(l => (l.theme || g.theme) === t.id).length, 0), 0)), "setiap layer masuk tepat satu tema");
