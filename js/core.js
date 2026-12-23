@@ -141,12 +141,12 @@
 
   /* ---------- tab dan panel ---------- */
   var activeTab = null;
+  // Menu utama = tombol yang membuka dan menutup panel (aria-expanded), bukan tab: menekan menu yang sedang terbuka menutup panelnya.
   function syncTabs() {
     var open = !$("#app").classList.contains("panel-closed");
-    $$("#nav [role=tab]").forEach(function (b) {
+    $$("#nav [data-tab]").forEach(function (b) {
       var on = open && b.dataset.tab === activeTab;
-      b.setAttribute("aria-selected", on); b.setAttribute("aria-expanded", on);
-      b.tabIndex = (on || (!open && b.dataset.tab === (activeTab || "cari"))) ? 0 : -1;
+      b.setAttribute("aria-expanded", on);
     });
   }
   A.sekitarOpen = function () { return activeTab === "sekitar" && !$("#app").classList.contains("panel-closed"); };
@@ -168,7 +168,7 @@
     if (name === "riset") renderCitePreview();
   };
   function initTabs() {
-    var tabs = $$("#nav [role=tab]");
+    var tabs = $$("#nav [data-tab]");
     tabs.forEach(function (b, i) {
       b.addEventListener("click", function () {
         var open = !$("#app").classList.contains("panel-closed");

@@ -12,22 +12,23 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/tokens.css?v=0.5.3">
-<link rel="stylesheet" href="css/app.css?v=0.5.3">
+<link rel="stylesheet" href="css/tokens.css?v=0.5.4">
+<link rel="stylesheet" href="css/app.css?v=0.5.4">
 </head>
 <body>
 <div id="app">
   <header id="topbar">
     <button type="button" id="btn-home" class="brand" aria-label="maGIS: buka layar awal" aria-haspopup="dialog"><img src="assets/mark.svg" width="28" height="28" alt=""><span class="brand-name">ma<b>GIS</b></span></button>
-    <nav id="nav" role="tablist" aria-label="Menu maGIS">
-      <button role="tab" id="t-cari" data-tab="cari" aria-selected="false" aria-expanded="false" aria-controls="panel"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><span class="t-l">Cari</span></button>
-      <button role="tab" id="t-sekitar" data-tab="sekitar" aria-selected="false" aria-expanded="false" aria-controls="panel"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg><span class="t-l">Sekitar</span></button>
-      <button role="tab" id="t-geodata" data-tab="geodata" aria-selected="false" aria-expanded="false" aria-controls="panel"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg><span class="t-l">Geodata</span><span class="badge" id="bd-geodata" hidden></span></button>
-      <button role="tab" id="t-bps" data-tab="bps" aria-selected="false" aria-expanded="false" aria-controls="panel"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16"/><path d="M7 20v-7M12 20V5M17 20v-10"/></svg><span class="t-l">Data BPS</span></button>
-      <button role="tab" id="t-gambar" data-tab="gambar" aria-selected="false" aria-expanded="false" aria-controls="panel"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 1-4.5L16 4.500l3.500 3.500L8.500 19z"/><path d="m13.500 7 3.500 3.500"/></svg><span class="t-l">Gambar</span></button>
-      <button role="tab" id="t-geotools" data-tab="geotools" aria-selected="false" aria-expanded="false" aria-controls="panel"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/></svg><span class="t-l">GeoTools</span></button>
-      <button role="tab" id="t-riset" data-tab="riset" aria-selected="false" aria-expanded="false" aria-controls="panel"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5z"/><path d="M8.500 11h7M8.500 15h7"/></svg><span class="t-l">Riset</span></button>
-      <button role="tab" id="t-info" data-tab="info" aria-selected="false" aria-expanded="false" aria-controls="panel"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.500v.1"/></svg><span class="t-l">Info</span></button>
+    <h1 class="sr-only">Peta maGIS</h1>
+    <nav id="nav" aria-label="Menu maGIS">
+      <button type="button" id="t-cari" data-tab="cari" aria-expanded="false" aria-controls="panel"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><span class="t-l">Cari</span></button>
+      <button type="button" id="t-sekitar" data-tab="sekitar" aria-expanded="false" aria-controls="panel"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg><span class="t-l">Sekitar</span></button>
+      <button type="button" id="t-geodata" data-tab="geodata" aria-expanded="false" aria-controls="panel"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg><span class="t-l">Geodata</span><span class="badge" id="bd-geodata" hidden></span></button>
+      <button type="button" id="t-bps" data-tab="bps" aria-expanded="false" aria-controls="panel"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16"/><path d="M7 20v-7M12 20V5M17 20v-10"/></svg><span class="t-l">Data BPS</span></button>
+      <button type="button" id="t-gambar" data-tab="gambar" aria-expanded="false" aria-controls="panel"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 1-4.5L16 4.500l3.500 3.500L8.500 19z"/><path d="m13.500 7 3.500 3.500"/></svg><span class="t-l">Gambar</span></button>
+      <button type="button" id="t-geotools" data-tab="geotools" aria-expanded="false" aria-controls="panel"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/></svg><span class="t-l">GeoTools</span></button>
+      <button type="button" id="t-riset" data-tab="riset" aria-expanded="false" aria-controls="panel"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5z"/><path d="M8.500 11h7M8.500 15h7"/></svg><span class="t-l">Riset</span></button>
+      <button type="button" id="t-info" data-tab="info" aria-expanded="false" aria-controls="panel"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.500v.1"/></svg><span class="t-l">Info</span></button>
     </nav>
     <span class="spacer"></span>
     <div class="lang" role="group" aria-label="Bahasa" translate="no"><button type="button" data-lang="id" lang="id" aria-label="Bahasa Indonesia">ID</button><button type="button" data-lang="en" lang="en" aria-label="English">EN</button></div>
@@ -35,7 +36,7 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
     <button id="btn-locate" class="btn-accent" type="button">Lokasi saya</button>
   </header>
 
-  <aside id="panel" aria-label="Panel maGIS">
+  <aside id="panel" aria-labelledby="panel-title">
     <div class="panel-head" id="panel-head">
       <button id="sheet-grip" type="button" class="sheet-grip" aria-label="Ubah tinggi panel"><span></span></button>
       <h2 id="panel-title" class="card-title">Cari</h2>
@@ -43,7 +44,7 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
     </div>
 
     <!-- CARI -->
-    <section class="tabpanel" id="tab-cari" role="tabpanel" aria-labelledby="t-cari">
+    <section class="tabpanel" id="tab-cari" role="group" aria-labelledby="t-cari">
       <form id="search-form" class="row" role="search">
         <label class="sr-only" for="search-q">Nama tempat atau alamat</label>
         <input id="search-q" type="search" placeholder="Tempat, alamat, atau nama daerah" autocomplete="off">
@@ -82,7 +83,7 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
     </section>
 
     <!-- SEKITAR -->
-    <section class="tabpanel" id="tab-sekitar" role="tabpanel" aria-labelledby="t-sekitar" hidden>
+    <section class="tabpanel" id="tab-sekitar" role="group" aria-labelledby="t-sekitar" hidden>
       <div class="label-row"><h2 class="section-label">Pilih titik</h2><details class="info-tip"><summary aria-label="Ke mana titik dikirim">?</summary><p class="hint">Titik yang Anda pilih dikirim ke Nominatim, Open-Meteo, USGS, dan Overpass, serta ke server pemilik layer geoportal yang sedang aktif. Klik peta hanya memilih titik selama tab ini terbuka. Di tab lain, klik peta menampilkan tabel atribut layer geoportal yang tampil.</p></details></div>
       <p class="meta">Klik peta, atau ambil titik dari:</p>
       <div class="row">
@@ -108,7 +109,7 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
     </section>
 
     <!-- GEODATA -->
-    <section class="tabpanel" id="tab-geodata" role="tabpanel" aria-labelledby="t-geodata" hidden>
+    <section class="tabpanel" id="tab-geodata" role="group" aria-labelledby="t-geodata" hidden>
       <div class="label-row">
         <h2 class="section-label">Database geoportal</h2>
         <details class="info-tip">
@@ -189,7 +190,7 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
     </section>
 
     <!-- DATA BPS -->
-    <section class="tabpanel" id="tab-bps" role="tabpanel" aria-labelledby="t-bps" hidden>
+    <section class="tabpanel" id="tab-bps" role="group" aria-labelledby="t-bps" hidden>
       <p class="hint">Cari tabel, publikasi, dan berita statistik BPS dengan kata sehari-hari. Situs daerah yang Anda sebut didahulukan, lalu provinsinya, lalu nasional.</p>
       <form id="bps-form" role="search">
         <div class="row bps-cari">
@@ -226,7 +227,7 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
     </section>
 
     <!-- GAMBAR -->
-    <section class="tabpanel" id="tab-gambar" role="tabpanel" aria-labelledby="t-gambar" hidden>
+    <section class="tabpanel" id="tab-gambar" role="group" aria-labelledby="t-gambar" hidden>
       <p class="hint">Alat titik, garis, poligon, dan lingkaran ada di kiri atas peta, di bawah tombol zoom. Panjang dan luas langsung diukur.</p>
       <h2 class="section-label">Objek gambar</h2>
       <p class="hint">Tiap objek diberi nama dan tersimpan sementara di peramban ini sampai Anda menghapusnya. Namanya bisa diubah. Objek bisa dipilih sebagai data di GeoTools; poligon dan lingkaran juga bisa dipakai sebagai area Hitung luas per kelas.</p>
@@ -238,7 +239,7 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
     </section>
 
     <!-- GEOTOOLS -->
-    <section class="tabpanel" id="tab-geotools" role="tabpanel" aria-labelledby="t-geotools" hidden>
+    <section class="tabpanel" id="tab-geotools" role="group" aria-labelledby="t-geotools" hidden>
       <details class="fold" id="fold-hitung" open>
         <summary><span class="fold-head"><h2>Hitung luas per kelas</h2><span class="meta">Luas tiap kelas satu layer di dalam satu area</span></span></summary>
         <div class="fold-body">
@@ -358,7 +359,7 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
     </section>
 
     <!-- RISET -->
-    <section class="tabpanel" id="tab-riset" role="tabpanel" aria-labelledby="t-riset" hidden>
+    <section class="tabpanel" id="tab-riset" role="group" aria-labelledby="t-riset" hidden>
       <h2 class="section-label">Riwayat analisis</h2>
       <p class="hint">Impor, olah data, dan kartu titik dicatat dengan sumber, waktu, dan parameter. Disimpan di peramban ini.</p>
       <div class="row">
@@ -374,7 +375,7 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
     </section>
 
     <!-- INFO -->
-    <section class="tabpanel" id="tab-info" role="tabpanel" aria-labelledby="t-info" hidden>
+    <section class="tabpanel" id="tab-info" role="group" aria-labelledby="t-info" hidden>
       <h2 class="section-label">Tentang maGIS</h2>
       <p><a href="beranda.html">Beranda maGIS</a></p>
       <p>maGIS menjawab satu pertanyaan: apa yang ada di sekitar titik ini? Aplikasi ini dipakai untuk riset lingkungan dan kebencanaan.</p>
@@ -467,26 +468,26 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
 <script src="vendor/turf.min.js"></script>
 <script src="vendor/shp.min.js"></script>
 <script src="vendor/togeojson.umd.js"></script>
-<script src="js/config.js?v=0.5.3"></script>
-<script src="js/katalog.js?v=0.5.3"></script>
-<script src="js/en.js?v=0.5.3"></script>
-<script src="js/i18n.js?v=0.5.3"></script>
-<script src="js/geo.js?v=0.5.3"></script>
-<script src="js/core.js?v=0.5.3"></script>
-<script src="js/layers.js?v=0.5.3"></script>
-<script src="js/vektor.js?v=0.5.3"></script>
-<script src="js/raster.js?v=0.5.3"></script>
-<script src="js/geoportal.js?v=0.5.3"></script>
-<script src="js/context.js?v=0.5.3"></script>
-<script src="js/tools.js?v=0.5.3"></script>
-<script src="js/bpswil.js?v=0.5.3"></script>
-<script src="js/bpsinti.js?v=0.5.3"></script>
-<script src="js/bps.js?v=0.5.3"></script>
-<script src="js/gem.js?v=0.5.3"></script>
-<script src="js/dem.js?v=0.5.3"></script>
-<script src="js/emisi.js?v=0.5.3"></script>
-<script src="js/iklim.js?v=0.5.3"></script>
-<script src="js/proyek.js?v=0.5.3"></script>
+<script src="js/config.js?v=0.5.4"></script>
+<script src="js/katalog.js?v=0.5.4"></script>
+<script src="js/en.js?v=0.5.4"></script>
+<script src="js/i18n.js?v=0.5.4"></script>
+<script src="js/geo.js?v=0.5.4"></script>
+<script src="js/core.js?v=0.5.4"></script>
+<script src="js/layers.js?v=0.5.4"></script>
+<script src="js/vektor.js?v=0.5.4"></script>
+<script src="js/raster.js?v=0.5.4"></script>
+<script src="js/geoportal.js?v=0.5.4"></script>
+<script src="js/context.js?v=0.5.4"></script>
+<script src="js/tools.js?v=0.5.4"></script>
+<script src="js/bpswil.js?v=0.5.4"></script>
+<script src="js/bpsinti.js?v=0.5.4"></script>
+<script src="js/bps.js?v=0.5.4"></script>
+<script src="js/gem.js?v=0.5.4"></script>
+<script src="js/dem.js?v=0.5.4"></script>
+<script src="js/emisi.js?v=0.5.4"></script>
+<script src="js/iklim.js?v=0.5.4"></script>
+<script src="js/proyek.js?v=0.5.4"></script>
 <script>App.start();</script>
 </body>
 </html>

@@ -6,7 +6,7 @@
   exact: {
     /* ---- bilah, panel, dialog ---- */
     "maGIS: buka layar awal": "maGIS: open start screen", "Menu maGIS": "maGIS menu", "Cari": "Search", "Sekitar": "Nearby", "Geodata": "Geodata", "Gambar": "Draw", "Riset": "Research",
-    "Cetak": "Print", "Lokasi saya": "My location", "Panel maGIS": "maGIS panel", "Ubah tinggi panel": "Change panel height", "Tutup panel": "Close panel",
+    "Cetak": "Print", "Lokasi saya": "My location", "Peta maGIS": "maGIS map", "Ubah tinggi panel": "Change panel height", "Tutup panel": "Close panel",
     "Peta interaktif": "Interactive map", "Alat gambar dan ukur": "Drawing and measuring tools", "Gambar titik": "Draw point", "Gambar garis": "Draw line", "Gambar poligon": "Draw polygon", "Gambar lingkaran": "Draw circle",
     "Urungkan": "Undo", "Selesai": "Finish", "Batal": "Cancel", "Arahkan kursor ke peta": "Move the cursor over the map",
     "Sebelum memakai maGIS": "Before you use maGIS", "Saya mengerti": "I understand", "Langsung ke peta": "Go to the map",
