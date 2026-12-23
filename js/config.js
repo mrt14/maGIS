@@ -1,7 +1,7 @@
 /* maGIS — konfigurasi. Dimuat pertama; tanpa ketergantungan. */
 window.App = window.App || {};
 App.config = {
-  version: "0.2.67",
+  version: "0.2.68",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -142,7 +142,7 @@ App.config = {
     ["amblesan", "subsiden", "penurunan muka tanah"],
     ["konservasi", "taman nasional"]
   ],
-  // Tampilan database geoportal per tema (v0.2.67). Sumber tetap didefinisikan di geoportals; tiap sumber punya theme dan agency,
+  // Tampilan database geoportal per tema (v0.2.68). Sumber tetap didefinisikan di geoportals; tiap sumber punya theme dan agency,
   // item boleh menimpanya. Judul kelompok di daftar = grup item + nama instansi.
   themes: [
     { id: "batas", name: "Batas administrasi dan negara" },
@@ -302,6 +302,12 @@ App.config = {
       note: "Status cadangan 1 Januari 2025. Angka adalah total satu wilayah, bukan per lapangan atau blok; poligon hanya menandai anggota wilayah itu. Server tidak menyebut satuan. P1 terbukti, P2 mungkin, P3 harapan.",
       items: [
         { name: "Cadangan minyak dan gas, total per wilayah (11 wilayah, 2025)", path: "Cadangan_Migas" }
+      ] },
+    { id: "esdm-lng", theme: "geologi", agency: "Kementerian ESDM", name: "Kementerian ESDM: kilang LNG hulu", short: "ESDM", type: "map", publisher: "Kementerian Energi dan Sumber Daya Mineral",
+      base: "https://geoportal.esdm.go.id/gis3/rest/services/DMEP",
+      note: "Status peta April 2017. Hanya kilang LNG sektor hulu (Bontang dan Tangguh); bukan daftar lengkap kilang LNG Indonesia, dan penambahan sesudah 2017 tidak tercatat. Titik Bontang di server berada di selatan khatulistiwa, padahal Kota Bontang di utaranya; jangan dipakai sebagai posisi tepat.",
+      items: [
+        { name: "Kilang LNG hulu (2 kilang, status 2017)", path: "Kilang_LNG_Hulu" }
       ] },
     { id: "satupeta-kelautan", theme: "laut", agency: "Kementerian KKP", name: "Kementerian KKP", short: "Satu Peta", type: "map",
       publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial",
