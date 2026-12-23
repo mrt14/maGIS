@@ -92,10 +92,10 @@
   // src (opsional): { kind: "image" | "map" | "wms", url, fn } untuk layer dari daftar tetap atau WMS.
   function addLayer(key, label, ids, src) {
     var it = items[key] || (items[key] = { on: false, layer: null, name: label, cite: null });
-    var img = src && src.kind === "image" ? src : null, wms = src && src.kind === "wms" ? src : null, xyz = src && src.kind === "xyz", url = src ? src.url : svc.url;
+    var img = src && src.kind === "image" ? src : null, wms = src && src.kind === "wms" ? src : null, xyz = src && src.kind === "xyz", view = src && src.kind === "view", url = src ? src.url : svc.url;
     var pub = (src && src.publisher) || svc.publisher;
     it.cite = { publisher: pub, title: label + (xyz ? " (ubin peta)" : wms ? " (layanan WMS)" : img ? " (layanan citra ArcGIS)" : " (layanan peta ArcGIS)"), url: url };
-    it.url = url; it.ids = ids || null; it.legendIds = (src && src.legend) || null; it.kind = xyz ? "xyz" : wms ? "wms" : img ? "image" : "map"; it.name = label;
+    it.url = url; it.ids = ids || null; it.legendIds = (src && src.legend) || null; it.kind = view ? "view" : xyz ? "xyz" : wms ? "wms" : img ? "image" : "map"; it.name = label;
     if (!it.layer) {
       var errs = 0, loads = 0, o = parseFloat($("#gpt-op-all").value), lo = { zIndex: 6, opacity: o, maxZoom: 19, attribution: esc(pub) };
       it.layer = xyz ? L.tileLayer(url, Object.assign(lo, { maxNativeZoom: 12 })) : wms ? L.tileLayer.wms(url, Object.assign(lo, { layers: wms.layers, version: wms.version, format: "image/png", transparent: true }))
@@ -154,6 +154,7 @@
   }
 
   function legendHTML(p, l) {
+    if (p.type === "view") return "<div class='gl-legend' hidden>" + l.keys.map(function (k) { return "<div class='gl-sym'><span class='gl-nosym' style='background:" + esc(k[0]) + "'></span><span>" + esc(k[1]) + "</span></div>"; }).join("") + "</div>";
     if (p.type === "xyz") return "<div class='gl-legend' hidden><div class='gl-sym'><span class='gl-nosym' style='background:" + esc(l.color) + "'></span><span>" + esc(l.legend) + "</span></div></div>";
     if (p.type === "map") return "<div class='gl-legend' hidden></div>";
     var pal = p.palettes && p.palettes[l.pal]; if (!pal) return "";
@@ -170,13 +171,13 @@
     row.className = "gl-row";
     row.innerHTML = "<label><input type='checkbox' " + (items[k] && items[k].on ? "checked" : "") + "> " + esc(l.name) + "</label><span class='meta' id='gl-st-" + k + "'></span>" + legendHTML(p, l);
     var cb = row.querySelector("input"), lg = row.querySelector(".gl-legend");
-    var url = p.type === "xyz" ? l.url : (l.base || p.base) + "/" + l.path + (p.type === "map" ? "/MapServer" : "/ImageServer");
+    var url = p.type === "xyz" ? l.url : (l.base || p.base) + "/" + l.path + (p.type === "map" || p.type === "view" ? "/MapServer" : "/ImageServer");
     if (lg) lg.hidden = !cb.checked;
     if (lg && cb.checked && p.type === "map") fillServerLegend(lg, url, l.name, l.legend || l.layers);
     cb.addEventListener("change", function () {
       if (lg) lg.hidden = !cb.checked;
       if (cb.checked && p.type === "map" && lg && !lg.dataset.done) fillServerLegend(lg, url, l.name, l.legend || l.layers);
-      if (cb.checked) { note("gl-st-" + k, "Memuat… server bisa lambat."); addLayer(k, p.short + ": " + l.name, l.layers || null, { kind: p.type === "map" ? "map" : p.type === "xyz" ? "xyz" : "image", url: url, fn: l.fn, legend: l.legend || null, publisher: l.publisher || p.publisher }); }
+      if (cb.checked) { note("gl-st-" + k, "Memuat… server bisa lambat."); addLayer(k, p.short + ": " + l.name, l.layers || null, { kind: p.type === "map" ? "map" : p.type === "xyz" ? "xyz" : p.type === "view" ? "view" : "image", url: url, fn: l.fn, legend: l.legend || null, publisher: l.publisher || p.publisher }); }
       else if (items[k]) { A.map.removeLayer(items[k].layer); items[k].on = false; note("gl-st-" + k, ""); A.updateBadges(); ovFill(); }
     });
     return row;
@@ -193,11 +194,23 @@
     });
     return out;
   }
+  // Bulan rilis dibaca dari server setiap kali, supaya label tidak basi (syarat Protected Planet).
+  function showRelease(cav, x) {
+    if (!x.l.versioned || cav.dataset.done) return;
+    cav.dataset.done = "1";
+    var base = cav.textContent;
+    A.getJSON(x.p.base + "/" + x.l.path + "/MapServer?f=json", { timeout: 30000 }).then(function (j) {
+      var m = /Version:\s*([A-Za-z]+ \d{4})/.exec(JSON.stringify([j.documentInfo, j.serviceDescription]));
+      if (!m) throw new Error("tanpa versi");
+      cav.textContent = base + " Rilis data: " + m[1] + ".";
+    }).catch(function () { delete cav.dataset.done; cav.textContent = base + " Bulan rilis gagal dimuat; lihat protectedplanet.net."; });
+  }
   function noteRow(x) {
     var row = fixedRow(x.p, x.l), cav = document.createElement("span"), cb = row.querySelector("input");
     cav.className = "meta gl-caveat"; cav.textContent = x.l.note || x.p.note || ""; cav.hidden = !cb.checked;
-    cb.addEventListener("change", function () { cav.hidden = !cb.checked; });
+    cb.addEventListener("change", function () { cav.hidden = !cb.checked; if (cb.checked) showRelease(cav, x); });
     row.appendChild(cav);
+    if (cb.checked) showRelease(cav, x);
     return row;
   }
   function loadTheme(t) {
@@ -502,8 +515,8 @@
     if (!store[key]) store[key] = make().catch(function (e) { delete store[key]; throw e; });
     return store[key];
   }
-  // Layer aktif yang bisa dibaca isinya (bukan WMS atau ubin jadi).
-  function queryable() { return Object.keys(items).filter(function (k) { return items[k].on && items[k].kind !== "wms" && items[k].kind !== "xyz"; }); }
+  // Layer aktif yang bisa dibaca isinya (bukan WMS, ubin jadi, atau layanan yang hanya boleh ditampilkan).
+  function queryable() { return Object.keys(items).filter(function (k) { return items[k].on && items[k].kind !== "wms" && items[k].kind !== "xyz" && items[k].kind !== "view"; }); }
   function activeLayers() {
     return queryable().map(function (k) { return { key: k, name: items[k].name, publisher: items[k].cite.publisher }; });
   }

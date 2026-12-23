@@ -1,7 +1,7 @@
 /* maGIS — konfigurasi. Dimuat pertama; tanpa ketergantungan. */
 window.App = window.App || {};
 App.config = {
-  version: "0.2.74",
+  version: "0.2.75",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -150,7 +150,7 @@ App.config = {
     ["amblesan", "subsiden", "penurunan muka tanah"],
     ["konservasi", "taman nasional"]
   ],
-  // Tampilan database geoportal per tema (v0.2.74). Sumber tetap didefinisikan di geoportals; tiap sumber punya theme dan agency,
+  // Tampilan database geoportal per tema (v0.2.75). Sumber tetap didefinisikan di geoportals; tiap sumber punya theme dan agency,
   // item boleh menimpanya. Judul kelompok di daftar = grup item + nama instansi.
   themes: [
     { id: "batas", name: "Batas administrasi dan negara" },
@@ -413,7 +413,20 @@ App.config = {
         { name: "Kehilangan tutupan pohon 2001-2025 (Hansen/UMD, kerapatan 30%)", path: "umd_tree_cover_loss", publisher: "Hansen/UMD melalui Global Forest Watch", color: "#e3649a", legend: "Pernah kehilangan tutupan pohon antara 2001 dan 2025",
           url: "https://tiles.globalforestwatch.org/umd_tree_cover_loss/v1.13/dynamic/{z}/{x}/{y}.png?render_type=true_color&start_year=2001&end_year=2025&tree_cover_density_threshold=30" },
         { name: "Mangrove global (Global Mangrove Watch v3)", path: "gmw_mangrove", publisher: "Global Mangrove Watch melalui Global Forest Watch", color: "#4ffec3", legend: "Mangrove menurut GMW v3",
-          url: "https://tiles.globalforestwatch.org/gmw_global_mangrove_extent/v3/default/{z}/{x}/{y}.png" }
+          url: "https://tiles.globalforestwatch.org/gmw_global_mangrove_extent/v3/default/{z}/{x}/{y}.png" },
+        { name: "Lahan gambut global (komposit GFW, 2023)", path: "gfw_peatlands", color: "#6a72b5", legend: "Gambut menurut komposit global",
+          note: "Gabungan lima penelitian global, bukan peta gambut Indonesia. Untuk batas dan fungsi gambut pakai KHG dan FEG. Lisensi CC BY 4.0.",
+          url: "https://tiles.globalforestwatch.org/gfw_peatlands/v20230315/default/{z}/{x}/{y}.png" }
+      ] },
+    // WDPA/WDPCA: ketentuan UNEP-WCMC hanya mengizinkan pemakaian non-komersial, data tidak boleh bisa diunduh, dan bulan rilis
+    // harus tampil. Karena itu type "view": hanya gambar, tanpa baca atribut, hitung luas, atau "Pakai untuk analisis".
+    { id: "wdpa", theme: "hutan", agency: "Protected Planet, UNEP-WCMC dan IUCN", name: "Protected Planet (WDPA)", short: "WDPA", type: "view",
+      publisher: "UNEP-WCMC dan IUCN (2026), Protected Planet: WDPCA, www.protectedplanet.net",
+      base: "https://data-gis.unep-wcmc.org/server/rest/services/ProtectedSites",
+      note: "Hanya untuk pemakaian non-komersial. Batas dari basis data global, bisa berbeda dari penetapan kawasan di Indonesia.",
+      items: [
+        { name: "Kawasan lindung dunia (WDPA, poligon)", path: "The_World_Database_of_Protected_Areas", layers: [1], versioned: true,
+          keys: [["#4ca22f", "Darat"], ["#3d77bd", "Laut dan pesisir"]] }
       ] },
     { id: "pu-sigi", theme: "prasarana", agency: "Kementerian PU", name: "Kementerian PU", short: "PU", type: "map",
       publisher: "Kementerian Pekerjaan Umum, Pusat Data dan Teknologi Informasi",
