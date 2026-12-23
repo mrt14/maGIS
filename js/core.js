@@ -126,6 +126,7 @@
     var btn = $("#t-" + name); $("#panel-title").textContent = btn ? (btn.firstChild.textContent || btn.textContent) : "";
     if (!opt || opt.open !== false) A.openPanel(true); else syncTabs();
     if (name === "riset") renderCitePreview();
+    if (name === "beranda") renderRecent();
   };
   function initTabs() {
     var tabs = $$("#nav [role=tab]");
@@ -240,9 +241,46 @@
       if (b.every(isFinite)) A.map.fitBounds([[b[0], b[2]], [b[1], b[3]]], { maxZoom: 17, padding: [20, 20] }); else A.go(lat, lon);
     } else A.go(lat, lon);
     if (isFinite(lat) && isFinite(lon)) A.lastPlace = { lat: lat, lon: lon, name: String(r.display_name || "").split(",")[0] };
+    if (A.lastPlace && isFinite(lat) && isFinite(lon)) remember(A.lastPlace);
     A.log("pencarian", "Memilih " + (r.display_name || "").slice(0, 120), { lat: lat.toFixed(5), lon: lon.toFixed(5), sumber: "Nominatim" });
   }
   A.flyToResult = goResult;
+
+  /* ---------- beranda ---------- */
+  var RECENT = "magis.recent";
+  function recentList() { var l = A.store.get(RECENT, []); return Array.isArray(l) ? l : []; }
+  function renderRecent() {
+    var list = recentList(), ul = $("#home-recent");
+    $("#home-recent-box").hidden = !list.length;
+    ul.innerHTML = list.map(function (p, i) { return "<li><button type='button' class='linkish' data-i='" + i + "'>" + G.esc(p.name) + "</button></li>"; }).join("");
+    $$("button", ul).forEach(function (b) {
+      b.addEventListener("click", function () { var p = list[+b.getAttribute("data-i")]; A.lastPlace = p; A.go(p.lat, p.lon); });
+    });
+  }
+  function remember(p) {
+    if (!p.name) return;
+    A.store.set(RECENT, [p].concat(recentList().filter(function (q) { return q.name !== p.name; })).slice(0, 5));
+  }
+  function initHome() {
+    $("#home-search").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var q = $("#home-q").value.trim(); if (!q) return;
+      $("#search-q").value = q; A.showTab("cari"); $("#search-form").requestSubmit();
+    });
+    $("#home-status").addEventListener("click", function () {
+      A.showTab("sekitar");
+      A.geoportal.activate("kemenhut-ipsdh", "Kawasan hutan");
+      A.status("Layer Kawasan hutan menyala. Klik peta atau pilih titik di tab Sekitar.");
+    });
+    $("#home-bahaya").addEventListener("click", function () { A.geoportal.openPreset("bnpb-inarisk"); A.showTab("geodata"); });
+    $("#home-luas").addEventListener("click", function () {
+      A.showTab("geotools"); $("#ov-area").scrollIntoView({ block: "center" });
+      A.toast("Pilih wilayah di tab Cari, nyalakan satu layer di Geodata, lalu hitung di sini.", 6000);
+    });
+    $("#home-gambar").addEventListener("click", function () { A.showTab("gambar"); });
+    $("#home-info").addEventListener("click", function () { A.showTab("info"); });
+    $("#home-recent-clear").addEventListener("click", function () { A.store.set(RECENT, []); renderRecent(); });
+  }
   function initSearch() {
     $("#search-form").addEventListener("submit", async function (e) {
       e.preventDefault();
@@ -796,10 +834,13 @@
 
   A.start = function () {
     G.setProj(window.proj4);
+    var shared = !!parseHash(); // dibaca sebelum peta menulis hash
     initTabs(); initMap(); initLocate(); initSearch(); initRegions(); initFavs();
     buildBaseUI(); buildLayerUI(); buildInfo(); initResearch(); initPrint();
     A.context.init(); A.tools.init(); A.geoportal.init();
     initDisclaimer();
-    A.showTab("cari", { open: false });
+    initHome();
+    // Beranda terbuka saat mulai, kecuali alamatnya sudah menunjuk lokasi.
+    if (shared) A.showTab("cari", { open: false }); else A.showTab("beranda");
   };
 })();

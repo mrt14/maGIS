@@ -399,7 +399,19 @@
     return it.kind === "image" ? pointImage(it.url.replace(/\/+$/, ""), lat, lon) : pointMap(it, lat, lon);
   }
 
+  // Dipakai Beranda: tampilkan daftar layer suatu layanan, atau sekalian nyalakan satu layer.
+  function openPreset(id) {
+    var sel = $("#gpt-preset"); sel.value = id; sel.dispatchEvent(new Event("change"));
+  }
+  function activate(id, name) {
+    openPreset(id);
+    var row = A.$$("#gpt-list .gl-row").filter(function (r) { return r.querySelector("label").textContent.trim() === name; })[0];
+    var cb = row && row.querySelector("input");
+    if (cb && !cb.checked) cb.click();
+  }
+
   A.geoportal = {
+    openPreset: openPreset, activate: activate,
     activeLayers: activeLayers, pointQuery: pointQuery,
     areasChanged: ovAreasFill, useArea: useArea,
     count: function () { return Object.keys(items).filter(function (k) { return items[k].on; }).length; },
