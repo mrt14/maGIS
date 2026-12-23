@@ -497,3 +497,17 @@ test("NO2 Sentinel-5P: berkas buatan tools/no2.py terbaca oleh pembaca raster ma
   assert.strictEqual(at(-6.2, 106.8), 120); assert.strictEqual(at(-6.2, 105), 12); assert.strictEqual(at(-3, 140), 30); assert.ok(Number.isNaN(at(7, 120)));
   const idx = JSON.parse(fs.readFileSync(path.join(__dirname, "../data/udara/no2.json"), "utf8")); idx.bulan.forEach(x => assert.ok(fs.existsSync(path.join(__dirname, "../data/udara/no2-" + x.b + ".tif")), x.b));
 });
+test("tautan layer: bolak-balik, tanpa gambar dan data impor, token rusak dibuang", () => {
+  const l = [{ id: "g.hutan-a_1", t: "2024-05", o: 0.8, h: false }, { id: "p.hotspot", t: null, o: 1, h: true }], h = G.layersToHash([{ id: "d", o: 1 }, l[0], { id: "s.0", o: 1 }, l[1]]);
+  assert.strictEqual(h, "/L=g.hutan-a_1~2024-05~o80,p.hotspot~o100~h"); assert.deepStrictEqual(G.hashToLayers(h.slice(1)), l);
+  assert.strictEqual(G.layersToHash([]), ""); assert.strictEqual(G.hashToLayers(undefined), null);
+  assert.deepStrictEqual(G.hashToLayers("L=g.<img>,x.a,d,s.1,g.a~o999~zz,g.a").map(x => [x.id, x.o]), [["g.a", 1]]);
+});
+test("berkas proyek: bukan maGIS ditolak, isi rusak dan bidang asing dibuang", () => {
+  assert.throws(() => G.projectClean({ type: "FeatureCollection" }), /bukan berkas proyek/); assert.throws(() => G.projectClean({ app: "maGIS", v: 2, view: {} }), /lebih baru/); assert.throws(() => G.projectClean({ app: "maGIS", v: 1, view: { lat: "x" } }), /rusak/);
+  const P = { type: "Point", coordinates: [110, -7] }, c = G.projectClean({ app: "maGIS", v: 1, kunci: "RAHASIA", name: 5, view: { lat: -2, lon: 118, z: 5 }, base: "osm", layers: [{ id: "g.a", o: 9 }, { id: "g.a b" }, null],
+    draw: [{ kind: "point", geom: P, name: "A", text: "<b>" }, { kind: "polygon", geom: P }, { kind: "constructor", geom: P }, { kind: "circle", geom: { type: "Polygon", coordinates: [[[0, 0], [1, 0], [1, 1], [0, 0]]] } }],
+    sources: [{ name: "s", origin: "<x>", fc: { features: [{ geometry: P, properties: { a: 1 } }, { geometry: { type: "Point", coordinates: ["a", 1] } }, { geometry: { type: "GeometryCollection", geometries: [P] } }] } }], region: { name: "R", level: "zz", fc: { features: [{ geometry: P }] } }, point: { lat: 99, lon: 0 } });
+  assert.ok(!JSON.stringify(c).includes("RAHASIA")); assert.strictEqual(c.name, "Proyek"); assert.deepStrictEqual(c.layers, [{ id: "g.a", t: null, o: 0.8, h: false }]);
+  assert.deepStrictEqual(c.draw, [{ kind: "point", geom: P, name: "A", extra: {} }]); assert.strictEqual(c.sources[0].fc.features.length, 2); assert.strictEqual(c.sources[0].origin, "impor"); assert.strictEqual(c.lost, 4); assert.strictEqual(c.region, null); assert.strictEqual(c.point, null);
+});

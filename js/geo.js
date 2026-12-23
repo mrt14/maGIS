@@ -652,6 +652,48 @@
     } catch (x) { throw bad(); }
     return out;
   };
+  // Layer di tautan peta: "/L=" lalu token dipisah koma, teratas dulu. Token: id, lalu ~periode, ~o80 (opasitas %), ~h (disembunyikan).
+  var LID = /^(g\.[\w-]{1,160}|p\.[\w-]{1,40}|s\.\d{1,3}|d)$/, LT = /^\d{4}(-\d\d)?$/;
+  G.layersToHash = function (list) {
+    var t = (list || []).filter(function (x) { return /^[gp]\./.test(x.id); }).map(function (x) { return x.id + (x.t ? "~" + x.t : "") + "~o" + Math.round(x.o * 100) + (x.h ? "~h" : ""); });
+    return t.length ? "/L=" + t.join(",") : "";
+  };
+  G.hashToLayers = function (s) {
+    var m = /^L=(.*)$/.exec(s || ""), seen = {}; if (!m) return null;
+    return m[1].split(",").slice(0, 200).map(function (k) {
+      var q = k.split("~"), x = { id: q[0], t: null, o: 0.8, h: false };
+      q.slice(1).forEach(function (v) { if (LT.test(v)) x.t = v; else if (v === "h") x.h = true; else if (/^o\d{1,3}$/.test(v)) x.o = Math.min(1, Math.max(0.1, v.slice(1) / 100)); });
+      return x;
+    }).filter(function (x) { if (!/^[gp]\./.test(x.id) || !LID.test(x.id) || seen[x.id]) return false; seen[x.id] = 1; return true; });
+  };
+  // Berkas proyek dari luar: hanya bagian yang dikenal yang diambil, sisanya dibuang. Melempar galat bila bukan proyek maGIS.
+  G.projectClean = function (j) {
+    if (!j || j.app !== "maGIS" || !j.view) throw new Error("ini bukan berkas proyek maGIS");
+    if (j.v !== 1) throw new Error("berkas ini dibuat versi maGIS yang lebih baru");
+    var str = function (v, n) { return typeof v === "string" ? v.slice(0, n) : ""; }, num = function (v, a, b) { return typeof v === "number" && v >= a && v <= b; };
+    var arr = function (v) { return Array.isArray(v) ? v : []; }, DEPTH = { Point: 0, MultiPoint: 1, LineString: 1, MultiLineString: 2, Polygon: 2, MultiPolygon: 3 };
+    var pos = function (c, d) { return Array.isArray(c) && (d ? c.length > 0 && c.every(function (x) { return pos(x, d - 1); }) : c.length >= 2 && num(c[0], -540, 540) && num(c[1], -90, 90)); };
+    var geom = function (g, sub) {
+      if (g && g.type === "GeometryCollection" && !sub) { var l = arr(g.geometries).map(function (x) { return geom(x, true); }).filter(Boolean); return l.length ? { type: g.type, geometries: l } : null; }
+      return g && Object.prototype.hasOwnProperty.call(DEPTH, g.type) && pos(g.coordinates, DEPTH[g.type]) ? { type: g.type, coordinates: g.coordinates } : null;
+    };
+    var lost = 0, keep = function (x) { if (!x) lost++; return !!x; };
+    var fc = function (f) {
+      return { type: "FeatureCollection", features: arr(f && f.features).map(function (x) { var g = geom(x && x.geometry); return g && { type: "Feature", geometry: g, properties: x.properties && typeof x.properties === "object" && !Array.isArray(x.properties) ? x.properties : {} }; }).filter(keep) };
+    };
+    var v = j.view; if (!num(v.lat, -90, 90) || !num(v.lon, -540, 540) || !num(v.z, 1, 22)) throw new Error("posisi peta di berkas ini rusak");
+    var r = j.region, p = j.point, KIND = { point: "Point", line: "LineString", polygon: "Polygon", circle: "Polygon" }, rf = r ? fc(r.fc) : null;
+    var out = {
+      app: "maGIS", v: 1, name: str(j.name, 80) || "Proyek", view: { lat: v.lat, lon: v.lon, z: Math.round(v.z) }, base: str(j.base, 40), custom: j.custom === true,
+      layers: arr(j.layers).slice(0, 200).filter(function (x) { return x && LID.test(x.id); }).map(function (x) { return { id: x.id, t: LT.test(x.t) ? x.t : null, o: num(x.o, 0.1, 1) ? x.o : 0.8, h: x.h === true }; }),
+      sources: arr(j.sources).slice(0, 100).map(function (s) { s = s || {}; return { name: str(s.name, 200) || "Data", fc: fc(s.fc), origin: /^(impor|geoproses|batas wilayah)$/.test(s.origin) ? s.origin : "impor", date: /^\d{4}-\d\d-\d\d$/.test(s.date) ? s.date : null, visible: s.visible !== false }; }),
+      draw: arr(j.draw).slice(0, 5000).map(function (o) { var g = o && geom(o.geom), rad = o && o.extra && o.extra.radius; return g && Object.prototype.hasOwnProperty.call(KIND, o.kind) && KIND[o.kind] === g.type && (o.kind !== "circle" || num(rad, 0, 2.1e7)) ? { kind: o.kind, geom: g, name: str(o.name, 200), extra: o.kind === "circle" ? { radius: rad } : {} } : null; }).filter(keep),
+      region: rf && rf.features.length && /^(prov|kab|kec|desa)$/.test(r.level) ? { name: str(r.name, 120), level: r.level, src: str(r.src, 300), fc: rf } : null,
+      point: p && num(p.lat, -90, 90) && num(p.lon, -180, 180) ? { lat: p.lat, lon: p.lon, r: num(p.r, 0, 100) ? p.r : 2 } : null
+    };
+    out.lost = lost; // objek berbentuk rusak yang dilewati; diberitahukan ke pemakai
+    return out;
+  };
   // Kelas = batas bawah tertinggi yang tidak melebihi v; -1 bila di bawah batas pertama.
   G.classOf = function (v, breaks) { for (var i = breaks.length - 1; i >= 0; i--) if (v >= breaks[i]) return i; return -1; };
   // Periode yang tersedia dari DescribeDomains GIBS: ["2026-11", ...] atau ["2024", ...], urut naik. Rentang yang tidak mulai tanggal 1 (sisa produksi NASA) dilewati.

@@ -86,7 +86,12 @@ button.icon-btn { display: flex; align-items: center; justify-content: center; b
 .plain-list.tight { gap: 2px; }
 .plain-list.log li { border-bottom: 1px solid var(--line); padding-bottom: var(--space-xs); }
 .obj { border: 1px solid var(--line); border-radius: var(--radius); padding: var(--space-sm); display: flex; flex-direction: column; gap: var(--space-xs); }
-.fav { display: flex; justify-content: space-between; gap: var(--space-sm); align-items: center; }
+.file-btn { display: inline-flex; align-items: center; min-height: 28px; padding: 2px var(--space-sm); border: 1px solid var(--muted); border-radius: var(--radius); font-size: 0.8rem; cursor: pointer; }
+.pj-label { margin-top: var(--space-lg); }
+.file-btn:hover { border-color: var(--brand); }
+.file-btn:focus-within { outline: 2px solid var(--brand); outline-offset: 2px; }
+#pj-form input { flex: 1 1 12ch; min-width: 0; width: auto; }
+#pj-list:not(:empty) { margin-bottom: var(--space-sm); }
 .results { display: flex; flex-direction: column; gap: var(--space-xs); margin-top: var(--space-sm); }
 .result { text-align: left; display: flex; flex-direction: column; gap: 2px; border-color: var(--line); }
 .layer-item label.card-title { display: flex; gap: var(--space-sm); align-items: center; }

@@ -1,4 +1,4 @@
-/* maGIS — inti: peta, peta dasar, layer tematik, pencarian, wilayah, favorit, riwayat, sitasi, tautan, cetak. */
+/* maGIS — inti: peta, peta dasar, layer tematik, pencarian, wilayah, riwayat, sitasi, tautan, cetak. */
 (function () {
   "use strict";
   var A = window.App, C = A.config, G = A.geo, esc = G.esc;
@@ -206,18 +206,19 @@
     if (m.length < 3) return null;
     var lat = parseFloat(m[0]), lon = parseFloat(m[1]), z = parseInt(m[2], 10);
     if (!isFinite(lat) || !isFinite(lon) || !isFinite(z) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
-    return { lat: lat, lon: lon, z: Math.min(20, Math.max(1, z)), base: m[3] };
+    return { lat: lat, lon: lon, z: Math.min(20, Math.max(1, z)), base: m[3], layers: G.hashToLayers(m[4]) };
   }
-  var hashLock = false;
+  var hashLock = false, linkLayers = null;
   function writeHash() {
     if (!A.map || hashLock) return;
-    var c = A.map.getCenter(), h = "#" + c.lat.toFixed(5) + "/" + c.lng.toFixed(5) + "/" + A.map.getZoom() + "/" + A.base;
+    var c = A.map.getCenter(), h = "#" + c.lat.toFixed(5) + "/" + c.lng.toFixed(5) + "/" + A.map.getZoom() + "/" + A.base + (A.proyek && !linkLayers ? A.proyek.hash() : "");
     if (location.hash !== h) history.replaceState(null, "", h);
   }
+  A.peta = { hash: function () { linkLayers = null; writeHash(); }, quiet: function (v) { resuming = v; }, region: function (r) { if (r) restoreRegion(r); else if (A.region) $("#reg-clear").click(); } };
   A.go = function (lat, lon, z) { A.map.setView([lat, lon], z || Math.max(A.map.getZoom(), 14)); };
 
   function initMap() {
-    var h = parseHash() || {}, d = C.defaultView;
+    var h = parseHash() || {}, d = C.defaultView; linkLayers = h.layers || null;
     A.map = L.map("map", { zoomControl: true, worldCopyJump: false, minZoom: 2 }).setView([h.lat != null ? h.lat : d.lat, h.lon != null ? h.lon : d.lon], h.z || d.z);
     L.control.scale({ metric: true, imperial: false, position: "bottomleft" }).addTo(A.map);
     A.setBase(h.base && C.bases.some(function (b) { return b.id === h.base; }) ? h.base : d.base);
@@ -234,6 +235,7 @@
     window.addEventListener("hashchange", function () {
       var n = parseHash(); if (!n) return;
       hashLock = true; A.map.setView([n.lat, n.lon], n.z); if (n.base && n.base !== A.base) A.setBase(n.base); hashLock = false;
+      if (n.layers) A.proyek.openHash(n.layers);
     });
     updateStatusZoom();
   }
@@ -469,28 +471,6 @@
         }
       });
     });
-  }
-
-  /* ---------- favorit ---------- */
-  function renderFavs() {
-    var ul = $("#fav-list"), favs = A.store.get("magis.favs", []);
-    ul.innerHTML = favs.length ? "" : "<li class='empty-box'>Belum ada tampilan tersimpan.</li>";
-    favs.forEach(function (f, i) {
-      var li = document.createElement("li"); li.className = "fav";
-      li.innerHTML = "<button type='button' class='linkish'>" + esc(f.name) + "</button><button type='button' class='danger small' aria-label='Hapus tampilan " + esc(f.name) + "'>Hapus</button>";
-      li.firstChild.addEventListener("click", function () { A.map.setView([f.lat, f.lon], f.z); A.setBase(f.base); });
-      li.lastChild.addEventListener("click", function () { var a = A.store.get("magis.favs", []); a.splice(i, 1); A.store.set("magis.favs", a); renderFavs(); });
-      ul.appendChild(li);
-    });
-  }
-  function initFavs() {
-    $("#btn-fav-save").addEventListener("click", function () {
-      var c = A.map.getCenter(), favs = A.store.get("magis.favs", []);
-      var name = G.fmtNum(c.lat, 4) + ", " + G.fmtNum(c.lng, 4) + " (zoom " + A.map.getZoom() + ")";
-      favs.unshift({ name: name, lat: c.lat, lon: c.lng, z: A.map.getZoom(), base: A.base });
-      A.store.set("magis.favs", favs.slice(0, 20)); renderFavs(); A.toast("Tampilan disimpan.");
-    });
-    renderFavs();
   }
 
   /* ---------- sitasi (F-24) ---------- */
@@ -986,12 +966,7 @@
   /* ---------- ganti bahasa: halaman dimuat ulang, jadi layer, data impor, tab, dan titik dititipkan ke sessionStorage ---------- */
   var RESUME = "magis.resume";
   A.beforeLang = function () {
-    var geo = A.geoportal.resumeList(), full = {
-      tab: $("#app").classList.contains("panel-closed") ? null : activeTab, geo: geo.list,
-      monitor: Object.keys(A.layerState).filter(function (id) { return A.layerState[id].on; }),
-      sources: A.sources.map(function (s) { return { name: s.name, fc: s.fc, origin: s.origin, date: s.date, visible: s.visible }; }),
-      region: A.region || null, point: A.context.last ? { lat: A.context.last.lat, lon: A.context.last.lon, r: A.context.last.r } : null
-    };
+    var geo = A.geoportal.resumeList(), full = A.proyek.capture(); full.tab = $("#app").classList.contains("panel-closed") ? null : activeTab; delete full.draw; // gambar sudah tersimpan sendiri
     var kept = false;
     try { sessionStorage.setItem(RESUME, JSON.stringify(full)); kept = true; }
     catch (e) { full.sources = []; full.region = null; try { sessionStorage.setItem(RESUME, JSON.stringify(full)); } catch (x) { /* diblokir */ } }
@@ -1003,27 +978,20 @@
   };
   function resume() {
     var s = null; try { s = JSON.parse(sessionStorage.getItem(RESUME)); sessionStorage.removeItem(RESUME); } catch (e) { /* diblokir atau rusak */ }
-    if (!s) return;
-    var view = { c: A.map.getCenter(), z: A.map.getZoom() };
-    resuming = true;
-    try {
-      (s.monitor || []).forEach(function (id) { var cb = document.getElementById("lc-" + id); if (cb && !cb.checked) cb.click(); });
-      A.geoportal.resumeLayers(s.geo || []);
-      (s.sources || []).forEach(function (d) { A.tools.addSource(d.name, d.fc, d.origin, null, d); });
-      if (s.region) restoreRegion(s.region);
-      A.map.setView(view.c, view.z, { animate: false });
-      if (s.point) { var r = document.querySelector("input[name=radius][value='" + parseInt(s.point.r, 10) + "']"); if (r) r.checked = true; A.context.analyze(s.point); }
-    } finally { resuming = false; }
+    if (!s) return false;
+    A.proyek.restore(s, { view: false, draw: false });
     if (s.tab) A.showTab(s.tab);
+    return true;
   }
 
   A.start = function () {
     G.setProj(window.proj4);
-    initTabs(); initMap(); initLocate(); initSearch(); initRegions(); initFavs();
+    initTabs(); initMap(); initLocate(); initSearch(); initRegions();
     buildBaseUI(); A.layers.init(); A.layers.provide(monitorEntries); buildLayerUI(); buildInfo(); initResearch(); initPrint();
-    A.context.init(); A.tools.init(); A.geoportal.init(); A.dem.init(); A.emisi.init(); A.iklim.init(); A.bps.init();
+    A.context.init(); A.tools.init(); A.geoportal.init(); A.dem.init(); A.emisi.init(); A.iklim.init(); A.bps.init(); A.proyek.init();
     initHome();
     A.showTab("cari", { open: false });
-    resume(); initDisclaimer(); runTask();
+    if (!resume() && linkLayers) A.proyek.openHash(linkLayers);
+    A.proyek.start(); initDisclaimer(); runTask();
   };
 })();

@@ -28,8 +28,23 @@
     // Layer baru masuk di atas layer sejenis: citra di bawah, lalu geoportal, vektor pantauan, impor, dan gambar.
     var at = order.length;
     for (var i = 0; i < order.length; i++) if (st[order[i]].rank <= rank) { at = i; break; }
-    order.splice(at, 0, id);
+    order.splice(at, 0, id); claim(id);
     return st[id];
+  }
+  // Urutan, opasitas, dan sembunyi yang diminta proyek atau tautan. Layer yang baru menyala kemudian (periodenya dibaca dulu) tetap mendapat bagiannya.
+  var wanted = {};
+  function claim(id) {
+    var w = wanted[id], s = st[id], i, at = -1; if (!w) return; delete wanted[id];
+    s.w = w.i; s.opacity = w.o; s.hidden = w.h; if (s.el) s.el.querySelector("input[type=range]").value = s.opacity;
+    order.splice(order.indexOf(id), 1);
+    for (i = 0; i < order.length; i++) if (st[order[i]].w > w.i) { at = i; break; }
+    if (at < 0) for (i = order.length - 1; i >= 0; i--) if (st[order[i]].w < w.i) { at = i + 1; break; }
+    order.splice(at < 0 ? 0 : at, 0, id);
+  }
+  function preset(l) {
+    list(); wanted = {}; order.forEach(function (id) { delete st[id].w; });
+    l.forEach(function (x, i) { wanted[x.id] = { i: i, o: x.o, h: x.h }; });
+    order.slice().forEach(claim); paint(); refresh();
   }
   function paint() {
     order.forEach(function (id, i) {
@@ -41,7 +56,7 @@
   function mount(id, layer, rank, opacity) {
     if (!A.map.getPane(paneName(id))) A.map.createPane(paneName(id));
     var s = ensure(id, rank); // bisa sudah terdaftar sejak statusnya masih "Memuat"
-    if (!s.mounted) { s.mounted = true; if (opacity != null) s.opacity = opacity; if (s.el) s.el.querySelector("input[type=range]").value = s.opacity; }
+    if (!s.mounted) { s.mounted = true; if (opacity != null && s.w == null) s.opacity = opacity; if (s.el) s.el.querySelector("input[type=range]").value = s.opacity; }
     setPane(layer, paneName(id)); paint(); layer.addTo(A.map); refresh();
   }
   function list() {
@@ -68,6 +83,7 @@
       "<div class='lp-body' hidden><p class='meta lp-info'></p><div class='lp-act'><button type='button' class='linkish meta lp-zoom'>Zoom ke layer</button><button type='button' class='linkish meta lp-calc' hidden>Hitung luas</button><button type='button' class='linkish meta lp-off'>Matikan layer</button></div></div>";
     var cur = function () { return list().filter(function (e) { return e.id === id; })[0]; };
     var range = li.querySelector("input[type=range]"); range.value = s.opacity;
+    range.addEventListener("change", function () { if (A.proyek) A.proyek.changed(); });
     range.addEventListener("input", function () { s.opacity = parseFloat(range.value); li.querySelector("output").textContent = Math.round(s.opacity * 100) + "%"; paint(); });
     li.querySelector(".lp-eye").addEventListener("change", function (e) { setHidden(id, !e.target.checked); });
     li.querySelector(".lp-more").addEventListener("click", function () { s.open = !s.open; refresh(); });
@@ -108,6 +124,7 @@
       leg.querySelector(".lp-src").textContent = e.source ? "Sumber: " + e.source : "";
       if (!s.drawn) { s.drawn = true; if (e.legend) e.legend(leg.querySelector(".lp-legend")); }
     });
+    if (A.proyek) A.proyek.changed();
   }
   function tab(name) {
     ["layer", "legenda"].forEach(function (t) {
@@ -191,7 +208,7 @@
   }
 
   A.layers = {
-    init: init, mount: mount, refresh: refresh, setHidden: setHidden,
+    init: init, mount: mount, preset: preset, refresh: refresh, setHidden: setHidden,
     provide: function (f) { providers.push(f); },
     isHidden: function (id) { return !!(st[id] && st[id].hidden); },
     order: function () { return list().map(function (e) { return { id: e.id, name: e.name, hidden: st[e.id].hidden, opacity: st[e.id].opacity }; }); }

@@ -34,11 +34,12 @@ Unggah isi folder ini (bukan folder pembungkusnya, dan sertakan `.nojekyll`) ke 
 |---|---|
 | `js/config.js` | URL API, peta dasar, layer, kategori fasilitas |
 | `js/geo.js` | Fungsi murni: jarak, koordinat, UTM, CSV, GeoJSON, sitasi |
-| `js/core.js` | Peta, layer, pencarian, wilayah, favorit, riwayat, cetak |
+| `js/core.js` | Peta, layer, pencarian, wilayah, riwayat, cetak |
 | `js/bps.js`, `js/bpsinti.js`, `js/bpswil.js` | Tab Data BPS: antarmuka, inti pencarian, daftar situs BPS |
 | `js/raster.js` | Layer dari berkas COG global (emisi gambut FAO) |
 | `js/emisi.js` | Total emisi gambut di dalam satu area (GeoTools) |
 | `js/iklim.js` | Deret waktu iklim di satu titik (NASA POWER, ERA5 lewat Open-Meteo) |
+| `js/proyek.js` | Simpan dan buka proyek (peramban atau berkas), tautan yang membawa layer |
 | `tools/no2.py`, `.github/workflows/no2.yml` | Peta bulanan NO2 Sentinel-5P dari Earth Engine; cara menyiapkannya di `docs/NO2_SENTINEL5P.md` |
 | `js/context.js` | Tujuh kartu "Sekitar titik" |
 | `js/geoportal.js` | Layanan ArcGIS MapServer dan WMS pihak lain (daftar tetap dan alamat kustom) |

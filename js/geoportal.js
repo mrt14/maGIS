@@ -265,6 +265,7 @@
 
   // Satu baris layer dari daftar tetap. Dipakai oleh daftar per sumber dan oleh pencarian lintas sumber.
   function rowKey(x) { return (x.p.id + "_" + x.l.path + (x.l.layers ? "_l" + x.l.layers.join("_") : "")).replace(/[^\w-]/g, "_"); }
+  function byKey(k) { return allItems().filter(function (x) { return rowKey(x) === k; })[0]; }
   function fixedRow(x) {
     var p = x.p, l = x.l;
     var k = rowKey(x), row = document.createElement("div");
@@ -280,6 +281,7 @@
       var list, me = {}; time.token = me; if (!(items[k] && items[k].on)) note("gl-st-" + k, "Mencari periode terbaru…");
       try { list = await periods(p, l, url); } catch (e) { if (time.token === me && cb.checked && !(items[k] && items[k].on)) { cb.checked = false; cb.dispatchEvent(new Event("change", { bubbles: true })); note("gl-st-" + k, "Gagal dimuat: " + e.message + ". Layer lain tidak terpengaruh.", true); } return; }
       if (time.token !== me || !cb.checked) return;
+      if (chosen[k] && list.indexOf(chosen[k]) < 0) A.toast(x.label + ": " + A.t("periode yang diminta tidak tersedia; yang terbaru dipakai."), 6000);
       var v = list.indexOf(chosen[k]) >= 0 ? chosen[k] : list[list.length - 1];
       periodUI(time, list, v, x.label, function (n) { chosen[k] = n; add(n); }); time.hidden = false;
       if (!(items[k] && items[k].on)) add(v);
@@ -729,14 +731,19 @@
     // Untuk ganti bahasa (core.js): layer aktif dari daftar tetap, dan apakah ada layer layanan sendiri yang tidak bisa dipasang ulang.
     resumeList: function () {
       var on = Object.keys(items).filter(function (k) { return items[k].on; });
-      return { list: on.filter(function (k) { return items[k].ref; }).map(function (k) { return items[k].ref; }), custom: on.some(function (k) { return !items[k].ref; }) };
+      return { custom: on.some(function (k) { return !items[k].ref; }) };
     },
-    resumeLayers: function (refs) {
-      refs.forEach(function (r) {
-        var x = allItems().filter(function (i) { return i.theme === r[0] && i.l.name === r[1]; })[0]; if (!x) return;
-        if (r[2]) chosen[rowKey(x)] = r[2];
-        var cb = C.katalogGlobal.some(function (t) { return t.id === x.theme; }) && document.getElementById("gl-in-" + rowKey(x)); cb = cb ? cb.closest(".gl-row").querySelector("input") : fixedRow(x).querySelector("input"); cb.checked = true; cb.dispatchEvent(new Event("change"));
-      });
+    // Dipakai proyek dan tautan (js/proyek.js). Kunci layer = rowKey, hanya untuk layer dari daftar maGIS.
+    has: function (k) { return !!byKey(k); },
+    period: function (k) { return items[k] && items[k].ref ? items[k].ref[2] || null : undefined; },
+    turnOn: function (k, t) {
+      var x = byKey(k); if (!x) return; if (t && x.l.step) chosen[k] = t;
+      var el = document.getElementById("gl-in-" + k), cb = (el ? el.closest(".gl-row") : fixedRow(x)).querySelector("input");
+      if (!cb.checked) { cb.checked = true; cb.dispatchEvent(new Event("change", { bubbles: true })); }
+    },
+    allOff: function () {
+      allItems().forEach(function (x) { var el = document.getElementById("gl-in-" + rowKey(x)), cb = el && el.closest(".gl-row").querySelector("input"); if (cb && cb.checked) { cb.checked = false; cb.dispatchEvent(new Event("change", { bubbles: true })); } });
+      Object.keys(items).forEach(function (k) { if (items[k].on) switchOff(k); });
     },
     activeLayers: activeLayers, pointQuery: pointQuery,
     areas: ovAreas, mask: maskOf, // dipakai juga oleh dem.js

@@ -426,6 +426,12 @@
     isDrawing: function () { return !!mode; },
     onMapClick: onMapClick,
     init: function () { initDraw(); initImport(); initGP(); initConverter(); renderSources(); },
+    drawn: function () { return drawn; },
+    setDrawn: function (l) {
+      drawn = []; l.forEach(function (o) { var d = { id: uid(), kind: o.kind, geom: o.geom, extra: o.extra || {}, name: o.name || defaultName(o.kind) }; try { d.text = A.t(measure(d)); drawn.push(d); } catch (e) { /* bentuk rusak dilewati */ } });
+      persist(); renderDrawn(); refreshSelects();
+    },
+    clearSources: function () { A.sources.slice().forEach(function (s) { A.map.removeLayer(s.layer); }); A.sources.length = 0; renderSources(); refreshSelects(); },
     addSource: addSource, pickArea: pickArea, areas: areas, lines: lines, _parseFile: parseFile, _runGP: runGP
   };
 })();
