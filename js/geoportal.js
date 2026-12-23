@@ -594,6 +594,7 @@
     if (hit.length > 1 || hit[0].n / r.n < 0.8) note += " Titik ini dekat batas kelas" + (hit.length > 1 ? "; di sekitarnya juga ada " + hit.slice(1).map(function (k) { return k.label; }).join(", ") : "") + ".";
     return { status: "ok", head: hit[0].label, rows: [], note: note };
   }
+  function without(attrs, names) { var o = {}; Object.keys(attrs).forEach(function (k) { if (names.indexOf(k.toLowerCase()) < 0) o[k] = attrs[k]; }); return o; }
   async function pointMap(it, lat, lon) {
     var url = it.url.replace(/\/+$/, ""), ids = it.legendIds || it.ids;
     var j = await A.getJSON(url + "/identify?" + A.qs({ geometry: lon + "," + lat, geometryType: "esriGeometryPoint", sr: 4326, layers: "all" + (ids ? ":" + ids.join(",") : ""),
@@ -612,7 +613,7 @@
       var meta = null;
       try { meta = await cached(metaCache, url + "/" + f.layerId, function () { return A.getJSON(url + "/" + f.layerId + "?f=json", { timeout: 20000 }); }); } catch (e) { /* tanpa nama kelas; atribut tetap tampil */ }
       var head = G.rendererLabel(meta, f.attributes), drop = head ? G.rendererFields(meta) : [];
-      records.push({ head: head, rows: G.cleanAttrs(G.dateAttrs(meta, f.attributes)).filter(function (r) { return drop.indexOf(r[0].toLowerCase()) < 0 && r[1] !== head; }) });
+      records.push({ head: head, rows: G.cleanAttrs(without(G.dateAttrs(meta, f.attributes), drop)).filter(function (r) { return r[1] !== head; }) });
     }
     return { status: "ok", records: records, more: Object.keys(seen).length - records.length };
   }

@@ -194,7 +194,7 @@ test("tallyValues: kelas menurut batas, tanpa data, rata-rata berbobot luas, han
 });
 
 test("cleanAttrs membuang kolom teknis, kosong, dan kontak; rendererLabel menerjemahkan kode", () => {
-  assert.deepEqual(G.cleanAttrs({ OBJECTID: "1", Shape_Area: "2", "Feature Code": "x", Metadata: "m", Catatan: "-", Telepon: "08", "Nama Daerah Aliran Sungai": "Kampar" }), [["Nama Daerah Aliran Sungai", "Kampar"]]);
+  assert.deepEqual(G.cleanAttrs({ OBJECTID: "1", Shape_Area: "2", "Feature Code": "x", Metadata: "m", Catatan: "-", Telepon: "08", "Nama Daerah Aliran Sungai": "Kampar" }), [["Nama DAS", "Kampar"]]);
   const meta = { fields: [{ name: "PL_ID", alias: "ID Penutupan Lahan" }], drawingInfo: { renderer: { type: "uniqueValue", field1: "PL_ID", uniqueValueInfos: [{ value: "2001", label: "Hutan Lahan Kering Primer" }] } } };
   assert.equal(G.rendererLabel(meta, { "ID Penutupan Lahan": "2001" }), "Hutan Lahan Kering Primer");
   assert.equal(G.rendererLabel(meta, { "ID Penutupan Lahan": "9" }), null);
@@ -227,10 +227,10 @@ test("arah angin: asal dan tujuan dalam delapan mata angin", () => {
 
 test("cleanAttrs tidak membocorkan nama orang, alamat, telepon, dan nomor bidang", () => {
   const izin = { nmoprt: "Budi", tipopr: "SDR", adoprt: "Jl. A 1", phoprt: "0812", remark: "x", locate: "y", commdt: "Pasir" };
-  assert.deepStrictEqual(G.cleanAttrs(izin), [["tipopr", "SDR"], ["Komoditas", "Pasir"]]);
-  assert.deepStrictEqual(G.cleanAttrs({ nmoprt: "PT Contoh", tipopr: "PT", phoprt: "021" }), [["Pemegang izin", "PT Contoh"], ["tipopr", "PT"]]);
-  assert.deepStrictEqual(G.cleanAttrs({ nama_usaha: "Budi", badan_usah: "SDR", pejabat: "x", lokasi: "Desa A" }), [["badan_usah", "SDR"]]);
-  assert.deepStrictEqual(G.cleanAttrs({ nama_usaha: "PT Contoh", badan_usah: "PT", pejabat: "x" }), [["Pemegang izin", "PT Contoh"], ["badan_usah", "PT"]]);
+  assert.deepStrictEqual(G.cleanAttrs(izin), [["Jenis badan usaha", "SDR"], ["Komoditas", "Pasir"]]);
+  assert.deepStrictEqual(G.cleanAttrs({ nmoprt: "PT Contoh", tipopr: "PT", phoprt: "021" }), [["Pemegang izin", "PT Contoh"], ["Jenis badan usaha", "PT"]]);
+  assert.deepStrictEqual(G.cleanAttrs({ nama_usaha: "Budi", badan_usah: "SDR", pejabat: "x", lokasi: "Desa A" }), [["Jenis badan usaha", "SDR"]]);
+  assert.deepStrictEqual(G.cleanAttrs({ nama_usaha: "PT Contoh", badan_usah: "PT", pejabat: "x" }), [["Pemegang izin", "PT Contoh"], ["Jenis badan usaha", "PT"]]);
   assert.deepStrictEqual(G.cleanAttrs({ kelurahan: "Sari", nib: "123" }), [["Desa/kelurahan", "Sari"]]);
 });
 
@@ -268,7 +268,7 @@ test("atribut: tanggal server dibalik hanya untuk kolom bertipe tanggal, nama ko
   const meta = { fields: [{ name: "TGLTAP", alias: "Tanggal SK", type: "esriFieldTypeDate" }, { name: "TGL2", alias: "Tanggal lain", type: "esriFieldTypeString" }] };
   const a = G.dateAttrs(meta, { "Tanggal SK": "7/11/2023", "Tanggal lain": "7/11/2023" });
   assert.strictEqual(a["Tanggal SK"], "11 Juli 2023"); assert.strictEqual(a["Tanggal lain"], "7/11/2023");
-  assert.deepStrictEqual(G.cleanAttrs({ NAMOBJ: "X", "Nama Pemegang izin/Pemegang Persetujuan": "Budi", tim: "Budi", "Luas": "9", "Luas SK (hektar)": "10", "bgl.x.area": "1" }), [["Nama objek", "X"], ["Luas SK (hektar)", "10"]]);
+  assert.deepStrictEqual(G.cleanAttrs({ NAMOBJ: "X", "Nama Pemegang izin/Pemegang Persetujuan": "Budi", tim: "Budi", "Luas": "9", "Luas SK (hektar)": "10", "bgl.x.area": "1" }), [["Nama objek", "X"], ["Luas menurut SK (ha)", "10"]]);
 });
 
 test("atribut Satu Peta dan PU: kolom petugas, pengelola perorangan, dan kolom teknis dibuang", () => {
@@ -276,7 +276,18 @@ test("atribut Satu Peta dan PU: kolom petugas, pengelola perorangan, dan kolom t
   assert.deepStrictEqual(G.cleanAttrs(pu), [["Nama", "Pos A"], ["Balai pengelola", "BBWS X"], ["Pengelola", "BBWS X"]]);
   assert.deepStrictEqual(G.cleanAttrs({ nama_desa: "D", nama_pengelola: "Budi", nama_kelompok: "KTH A", tipehak: "HM", nib: "001", kdppum: "32", kdpkab: "01" }), [["Desa/kelurahan", "D"], ["Nama kelompok", "KTH A"], ["Jenis hak", "HM"]]);
   assert.deepStrictEqual(G.cleanAttrs({ shp_kk_4bz: "CA", shp_kk_4_1: "CA X", shp_kk_4_2: "Aceh", shp_kk_4_3: "1", shp_kk_4_4: "2", shp_kk_4_5: "BKSDA Aceh", shp_kk_4_6: "3", sheet1__sk: "SK.1", sheet1__lu: "9" }).map(r => r[0]), ["Fungsi kawasan", "Nama kawasan", "Provinsi", "Unit pengelola", "Nomor dan tanggal SK"]);
-  assert.deepStrictEqual(G.cleanAttrs({ kode_das: "1", kd_ruas: "2" }), [["Kode DAS", "1"], ["kd_ruas", "2"]]);
+  assert.deepStrictEqual(G.cleanAttrs({ kode_das: "1", kd_ruas: "2" }), [["Kode DAS", "1"], ["Kode ruas", "2"]]);
+});
+
+test("atribut: kode penutupan lahan jadi nama kelas, kode angka dan tanggal kosong dibuang, label menurut layer", () => {
+  assert.deepStrictEqual(G.cleanAttrs({ PL2020_ID_: 2001, PL2021_ID: 2010, DEF: "DEF" }), [["Penutupan lahan 2020", "Hutan Lahan Kering Primer"], ["Penutupan lahan 2021", "Perkebunan"], ["Deforestasi", "Ya"]]);
+  assert.deepStrictEqual(G.cleanAttrs({ Reforestasi: "REF", no_patahan: "0" }), [["Reforestasi", "Ya"]]);
+  assert.deepStrictEqual(G.cleanAttrs({ zona: "002", unsur: "Rendah" }), [["Unsur", "Rendah"]]);
+  assert.deepStrictEqual(G.cleanAttrs({ SKKBAK: "SK 1", DATSTR: "17 Desember 2023" }), [["SK penetapan KBAK", "SK 1"], ["Tanggal SK", "17 Desember 2023"]]);
+  assert.deepStrictEqual(G.cleanAttrs({ "Keterangan Tanggal": "20250802", Akurasi: "H" }), [["Tanggal", "2 Agustus 2025"], ["Akurasi", "Tinggi"]]);
+  assert.deepStrictEqual(G.cleanAttrs({ "Nama Kelompok": "KTH A", NAMOBJ: "KTH A", LSSK: "12500.5", LSKTAP: "0" }), [["Nama Kelompok", "KTH A"], ["Luas menurut SK (ha)", "12.500,50"]]);
+  const d = { fields: [{ name: "T", alias: "Tanggal SK", type: "esriFieldTypeDate" }] };
+  assert.strictEqual(G.dateAttrs(d, { "Tanggal SK": "1/1/1900" })["Tanggal SK"], "");
 });
 
 /* ---------- bahasa Inggris (js/en.js, js/i18n.js) ---------- */
