@@ -45,4 +45,6 @@ Nama dan kelompok layer (v0.2.83): `js/katalog.js` mengatur urutan, kelompok men
 
 GeoTools (v0.2.86): judul bagian punya satu baris keterangan (`.fold-head`); operasi bernama Indonesia dengan istilah baku dalam kurung dan keterangan di `GP_INFO` (tools.js), yang harus sesuai dengan hasil sebenarnya di `runGP`. Nilai `gp-op` dan `origin: "geoproses"` tidak diubah karena dipakai riwayat dan ekspor.
 
+Kartu Sekitar (v0.2.87): judul pendek ditambah `info` (sumber singkat, model atau pengukuran, radius) di `CARDS`; sumber lengkap tetap di kaki kartu.
+
 Pencarian layer: `#gpt-search` mencari di semua tema; catatan batasan sumber muncul saat layer dinyalakan. Sublayer layanan kustom tidak ikut dicari. Padanan istilah di `C.searchSynonyms` (v0.2.52), dicocokkan `G.matchTerms`.

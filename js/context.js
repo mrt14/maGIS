@@ -7,8 +7,8 @@
 
   var FAC_COLORS = { kesehatan: "#c62828", pendidikan: "#1565c0", ibadah: "#6a1b9a", darurat: "#e65100", pemerintah: "#4e342e", layanan: "#00796b" };
   // Ringkasan di atas kartu: tiap nilai diisi oleh kartunya sendiri.
-  var SUMMARY = [["elev", "Ketinggian", "ketinggian"], ["temp", "Suhu saat ini", "cuaca"], ["rain", "Hujan hari ini (prakiraan)", "cuaca"],
-    ["aqi", "AQI AS (model)", "udara"], ["quake", "Gempa terkuat", "gempa"], ["fac", "Fasilitas", "fasilitas"]];
+  var SUMMARY = [["elev", "Ketinggian", "ketinggian"], ["temp", "Suhu saat ini", "cuaca"], ["rain", "Prakiraan hujan hari ini", "cuaca"],
+    ["aqi", "Kualitas udara (AQI AS, model)", "udara"], ["quake", "Gempa terkuat, " + C.quakeDays + " hari", "gempa"], ["fac", "Fasilitas umum", "fasilitas"]];
 
   function clearFac() { if (facLayer) { A.map.removeLayer(facLayer); facLayer = null; } }
   function drawFac(items) {
@@ -67,14 +67,14 @@
   }
 
   var CARDS = [
-    { id: "titik", title: "Di titik ini (layer geoportal aktif)", src: "server pemilik tiap layer, disebut per baris", run: async function (x) {
+    { id: "titik", title: "Isi layer di titik ini", info: "Dibaca dari layer geoportal yang aktif", src: "server pemilik tiap layer, disebut per baris", run: async function (x) {
       var all = A.geoportal.activeLayers(), layers = all.slice(0, POINT_MAX), refresh = "<button type='button' class='small pt-refresh'>Baca ulang layer aktif</button>";
       var bind = function (el) { el.querySelector(".pt-refresh").addEventListener("click", function () { runCard(CARDS[0], x); }); };
       if (!layers.length) return { html: "<p class='hint'>Belum ada layer geoportal yang aktif. Nyalakan di tab Geodata (misalnya Kawasan hutan atau InaRISK), lalu baca ulang.</p>" + refresh,
         text: "Di titik ini: tidak ada layer geoportal aktif.", noTime: true, mount: bind };
       var texts = layers.map(function (l) { return "  " + l.name + " [" + l.publisher + "]: belum selesai dibaca"; });
       var join = function () { return "Di titik ini:\n" + texts.join("\n"); };
-      var html = layers.map(function (l) { return "<section class='pt-layer'><h4>" + esc(l.name) + "</h4><div class='pt-body'><p class='hint'>Memuat…</p></div><p class='meta'>" + esc(l.publisher) + "</p></section>"; }).join("") +
+      var html = layers.map(function (l) { return "<section class='pt-layer'><h4 title='" + esc(l.name) + "'>" + esc(l.label || l.name) + "</h4>" + (l.info ? "<p class='meta'>" + esc(l.info) + "</p>" : "") + "<div class='pt-body'><p class='hint'>Memuat…</p></div><p class='meta'>" + esc(l.publisher) + "</p></section>"; }).join("") +
         (all.length > POINT_MAX ? "<p class='meta'>Hanya " + POINT_MAX + " layer pertama yang dibaca.</p>" : "") +
         "<p class='meta'>Informatif dan tidak resmi; bukan dasar keputusan hukum, perizinan, atau batas tanah. Peta sumber berskala kecil, jadi di dekat batas kelas hasilnya bisa meleset. Layer titik atau garis hanya terbaca bila titik Anda hampir tepat di atasnya.</p>" + refresh;
       return { html: html, text: join(), mount: function (el) {
@@ -94,26 +94,26 @@
         worker(); worker(); worker();
       } };
     } },
-    { id: "alamat", title: "Alamat", src: "Nominatim, data © OpenStreetMap", run: async function (x) {
+    { id: "alamat", title: "Alamat", info: "OpenStreetMap · alamat terdekat yang tercatat", src: "Nominatim, data © OpenStreetMap", run: async function (x) {
       var r = await A.nominatim("/reverse", { lat: x.lat, lon: x.lon, zoom: 18, addressdetails: 1 }, x.stale);
       if (r && r.error) return { html: "<p class='hint'>Tidak ada alamat tercatat di titik ini (misalnya laut atau hutan).</p>", text: "Alamat: tidak ada alamat tercatat." };
       if (!r || !r.display_name) throw new Error("respons tanpa alamat");
       var a = r.address || {}, parts = ["village", "suburb", "city_district", "county", "city", "state"].map(function (k) { return a[k]; }).filter(Boolean);
       return { html: "<p>" + esc(r.display_name) + "</p>" + (parts.length ? "<p class='meta'>Wilayah: " + esc(parts.join(", ")) + "</p>" : ""), text: "Alamat: " + r.display_name };
     } },
-    { id: "koordinat", title: "Koordinat", src: "Perhitungan lokal maGIS (WGS84, proj4)", run: async function (x) {
+    { id: "koordinat", title: "Koordinat", info: "Desimal, DMS, DMM, dan UTM", src: "Perhitungan lokal maGIS (WGS84, proj4)", run: async function (x) {
       var u = G.toUTM(x.lat, x.lon);
       var rows = [["Desimal", G.fmtDD(x.lat, x.lon)], ["DMS", G.toDMS(x.lat, true) + ", " + G.toDMS(x.lon, false)], ["DMM", G.toDMM(x.lat, true) + ", " + G.toDMM(x.lon, false)], ["UTM", G.fmtUTM(u)]];
       return { html: "<dl class='kv'>" + rows.map(function (r) { return "<dt>" + r[0] + "</dt><dd>" + esc(r[1]) + "</dd>"; }).join("") + "</dl>",
         text: rows.map(function (r) { return "Koordinat " + r[0] + ": " + r[1]; }).join("\n"), noTime: true };
     } },
-    { id: "ketinggian", title: "Ketinggian", src: "Open-Meteo (model elevasi digital, resolusi sekitar 90 m)", run: async function (x) {
+    { id: "ketinggian", title: "Ketinggian", info: "Open-Meteo · model, resolusi sekitar 90 m", src: "Open-Meteo (model elevasi digital, resolusi sekitar 90 m)", run: async function (x) {
       var j = await A.getJSON(C.openMeteo + "/elevation?" + A.qs({ latitude: x.lat.toFixed(5), longitude: x.lon.toFixed(5) }));
       var e = j && j.elevation && j.elevation[0];
       if (e == null || !isFinite(e)) throw new Error("respons tanpa ketinggian");
       return { html: "<p class='big'>" + esc(G.fmtNum(e, 0)) + " m di atas permukaan laut</p><p class='meta'>Perkiraan model; selisih beberapa meter dengan pengukuran lapangan wajar.</p>", text: "Ketinggian: " + G.fmtNum(e, 0) + " m dpl (perkiraan model)", sum: { elev: G.fmtNum(e, 0) + " m" } };
     } },
-    { id: "cuaca", title: "Cuaca 3 hari", src: "Open-Meteo", run: async function (x) {
+    { id: "cuaca", title: "Cuaca", info: "Open-Meteo · saat ini dan prakiraan 3 hari", src: "Open-Meteo", run: async function (x) {
       var j = await A.getJSON(C.openMeteo + "/forecast?" + A.qs({ latitude: x.lat.toFixed(4), longitude: x.lon.toFixed(4), timezone: "auto", forecast_days: 3,
         current: "temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m",
         daily: "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum" }));
@@ -127,14 +127,14 @@
       });
       return { html: html + "</ul>", text: text, sum: { temp: G.fmtNum(c.temperature_2m, 1) + " °C", rain: G.fmtNum(d.precipitation_sum[0], 1) + " mm" } };
     } },
-    { id: "udara", title: "Kualitas udara", src: "Open-Meteo Air Quality (model CAMS, perkiraan)", run: async function (x) {
+    { id: "udara", title: "Kualitas udara", info: "Open-Meteo · model, bukan pengukuran stasiun", src: "Open-Meteo Air Quality (model CAMS, perkiraan)", run: async function (x) {
       var j = await A.getJSON(C.airQuality + "?" + A.qs({ latitude: x.lat.toFixed(4), longitude: x.lon.toFixed(4), current: "us_aqi,pm2_5,pm10", timezone: "auto" }));
       var c = j && j.current; if (!c) throw new Error("respons kualitas udara tidak lengkap");
       var aqi = c.us_aqi, lab = G.aqiLabel(aqi);
       return { html: "<p class='big'>AQI AS " + esc(aqi == null ? "-" : G.fmtNum(aqi, 0)) + ": " + esc(lab) + "</p>" + aqiScale(aqi) + "<p class='meta'>PM2,5 " + esc(G.fmtNum(c.pm2_5, 1)) + " µg/m³ · PM10 " + esc(G.fmtNum(c.pm10, 1)) + " µg/m³. Hasil model, bukan pengukuran stasiun di titik ini.</p>",
         text: "Kualitas udara: AQI AS " + (aqi == null ? "-" : G.fmtNum(aqi, 0)) + " (" + lab + "), PM2,5 " + G.fmtNum(c.pm2_5, 1) + " µg/m³", sum: { aqi: aqi == null ? "-" : G.fmtNum(aqi, 0) + ", " + lab } };
     } },
-    { id: "gempa", title: "Gempa " + C.quakeRadiusKm + " km, " + C.quakeDays + " hari", src: "USGS Earthquake Catalog", run: async function (x) {
+    { id: "gempa", title: "Gempa sekitar", info: "USGS · radius " + C.quakeRadiusKm + " km · " + C.quakeDays + " hari terakhir", src: "USGS Earthquake Catalog", run: async function (x) {
       var start = new Date(Date.now() - C.quakeDays * 864e5).toISOString().slice(0, 19);
       var j = await A.getJSON(C.usgsQuery + "?" + A.qs({ format: "geojson", latitude: x.lat.toFixed(4), longitude: x.lon.toFixed(4), maxradiuskm: C.quakeRadiusKm, starttime: start, orderby: "time", limit: 200 }));
       if (!j || j.type !== "FeatureCollection" || !Array.isArray(j.features)) throw new Error("respons USGS bukan FeatureCollection");
@@ -150,7 +150,7 @@
         html += "<li>" + esc(l) + "</li>"; });
       return { html: html + "</ul><p class='meta'>Lima kejadian terbaru ditampilkan.</p>", text: text, sum: { quake: "M " + G.fmtNum(top.mag, 1) + ", " + G.fmtDist(top.d) } };
     } },
-    { id: "fasilitas", title: "Fasilitas sekitar", src: "Overpass API, data © OpenStreetMap", run: async function (x) {
+    { id: "fasilitas", title: "Fasilitas umum", info: function (x) { return "OpenStreetMap · radius " + x.r + " km"; }, src: "Overpass API, data © OpenStreetMap", run: async function (x) {
       var R = x.r * 1000;
       var q = "[out:json][timeout:25];(" + C.facilities.map(function (f) {
         return f.filters.map(function (flt) { return "nwr(around:" + R + "," + x.lat.toFixed(6) + "," + x.lon.toFixed(6) + ")" + flt + ";"; }).join("");
@@ -199,7 +199,7 @@
   function cardEl(def) {
     var d = document.createElement("details"); d.className = "card"; d.id = "card-" + def.id; d.open = !!openCards[def.id];
     d.addEventListener("toggle", function () { openCards[def.id] = d.open; });
-    d.innerHTML = "<summary><h3 class='card-title'>" + esc(def.title) + "</h3></summary><div class='card-body'><p class='hint'>Memuat…</p></div><p class='meta card-src'>Sumber: " + esc(def.src) + "</p>";
+    d.innerHTML = "<summary><span class='fold-head'><h3 class='card-title'>" + esc(def.title) + "</h3><span class='meta card-info'></span></span></summary><div class='card-body'><p class='hint'>Memuat…</p></div><p class='meta card-src'>Sumber: " + esc(def.src) + "</p>";
     return d;
   }
 
@@ -222,6 +222,7 @@
 
   async function runCard(def, ctx) {
     var el = $("#card-" + def.id); if (!el) return;
+    el.querySelector(".card-info").textContent = typeof def.info === "function" ? def.info(ctx) : def.info;
     el.querySelector(".card-body").innerHTML = "<p class='hint'>Memuat…</p>";
     SUMMARY.forEach(function (s) { if (s[2] !== def.id) return; var v = document.querySelector("#sk-summary [data-sum='" + s[0] + "']"); if (v) v.textContent = "…"; });
     var seq = ctx.seq[def.id] = (ctx.seq[def.id] || 0) + 1;

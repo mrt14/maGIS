@@ -553,7 +553,7 @@
     A.download("magis-tumpang-susun.csv", lines.join("\n") + "\n", "text/csv;charset=utf-8");
   }
 
-  /* ---------- nilai di satu titik (kartu "Di titik ini" di tab Sekitar) ---------- */
+  /* ---------- nilai di satu titik (kartu "Isi layer di titik ini" di tab Sekitar) ---------- */
   var metaCache = {}, palCache = {};
   function cached(store, key, make) {
     if (!store[key]) store[key] = make().catch(function (e) { delete store[key]; throw e; });
@@ -562,7 +562,7 @@
   // Layer aktif yang bisa dibaca isinya (bukan WMS, ubin jadi, atau layanan yang hanya boleh ditampilkan).
   function queryable() { return Object.keys(items).filter(function (k) { return items[k].on && items[k].kind !== "wms" && items[k].kind !== "xyz" && items[k].kind !== "view"; }); }
   function activeLayers() {
-    return queryable().filter(function (k) { return !A.layers.isHidden("geo-" + k); }).map(function (k) { return { key: k, name: items[k].name, publisher: items[k].cite.publisher }; });
+    return queryable().filter(function (k) { return !A.layers.isHidden("geo-" + k); }).map(function (k) { return { key: k, name: items[k].name, label: items[k].label, info: items[k].info, publisher: items[k].cite.publisher }; });
   }
   async function pointImage(url, lat, lon) {
     var j = await A.getJSON(url + "/identify?" + A.qs({ geometry: JSON.stringify({ x: lon, y: lat, spatialReference: { wkid: 4326 } }), geometryType: "esriGeometryPoint", returnGeometry: false, returnCatalogItems: false, f: "json" }), { timeout: 30000 });

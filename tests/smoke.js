@@ -215,6 +215,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   const txt = await p.locator("#cards").innerText();
   for (const k of ["Jalan Medan Merdeka", "8 m di atas", "Berawan", "AQI AS 62", "1 gempa", "RS Contoh", "UTM"]) ok(txt.includes(k), "kartu memuat: " + k);
   ok((await p.locator("#cards .card-src").allInnerTexts()).every(s => /^Sumber:/.test(s)), "setiap kartu menyebut sumber");
+  ok((await p.locator("#cards .card-info").allInnerTexts()).every(s => s.length > 5) && /radius \d km/.test(await p.locator("#card-fasilitas .card-info").innerText()), "setiap kartu punya keterangan di bawah judul; radius fasilitas disebut");
   await p.click("input[name=radius][value=\"5\"]");
   await p.waitForFunction(() => /Radius 5 km/.test(document.getElementById("cards").textContent));
   ok(true, "ganti radius memuat ulang kartu fasilitas");

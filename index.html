@@ -12,8 +12,8 @@ if (!location.hash) location.replace("beranda.html");</script>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/tokens.css?v=0.2.86">
-<link rel="stylesheet" href="css/app.css?v=0.2.86">
+<link rel="stylesheet" href="css/tokens.css?v=0.2.87">
+<link rel="stylesheet" href="css/app.css?v=0.2.87">
 </head>
 <body>
 <div id="app">
@@ -75,22 +75,22 @@ if (!location.hash) location.replace("beranda.html");</script>
     <!-- SEKITAR -->
     <section class="tabpanel" id="tab-sekitar" role="tabpanel" aria-labelledby="t-sekitar" hidden>
       <div class="label-row"><h2 class="section-label">Pilih titik</h2><details class="info-tip"><summary aria-label="Ke mana titik dikirim">?</summary><p class="hint">Titik yang Anda pilih dikirim ke Nominatim, Open-Meteo, USGS, dan Overpass, serta ke server pemilik layer geoportal yang sedang aktif. Klik peta hanya memilih titik selama tab ini terbuka.</p></details></div>
-      <p class="meta">Klik peta, atau pakai salah satu cara di bawah.</p>
+      <p class="meta">Klik peta, atau ambil titik dari:</p>
       <div class="row">
-        <button id="sk-center" type="button" class="small">Pakai pusat peta</button>
+        <button id="sk-center" type="button" class="small">Pusat peta</button>
         <button id="sk-locate" type="button" class="small">Lokasi saya</button>
-        <button id="sk-search" type="button" class="small">Hasil Cari terakhir</button>
+        <button id="sk-search" type="button" class="small">Hasil tab Cari</button>
       </div>
       <form id="sk-coord-form" class="row">
         <label class="sr-only" for="sk-coord">Koordinat</label>
         <input id="sk-coord" type="text" placeholder="-6.2, 106.8 atau 6°12'S 106°48'E" autocomplete="off">
-        <button type="submit" class="small">Analisis</button>
+        <button type="submit" class="small">Pakai koordinat</button>
       </form>
       <p id="sk-coord-err" class="meta error" aria-live="polite"></p>
       <div id="sk-summary" class="sk-sum" hidden></div>
       <div id="cards" class="stack"></div>
       <fieldset class="radius-set">
-        <legend class="field-label">Radius fasilitas</legend>
+        <legend class="field-label">Radius fasilitas umum</legend>
         <label><input type="radio" name="radius" value="1"> 1 km</label>
         <label><input type="radio" name="radius" value="2" checked> 2 km</label>
         <label><input type="radio" name="radius" value="5"> 5 km</label>
@@ -344,14 +344,14 @@ if (!location.hash) location.replace("beranda.html");</script>
 <script src="vendor/turf.min.js"></script>
 <script src="vendor/shp.min.js"></script>
 <script src="vendor/togeojson.umd.js"></script>
-<script src="js/config.js?v=0.2.86"></script>
-<script src="js/katalog.js?v=0.2.86"></script>
-<script src="js/geo.js?v=0.2.86"></script>
-<script src="js/core.js?v=0.2.86"></script>
-<script src="js/layers.js?v=0.2.86"></script>
-<script src="js/geoportal.js?v=0.2.86"></script>
-<script src="js/context.js?v=0.2.86"></script>
-<script src="js/tools.js?v=0.2.86"></script>
+<script src="js/config.js?v=0.2.87"></script>
+<script src="js/katalog.js?v=0.2.87"></script>
+<script src="js/geo.js?v=0.2.87"></script>
+<script src="js/core.js?v=0.2.87"></script>
+<script src="js/layers.js?v=0.2.87"></script>
+<script src="js/geoportal.js?v=0.2.87"></script>
+<script src="js/context.js?v=0.2.87"></script>
+<script src="js/tools.js?v=0.2.87"></script>
 <script>App.start();</script>
 </body>
 </html>

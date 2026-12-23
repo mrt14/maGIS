@@ -1,7 +1,7 @@
 /* maGIS — konfigurasi. Dimuat pertama; tanpa ketergantungan. */
 window.App = window.App || {};
 App.config = {
-  version: "0.2.86",
+  version: "0.2.87",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -162,7 +162,7 @@ App.config = {
     ["amblesan", "subsiden", "penurunan muka tanah"],
     ["konservasi", "taman nasional"]
   ],
-  // Tampilan database geoportal per tema (v0.2.86). Sumber tetap didefinisikan di geoportals; tiap sumber punya theme dan agency,
+  // Tampilan database geoportal per tema (v0.2.87). Sumber tetap didefinisikan di geoportals; tiap sumber punya theme dan agency,
   // item boleh menimpanya. Kelompok, urutan, dan nama pendek di daftar ada di katalog.js; group di item hanya membantu pencarian.
   themes: [
     { id: "batas", name: "Batas administrasi dan negara" },
@@ -475,11 +475,11 @@ App.config = {
 
   // Kategori fasilitas untuk Overpass. Tiap filter adalah kumpulan pasangan tag.
   facilities: [
-    { id: "kesehatan", name: "Kesehatan", filters: ['["amenity"~"^(hospital|clinic|doctors|pharmacy)$"]'] },
-    { id: "pendidikan", name: "Pendidikan", filters: ['["amenity"~"^(school|university|college|kindergarten)$"]'] },
+    { id: "kesehatan", name: "Layanan kesehatan", filters: ['["amenity"~"^(hospital|clinic|doctors|pharmacy)$"]'] },
+    { id: "pendidikan", name: "Sekolah dan kampus", filters: ['["amenity"~"^(school|university|college|kindergarten)$"]'] },
     { id: "ibadah", name: "Tempat ibadah", filters: ['["amenity"="place_of_worship"]'] },
-    { id: "darurat", name: "Layanan darurat", filters: ['["amenity"~"^(police|fire_station)$"]', '["emergency"="assembly_point"]'] },
-    { id: "pemerintah", name: "Pemerintahan", filters: ['["amenity"="townhall"]', '["office"="government"]'] },
-    { id: "layanan", name: "Layanan umum", filters: ['["amenity"~"^(fuel|bank|marketplace)$"]'] }
+    { id: "darurat", name: "Polisi, damkar, titik kumpul", filters: ['["amenity"~"^(police|fire_station)$"]', '["emergency"="assembly_point"]'] },
+    { id: "pemerintah", name: "Kantor pemerintah", filters: ['["amenity"="townhall"]', '["office"="government"]'] },
+    { id: "layanan", name: "SPBU, bank, dan pasar", filters: ['["amenity"~"^(fuel|bank|marketplace)$"]'] }
   ]
 };
