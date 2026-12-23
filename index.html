@@ -7,11 +7,13 @@
 <meta name="description" content="maGIS: peta pribadi untuk riset lingkungan dan kebencanaan di Indonesia. Informatif dan tidak resmi.">
 <meta name="theme-color" content="#0f5c4d">
 <title>maGIS</title>
+<script>/* Tanpa lokasi di alamat, halaman depannya beranda. Tautan peta (#lat/lon/zoom) tetap langsung ke peta. */
+if (!location.hash) location.replace("beranda.html");</script>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/tokens.css?v=0.2.42">
-<link rel="stylesheet" href="css/app.css?v=0.2.42">
+<link rel="stylesheet" href="css/tokens.css?v=0.2.43">
+<link rel="stylesheet" href="css/app.css?v=0.2.43">
 </head>
 <body>
 <div id="app">
@@ -229,7 +231,7 @@
     <!-- INFO -->
     <section class="tabpanel" id="tab-info" role="tabpanel" aria-labelledby="t-info" hidden>
       <h2 class="section-label">Tentang maGIS</h2>
-      <p><a href="beranda.html">Halaman pengenal maGIS</a></p>
+      <p><a href="beranda.html">Beranda maGIS</a></p>
       <p>maGIS menjawab satu pertanyaan: apa yang ada di sekitar titik ini? Aplikasi ini dipakai untuk riset lingkungan dan kebencanaan.</p>
       <h2 class="section-label">Penafian</h2>
       <p>Informatif dan tidak resmi; bukan dasar keputusan hukum, perizinan, atau batas tanah. Setiap kartu dan layer menyebut sumber dan waktu datanya. Data pihak ketiga bisa tertunda, salah, atau berhenti tersedia.</p>
@@ -287,7 +289,7 @@
         <ul id="home-recent" class="plain-list"></ul>
         <button type="button" class="linkish meta" id="home-recent-clear">Kosongkan daftar ini</button>
       </div>
-      <p class="meta home-foot"><span id="home-disc">Informatif dan tidak resmi; bukan dasar keputusan hukum, perizinan, atau batas tanah.</span> <button type="button" class="linkish meta" id="home-info">Sumber data dan penafian</button> <a href="beranda.html">Halaman pengenal maGIS</a></p>
+      <p class="meta home-foot"><span id="home-disc">Informatif dan tidak resmi; bukan dasar keputusan hukum, perizinan, atau batas tanah.</span> <button type="button" class="linkish meta" id="home-info">Sumber data dan penafian</button> <a href="beranda.html">Beranda maGIS</a></p>
   </div>
   <form method="dialog"><button id="btn-accept" autofocus class="btn-primary" value="ok">Saya mengerti</button></form>
 </dialog>
@@ -299,12 +301,12 @@
 <script src="vendor/turf.min.js"></script>
 <script src="vendor/shp.min.js"></script>
 <script src="vendor/togeojson.umd.js"></script>
-<script src="js/config.js?v=0.2.42"></script>
-<script src="js/geo.js?v=0.2.42"></script>
-<script src="js/core.js?v=0.2.42"></script>
-<script src="js/geoportal.js?v=0.2.42"></script>
-<script src="js/context.js?v=0.2.42"></script>
-<script src="js/tools.js?v=0.2.42"></script>
+<script src="js/config.js?v=0.2.43"></script>
+<script src="js/geo.js?v=0.2.43"></script>
+<script src="js/core.js?v=0.2.43"></script>
+<script src="js/geoportal.js?v=0.2.43"></script>
+<script src="js/context.js?v=0.2.43"></script>
+<script src="js/tools.js?v=0.2.43"></script>
 <script>App.start();</script>
 </body>
 </html>

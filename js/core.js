@@ -260,9 +260,9 @@
     if (!p.name) return;
     A.store.set(RECENT, [p].concat(recentList().filter(function (q) { return q.name !== p.name; })).slice(0, 5));
   }
-  // Layar awal berada di dialog penafian. mode: "first" (belum setuju), "home" (sudah setuju), "rules" (penafian saja).
-  function openWelcome(mode, withHome) {
-    var dlg = $("#disclaimer"), home = mode === "home" || (mode === "first" && withHome);
+  // Layar sapaan berada di dialog penafian. mode: "home" (dibuka lewat logo), "rules" (penafian saja).
+  function openWelcome(mode) {
+    var dlg = $("#disclaimer"), home = mode === "home";
     if (dlg.open || !dlg.showModal) return;
     $("#disc-title").textContent = mode === "home" ? "maGIS" : "Sebelum memakai maGIS";
     $("#disc-list").hidden = mode === "home";
@@ -841,23 +841,21 @@
 
   /* ---------- penafian (F-14) ---------- */
   function accepted() { return A.store.get("magis.disclaimer", null) === "v1"; }
-  function initDisclaimer(shared) {
+  function initDisclaimer() {
     var dlg = $("#disclaimer");
     dlg.addEventListener("cancel", function (e) { if (!accepted()) e.preventDefault(); }); // sebelum setuju, Escape tidak menutup
     dlg.addEventListener("close", function () { A.store.set("magis.disclaimer", "v1"); });
     $("#btn-show-disclaimer").addEventListener("click", function () { openWelcome("rules"); });
-    // Layar awal tidak muncul bila alamat sudah menunjuk lokasi.
-    if (!accepted()) openWelcome("first", !shared); else if (!shared) openWelcome("home");
+    if (!accepted()) openWelcome("rules");
   }
 
   A.start = function () {
     G.setProj(window.proj4);
-    var shared = !!parseHash(); // dibaca sebelum peta menulis hash
     initTabs(); initMap(); initLocate(); initSearch(); initRegions(); initFavs();
     buildBaseUI(); buildLayerUI(); buildInfo(); initResearch(); initPrint();
     A.context.init(); A.tools.init(); A.geoportal.init();
     initHome();
     A.showTab("cari", { open: false });
-    initDisclaimer(shared);
+    initDisclaimer();
   };
 })();
