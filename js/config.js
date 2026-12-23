@@ -1,7 +1,7 @@
 /* maGIS — konfigurasi. Dimuat pertama; tanpa ketergantungan. */
 window.App = window.App || {};
 App.config = {
-  version: "0.2.73",
+  version: "0.2.74",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -150,7 +150,7 @@ App.config = {
     ["amblesan", "subsiden", "penurunan muka tanah"],
     ["konservasi", "taman nasional"]
   ],
-  // Tampilan database geoportal per tema (v0.2.73). Sumber tetap didefinisikan di geoportals; tiap sumber punya theme dan agency,
+  // Tampilan database geoportal per tema (v0.2.74). Sumber tetap didefinisikan di geoportals; tiap sumber punya theme dan agency,
   // item boleh menimpanya. Judul kelompok di daftar = grup item + nama instansi.
   themes: [
     { id: "batas", name: "Batas administrasi dan negara" },
@@ -406,6 +406,15 @@ App.config = {
     // layanan uji dan data internal; hanya layanan prasarana publik yang dipilih di sini. Diuji 20 Des 2026.
     // Sengaja tidak dipakai: layanan berisi data rumah tangga atau pegawai (rumah swadaya, rumah terdampak, data pegawai,
     // sasaran stunting/miskin) dan pelacakan kendaraan.
+    // Ubin siap pakai Global Forest Watch (bukan ArcGIS): hanya digambar, tanpa baca atribut.
+    { id: "gfw", theme: "hutan", agency: "Global Forest Watch (WRI)", name: "Global Forest Watch", short: "GFW", type: "xyz", publisher: "Global Forest Watch",
+      note: "Data global dari citra satelit, bukan data pemerintah Indonesia. Kehilangan tutupan pohon mencakup panen hutan tanaman dan kebun, jadi tidak sama dengan deforestasi. Lisensi CC BY 4.0.",
+      items: [
+        { name: "Kehilangan tutupan pohon 2001-2025 (Hansen/UMD, kerapatan 30%)", path: "umd_tree_cover_loss", publisher: "Hansen/UMD melalui Global Forest Watch", color: "#e3649a", legend: "Pernah kehilangan tutupan pohon antara 2001 dan 2025",
+          url: "https://tiles.globalforestwatch.org/umd_tree_cover_loss/v1.13/dynamic/{z}/{x}/{y}.png?render_type=true_color&start_year=2001&end_year=2025&tree_cover_density_threshold=30" },
+        { name: "Mangrove global (Global Mangrove Watch v3)", path: "gmw_mangrove", publisher: "Global Mangrove Watch melalui Global Forest Watch", color: "#4ffec3", legend: "Mangrove menurut GMW v3",
+          url: "https://tiles.globalforestwatch.org/gmw_global_mangrove_extent/v3/default/{z}/{x}/{y}.png" }
+      ] },
     { id: "pu-sigi", theme: "prasarana", agency: "Kementerian PU", name: "Kementerian PU", short: "PU", type: "map",
       publisher: "Kementerian Pekerjaan Umum, Pusat Data dan Teknologi Informasi",
       base: "https://sigi.pu.go.id/serverpu/rest/services",
