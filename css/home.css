@@ -22,7 +22,8 @@ h1 em { font-style: normal; color: var(--brand); }
 .prev { left: 1.4rem; }
 .next { right: 1.4rem; }
 @media (max-width: 860px) {
-  .hero { padding: 1.5rem 0 2rem; }
+  /* Di ponsel garis bola bumi melintas di belakang teks, jadi dipudarkan dengan lapisan warna latar. */
+  .hero { padding: 1.5rem 0 2rem; background-image: linear-gradient(color-mix(in srgb, var(--brand) 60%, transparent), color-mix(in srgb, var(--brand) 60%, transparent)), url("../assets/bola.svg?v=0.2.47"); }
   .hero-wrap { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
 }
 .note { font-size: 0.85rem; }
