@@ -12,8 +12,8 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/tokens.css?v=0.3.6">
-<link rel="stylesheet" href="css/app.css?v=0.3.6">
+<link rel="stylesheet" href="css/tokens.css?v=0.3.7">
+<link rel="stylesheet" href="css/app.css?v=0.3.7">
 </head>
 <body>
 <div id="app">
@@ -217,6 +217,18 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
           </ol>
         </div>
       </details>
+      <details class="fold" id="fold-emisi">
+        <summary><span class="fold-head"><h2>Total emisi gambut</h2><span class="meta">CO2 dan N2O dari gambut berdrainase di dalam satu area</span></span></summary>
+        <div class="fold-body">
+          <div class="stack">
+            <label class="field-label" for="em-area">Area</label>
+            <select id="em-area"></select>
+            <div class="row"><button id="em-run" type="button" class="btn-primary">Hitung emisi</button><button id="em-region" type="button">Pilih wilayah</button></div>
+          </div>
+          <p id="em-status" class="meta" aria-live="polite"></p>
+          <div id="em-result"></div>
+        </div>
+      </details>
       <details class="fold" id="fold-dem">
         <summary><span class="fold-head"><h2>Ketinggian dan lereng</h2><span class="meta">Profil garis, serta ketinggian dan lereng satu area</span></span></summary>
         <div class="fold-body">
@@ -414,23 +426,24 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
 <script src="vendor/turf.min.js"></script>
 <script src="vendor/shp.min.js"></script>
 <script src="vendor/togeojson.umd.js"></script>
-<script src="js/config.js?v=0.3.6"></script>
-<script src="js/katalog.js?v=0.3.6"></script>
-<script src="js/en.js?v=0.3.6"></script>
-<script src="js/i18n.js?v=0.3.6"></script>
-<script src="js/geo.js?v=0.3.6"></script>
-<script src="js/core.js?v=0.3.6"></script>
-<script src="js/layers.js?v=0.3.6"></script>
-<script src="js/vektor.js?v=0.3.6"></script>
-<script src="js/raster.js?v=0.3.6"></script>
-<script src="js/geoportal.js?v=0.3.6"></script>
-<script src="js/context.js?v=0.3.6"></script>
-<script src="js/tools.js?v=0.3.6"></script>
-<script src="js/bpswil.js?v=0.3.6"></script>
-<script src="js/bpsinti.js?v=0.3.6"></script>
-<script src="js/bps.js?v=0.3.6"></script>
-<script src="js/gem.js?v=0.3.6"></script>
-<script src="js/dem.js?v=0.3.6"></script>
+<script src="js/config.js?v=0.3.7"></script>
+<script src="js/katalog.js?v=0.3.7"></script>
+<script src="js/en.js?v=0.3.7"></script>
+<script src="js/i18n.js?v=0.3.7"></script>
+<script src="js/geo.js?v=0.3.7"></script>
+<script src="js/core.js?v=0.3.7"></script>
+<script src="js/layers.js?v=0.3.7"></script>
+<script src="js/vektor.js?v=0.3.7"></script>
+<script src="js/raster.js?v=0.3.7"></script>
+<script src="js/geoportal.js?v=0.3.7"></script>
+<script src="js/context.js?v=0.3.7"></script>
+<script src="js/tools.js?v=0.3.7"></script>
+<script src="js/bpswil.js?v=0.3.7"></script>
+<script src="js/bpsinti.js?v=0.3.7"></script>
+<script src="js/bps.js?v=0.3.7"></script>
+<script src="js/gem.js?v=0.3.7"></script>
+<script src="js/dem.js?v=0.3.7"></script>
+<script src="js/emisi.js?v=0.3.7"></script>
 <script>App.start();</script>
 </body>
 </html>

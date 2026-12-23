@@ -123,7 +123,7 @@
       var it = items[k];
       return { id: "geo-" + k, name: it.name, label: it.label, info: it.info, rank: 1, layer: it.layer, source: it.cite.publisher, status: it.status === "Aktif." ? "" : it.status, error: it.error, legend: it.legend,
         bounds: function () { return extentOf(it); }, off: function () { switchOff(k); },
-        calc: it.kind === "map" || it.kind === "image" ? function () { useLayer(k); } : null };
+        calc: it.kind === "map" || it.kind === "image" ? function () { useLayer(k); } : it.kind === "raster" ? A.emisi.open : null, calcText: it.kind === "raster" ? "Hitung total emisi per wilayah" : null };
     });
   }
 
@@ -443,7 +443,7 @@
     }).join("") : "<option value=''>Belum ada area</option>";
     sel.disabled = !list.length;
     if (list.some(function (a) { return a.id === keep; })) sel.value = keep;
-    if (A.dem && A.tools.lines) A.dem.refresh();
+    if (A.dem && A.tools.lines) { A.dem.refresh(); A.emisi.refresh(); }
   }
   function ovArea() { var sel = $("#ov-area"), id = sel && sel.value; return ovAreas().filter(function (a) { return a.id === id; })[0] || null; }
   function openCalc() {

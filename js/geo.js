@@ -652,6 +652,11 @@
     } catch (x) { throw bad(); }
     return out;
   };
+  // Luas (m2) piksel selebar r derajat di lintang tengah lat, elipsoid WGS84.
+  G.cellM2 = function (lat, r) {
+    var a = 6378137, e2 = 0.00669437999014, d = Math.PI / 180, s = Math.sin(lat * d), w = 1 - e2 * s * s;
+    return a * a * (1 - e2) / (w * w) * Math.cos(lat * d) * r * r * d * d;
+  };
   // LZW menurut TIFF 6.0: kode 9 sampai 12 bit, bit tertinggi dulu, lebar naik satu kode lebih awal.
   G.tiffLzw = function (z, size) {
     var out = new Uint8Array(size), at = 0, pre = new Uint16Array(4097), suf = new Uint8Array(4097), len = new Uint16Array(4097), next = 258, w = 9, acc = 0, bits = 0, old = -1, i, bad = function () { return new Error("isi berkas raster rusak"); };

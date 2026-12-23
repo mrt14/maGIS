@@ -102,7 +102,7 @@
       q("output").textContent = Math.round(s.opacity * 100) + "%";
       li.classList.toggle("is-hidden", s.hidden); leg.classList.toggle("is-hidden", s.hidden);
       q(".lp-status").textContent = e.status || ""; q(".lp-status").className = "meta lp-status" + (e.error ? " error" : "");
-      q(".lp-calc").hidden = !e.calc;
+      q(".lp-calc").hidden = !e.calc; q(".lp-calc").textContent = e.calcText || "Hitung luas";
       q(".lp-body").hidden = !s.open;
       leg.querySelector(".lp-title").textContent = e.label || e.name; leg.querySelector(".lp-title").title = e.name;
       leg.querySelector(".lp-src").textContent = e.source ? "Sumber: " + e.source : "";

@@ -460,6 +460,9 @@ test("Raster FAO: LZW terbuka utuh lintas lebar kode, berkas terpotong atau beru
   const f = new Float32Array(G.tiffLzw(new Uint8Array(ab, h.levels[0].offs[0], h.levels[0].lens[0]), 4 * 256 * 256).buffer); assert.strictEqual(f[256 * 3], 90 - 3.5 * 0.25);
   assert.throws(() => G.cogHead(ab), /berubah/);
 });
+test("Luas piksel elipsoid: seluruh bumi 510,07 juta km2", () => {
+  let s = 0; for (let y = -89.95; y < 90; y += 0.1) s += G.cellM2(y, 0.1) * 3600; assert.ok(Math.abs(s / 5.10065622e14 - 1) < 1e-5);
+});
 test("Emisi gambut FAO: skala satu gas sama di kedua lahan, faktor ubah benar, lisensi dan faktor emisi disebut", () => {
   const p = muatI18n().C.geoportals.find(x => x.id === "fao-gambut"); assert.strictEqual(p.items.length, 4); assert.match(p.note, /CC BY 4\.0/); assert.match(p.note, /IPCC 2013/);
   assert.strictEqual(p.items[0].keys, p.items[1].keys); assert.strictEqual(p.items[2].keys, p.items[3].keys); assert.strictEqual(p.items[0].scale, 1); assert.strictEqual(p.items[2].scale, 1000);
