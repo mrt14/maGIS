@@ -12,8 +12,8 @@ if (!location.hash) location.replace("beranda.html");</script>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/tokens.css?v=0.2.44">
-<link rel="stylesheet" href="css/app.css?v=0.2.44">
+<link rel="stylesheet" href="css/tokens.css?v=0.2.45">
+<link rel="stylesheet" href="css/app.css?v=0.2.45">
 </head>
 <body>
 <div id="app">
@@ -97,8 +97,13 @@ if (!location.hash) location.replace("beranda.html");</script>
 
     <!-- GEODATA -->
     <section class="tabpanel" id="tab-geodata" role="tabpanel" aria-labelledby="t-geodata" hidden>
-      <h2 class="section-label">Database geoportal</h2>
-      <p class="hint">Layanan peta dan citra ArcGIS (MapServer, ImageServer). Ditampilkan sebagai gambar dari server pemilik data; maGIS tidak mengunduh atau mengubah datanya. Informatif dan tidak resmi.</p>
+      <div class="label-row">
+        <h2 class="section-label">Database geoportal</h2>
+        <details class="info-tip">
+          <summary aria-label="Tentang database geoportal">?</summary>
+          <p class="hint">Peta dan citra ArcGIS (MapServer/ImageServer) tampil sebagai gambar dari server pemilik data; maGIS tidak mengunduh atau mengubah datanya. Informatif, tidak resmi.</p>
+        </details>
+      </div>
       <div class="stack">
         <label class="field-label" for="gpt-preset">Layanan siap pakai</label>
         <select id="gpt-preset"><option value="">Pilih layanan…</option></select>
@@ -301,12 +306,12 @@ if (!location.hash) location.replace("beranda.html");</script>
 <script src="vendor/turf.min.js"></script>
 <script src="vendor/shp.min.js"></script>
 <script src="vendor/togeojson.umd.js"></script>
-<script src="js/config.js?v=0.2.44"></script>
-<script src="js/geo.js?v=0.2.44"></script>
-<script src="js/core.js?v=0.2.44"></script>
-<script src="js/geoportal.js?v=0.2.44"></script>
-<script src="js/context.js?v=0.2.44"></script>
-<script src="js/tools.js?v=0.2.44"></script>
+<script src="js/config.js?v=0.2.45"></script>
+<script src="js/geo.js?v=0.2.45"></script>
+<script src="js/core.js?v=0.2.45"></script>
+<script src="js/geoportal.js?v=0.2.45"></script>
+<script src="js/context.js?v=0.2.45"></script>
+<script src="js/tools.js?v=0.2.45"></script>
 <script>App.start();</script>
 </body>
 </html>

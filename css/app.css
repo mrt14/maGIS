@@ -210,3 +210,10 @@ dialog ul { padding-left: 1.2rem; margin: var(--space-md) 0; display: flex; flex
 #home-recent { margin-bottom: var(--space-xs); }
 .home-foot { margin-top: var(--space-lg); }
 .home-foot a { color: var(--brand); margin-left: var(--space-sm); }
+.label-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-sm); }
+.label-row .section-label { margin: 0; }
+.info-tip summary { list-style: none; display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border: 1px solid var(--muted); border-radius: var(--radius-round); color: var(--muted); font-weight: 700; font-size: 0.85rem; cursor: pointer; }
+.info-tip summary::-webkit-details-marker { display: none; }
+.info-tip[open] { flex-basis: 100%; }
+.info-tip[open] summary { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+.info-tip .hint { margin: var(--space-sm) 0 0; }
