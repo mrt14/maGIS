@@ -1,7 +1,7 @@
 /* maGIS — konfigurasi. Dimuat pertama; tanpa ketergantungan. */
 window.App = window.App || {};
 App.config = {
-  version: "0.2.55",
+  version: "0.2.56",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -137,11 +137,12 @@ App.config = {
     ["amblesan", "subsiden", "penurunan muka tanah"],
     ["konservasi", "taman nasional"]
   ],
-  // Tampilan database geoportal per tema (v0.2.55). Sumber tetap didefinisikan di geoportals; tiap sumber punya theme dan agency,
+  // Tampilan database geoportal per tema (v0.2.56). Sumber tetap didefinisikan di geoportals; tiap sumber punya theme dan agency,
   // item boleh menimpanya. Judul kelompok di daftar = grup item + nama instansi.
   themes: [
     { id: "batas", name: "Batas administrasi dan negara" },
-    { id: "hutan", name: "Kehutanan dan penggunaan lahan" },
+    { id: "hutan", name: "Kehutanan" },
+    { id: "lahan", name: "Penggunaan lahan" },
     { id: "bencana", name: "Kebencanaan" },
     { id: "geologi", name: "Geologi dan energi" },
     { id: "laut", name: "Kelautan dan pesisir" },
@@ -220,9 +221,9 @@ App.config = {
         { group: "Kawasan hutan", name: "KPHP dan KPHL: kesatuan pengelolaan hutan produksi dan lindung", path: "KPHP_KPHL" },
         { group: "Kawasan hutan", name: "Blok kawasan konservasi, 1:50.000", path: "BLOK_KK_AR_50K" },
         { group: "Kawasan hutan", name: "PKK: persetujuan kemitraan kehutanan, 1:50.000", path: "PKK_AR_50K" },
-        { group: "Penggunaan lahan (PL)", name: "Penutupan lahan 2025, 1:50.000", path: "PL_AR_250K" },
-        { group: "Penggunaan lahan (PL)", name: "Penutupan lahan 2024", path: "PL2024_AR_50K" },
-        { group: "Penggunaan lahan (PL)", name: "Pelepasan kawasan hutan (kebun dan transmigrasi), 1:50.000", path: "PLSKWSHUTAN_AR_50K" },
+        { theme: "lahan", group: "Penggunaan lahan (PL)", name: "Penutupan lahan 2025, 1:50.000", path: "PL_AR_250K" },
+        { theme: "lahan", group: "Penggunaan lahan (PL)", name: "Penutupan lahan 2024", path: "PL2024_AR_50K" },
+        { theme: "lahan", group: "Penggunaan lahan (PL)", name: "Pelepasan kawasan hutan (kebun dan transmigrasi), 1:50.000", path: "PLSKWSHUTAN_AR_50K" },
         { group: "Perizinan dan pemanfaatan hutan", name: "PAPH: peta arahan pemanfaatan hutan (indikatif), 1:250.000 (08/2026)", path: "PAPH_AR_250K" },
         { group: "Perizinan dan pemanfaatan hutan", name: "PPHD: persetujuan pengelolaan hutan desa, 1:50.000 (08/2026)", path: "PPHD_AR_50K" },
         { group: "Perizinan dan pemanfaatan hutan", name: "PPHKm: persetujuan pengelolaan hutan kemasyarakatan, 1:50.000 (08/2026)", path: "PPHKm_AR_50K" },
