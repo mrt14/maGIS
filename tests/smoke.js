@@ -163,6 +163,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.click("#search-results .result");
   ok(Math.abs(await p.evaluate(() => App.map.getCenter().lat) + 6.175) < 0.02, "memilih hasil memindahkan peta");
   ok(await p.locator("#reg-prov").isHidden() && await p.locator("#tab-cari input[type=search]:visible").count() === 1, "Cari: satu kotak cari, pilihan wilayah terlipat");
+  ok(await p.evaluate(() => !document.getElementById("fold-pantauan").open), "Layer pantauan tertutup saat awal");
   await bukaLipatan(p);
   await p.waitForFunction(() => document.querySelectorAll("#reg-prov option").length > 2);
   ok(await p.locator("#reg-prov option").count() === 4, "daftar provinsi SIGI dimuat");

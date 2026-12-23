@@ -275,6 +275,7 @@ test("atribut Satu Peta dan PU: kolom petugas, pengelola perorangan, dan kolom t
   const pu = { OBJECTID: 1, uid: "1", creator: "Budi", updater: "Budi", foto: "a.jpg", name: "Pos A", nm_balai: "BBWS X", ws_id: 3, last_sync: "x", pengelola_name: "BBWS X" };
   assert.deepStrictEqual(G.cleanAttrs(pu), [["Nama", "Pos A"], ["Balai pengelola", "BBWS X"], ["Pengelola", "BBWS X"]]);
   assert.deepStrictEqual(G.cleanAttrs({ nama_desa: "D", nama_pengelola: "Budi", nama_kelompok: "KTH A", tipehak: "HM", nib: "001", kdppum: "32", kdpkab: "01" }), [["Desa/kelurahan", "D"], ["Nama kelompok", "KTH A"], ["Jenis hak", "HM"]]);
+  assert.deepStrictEqual(G.cleanAttrs({ shp_kk_4bz: "CA", shp_kk_4_1: "CA X", shp_kk_4_2: "Aceh", shp_kk_4_3: "1", shp_kk_4_4: "2", shp_kk_4_5: "BKSDA Aceh", shp_kk_4_6: "3", sheet1__sk: "SK.1", sheet1__lu: "9" }).map(r => r[0]), ["Fungsi kawasan", "Nama kawasan", "Provinsi", "Unit pengelola", "Nomor dan tanggal SK"]);
   assert.deepStrictEqual(G.cleanAttrs({ kode_das: "1", kd_ruas: "2" }), [["Kode DAS", "1"], ["kd_ruas", "2"]]);
 });
 
