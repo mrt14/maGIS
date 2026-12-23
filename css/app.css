@@ -108,7 +108,7 @@ button.icon-btn { display: flex; align-items: center; justify-content: center; b
   background: linear-gradient(var(--ink), var(--ink)) center / 2px 100% no-repeat, linear-gradient(var(--ink), var(--ink)) center / 100% 2px no-repeat; }
 body.draw-aim #draw-aim { display: block; }
 .draw-bar button { pointer-events: auto; }
-.draw-bar p { flex: 1 1 14rem; max-width: 26rem; }
+.draw-bar p { flex: 1 1 100%; max-width: 34rem; }
 .sheet-grip { display: none; }
 .tool-grid button[aria-pressed=true] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 700; }
 .kv { display: grid; grid-template-columns: auto 1fr; gap: 2px var(--space-md); }
