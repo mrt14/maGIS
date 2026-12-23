@@ -445,7 +445,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.fill("#gpt-search", "");
   ok(await p.locator("#gpt-status").textContent() === stAwal && await p.locator("#gpt-list input[type=checkbox]").count() === nBefore, "kosongkan pencarian: daftar sumber kembali");
   await p.selectOption("#gpt-preset", "lahan");
-  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 5 && /Penutupan lahan 2025[\s\S]*Penutupan lahan 2024[\s\S]*Pelepasan kawasan hutan/.test(await p.locator("#gpt-list").innerText()), "tema Penggunaan lahan: penutupan lahan 2025 dan 2024 serta pelepasan kawasan hutan");
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 6 && /Penutupan lahan 2025[\s\S]*Penutupan lahan 2024[\s\S]*Pelepasan kawasan hutan/.test(await p.locator("#gpt-list").innerText()), "tema Penggunaan lahan: penutupan lahan 2025 dan 2024 serta pelepasan kawasan hutan");
   await p.selectOption("#gpt-preset", "batas");
   ok(await p.locator("#gpt-list input[type=checkbox]").count() === 17 && /ZEE[\s\S]*kewenangan/i.test(await p.locator("#gpt-list").innerText()) && /provinsi[\s\S]*kabupaten[\s\S]*kecamatan[\s\S]*1\.419 desa/i.test(await p.locator("#gpt-list").innerText()), "tema batas: 17 layer dari RBI dan Satu Peta, cakupan desa disebut");
   ok(await p.evaluate(() => App.config.geoportals.reduce((n, g) => n + g.items.length, 0) === App.config.themes.reduce((n, t) => n + App.config.geoportals.reduce((m, g) => m + g.items.filter(l => (l.theme || g.theme) === t.id).length, 0), 0)), "setiap layer masuk tepat satu tema");
@@ -458,7 +458,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   console.log("Geoportal Satu Peta BIG: kelautan dan tata ruang laut");
   const sreqs = []; p.on("request", r => { if (/kspservices\.big\.go\.id.*\/export\?/.test(r.url())) sreqs.push(decodeURIComponent(r.url())); });
   await p.selectOption("#gpt-preset", "laut");
-  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 10 && /Wilayah adat di perairan laut[\s\S]*RTRL nasional/.test(await p.locator("#gpt-list").innerText()), "tema Kelautan: 10 layer");
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 12 && /Wilayah adat di perairan laut[\s\S]*RTRL nasional/.test(await p.locator("#gpt-list").innerText()), "tema Kelautan: 12 layer");
   await p.locator("#gpt-list label", { hasText: "RTRL nasional" }).locator("input").check();
   await p.waitForTimeout(500);
   ok(sreqs.length > 0 && sreqs.every(u => /satupeta\/rest\/services\/PUBLIK\/PERENCANAAN_RUANG\/MapServer\/export\?/.test(u) && /layers=show:103(&|$)/.test(u)), "ubin RTRL memakai layanan PERENCANAAN_RUANG dan grup 103");
@@ -470,7 +470,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   console.log("Geoportal ESDM Badan Geologi (ArcGIS MapServer)");
   const ereqs = []; p.on("request", r => { if (/geoportal\.esdm\.go\.id.*\/export\?/.test(r.url())) ereqs.push(r.url()); });
   await p.selectOption("#gpt-preset", "geologi");
-  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 11, "tema Geologi dan energi: 11 layer");
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 15, "tema Geologi dan energi: 15 layer");
   await p.selectOption("#gpt-preset", "bencana");
   await p.locator("#gpt-list label", { hasText: "Patahan aktif, skala besar" }).locator("input").check();
   await p.waitForTimeout(500);
@@ -480,7 +480,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   console.log("Geoportal Kementerian PU (SIGI)");
   const preqs = []; p.on("request", r => { if (/sigi\.pu\.go\.id.*\/export\?/.test(r.url())) preqs.push(r.url()); });
   await p.selectOption("#gpt-preset", "prasarana");
-  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 16, "tema Prasarana: 16 layer");
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 19, "tema Prasarana: 19 layer");
   ok(!/pegawai|swadaya|stunting|miskin|vehicle/i.test(await p.locator("#gpt-list").innerText()), "tidak ada layanan data pribadi atau internal di preset PU");
   await p.locator("#gpt-list label", { hasText: "RTRWN: rencana pola ruang" }).locator("input").check();
   await p.waitForTimeout(500);

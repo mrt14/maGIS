@@ -1,7 +1,7 @@
 /* maGIS — konfigurasi. Dimuat pertama; tanpa ketergantungan. */
 window.App = window.App || {};
 App.config = {
-  version: "0.2.59",
+  version: "0.2.60",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -137,7 +137,7 @@ App.config = {
     ["amblesan", "subsiden", "penurunan muka tanah"],
     ["konservasi", "taman nasional"]
   ],
-  // Tampilan database geoportal per tema (v0.2.59). Sumber tetap didefinisikan di geoportals; tiap sumber punya theme dan agency,
+  // Tampilan database geoportal per tema (v0.2.60). Sumber tetap didefinisikan di geoportals; tiap sumber punya theme dan agency,
   // item boleh menimpanya. Judul kelompok di daftar = grup item + nama instansi.
   themes: [
     { id: "batas", name: "Batas administrasi dan negara" },
@@ -307,7 +307,7 @@ App.config = {
         { group: "Versi Satu Peta", name: "Penetapan kawasan hutan, 1:50.000 (Satu Peta)", path: "KEHUTANAN", layers: [0] },
         { theme: "bencana", group: "Versi Satu Peta", name: "Rawan erosi (ton/ha/tahun) (Satu Peta)", path: "KEHUTANAN", layers: [14] }
       ] },
-    // Satu Peta, layanan SUMBER_DAYA_ALAM_DAN_LINGKUNGAN (23 Des 2026), layer 0 sampai 24. Kembar dengan layer yang sudah ada,
+    // Satu Peta, layanan SUMBER_DAYA_ALAM_DAN_LINGKUNGAN (23 Des 2026), layer 0 sampai 46. Tambahan 25+: kembar 27, 42, 43, 44, 45; 35 rusak; 40 identik dengan 39. Kembar dengan layer yang sudah ada,
     // tidak dipakai: 0, 7, 8, 10 sampai 14, 23. Kosong atau nyaris kosong: 4, 7, 22 (satu objek).
     { id: "satupeta-sda", theme: "geologi", agency: "Satu Peta, Badan Informasi Geospasial", name: "Satu Peta BIG: sumber daya alam", short: "Satu Peta", type: "map",
       publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial",
@@ -327,7 +327,17 @@ App.config = {
         { theme: "geologi", name: "Potensi energi angin", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [19] },
         { theme: "geologi", name: "Potensi energi matahari", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [20] },
         { theme: "geologi", name: "Sumber daya mineral logam (titik)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [24] },
-        { theme: "laut", name: "Wilayah pengelolaan perikanan (WPPNRI)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [21] }
+        { theme: "laut", name: "Wilayah pengelolaan perikanan (WPPNRI)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [21] },
+        { theme: "geologi", name: "Sumber daya mineral non logam (titik)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [25] },
+        { theme: "geologi", name: "Sumber daya batubara (titik)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [26] },
+        { theme: "geologi", name: "Sistem lahan morfologi", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [28] },
+        { theme: "geologi", name: "Morfometri bentang lahan (kelas lereng)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [29] },
+        { theme: "prasarana", name: "Potensi desa per kecamatan, 2020 (rincian lewat klik titik)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [30] },
+        { theme: "prasarana", name: "Kawasan cagar budaya, 2017", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [31] },
+        { theme: "prasarana", name: "Sebaran lokasi cagar budaya, 2017 (titik)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [32] },
+        { theme: "lahan", name: "Lahan baku sawah, 1:50.000 (perbesar peta)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [36] },
+        { theme: "laut", name: "Pemantauan sampah laut, 2020 (17 titik)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [39] },
+        { theme: "laut", name: "Kerentanan pesisir, garis pantai (kelas lewat klik titik)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [46] }
       ] },
     // Kementerian PU (eks-PUPR): SIGI serverpu. CORS memantulkan asal halaman. Server memuat ribuan layanan, termasuk
     // layanan uji dan data internal; hanya layanan prasarana publik yang dipilih di sini. Diuji 20 Des 2026.
