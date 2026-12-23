@@ -52,10 +52,11 @@
   function addLayer(key, label, ids, src) {
     var it = items[key] || (items[key] = { on: false, layer: null, name: label, cite: null });
     var img = src && src.kind === "image" ? src : null, url = src ? src.url : svc.url;
-    it.cite = { publisher: svc.publisher, title: label + (img ? " (layanan citra ArcGIS)" : " (layanan peta ArcGIS)"), url: url };
+    var pub = (src && src.publisher) || svc.publisher;
+    it.cite = { publisher: pub, title: label + (img ? " (layanan citra ArcGIS)" : " (layanan peta ArcGIS)"), url: url };
     it.url = url; it.ids = ids || null; it.legendIds = (src && src.legend) || null; it.kind = img ? "image" : "map"; it.name = label;
     if (!it.layer) {
-      var errs = 0, loads = 0, o = parseFloat($("#gpt-op-all").value), lo = { zIndex: 6, opacity: o, maxZoom: 19, attribution: esc(svc.publisher) };
+      var errs = 0, loads = 0, o = parseFloat($("#gpt-op-all").value), lo = { zIndex: 6, opacity: o, maxZoom: 19, attribution: esc(pub) };
       it.layer = img ? new ImgExport(img.url, img.fn, lo) : new ArcExport(url, ids, lo);
       it.layer.on("tileload", function () { loads++; });
       it.layer.on("tileerror", function () { errs++; });
@@ -65,7 +66,7 @@
       });
     }
     it.layer.addTo(A.map); it.on = true; A.updateBadges(); ovFill();
-    A.log("layer", "Mengaktifkan " + label, { sumber: svc.publisher, layanan: url });
+    A.log("layer", "Mengaktifkan " + label, { sumber: pub, layanan: url });
   }
 
   function renderList(j, filter) {
@@ -131,12 +132,12 @@
       row.innerHTML = "<label><input type='checkbox' " + (items[k] && items[k].on ? "checked" : "") + "> " + esc(l.name) + "</label><span class='meta' id='gl-st-" + k + "'></span>" + legendHTML(p, l);
       var cb = row.querySelector("input"), lg = row.querySelector(".gl-legend");
       if (lg) lg.hidden = !cb.checked;
-      if (lg && cb.checked && p.type === "map") fillServerLegend(lg, p.base + "/" + l.path + "/MapServer", l.name, l.legend || l.layers);
+      if (lg && cb.checked && p.type === "map") fillServerLegend(lg, (l.base || p.base) + "/" + l.path + "/MapServer", l.name, l.legend || l.layers);
       cb.addEventListener("change", function () {
         if (lg) lg.hidden = !cb.checked;
-        var url = p.base + "/" + l.path + (p.type === "map" ? "/MapServer" : "/ImageServer");
+        var url = (l.base || p.base) + "/" + l.path + (p.type === "map" ? "/MapServer" : "/ImageServer");
         if (cb.checked && p.type === "map" && lg && !lg.dataset.done) fillServerLegend(lg, url, l.name, l.legend || l.layers);
-        if (cb.checked) { note("gl-st-" + k, "Memuat… server bisa lambat."); addLayer(k, p.short + ": " + l.name, l.layers || null, { kind: p.type === "map" ? "map" : "image", url: url, fn: l.fn, legend: l.legend || null }); }
+        if (cb.checked) { note("gl-st-" + k, "Memuat… server bisa lambat."); addLayer(k, p.short + ": " + l.name, l.layers || null, { kind: p.type === "map" ? "map" : "image", url: url, fn: l.fn, legend: l.legend || null, publisher: l.publisher || null }); }
         else if (items[k]) { A.map.removeLayer(items[k].layer); items[k].on = false; note("gl-st-" + k, ""); A.updateBadges(); ovFill(); }
       });
       box.appendChild(row);

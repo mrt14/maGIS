@@ -292,8 +292,13 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   console.log("Geoportal Kemenhut eks-KLHK (ArcGIS MapServer)");
   const kreqs = []; p.on("request", r => { if (/planologi.*\/export\?/.test(r.url())) kreqs.push(r.url()); });
   await p.selectOption("#gpt-preset", "kemenhut-ipsdh");
-  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 38, "38 layer Kemenhut tampil");
-  ok(JSON.stringify(await p.locator("#gpt-list .gl-group").allInnerTexts()) === JSON.stringify(["Kawasan hutan", "Penggunaan lahan (PL)", "Perizinan dan pemanfaatan hutan", "Deforestasi, reforestasi, dan lahan kritis", "Kebakaran hutan dan lahan", "Hutan sosial", "Konservasi dan biodiversitas", "FOLU, REDD+, dan emisi", "Vegetasi dan reforestasi", "PIPPIB, PIAPS, dan DAS", "Lainnya"]), "layer Kemenhut dikelompokkan; Kawasan hutan, Penggunaan lahan, Perizinan berurutan");
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 40, "40 layer Kemenhut tampil");
+  const greqs = []; const gOn = r => { if (/kspservices\.big\.go\.id.*SUMBER_DAYA_ALAM_DAN_LINGKUNGAN\/MapServer\/export\?/.test(r.url())) greqs.push(decodeURIComponent(r.url())); }; p.on("request", gOn);
+  await p.getByRole("checkbox", { name: /^KHG: kesatuan hidrologis gambut/ }).check();
+  await p.waitForTimeout(500);
+  ok(greqs.length > 0 && greqs.every(u => /layers=show:37(&|$)/.test(u)) && (await p.evaluate(() => App.activeCites())).some(c => /Sekretariat Kebijakan Satu Peta[\s\S]*Kemenhut: KHG/.test(c)), "KHG di preset Kementerian Kehutanan memakai server Satu Peta dan sitasinya menyebut Satu Peta");
+  await p.getByRole("checkbox", { name: /^KHG: kesatuan hidrologis gambut/ }).uncheck(); p.off("request", gOn);
+  ok(JSON.stringify(await p.locator("#gpt-list .gl-group").allInnerTexts()) === JSON.stringify(["Kawasan hutan", "Penggunaan lahan (PL)", "Perizinan dan pemanfaatan hutan", "Deforestasi, reforestasi, dan lahan kritis", "Kebakaran hutan dan lahan", "Gambut", "Hutan sosial", "Konservasi dan biodiversitas", "FOLU, REDD+, dan emisi", "Vegetasi dan reforestasi", "PIPPIB, PIAPS, dan DAS", "Lainnya"]), "layer Kemenhut dikelompokkan; Kawasan hutan, Penggunaan lahan, Perizinan berurutan");
   ok(/KHKP[\s\S]*KHDTK[\s\S]*KPHK[\s\S]*KPHP dan KPHL[\s\S]*Blok kawasan konservasi[\s\S]*PKK[\s\S]*Penggunaan lahan \(PL\)/.test(await p.locator("#gpt-list").innerText()), "grup Kawasan hutan memuat KHKP, KHDTK, KPHK, KPHP/KPHL, Blok KK, PKK");
   ok(/Penggunaan lahan \(PL\)[\s\S]*Penutupan lahan 2025[\s\S]*Penutupan lahan 2024[\s\S]*Pelepasan kawasan hutan[\s\S]*Deforestasi, reforestasi/.test(await p.locator("#gpt-list").innerText()), "grup Penggunaan lahan memuat penutupan lahan 2025 dan 2024 serta pelepasan kawasan hutan");
   ok(/Perizinan dan pemanfaatan hutan[\s\S]*PAPH[\s\S]*PPHD[\s\S]*PPHKm[\s\S]*PPHTR[\s\S]*PPKH: persetujuan[\s\S]*PPKH eksplorasi[\s\S]*PPTPKH[\s\S]*PBPH[\s\S]*Deforestasi, reforestasi/.test(await p.locator("#gpt-list").innerText()), "grup Perizinan dan pemanfaatan hutan memuat PAPH, PPHD, PPHKm, PPHTR, PPKH, PPKH eksplorasi, PPTPKH");
@@ -396,7 +401,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   console.log("Geoportal Satu Peta BIG: kelautan dan tata ruang laut");
   const sreqs = []; p.on("request", r => { if (/kspservices\.big\.go\.id.*\/export\?/.test(r.url())) sreqs.push(decodeURIComponent(r.url())); });
   await p.selectOption("#gpt-preset", "satupeta-kelautan");
-  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 10 && JSON.stringify(await p.locator("#gpt-list .gl-group").allInnerTexts()) === JSON.stringify(["Konservasi", "Tata ruang laut dan zonasi", "Gambut"]), "10 layer Satu Peta dalam tiga grup, termasuk KHG dan FEG");
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 8 && JSON.stringify(await p.locator("#gpt-list .gl-group").allInnerTexts()) === JSON.stringify(["Konservasi", "Tata ruang laut dan zonasi"]), "8 layer KKP (Satu Peta) dalam dua grup; KHG dan FEG pindah ke Kementerian Kehutanan");
   await p.locator("#gpt-list label", { hasText: "RTRL nasional" }).locator("input").check();
   await p.waitForTimeout(500);
   ok(sreqs.length > 0 && sreqs.every(u => /satupeta\/rest\/services\/PUBLIK\/PERENCANAAN_RUANG\/MapServer\/export\?/.test(u) && /layers=show:103(&|$)/.test(u)), "ubin RTRL memakai layanan PERENCANAAN_RUANG dan grup 103");
