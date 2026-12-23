@@ -307,15 +307,15 @@ test("bahasa: bawaan Indonesia, App.t tidak mengubah apa pun", () => {
 test("bahasa: tiap nama, kelompok, keterangan, dan catatan layer punya padanan Inggris", () => {
   const { A, C, t } = muatI18n(), exact = A.en.exact, kurang = new Set();
   // Potongan tanpa padanan hanya boleh berupa nama diri, singkatan, angka, tahun, atau skala.
-  const NAMA = /^(Terrain Tiles|SRTM|BNPB|GFW|Allen Coral Atlas|GBIF|BMKG|USGS|RainViewer|NASA GIBS|OpenStreetMap|OpenTopoMap|Esri|PuSGeN 2024|PetaBencana\.id|CEPF 2016|MODIS Terra|VIIRS SNPP|WDPA|Global Forest Watch \(WRI\)|Global Mangrove Watch v3|Protected Planet|Sentinel-2, EOX|UNEP-WCMC|Global|Indonesia|Mangrove|\d+ k?m|Hansen\/UMD|VIIRS|1:[\d.]+|[\d.,:\/ -]+)$/;
+  const NAMA = /^(NASA|MERRA-2|MODIS Aqua|GLDAS|IGBP|0-10 cm|°C|Terrain Tiles|SRTM|BNPB|GFW|Allen Coral Atlas|GBIF|BMKG|USGS|RainViewer|NASA GIBS|OpenStreetMap|OpenTopoMap|Esri|PuSGeN 2024|PetaBencana\.id|CEPF 2016|MODIS Terra|VIIRS SNPP|WDPA|Global Forest Watch \(WRI\)|Global Mangrove Watch v3|Protected Planet|Sentinel-2, EOX|UNEP-WCMC|Global|Indonesia|Mangrove|\d+ k?m|Hansen\/UMD|VIIRS|1:[\d.]+|[\d.,:\/ -]+)$/;
   const cek = s => String(s || "").split(" · ").forEach(x => { if (x && !(x in exact) && t(x) === x && !NAMA.test(x)) kurang.add(x); });
   const kalimat = s => String(s || "").replace(/([.?!])\s+(?=[A-Z]|maGIS )/g, "$1\n").split("\n").forEach(x => { if (x && t(x) === x) kurang.add(x); });
-  for (const th of C.themes) cek(th.name);
+  for (const th of C.themes.concat(C.katalogGlobal)) cek(th.name);
   for (const k in C.agencyShort) { cek(k); cek(C.agencyShort[k]); }
   for (const th in C.katalog) for (const [topic, rows] of C.katalog[th]) { cek(topic); for (const [, label, info] of rows) { cek(label); cek(info); } }
   for (const kat of [C.katalogPantauan, C.katalogDasar]) for (const [topic, rows] of kat) { cek(topic); for (const [, label, info] of rows) { cek(label); cek(info); } }
   for (const l of C.layers) { kalimat(l.note); kalimat(l.legend); for (const k in l.meta) cek(l.meta[k]); }
-  for (const p of C.geoportals) { kalimat(p.note); cek(p.agency); for (const l of p.items || []) { kalimat(l.note); cek(l.agency); if (typeof l.legend === "string") cek(l.legend); (l.keys || []).forEach(k => cek(k[1])); } }
+  for (const p of C.geoportals) { kalimat(p.note); cek(p.agency); for (const l of p.items || []) { kalimat(l.note); cek(l.agency); cek(l.unit); if (typeof l.legend === "string") cek(l.legend); (l.keys || []).forEach(k => cek(k[1])); } }
   for (const f of C.facilities) cek(f.name);
   assert.deepStrictEqual([...kurang], [], "tambahkan padanannya di js/en.js");
 });
@@ -467,4 +467,26 @@ test("Emisi gambut FAO: skala satu gas sama di kedua lahan, faktor ubah benar, l
   const p = muatI18n().C.geoportals.find(x => x.id === "fao-gambut"); assert.strictEqual(p.items.length, 4); assert.match(p.note, /CC BY 4\.0/); assert.match(p.note, /IPCC 2013/);
   assert.strictEqual(p.items[0].keys, p.items[1].keys); assert.strictEqual(p.items[2].keys, p.items[3].keys); assert.strictEqual(p.items[0].scale, 1); assert.strictEqual(p.items[2].scale, 1000);
   p.items.forEach(l => { assert.match(l.url, /^https:\/\/storage\.googleapis\.com\/fao-gismgr-faostat-data\/.*DRAINED-GHG-(CROP|GRASS)-(CO2|N2O)\/FAOSTAT\.DRAINED-GHG-\1-\2\.2025\.tif$/); l.keys.slice(1, -1).forEach((k, i) => assert.ok(k[2] > l.keys[i][2])); });
+});
+
+test("katalog global: periode GIBS dari server, tanpa rentang sisa produksi", () => {
+  const x = d => "<Domain>" + d + "</Domain>";
+  assert.deepStrictEqual(G.gibsPeriods(x("2000-04-17/2000-04-17/P1M,2025-11-01/2026-02-01/P1M,2025-06-04/2025-06-04/P1M,2026-01-01/2026-01-01/P1M")), ["2025-11", "2025-12", "2026-01", "2026-02"]);
+  assert.deepStrictEqual(G.gibsPeriods(x("2022-01-01/2024-01-01/P1Y"), true), ["2022", "2023", "2024"]); assert.deepStrictEqual(G.gibsPeriods("<html>"), []);
+});
+test("deret waktu iklim: satuan bulanan, bulan ke-13, data kosong, dan bulan tidak lengkap", () => {
+  const p = G.powerMonthly({ properties: { parameter: { T2M: { 202402: 26, 202413: 27, 202403: -999 }, PRECTOTCORR: { 202402: 10, 202413: 9, 202403: -999 }, RH2M: { 202402: 80 }, WS10M: {}, ALLSKY_SFC_SW_DWN: { 202402: -999 } } } });
+  assert.deepStrictEqual(p, [{ m: "2024-02", suhu: 26, hujan: 290, rh: 80, angin: null, surya: null }]); assert.throws(() => G.powerMonthly({}), /berubah/);
+  const time = [], t = [], h = []; for (let d = 1; d <= 31 + 28; d++) { time.push(d <= 31 ? "2025-01-" + String(d).padStart(2, "0") : "2025-02-" + String(d - 31).padStart(2, "0")); t.push(d <= 31 ? 26 : 28); h.push(d === 40 ? null : 2); }
+  assert.deepStrictEqual(G.meteoMonthly({ daily: { time, temperature_2m_mean: t, precipitation_sum: h } }).map(r => [r.m, r.suhu, r.hujan]), [["2025-01", 26, 62], ["2025-02", 28, null]]);
+  const rows = []; for (let m = 1; m <= 12; m++) rows.push({ m: "2024-" + String(m).padStart(2, "0"), suhu: 20 + m, hujan: 100 }); rows.push({ m: "2025-01", suhu: 31, hujan: 300 });
+  assert.deepStrictEqual(G.climYears(rows, "hujan"), [[2024, 1200]]); assert.deepStrictEqual(G.climYears(rows, "suhu"), [[2024, 26.5]]); assert.strictEqual(G.climMonths(rows, "hujan")[0], 200); assert.strictEqual(G.climMonths(rows, "suhu")[11], 32);
+});
+test("katalog global: tiap layer punya periode, legenda lengkap, dan kelas unik", () => {
+  const { C } = muatI18n(), ids = C.katalogGlobal.map(t => t.id), ps = C.geoportals.filter(p => ids.includes(p.theme)); assert.strictEqual(ids.join(), "iklim,tutupan");
+  ps.forEach(p => p.items.forEach(l => { assert.ok(l.note || p.note, l.name); assert.match(l.step, /^(bulan|tahun)$/); if (l.ramp) { assert.strictEqual(l.ramp.length, l.ticks.length, l.name); assert.ok(l.unit); } else { assert.strictEqual(new Set(l.keys.map(k => k[0])).size, l.keys.length, l.name); } }));
+  assert.ok(!C.themes.some(t => ids.includes(t.id)));
+});
+test("kelas indeks InaRISK di klik titik sama dengan kelas di hitung luas", () => {
+  const b = [0, 1 / 3, 2 / 3]; assert.deepStrictEqual([0, 0.2, 0.33, 0.34, 0.5, 0.66, 0.67, 1, -1].map(v => G.classOf(v, b)), [0, 0, 0, 1, 1, 1, 2, 2, -1]);
 });

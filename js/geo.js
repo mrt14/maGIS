@@ -652,6 +652,46 @@
     } catch (x) { throw bad(); }
     return out;
   };
+  // Kelas = batas bawah tertinggi yang tidak melebihi v; -1 bila di bawah batas pertama.
+  G.classOf = function (v, breaks) { for (var i = breaks.length - 1; i >= 0; i--) if (v >= breaks[i]) return i; return -1; };
+  // Periode yang tersedia dari DescribeDomains GIBS: ["2026-11", ...] atau ["2024", ...], urut naik. Rentang yang tidak mulai tanggal 1 (sisa produksi NASA) dilewati.
+  G.gibsPeriods = function (xml, yearly) {
+    var m = /<Domain>([^<]*)<\/Domain>/.exec(xml), seen = {}, out = []; if (!m) return out;
+    m[1].split(",").forEach(function (r) {
+      var q = /^(\d{4})-(\d\d)-01\/(\d{4})-(\d\d)-01\/P1[MY]$/.exec(r.trim()); if (!q || (yearly && q[2] !== "01")) return;
+      for (var i = q[1] * 12 + +q[2] - 1, e = q[3] * 12 + +q[4] - 1; i <= e; i += yearly ? 12 : 1) { var k = Math.floor(i / 12) + (yearly ? "" : "-" + String(i % 12 + 1).padStart(2, "0")); if (!seen[k]) { seen[k] = 1; out.push(k); } }
+    });
+    return out.sort();
+  };
+  function monthDays(m) { return new Date(Date.UTC(+m.slice(0, 4), +m.slice(5), 0)).getUTCDate(); }
+  // NASA POWER bulanan: [{m, suhu, hujan (mm per bulan), rh, angin, surya}]. -999 = kosong; bulan ke-13 = rata-rata tahunan, dilewati.
+  G.powerMonthly = function (j) {
+    var p = j && j.properties && j.properties.parameter; if (!p || !p.T2M) throw new Error("respons NASA POWER berubah");
+    var g = function (n, k) { var v = p[n] && p[n][k]; return typeof v === "number" && v > -900 ? v : null; };
+    return Object.keys(p.T2M).filter(function (k) { return /^\d{4}(0[1-9]|1[0-2])$/.test(k); }).sort().map(function (k) {
+      var m = k.slice(0, 4) + "-" + k.slice(4), h = g("PRECTOTCORR", k);
+      return { m: m, suhu: g("T2M", k), hujan: h == null ? null : h * monthDays(m), rh: g("RH2M", k), angin: g("WS10M", k), surya: g("ALLSKY_SFC_SW_DWN", k) };
+    }).filter(function (r) { return r.suhu != null || r.hujan != null; });
+  };
+  // Open-Meteo harian menjadi bulanan. Peubah yang kosong sehari saja di satu bulan tidak dihitung untuk bulan itu.
+  G.meteoMonthly = function (j) {
+    var d = j && j.daily; if (!d || !Array.isArray(d.time)) throw new Error("respons Open-Meteo berubah");
+    var F = { suhu: "temperature_2m_mean", hujan: "precipitation_sum", rh: "relative_humidity_2m_mean", angin: "wind_speed_10m_mean", surya: "shortwave_radiation_sum" }, by = {};
+    d.time.forEach(function (t, i) { var m = t.slice(0, 7), o = by[m] || (by[m] = {}); Object.keys(F).forEach(function (k) { var v = d[F[k]] && d[F[k]][i]; if (typeof v === "number") { o[k] = o[k] || [0, 0]; o[k][0] += v; o[k][1]++; } }); });
+    return Object.keys(by).sort().map(function (m) { var r = { m: m }; Object.keys(F).forEach(function (k) { var o = by[m][k]; r[k] = o && o[1] === monthDays(m) ? (k === "hujan" ? o[0] : o[0] / o[1]) : null; }); return r; })
+      .filter(function (r) { return r.suhu != null || r.hujan != null; });
+  };
+  // [[tahun, nilai]] untuk tahun yang lengkap 12 bulan; hujan dijumlah, lainnya dirata-rata.
+  G.climYears = function (rows, k) {
+    var y = {}; rows.forEach(function (r) { if (r[k] != null) (y[r.m.slice(0, 4)] = y[r.m.slice(0, 4)] || []).push(r[k]); });
+    return Object.keys(y).sort().filter(function (q) { return y[q].length === 12; }).map(function (q) { var s = y[q].reduce(function (a, b) { return a + b; }, 0); return [+q, k === "hujan" ? s : s / 12]; });
+  };
+  // Rata-rata tiap bulan kalender (12 nilai, null bila kosong).
+  G.climMonths = function (rows, k) {
+    var s = []; for (var i = 0; i < 12; i++) s.push([0, 0]);
+    rows.forEach(function (r) { if (r[k] != null) { var c = s[+r.m.slice(5) - 1]; c[0] += r[k]; c[1]++; } });
+    return s.map(function (c) { return c[1] ? c[0] / c[1] : null; });
+  };
   // Luas (m2) piksel selebar r derajat di lintang tengah lat, elipsoid WGS84.
   G.cellM2 = function (lat, r) {
     var a = 6378137, e2 = 0.00669437999014, d = Math.PI / 180, s = Math.sin(lat * d), w = 1 - e2 * s * s;

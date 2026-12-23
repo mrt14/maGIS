@@ -5,7 +5,7 @@ App.DEM_CITE = { publisher: "Mapzen; U.S. Geological Survey; National Oceanic an
 // GEM-15 v1.1 (eksperimental, pracetak doi:10.31223/X55N75): dipakai profil garis dan statistik area. Atribusi wajib: "This dataset is produced by Google".
 App.GEM_CITE = { publisher: "Google Research", title: "GEM-15 v1.1: Near-Global Surface and Terrain Elevation Models (15 m). This dataset is produced by Google. CC BY 4.0", url: "https://doi.org/10.31223/X55N75" };
 App.config = {
-  version: "0.3.7",
+  version: "0.4.0",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -179,7 +179,11 @@ App.config = {
     ["kelautan", "laut", "pelayaran", "terumbu"],
     ["terumbu", "karang", "coral", "lamun", "padang lamun", "seagrass", "habitat dasar", "bentik"],
     ["tata ruang", "rtrw", "rtrl", "rzkaw"],
-    ["tutupan", "penutupan", "penggunaan lahan"],
+    ["tutupan", "penutupan", "penggunaan lahan", "land cover", "landcover"],
+    ["iklim", "climate", "merra", "reanalisis"],
+    ["suhu", "temperatur", "panas"],
+    ["hujan", "curah hujan", "presipitasi"],
+    ["vegetasi", "ndvi", "kehijauan"],
     ["sungai", "das", "bendungan"],
     ["batas", "administrasi"],
     ["sampah", "tpa"],
@@ -197,6 +201,11 @@ App.config = {
     { id: "laut", name: "Kelautan dan pesisir" },
     { id: "air", name: "Air" },
     { id: "prasarana", name: "Prasarana dan tata ruang" }
+  ],
+  // Katalog data global (v0.4.0): di bawah database geoportal, tidak ikut daftar tema instansi. Sumbernya tetap di geoportals.
+  katalogGlobal: [
+    { id: "iklim", name: "Iklim" },
+    { id: "tutupan", name: "Tutupan lahan" }
   ],
   geoportals: [
     // Batas wilayah: pengganti preset BIG (geoservices.big.go.id tidak menjawab dari luar, 20 Des 2026).
@@ -476,6 +485,37 @@ App.config = {
     // Sengaja tidak dipakai: layanan berisi data rumah tangga atau pegawai (rumah swadaya, rumah terdampak, data pegawai,
     // sasaran stunting/miskin) dan pelacakan kendaraan.
     // Ubin siap pakai Global Forest Watch (bukan ArcGIS): hanya digambar, tanpa baca atribut.
+    // Katalog global, NASA GIBS (24 Des 2026): ubin gambar tanpa kunci. Bulan yang tersedia dibaca dari DescribeDomains (CORS *).
+    // Warna legenda diambil dari colormap GIBS v1.3; Kelvin dan kg/m2/detik diubah ke derajat Celsius dan mm/hari hanya di legenda.
+    { id: "gibs-iklim", theme: "iklim", agency: "NASA", name: "NASA GIBS: iklim bulanan", short: "NASA", type: "gibs", publisher: "NASA Global Imagery Browse Services (GIBS), EOSDIS",
+      note: "Data global berkotak kasar: cocok untuk membandingkan antarwilayah atau antarbulan, bukan antardesa. Warna mengikuti skala NASA untuk seluruh dunia, jadi perbedaan di dalam Indonesia terlihat tipis.",
+      items: [
+        { name: "Suhu udara 2 m, rata-rata bulanan (MERRA-2)", path: "MERRA2_2m_Air_Temperature_Monthly", level: 6, step: "bulan", unit: "°C", ramp: ["#fdbb6c", "#fba55c", "#f7844d", "#f26a43", "#e35349", "#d6404e"], ticks: [10, 15, 20, 25, 30, 35] },
+        { name: "Curah hujan, rata-rata bulanan (MERRA-2)", path: "MERRA2_Precipitation_Bias_Corrected_Monthly", level: 6, step: "bulan", unit: "mm per hari", ramp: ["#e4f4f8", "#ccece6", "#9ad8c9", "#66c2a4", "#42ae77", "#238c46", "#016d2c"], ticks: [0, 3, 6, 9, 12, 15, 18] },
+        { name: "Kecepatan angin permukaan, rata-rata bulanan (MERRA-2)", path: "MERRA2_Surface_Wind_Speed_Monthly", level: 6, step: "bulan", unit: "m/detik", ramp: ["#5e4fa2", "#4da6b0", "#8bd0a4", "#cbea9d", "#f3faad", "#feeda2"], ticks: [1, 3, 5, 7, 9, 11] },
+        { name: "Suhu permukaan tanah siang, bulanan (MODIS Terra)", path: "MODIS_Terra_L3_Land_Surface_Temp_Monthly_Day", level: 6, step: "bulan", unit: "°C", ramp: ["#95ff00", "#d7ff00", "#fff100", "#ffbe00", "#ff8800"], ticks: [10, 20, 30, 40, 50],
+          note: "Suhu permukaan tanah, atap, atau tajuk yang terukur satelit sekitar pukul 10.30, bukan suhu udara. Hanya hari tanpa awan yang terhitung." },
+        { name: "Suhu permukaan laut siang, bulanan (MODIS Aqua)", path: "MODIS_Aqua_L3_SST_Thermal_4km_Day_Monthly", level: 6, step: "bulan", unit: "°C", ramp: ["#78d300", "#f8f500", "#ffaf00", "#fa6d00", "#e03e00", "#ab1900", "#6b0200"], ticks: [20, 22, 24, 26, 28, 30, 32],
+          note: "Suhu kulit laut yang terukur satelit pada hari tanpa awan. Dekat pantai dan di danau kurang andal." },
+        { name: "Kelembapan tanah 0-10 cm, bulanan (GLDAS)", path: "GLDAS_Underground_Soil_Moisture_Monthly", level: 6, step: "bulan", unit: "kg air per m²", ramp: ["#eb5f46", "#fdb567", "#f0ec92", "#abdda4", "#4fa9af"], ticks: [5, 15, 25, 35, 45],
+          note: "Hasil model lahan GLDAS Noah, bukan pengukuran. Lahan gambut dan sawah beririgasi tidak digambarkan khusus, jadi di sana kurang andal." }
+      ] },
+    { id: "gibs-lahan", theme: "tutupan", agency: "NASA", name: "NASA GIBS: tutupan lahan", short: "NASA", type: "gibs", publisher: "NASA Global Imagery Browse Services (GIBS), EOSDIS",
+      items: [
+        { name: "Tutupan lahan IGBP tahunan, 500 m (MODIS)", path: "MODIS_Combined_L3_IGBP_Land_Cover_Type_Annual", level: 8, step: "tahun",
+          keys: [["#218a21", "Hutan daun jarum hijau abadi"], ["#31cc31", "Hutan daun lebar hijau abadi"], ["#98cc31", "Hutan daun jarum gugur"], ["#96fa96", "Hutan daun lebar gugur"], ["#8dba8d", "Hutan campuran"], ["#ba8d8d", "Semak rapat"], ["#f5deb3", "Semak jarang"], ["#daeb9d", "Sabana berkayu"], ["#ffd500", "Sabana"], ["#f0b967", "Padang rumput"], ["#4783b5", "Lahan basah permanen"], ["#faef73", "Lahan pertanian"], ["#ff0000", "Permukiman dan lahan terbangun"], ["#999356", "Campuran pertanian dan vegetasi alami"], ["#ffffff", "Salju dan es"], ["#bfbfbd", "Lahan terbuka"], ["#86cae3", "Air"]],
+          note: "Klasifikasi otomatis 500 m untuk seluruh dunia. Kebun sawit dan karet sering terbaca sebagai hutan atau sabana berkayu; jangan dipakai untuk menghitung deforestasi. Hanya gambar, luasnya tidak bisa dihitung di maGIS." },
+        { name: "Kehijauan vegetasi NDVI bulanan, 1 km (MODIS Terra)", path: "MODIS_Terra_L3_NDVI_Monthly", level: 7, step: "bulan", unit: "indeks NDVI", ramp: ["#f1ecec", "#b19883", "#8fb716", "#398700", "#056400", "#003601"], ticks: [0, 0.2, 0.4, 0.6, 0.8, 0.95],
+          note: "Makin tinggi makin hijau dan rapat. NDVI tidak membedakan hutan, sawit, dan sawah yang sedang hijau; awan tebal di musim hujan menurunkan nilainya." }
+      ] },
+    // Esri Living Atlas, layanan terbuka tanpa kunci (CORS memantulkan asal). Data CC BY 4.0; layanannya di bawah ketentuan Esri. Tahun dibaca dari timeInfo.
+    { id: "esri-lulc", theme: "tutupan", agency: "Impact Observatory dan Esri", name: "Sentinel-2 Land Cover", short: "Sentinel-2", type: "image", base: "https://ic.imagery1.arcgis.com/arcgis/rest/services",
+      publisher: "Impact Observatory, Microsoft, dan Esri", credit: "Impact Observatory, Microsoft, dan Esri, CC BY 4.0",
+      note: "Klasifikasi otomatis dari citra Sentinel-2. Kelas pohon mencakup hutan, sawit, karet, dan hutan tanaman, jadi bukan peta hutan. Sawah bisa masuk vegetasi tergenang atau tanaman semusim. Tahun 2017 memakai lebih sedikit citra. Perbedaan antartahun bisa berasal dari klasifikasi, bukan perubahan di lapangan. Lisensi data CC BY 4.0.",
+      items: [
+        { name: "Tutupan lahan Sentinel-2 tahunan, 10 m", path: "Sentinel2_10m_LandCover", step: "tahun",
+          keys: [["#1a5bab", "Air", 1], ["#358221", "Pohon (termasuk sawit dan hutan tanaman)", 2], ["#87d19e", "Vegetasi tergenang", 4], ["#ffdb5c", "Tanaman semusim", 5], ["#ed022a", "Lahan terbangun", 7], ["#ede9e4", "Lahan terbuka", 8], ["#f2faff", "Salju dan es", 9], ["#c8c8c8", "Awan", 10], ["#efcfa8", "Rumput dan semak", 11]] }
+      ] },
     { id: "gfw", theme: "hutan", agency: "Global Forest Watch (WRI)", name: "Global Forest Watch", short: "GFW", type: "xyz", publisher: "Global Forest Watch",
       note: "Data global dari citra satelit, bukan data pemerintah Indonesia. Kehilangan tutupan pohon mencakup panen hutan tanaman dan kebun, jadi tidak sama dengan deforestasi. Lisensi CC BY 4.0.",
       items: [

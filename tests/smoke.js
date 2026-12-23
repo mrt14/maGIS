@@ -537,7 +537,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.selectOption("#gpt-preset", "batas");
   await bukaSemua();
   ok(await p.locator("#gpt-list input[type=checkbox]").count() === 17 && /ZEE[\s\S]*kewenangan/i.test(await p.locator("#gpt-list").innerText()) && /provinsi[\s\S]*kabupaten[\s\S]*kecamatan[\s\S]*1\.419 desa/i.test(await p.locator("#gpt-list").innerText()), "tema batas: 17 layer dari RBI dan Satu Peta, cakupan desa disebut");
-  ok(await p.evaluate(() => App.config.geoportals.reduce((n, g) => n + g.items.length, 0) === App.config.themes.reduce((n, t) => n + App.config.geoportals.reduce((m, g) => m + g.items.filter(l => (l.theme || g.theme) === t.id).length, 0), 0)), "setiap layer masuk tepat satu tema");
+  ok(await p.evaluate(() => App.config.geoportals.reduce((n, g) => n + g.items.length, 0) === App.config.themes.concat(App.config.katalogGlobal).reduce((n, t) => n + App.config.geoportals.reduce((m, g) => m + g.items.filter(l => (l.theme || g.theme) === t.id).length, 0), 0)), "setiap layer masuk tepat satu tema atau kategori katalog global");
   const reqB = p.waitForRequest(r => /satupeta\/rest\/services\/PUBLIK\/BATAS_WILAYAH\/MapServer\/export/.test(r.url()) && /show(:|%3A)3(&|$)/.test(r.url()), { timeout: 8000 }).then(() => true, () => false);
   const kec = p.locator("#gpt-list").getByRole("checkbox", { name: /^Wilayah kecamatan/ });
   await kec.check();

@@ -38,6 +38,7 @@ Unggah isi folder ini (bukan folder pembungkusnya, dan sertakan `.nojekyll`) ke 
 | `js/bps.js`, `js/bpsinti.js`, `js/bpswil.js` | Tab Data BPS: antarmuka, inti pencarian, daftar situs BPS |
 | `js/raster.js` | Layer dari berkas COG global (emisi gambut FAO) |
 | `js/emisi.js` | Total emisi gambut di dalam satu area (GeoTools) |
+| `js/iklim.js` | Deret waktu iklim di satu titik (NASA POWER, ERA5 lewat Open-Meteo) |
 | `js/context.js` | Tujuh kartu "Sekitar titik" |
 | `js/geoportal.js` | Layanan ArcGIS MapServer dan WMS pihak lain (daftar tetap dan alamat kustom) |
 | `js/tools.js` | Gambar, impor, geoprocessing, konverter |

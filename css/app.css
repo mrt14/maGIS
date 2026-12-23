@@ -196,6 +196,11 @@ dialog ul { padding-left: 1.2rem; margin: var(--space-md) 0; display: flex; flex
 .dp-svg text { font-size: 10px; fill: var(--muted); font-variant-numeric: tabular-nums; }
 .dp-grid { stroke: var(--line); }
 .dp-area { fill: var(--brand); opacity: 0.1; }
+.ik-bar { fill: var(--brand); }
+.gl-row > .gl-time { margin: 2px 0 var(--space-xs) 28px; }
+.gl-time[hidden] { display: none; }
+.gl-time select { width: auto; flex: 0 1 auto; }
+#fold-iklim .row select { width: auto; flex: 1 1 90px; }
 .dp-line { fill: none; stroke: var(--brand); stroke-width: 2; stroke-linejoin: round; }
 .dp-cross { stroke: var(--muted); }
 .dp-dot { fill: var(--brand); stroke: var(--panel); stroke-width: 2; }

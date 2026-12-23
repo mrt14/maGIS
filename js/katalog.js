@@ -4,8 +4,25 @@
  * Keterangan: skala, tahun atau edisi, cakupan, lalu petunjuk, dipisah " · ". Pemilik data ditambahkan otomatis di depannya.
  * Skala atau tahun yang tidak disebut server dikosongkan, tidak ditebak. tests/geo.test.js memeriksa tidak ada keterangan yang hilang. */
 App.config.agencyShort = { "Kementerian Kehutanan": "Kemenhut", "Satu Peta, Badan Informasi Geospasial": "Satu Peta BIG", "Kementerian KKP": "KKP", "Kementerian ESDM": "ESDM",
-  "Kementerian PU": "PU", "Global Forest Watch (WRI)": "GFW", "Protected Planet, UNEP-WCMC dan IUCN": "Protected Planet" };
+  "Kementerian PU": "PU", "Global Forest Watch (WRI)": "GFW", "Protected Planet, UNEP-WCMC dan IUCN": "Protected Planet", "Impact Observatory dan Esri": "Impact Observatory, Esri" };
 App.config.katalog = {
+  iklim: [
+    ["Peta iklim bulanan", [
+      ["Suhu udara 2 m, rata-rata bulanan (MERRA-2)", "Suhu udara", "MERRA-2 · rata-rata bulanan · 2 m di atas tanah"],
+      ["Curah hujan, rata-rata bulanan (MERRA-2)", "Curah hujan", "MERRA-2 · rata-rata bulanan"],
+      ["Kecepatan angin permukaan, rata-rata bulanan (MERRA-2)", "Kecepatan angin permukaan", "MERRA-2 · rata-rata bulanan"],
+      ["Suhu permukaan tanah siang, bulanan (MODIS Terra)", "Suhu permukaan tanah siang", "MODIS Terra · bulanan"],
+      ["Suhu permukaan laut siang, bulanan (MODIS Aqua)", "Suhu permukaan laut siang", "MODIS Aqua · bulanan · 4 km"],
+      ["Kelembapan tanah 0-10 cm, bulanan (GLDAS)", "Kelembapan tanah", "GLDAS · bulanan · 0-10 cm"]
+    ]]
+  ],
+  tutupan: [
+    ["Peta tutupan lahan", [
+      ["Tutupan lahan Sentinel-2 tahunan, 10 m", "Tutupan lahan Sentinel-2", "tahunan sejak 2017 · 10 m · bisa dihitung luasnya"],
+      ["Tutupan lahan IGBP tahunan, 500 m (MODIS)", "Tutupan lahan MODIS", "IGBP · tahunan sejak 2001 · 500 m"],
+      ["Kehijauan vegetasi NDVI bulanan, 1 km (MODIS Terra)", "Kehijauan vegetasi (NDVI)", "MODIS Terra · bulanan · 1 km"]
+    ]]
+  ],
   batas: [
     ["Batas daerah", [
       ["Batas provinsi (pemutakhiran 2025)", "Batas provinsi 2025", "RBI 1:50.000 · pemutakhiran 2025"],
