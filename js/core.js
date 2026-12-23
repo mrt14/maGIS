@@ -525,10 +525,17 @@
     btn.addEventListener("click", function () { show(box.hidden); });
     box.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.stopPropagation(); show(false); btn.focus(); } });
     A.map.on("click", function () { show(false); });
-    C.bases.forEach(function (b) {
+    C.bases.forEach(function (b) { b.label = b.name; b.info = b.cite.publisher; b.topic = "Lainnya"; });
+    var defs = [], topic = null;
+    C.katalogDasar.forEach(function (g) { g[1].forEach(function (r) {
+      var b = C.bases.filter(function (x) { return x.id === r[0]; })[0]; if (!b) return;
+      b.label = r[1]; b.info = r[2]; b.topic = g[0]; defs.push(b);
+    }); });
+    defs.concat(C.bases.filter(function (b) { return defs.indexOf(b) < 0; })).forEach(function (b) {
+      if (b.topic !== topic) { topic = b.topic; var h = document.createElement("p"); h.className = "base-topic"; h.textContent = topic; box.appendChild(h); }
       var row = document.createElement("div"); row.className = "base-row";
-      row.innerHTML = "<label><input type='radio' name='base' value='" + esc(b.id) + "'> " + esc(b.name) + "</label>";
-      row.querySelector("input").addEventListener("change", function () { A.setBase(b.id); A.status("Peta dasar: " + b.name); });
+      row.innerHTML = "<label title='" + esc(b.name) + "'><input type='radio' name='base' value='" + esc(b.id) + "' aria-describedby='bi-" + esc(b.id) + "'> " + esc(b.label) + "</label><p class='meta base-info' id='bi-" + esc(b.id) + "'>" + esc(b.info) + "</p>";
+      row.querySelector("input").addEventListener("change", function () { A.setBase(b.id); A.status("Peta dasar: " + b.label + " (" + b.info + ")"); });
       box.appendChild(row);
     });
     $$("input[name=base]").forEach(function (r) { r.checked = r.value === A.base; });
@@ -943,7 +950,7 @@
       $("#print-h1").textContent = t;
       var layers = A.layers.order().filter(function (e) { return !e.hidden; }).map(function (e) { return e.name; });
       $("#print-sub").textContent = "Pusat " + G.fmtDD(c.lat, c.lng) + " · zoom " + A.map.getZoom() + " · " + G.formatDateTimeID(new Date()) +
-        " · Peta dasar: " + A.base + (layers.length ? " · Layer: " + layers.join(", ") : "");
+        " · Peta dasar: " + (C.bases.filter(function (b) { return b.id === A.base; })[0] || { name: A.base }).name + (layers.length ? " · Layer: " + layers.join(", ") : "");
       A.map.invalidateSize();
     };
     window.addEventListener("beforeprint", fill);

@@ -286,3 +286,16 @@ App.config.katalogPantauan = [
     ["kabel", "Kabel laut internasional", "TeleGeography, salinan · Maret 2026 · jalur skematis"]
   ]]
 ];
+/* Peta dasar (C.bases): pola yang sama, [id, nama pendek, keterangan]. */
+App.config.katalogDasar = [
+  ["Peta", [
+    ["osm", "Peta jalan", "OpenStreetMap"],
+    ["topo", "Topografi", "OpenTopoMap · sampai zoom 17"],
+    ["esri-gray", "Polos terang", "Esri Kanvas · rinci sampai zoom 13"],
+    ["esri-dark", "Polos gelap", "Esri Kanvas · rinci sampai zoom 13"]
+  ]],
+  ["Citra satelit", [
+    ["esri", "Citra rinci", "Esri Citra Dunia · tanggal beragam"],
+    ["s2", "Citra bebas awan 2025", "Sentinel-2, EOX · 10 m"]
+  ]]
+];

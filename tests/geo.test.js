@@ -255,6 +255,9 @@ test("katalog Geodata: tiap layer terdaftar sekali dan keterangan dari nama leng
     }
     assert.ok(c.label.length <= 52, "nama pendek terlalu panjang: " + c.label);
   }
+  const dasar = {}; for (const [, rows] of C.katalogDasar) for (const [id, label, info] of rows) { assert.ok(!dasar[id], "ganda: " + id); dasar[id] = norm(label + " " + info); }
+  assert.strictEqual(Object.keys(dasar).sort().join(), C.bases.map(b => b.id).sort().join(), "katalogDasar harus memuat semua peta dasar");
+  for (const b of C.bases) for (const w of b.name.match(/\d+|[A-Za-z]{3,}/g)) assert.ok(dasar[b.id].includes(norm(w)), b.id + " kehilangan \"" + w + "\"");
   const pantau = {}; for (const [topic, rows] of C.katalogPantauan) for (const [id, label, info] of rows) { assert.ok(!pantau[id], "ganda: " + id); pantau[id] = norm(label + " " + info); }
   assert.strictEqual(Object.keys(pantau).sort().join(), C.layers.map(l => l.id).sort().join(), "katalogPantauan harus memuat semua layer pantauan");
   for (const l of C.layers) for (const w of l.name.match(/\d[\d.,+]*|[A-Za-z]{3,}/g)) assert.ok(pantau[l.id].includes(norm(w)), l.id + " kehilangan \"" + w + "\"");

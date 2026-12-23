@@ -153,6 +153,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok(/#.*\/topo$/.test(await p.evaluate(() => location.hash)), "ganti peta dasar memperbarui hash");
   ok(await p.locator("input[name=base]").count() === 6, "enam peta dasar");
   ok(await p.locator("#base-list button").count() === 0, "daftar peta dasar tanpa tombol Kutip");
+  ok(await p.locator("#base-list .base-topic").count() === 2 && await p.locator("#base-list input[name=base]").count() === 6 && /Peta jalan\s+OpenStreetMap[\s\S]*Citra rinci\s+Esri/.test(await p.locator("#base-list").innerText()), "peta dasar: dua kelompok, pemilik disebut di bawah tiap nama");
   await p.click("#map", { position: { x: 300, y: 600 } });
   ok(!(await p.locator("#base-list").isVisible()), "klik peta menutup daftar peta dasar");
 
