@@ -1,7 +1,7 @@
 /* maGIS — konfigurasi. Dimuat pertama; tanpa ketergantungan. */
 window.App = window.App || {};
 App.config = {
-  version: "0.2.58",
+  version: "0.2.59",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -137,7 +137,7 @@ App.config = {
     ["amblesan", "subsiden", "penurunan muka tanah"],
     ["konservasi", "taman nasional"]
   ],
-  // Tampilan database geoportal per tema (v0.2.58). Sumber tetap didefinisikan di geoportals; tiap sumber punya theme dan agency,
+  // Tampilan database geoportal per tema (v0.2.59). Sumber tetap didefinisikan di geoportals; tiap sumber punya theme dan agency,
   // item boleh menimpanya. Judul kelompok di daftar = grup item + nama instansi.
   themes: [
     { id: "batas", name: "Batas administrasi dan negara" },
@@ -306,6 +306,28 @@ App.config = {
       items: [
         { group: "Versi Satu Peta", name: "Penetapan kawasan hutan, 1:50.000 (Satu Peta)", path: "KEHUTANAN", layers: [0] },
         { theme: "bencana", group: "Versi Satu Peta", name: "Rawan erosi (ton/ha/tahun) (Satu Peta)", path: "KEHUTANAN", layers: [14] }
+      ] },
+    // Satu Peta, layanan SUMBER_DAYA_ALAM_DAN_LINGKUNGAN (23 Des 2026), layer 0 sampai 24. Kembar dengan layer yang sudah ada,
+    // tidak dipakai: 0, 7, 8, 10 sampai 14, 23. Kosong atau nyaris kosong: 4, 7, 22 (satu objek).
+    { id: "satupeta-sda", theme: "geologi", agency: "Satu Peta, Badan Informasi Geospasial", name: "Satu Peta BIG: sumber daya alam", short: "Satu Peta", type: "map",
+      publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial",
+      base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK",
+      note: "IGT dari Kebijakan Satu Peta. Edisi tiap layer tidak dicantumkan server. Bukan dasar perizinan atau penetapan.",
+      items: [
+        { theme: "prasarana", name: "Air tanah (titik)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [1] },
+        { theme: "prasarana", name: "Ketersediaan air: surplus atau defisit, 1:250.000", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [2] },
+        { theme: "prasarana", name: "Curah hujan (mm per tahun)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [17] },
+        { theme: "prasarana", name: "Hari hujan (titik pos, per tahun)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [18] },
+        { theme: "lahan", name: "Penggunaan tanah 1:10.000 (terutama Jawa; satu warna)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [3] },
+        { theme: "lahan", name: "Penggunaan tanah 1:50.000 (satu warna)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [5] },
+        { theme: "hutan", name: "Lahan gambut: jenis dan kedalaman (cakupan terbatas)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [6] },
+        { theme: "geologi", name: "Struktur geologi (patahan, lipatan, rekahan)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [9] },
+        { theme: "geologi", name: "Hidrogeologi: litologi akuifer", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [15] },
+        { theme: "geologi", name: "Hidrogeologi: produktivitas akuifer", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [16] },
+        { theme: "geologi", name: "Potensi energi angin", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [19] },
+        { theme: "geologi", name: "Potensi energi matahari", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [20] },
+        { theme: "geologi", name: "Sumber daya mineral logam (titik)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [24] },
+        { theme: "laut", name: "Wilayah pengelolaan perikanan (WPPNRI)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [21] }
       ] },
     // Kementerian PU (eks-PUPR): SIGI serverpu. CORS memantulkan asal halaman. Server memuat ribuan layanan, termasuk
     // layanan uji dan data internal; hanya layanan prasarana publik yang dipilih di sini. Diuji 20 Des 2026.
