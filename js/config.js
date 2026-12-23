@@ -1,7 +1,7 @@
 /* maGIS — konfigurasi. Dimuat pertama; tanpa ketergantungan. */
 window.App = window.App || {};
 App.config = {
-  version: "0.2.56",
+  version: "0.2.57",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -137,7 +137,7 @@ App.config = {
     ["amblesan", "subsiden", "penurunan muka tanah"],
     ["konservasi", "taman nasional"]
   ],
-  // Tampilan database geoportal per tema (v0.2.56). Sumber tetap didefinisikan di geoportals; tiap sumber punya theme dan agency,
+  // Tampilan database geoportal per tema (v0.2.57). Sumber tetap didefinisikan di geoportals; tiap sumber punya theme dan agency,
   // item boleh menimpanya. Judul kelompok di daftar = grup item + nama instansi.
   themes: [
     { id: "batas", name: "Batas administrasi dan negara" },
@@ -295,6 +295,22 @@ App.config = {
         { group: "Tata ruang laut dan zonasi", name: "RTRL: alur pelayaran dan ALKI", path: "PERENCANAAN_RUANG", layers: [108] },
         { group: "Tata ruang laut dan zonasi", name: "RZKAW Selat Makassar (rencana zonasi kawasan antarwilayah)", path: "PERENCANAAN_RUANG", layers: [142], legend: [144, 145, 146, 147, 148] },
         { group: "Tata ruang laut dan zonasi", name: "Alur pelayaran laut, 1:50.000", path: "SARANA_PRASARANA", layers: [29] }
+      ] },
+    // Satu Peta, layanan KEHUTANAN (23 Des 2026). Tidak dipakai karena kosong atau query gagal di server: KHDTK (1), Hutan adat (3),
+    // Neraca fungsi kawasan (5), PPKH operasi produksi (9), PPHKm (12).
+    { id: "satupeta-kehutanan", theme: "hutan", agency: "Satu Peta, Badan Informasi Geospasial", name: "Satu Peta BIG: kehutanan", short: "Satu Peta", type: "map",
+      publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial",
+      base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK",
+      note: "IGT kehutanan dari Kebijakan Satu Peta. Edisi tiap layer tidak dicantumkan server dan bisa lebih lama daripada data Kementerian Kehutanan. Bukan dasar perizinan atau penetapan.",
+      items: [
+        { group: "Versi Satu Peta", name: "Penetapan kawasan hutan, 1:50.000 (Satu Peta)", path: "KEHUTANAN", layers: [0] },
+        { group: "Versi Satu Peta", name: "Hutan tanaman rakyat (PPHTR) (Satu Peta)", path: "KEHUTANAN", layers: [2] },
+        { group: "Versi Satu Peta", name: "Persetujuan pengelolaan hutan desa (PPHD) (Satu Peta)", path: "KEHUTANAN", layers: [13] },
+        { group: "Versi Satu Peta", name: "Persetujuan penggunaan kawasan hutan, eksplorasi (Satu Peta)", path: "KEHUTANAN", layers: [10] },
+        { group: "Versi Satu Peta", name: "Peta indikatif penyelesaian penguasaan tanah (PIPPTPKH) (Satu Peta)", path: "KEHUTANAN", layers: [11] },
+        { group: "Versi Satu Peta", name: "Neraca sumber daya hutan: perubahan penutup lahan (kelas berupa kode) (Satu Peta)", path: "KEHUTANAN", layers: [6] },
+        { theme: "lahan", group: "Versi Satu Peta", name: "Peta pelepasan kawasan hutan (Satu Peta)", path: "KEHUTANAN", layers: [7] },
+        { theme: "bencana", group: "Versi Satu Peta", name: "Rawan erosi (ton/ha/tahun) (Satu Peta)", path: "KEHUTANAN", layers: [14] }
       ] },
     // Kementerian PU (eks-PUPR): SIGI serverpu. CORS memantulkan asal halaman. Server memuat ribuan layanan, termasuk
     // layanan uji dan data internal; hanya layanan prasarana publik yang dipilih di sini. Diuji 20 Des 2026.
