@@ -48,6 +48,8 @@ const MOCK = [
   [/nominatim\.openstreetmap\.org\/search/, () => [{ display_name: "Monas, Gambir, Jakarta, Indonesia", lat: "-6.1754", lon: "106.8272", type: "attraction", boundingbox: ["-6.18", "-6.17", "106.82", "106.83"], geojson: { type: "Polygon", coordinates: [[[106.82, -6.18], [106.83, -6.18], [106.83, -6.17], [106.82, -6.17], [106.82, -6.18]]] } }]],
   [/nominatim\.openstreetmap\.org\/reverse/, () => ({ display_name: "Jalan Medan Merdeka, Gambir, Jakarta", address: { suburb: "Gambir", city: "Jakarta Pusat", state: "DKI Jakarta" } })],
   [/api\.open-meteo\.com\/v1\/elevation/, () => ({ elevation: [8] })],
+  [/open_undersea_cable_map.*cable-geo\.json/, () => ({ type: "FeatureCollection", features: [{ type: "Feature", properties: { id: "uji-kabel", name: "Kabel Uji", color: "#4ab970" }, geometry: { type: "MultiLineString", coordinates: [[[105, -6], [110, -4]]] } }] })],
+  [/open_undersea_cable_map.*landing-point-geo\.json/, () => ({ type: "FeatureCollection", features: [{ type: "Feature", properties: { id: "x", name: "Anyer, Indonesia" }, geometry: { type: "Point", coordinates: [105.9, -6.05] } }] })],
   [/api\.open-meteo\.com\/v1\/forecast/, () => ({ current: { temperature_2m: 30.1, relative_humidity_2m: 70, weather_code: 3, wind_speed_10m: 9, wind_direction_10m: 95 }, daily: { time: ["2026-12-20", "2026-12-21", "2026-12-22"], weather_code: [3, 61, 80], temperature_2m_max: [32, 31, 30], temperature_2m_min: [24, 24, 23], precipitation_sum: [0, 5.2, 12] } })],
   [/air-quality-api\.open-meteo\.com/, () => ({ current: { us_aqi: 62, pm2_5: 18.2, pm10: 30 } })],
   [/earthquake\.usgs\.gov\/fdsnws/, () => ({ type: "FeatureCollection", features: [{ type: "Feature", properties: { mag: 5.1, time: now - 864e5, place: "Selatan Jawa" }, geometry: { type: "Point", coordinates: [107.1, -7.9, 35] } }] })],
@@ -239,7 +241,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
 
   console.log("F-06/07/08/16 layer pantauan (tab Geodata)");
   await p.click("#t-geodata");
-  ok(await p.locator("#tab-geodata #layer-list .layer-item").count() === 9, "sembilan layer pantauan ada di tab Geodata");
+  ok(await p.locator("#tab-geodata #layer-list .layer-item").count() === 10, "sepuluh layer pantauan ada di tab Geodata");
   ok(await p.locator("#layer-list .layer-detail:visible").count() === 0 && await p.locator("#lo-usgs").isHidden(), "kartu pantauan ringkas: rincian tersembunyi saat layer mati");
   for (const id of ["usgs", "gibs", "hotspot", "radar", "bmkg", "bmkgfelt"]) await p.check("#lc-" + id);
   await p.waitForFunction(() => ["usgs", "radar", "bmkg", "bmkgfelt"].every(i => !/Memuat/.test(document.getElementById("ls-" + i).textContent)), null, { timeout: 15000 });
@@ -252,6 +254,10 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok(/Gagal dimuat/.test(await note("bmkgfelt")) && !/Gagal/.test(await note("usgs")) && !/Gagal/.test(await note("bmkg")), "BMKG dirasakan gagal sendiri, layer lain tidak terpengaruh");
   ok(await gBadge(0), "lencana Geodata menghitung layer pantauan yang aktif");
   ok(await p.locator("#lo-usgs").isVisible() && /Resolusi:/.test(await p.locator("#lc-usgs").locator("xpath=ancestor::div[contains(@class,'layer-item')]").innerText()), "rincian dan opasitas tampil saat layer menyala");
+  await p.check("#lc-kabel");
+  await p.waitForFunction(() => /1 sistem kabel dan 1 lokasi/.test(document.querySelector("#ls-kabel").textContent), null, { timeout: 8000 }).catch(() => {});
+  ok(/1 sistem kabel dan 1 lokasi/.test(await p.locator("#ls-kabel").innerText()), "layer kabel laut dimuat: garis dan titik pendaratan");
+  await p.uncheck("#lc-kabel");
   ok(await p.locator("#ls-bmkgfelt").isVisible() && await p.locator("#lo-bmkgfelt").isHidden(), "layer gagal: rincian tertutup, pesan gagal tetap tampil");
   ok(await p.locator("#lc-bmkgfelt").isChecked() === false, "kotak BMKG dirasakan kembali tidak tercentang");
   await p.check("#lc-bmkgpm25");
@@ -496,7 +502,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.locator("#layer-list .layer-item").first().getByText("Kutip").click();
   const clip = await p.evaluate(() => window.__clip);
   ok(/^U\.S\. Geological Survey\. \(t\.t\.\)\. .* \[Data set\]\. Diakses \d+ \w+ 2026, dari https:\/\//.test(clip || ""), "sitasi APA 7 bahasa Indonesia: " + (clip || "").slice(0, 60));
-  ok(await p.evaluate(() => App.config.bases.length + App.config.layers.length) === 15, "15 entri sitasi (6 peta dasar, 9 layer tematik)");
+  ok(await p.evaluate(() => App.config.bases.length + App.config.layers.length) === 16, "16 entri sitasi (6 peta dasar, 10 layer tematik)");
 
   console.log("Sekitar: kartu Di titik ini");
   await p.evaluate(() => { App.showTab("geodata"); });
