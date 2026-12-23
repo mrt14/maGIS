@@ -5,7 +5,7 @@ App.DEM_CITE = { publisher: "Mapzen; U.S. Geological Survey; National Oceanic an
 // GEM-15 v1.1 (eksperimental, pracetak doi:10.31223/X55N75): dipakai profil garis dan statistik area. Atribusi wajib: "This dataset is produced by Google".
 App.GEM_CITE = { publisher: "Google Research", title: "GEM-15 v1.1: Near-Global Surface and Terrain Elevation Models (15 m). This dataset is produced by Google. CC BY 4.0", url: "https://doi.org/10.31223/X55N75" };
 App.config = {
-  version: "0.3.1",
+  version: "0.3.2",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -157,7 +157,7 @@ App.config = {
       legend: "Makin gelap makin tinggi. Laut dan tempat setinggi 0 m ke bawah tidak diwarnai.",
       meta: { resolusi: "Sekitar 30 m (SRTM), lebih kasar di sebagian tempat", cakupan: "Global", pembaruan: "Data tetap, direkam tahun 2000" }, cite: App.DEM_CITE },
     { id: "demlereng", kind: "dem", opacity: 0.7, name: "Kelas lereng",
-      note: "Lereng dalam persen, dihitung maGIS dari data ketinggian. Data 30 m cenderung meratakan tebing dan lembah sempit.",
+      note: "Lereng dalam persen, dihitung maGIS dari data ketinggian. Data 30 m cenderung meratakan tebing dan lembah sempit. Layer ini memakai SRTM; hitungan di GeoTools memakai GEM-15, jadi kelasnya bisa berbeda.",
       legend: "Batas kelas 8, 15, 25, dan 45 persen, pembagian yang umum dipakai di Indonesia.",
       meta: { resolusi: "Sekitar 30 m (SRTM), lebih kasar di sebagian tempat", cakupan: "Global", pembaruan: "Data tetap, direkam tahun 2000" }, cite: App.DEM_CITE }
   ],
@@ -184,7 +184,7 @@ App.config = {
     ["amblesan", "subsiden", "penurunan muka tanah"],
     ["konservasi", "taman nasional"]
   ],
-  // Tampilan database geoportal per tema (v0.3.1). Sumber tetap didefinisikan di geoportals; tiap sumber punya theme dan agency,
+  // Tampilan database geoportal per tema (v0.3.2). Sumber tetap didefinisikan di geoportals; tiap sumber punya theme dan agency,
   // item boleh menimpanya. Kelompok, urutan, dan nama pendek di daftar ada di katalog.js; group di item hanya membantu pencarian.
   themes: [
     { id: "batas", name: "Batas administrasi dan negara" },

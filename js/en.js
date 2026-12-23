@@ -146,6 +146,7 @@
     "Bukan untuk kajian genangan banjir atau desain teknis.": "Not for flood inundation studies or engineering design.", "Datar (0 sampai 8%)": "Flat (0 to 8%)", "Landai (8 sampai 15%)": "Gentle (8 to 15%)", "Agak curam (15 sampai 25%)": "Moderately steep (15 to 25%)",
     "Curam (25 sampai 45%)": "Steep (25 to 45%)", "Sangat curam (di atas 45%)": "Very steep (above 45%)",
     "Alat ketinggian meminta potongan data yang memuat garis atau area Anda dari server Google (GEM-15) atau Amazon (SRTM); garis dan batasnya sendiri tidak dikirim.": "The elevation tools request the pieces of data that contain your line or area from Google's server (GEM-15) or Amazon's (SRTM); the line and boundary themselves are not sent.",
+    "Layer ini memakai SRTM; hitungan di GeoTools memakai GEM-15, jadi kelasnya bisa berbeda.": "This layer uses SRTM; GeoTools calculations use GEM-15, so classes can differ.",
     "Sumber:": "Source:", "unduhan data ketinggian terpotong": "the elevation download was cut short", "Ketinggian dan relief": "Elevation and relief", "Google Research (GEM-15, CC BY 4.0); Terrain Tiles dari Mapzen, USGS, dan NOAA (SRTM)": "Google Research (GEM-15, CC BY 4.0); Terrain Tiles by Mapzen, USGS, and NOAA (SRTM)",
     "Sumber ketinggian": "Elevation source",
     "GEM-15: permukaan tanah, 15 m": "GEM-15: ground surface, 15 m",
