@@ -1,7 +1,7 @@
 /* maGIS — konfigurasi. Dimuat pertama; tanpa ketergantungan. */
 window.App = window.App || {};
 App.config = {
-  version: "0.2.31",
+  version: "0.2.32",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -251,7 +251,7 @@ App.config = {
     // layanan uji dan data internal; hanya layanan prasarana publik yang dipilih di sini. Diuji 20 Des 2026.
     // Sengaja tidak dipakai: layanan berisi data rumah tangga atau pegawai (rumah swadaya, rumah terdampak, data pegawai,
     // sasaran stunting/miskin) dan pelacakan kendaraan.
-    { id: "pu-sigi", name: "Kementerian PU (SIGI): Prasarana dan sumber daya air", short: "PU", type: "map",
+    { id: "pu-sigi", name: "Kementerian PU", short: "PU", type: "map",
       publisher: "Kementerian Pekerjaan Umum, Pusat Data dan Teknologi Informasi",
       base: "https://sigi.pu.go.id/serverpu/rest/services",
       note: "Data prasarana dari SIGI PU. Beberapa lapisan berstatus 2019. RTRWN adalah data Ditjen Tata Ruang ATR/BPN yang diterbitkan ulang di server PU. Bukan dasar perizinan atau penetapan.",
