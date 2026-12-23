@@ -498,15 +498,19 @@
     else if (st.layer.eachLayer) st.layer.eachLayer(function (l) { if (l.setStyle) l.setStyle({ opacity: v, fillOpacity: v * 0.7 }); });
   }
 
-  // Rincian satu kabel dimuat saat diklik. Gagal: nama kabel tetap tampil.
+  // Rincian kabel (satu CSV untuk semua) dimuat saat klik pertama. Gagal: nama kabel tetap tampil.
+  var kabelRows = null;
   async function kabelDetail(def, p, line) {
     var head = "<b>" + esc(p.name) + "</b>";
-    if (!/^[a-z0-9-]+$/i.test(p.id || "")) return;
     try {
-      var d = await A.getJSON(def.base + "cable/" + p.id + ".json");
-      var rows = [["Panjang", d.length], ["Siap beroperasi", d.rfs], ["Status", d.is_planned ? "direncanakan (menurut data 2022)" : ""], ["Pemilik", d.owners],
-        ["Pendaratan", (d.landing_points || []).map(function (x) { return x.name; }).slice(0, 12).join("; ") + ((d.landing_points || []).length > 12 ? "; dan lainnya" : "")]];
-      line.setPopupContent(head + rows.filter(function (r) { return r[1]; }).map(function (r) { return "<br>" + r[0] + ": " + esc(r[1]); }).join("") + "<br><span class='meta'>TeleGeography, akhir 2022</span>");
+      if (!kabelRows) {
+        var rows = G.csvParse(await A.getJSON(def.base + "cables.csv", { text: true, timeout: 30000 })), cols = rows[0] || [], map = {};
+        rows.slice(1).forEach(function (r) { var o = {}; cols.forEach(function (c, i) { o[c] = r[i]; }); map[o.id] = o; });
+        kabelRows = map;
+      }
+      var d = kabelRows[p.id] || {};
+      var info = [["Panjang", d.length_raw], ["Siap beroperasi", d.rfs || d.rfs_year], ["Status", d.status === "planned" ? "direncanakan" : d.status === "active" ? "aktif" : ""], ["Pemilik", d.owners], ["Lokasi pendaratan", d.landing_point_count]];
+      line.setPopupContent(head + info.filter(function (r) { return r[1]; }).map(function (r) { return "<br>" + r[0] + ": " + esc(r[1]); }).join("") + "<br><span class='meta'>TeleGeography, 12 Maret 2026</span>");
     } catch (e) { line.setPopupContent(head + "<br><span class='meta'>Rincian gagal dimuat: " + esc(e.message) + "</span>"); }
   }
 
@@ -662,7 +666,7 @@
       return g;
     },
     kabel: async function (def, st) {
-      var r = await Promise.all([A.getJSON(def.base + "cable/cable-geo.json", { timeout: 30000 }), A.getJSON(def.base + "landing-point/landing-point-geo.json", { timeout: 30000 })]);
+      var r = await Promise.all([A.getJSON(def.base + "cable-geo.json", { timeout: 30000 }), A.getJSON(def.base + "landing-point-geo.json", { timeout: 30000 })]);
       if (!r[0] || !Array.isArray(r[0].features) || !r[1] || !Array.isArray(r[1].features)) throw new Error("data kabel tidak berbentuk GeoJSON");
       var g = L.layerGroup(), names = {};
       r[0].features.forEach(function (f) {
@@ -677,7 +681,7 @@
         L.circleMarker([c[1], c[0]], { radius: 3, color: "#333", weight: 1, fillColor: "#fff", fillOpacity: 0.9, bubblingMouseEvents: false })
           .bindPopup("<b>" + esc(f.properties.name) + "</b><br><span class='meta'>Lokasi pendaratan kabel</span>").addTo(g);
       });
-      st.note = Object.keys(names).length + " sistem kabel dan " + r[1].features.length + " lokasi pendaratan (data akhir 2022).";
+      st.note = Object.keys(names).length + " sistem kabel dan " + r[1].features.length + " lokasi pendaratan (data 12 Maret 2026).";
       return g;
     },
     gibs: async function (def, st) {

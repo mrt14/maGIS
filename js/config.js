@@ -1,7 +1,7 @@
 /* maGIS — konfigurasi. Dimuat pertama; tanpa ketergantungan. */
 window.App = window.App || {};
 App.config = {
-  version: "0.2.69",
+  version: "0.2.70",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -91,14 +91,14 @@ App.config = {
       legend: "Kuning = ringan, jingga = sedang, merah = parah, ungu = ekstrem (tingkat keparahan CAP).",
       meta: { resolusi: "Poligon kecamatan", cakupan: "Indonesia", pembaruan: "Beberapa kali per jam; dimuat ulang tiap 10 menit saat aktif" },
       cite: { publisher: "Badan Meteorologi, Klimatologi, dan Geofisika (BMKG)", title: "Data terbuka: peringatan dini cuaca nowcast (CAP)", url: "https://www.bmkg.go.id/alerts/nowcast/id" } },
-    // Kabel laut: salinan data TeleGeography dari masa lisensinya CC BY-NC-SA 3.0 (akhir 2022), hanya pemakaian nonkomersial.
-    // Dikunci ke satu commit supaya isinya tidak berubah diam-diam.
-    { id: "kabel", kind: "kabel", name: "Kabel laut internasional (data akhir 2022)",
-      base: "https://raw.githubusercontent.com/stevesong/open_undersea_cable_map/e7903491e73bcac0d0b013b945897d10928483c4/",
-      note: "Jalur skematis, bukan posisi kabel di dasar laut; jangan dipakai untuk pelayaran atau pekerjaan laut. Kabel yang dibangun atau berubah sesudah akhir 2022 tidak ada. Sumber: TeleGeography, CC BY-NC-SA 3.0.",
+    // Kabel laut: keputusan pemakai (23 Des 2026). Repo ini menyalin peta TeleGeography yang kini komersial dan tidak
+    // memberi lisensi; bila ada permintaan penghapusan, cabut layer ini. Dimuat langsung dari repo, tidak disalin ke sini.
+    { id: "kabel", kind: "kabel", name: "Kabel laut internasional (Maret 2026)",
+      base: "https://raw.githubusercontent.com/JesseCallahanBryant/undersea-cables/1f5785d5aa867ab7a5a2223fd96998bcd27ce2b3/data/",
+      note: "Jalur skematis, bukan posisi kabel di dasar laut; jangan dipakai untuk pelayaran atau pekerjaan laut. Data per 12 Maret 2026 dari peta TeleGeography, disalin pihak ketiga tanpa lisensi.",
       legend: "Garis = sistem kabel (warna membedakan sistem); titik = lokasi pendaratan. Klik untuk rincian.",
-      meta: { resolusi: "Skematis", cakupan: "Global", pembaruan: "Tidak diperbarui (akhir 2022)" },
-      cite: { publisher: "TeleGeography", title: "Submarine Cable Map, salinan akhir 2022 (CC BY-NC-SA 3.0)", url: "https://github.com/stevesong/open_undersea_cable_map" } },
+      meta: { resolusi: "Skematis", cakupan: "Global", pembaruan: "Tidak otomatis (12 Maret 2026)" },
+      cite: { publisher: "TeleGeography", title: "Submarine Cable Map, disalin J. C. Bryant (undersea-cables), 12 Maret 2026", url: "https://www.submarinecablemap.com" } },
     { id: "gibs", kind: "gibs", name: "Citra NASA GIBS (MODIS Terra)", layer: "MODIS_Terra_CorrectedReflectance_TrueColor",
       level: 9, ext: "jpg", maxNative: 9,
       note: "Citra warna asli harian. Tanggal bawaan adalah tanggal terbaru yang tersedia di GIBS, yang bisa tertinggal beberapa hari.",
@@ -150,7 +150,7 @@ App.config = {
     ["amblesan", "subsiden", "penurunan muka tanah"],
     ["konservasi", "taman nasional"]
   ],
-  // Tampilan database geoportal per tema (v0.2.69). Sumber tetap didefinisikan di geoportals; tiap sumber punya theme dan agency,
+  // Tampilan database geoportal per tema (v0.2.70). Sumber tetap didefinisikan di geoportals; tiap sumber punya theme dan agency,
   // item boleh menimpanya. Judul kelompok di daftar = grup item + nama instansi.
   themes: [
     { id: "batas", name: "Batas administrasi dan negara" },
