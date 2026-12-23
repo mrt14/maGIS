@@ -439,6 +439,8 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await row.locator("input").uncheck();
   await p.fill("#gpt-search", "gambut");
   ok(/Badan Informasi Geospasial/.test(await p.locator("#gpt-list").innerText()), "KHG dan FEG menyebut sumber aslinya");
+  await p.fill("#gpt-search", "erupsi");
+  ok(/letusan gunung api/i.test(await p.locator("#gpt-list").innerText()) && /Termasuk istilah serupa/.test(await p.locator("#gpt-status").innerText()), "sinonim: 'erupsi' menemukan layer letusan gunung api dan diberi tahu");
   await p.fill("#gpt-search", "zzzz");
   ok(/Tidak ada layer yang cocok/.test(await p.locator("#gpt-status").innerText()), "pencarian tanpa hasil diberi tahu");
   await p.fill("#gpt-search", "");

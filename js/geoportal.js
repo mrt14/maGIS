@@ -159,7 +159,7 @@
     (C.geoportals || []).forEach(function (p) {
       (p.items || []).forEach(function (l) {
         var from = l.publisher || (p.short === "Satu Peta" ? p.name + ", server Satu Peta BIG" : p.name);
-        out.push({ p: p, l: l, from: from, text: [l.name, l.group || "", p.name, p.short, from].join(" ").toLowerCase() });
+        out.push({ p: p, l: l, from: from, text: [l.name, l.group || "", p.name, p.short, from].join(" ").toLowerCase(), alt: [l.name, p.name, from].join(" ").toLowerCase() });
       });
     });
     return out;
@@ -169,7 +169,12 @@
     if (words.join("").length < 2) { endSearch(); return; }
     if (!before) before = { status: st.textContent, cls: st.className, filter: $("#gpt-filter").hidden, manual: $("#gpt-manual").hidden };
     $("#gpt-filter").hidden = true; $("#gpt-manual").hidden = true; $("#gpt-source").hidden = true; box.innerHTML = "";
-    var hits = searchIndex().filter(function (x) { return words.every(function (w) { return x.text.indexOf(w) >= 0; }); }), from = {};
+    var from = {}, alts = [];
+    var hits = searchIndex().filter(function (x) {
+      var used = G.matchTerms(x.text, words, C.searchSynonyms, x.alt);
+      (used || []).forEach(function (s) { if (alts.indexOf(s) < 0) alts.push(s); });
+      return !!used;
+    });
     hits.forEach(function (x) {
       from[x.p.id] = 1;
       var row = fixedRow(x.p, x.l), src = document.createElement("span"), cav = document.createElement("span"), cb = row.querySelector("input");
@@ -179,7 +184,7 @@
       row.insertBefore(src, row.querySelector("[id^=gl-st-]")); row.appendChild(cav);
       box.appendChild(row);
     });
-    note("gpt-status", hits.length ? hits.length + " layer cocok dari " + Object.keys(from).length + " sumber." : "Tidak ada layer yang cocok.");
+    note("gpt-status", hits.length ? hits.length + " layer cocok dari " + Object.keys(from).length + " sumber." + (alts.length ? " Termasuk istilah serupa: " + alts.join(", ") + "." : "") : "Tidak ada layer yang cocok.");
   }
   function endSearch() {
     if (!before) return;

@@ -202,3 +202,16 @@ test("cleanAttrs membuang kolom teknis, kosong, dan kontak; rendererLabel menerj
   assert.deepEqual(G.rendererFields(meta), ["pl_id", "id penutupan lahan"]);
   assert.deepEqual(G.cleanAttrs({ kode_khg: "KHG.1", Luas: "3", "Kode PUM Provinsi": "14" }), [["Kode KHG", "KHG.1"]]);
 });
+
+test("pencarian layer memakai padanan istilah", () => {
+  const S = [["bahaya", "rawan"], ["sungai", "das"]];
+  assert.deepStrictEqual(G.matchTerms("bahaya banjir bnpb", ["bahaya"], S), []);
+  assert.deepStrictEqual(G.matchTerms("kawasan rawan bencana tsunami", ["bahaya", "tsunami"], S), ["rawan"]);
+  assert.deepStrictEqual(G.matchTerms("daerah aliran sungai (das)", ["das"], S), []);
+  assert.deepStrictEqual(G.matchTerms("klasifikasi das", ["sungai"], S), ["das"]);
+  assert.strictEqual(G.matchTerms("peta dasar", ["sungai"], S), null);
+  assert.strictEqual(G.matchTerms("bahaya banjir", ["risiko"], S), null);
+  const T = [["tata ruang", "rtrw"]];
+  assert.deepStrictEqual(G.matchTerms("rtrwn kementerian pu", ["tata", "ruang"], T), ["rtrw"]);
+  assert.strictEqual(G.matchTerms("pippib pippib, piaps, dan das", ["sungai"], S, "pippib"), null);
+});

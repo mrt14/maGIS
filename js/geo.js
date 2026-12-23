@@ -470,6 +470,35 @@
     return res;
   };
 
+  // Pencarian layer: tiap kata harus ada di teks, sebagai kata itu sendiri atau padanannya.
+  // Padanan pendek (3 huruf atau kurang, mis. "das") hanya cocok sebagai kata utuh.
+  // Istilah dua kata atau lebih di daftar padanan ("tata ruang") dibaca sebagai satu istilah.
+  // Padanan dicari di altText (nama layer dan sumber, tanpa nama kelompok) supaya nama kelompok tidak ikut menarik layer lain.
+  // Hasil: null bila tidak cocok, atau daftar padanan yang dipakai (kosong bila semua cocok langsung).
+  G.matchTerms = function (text, words, groups, altText) {
+    var used = [], terms = [], at = altText == null ? text : altText;
+    var phrases = [].concat.apply([], groups || []).filter(function (s) { return s.indexOf(" ") > 0; });
+    for (var a = 0; a < words.length; a++) {
+      var hit = phrases.filter(function (p) { var n = p.split(" ").length; return words.slice(a, a + n).join(" ") === p; })[0];
+      terms.push(hit || words[a]);
+      if (hit) a += hit.split(" ").length - 1;
+    }
+    for (var i = 0; i < terms.length; i++) {
+      var w = terms[i];
+      if (text.indexOf(w) >= 0) continue;
+      var alt = null;
+      (groups || []).forEach(function (g) {
+        if (alt || g.indexOf(w) < 0) return;
+        g.forEach(function (s) {
+          if (!alt && s !== w && (s.length <= 3 ? new RegExp("\\b" + s + "\\b").test(at) : at.indexOf(s) >= 0)) alt = s;
+        });
+      });
+      if (!alt) return null;
+      used.push(alt);
+    }
+    return used;
+  };
+
   if (typeof module === "object" && module.exports) module.exports = G;
   else { root.App = root.App || {}; root.App.geo = G; }
 })(typeof window !== "undefined" ? window : this);

@@ -1,7 +1,7 @@
 /* maGIS — konfigurasi. Dimuat pertama; tanpa ketergantungan. */
 window.App = window.App || {};
 App.config = {
-  version: "0.2.51",
+  version: "0.2.52",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -116,6 +116,27 @@ App.config = {
   ],
 
   // Layanan geoportal pihak lain (ArcGIS MapServer). Daftar sublayer dibaca saat dipakai, bukan ditulis di sini.
+  // Istilah yang dianggap sama saat mencari layer (#gpt-search). Satu baris satu kelompok, huruf kecil.
+  // Hanya padanan dekat; "risiko" sengaja tidak disamakan dengan "bahaya" karena maknanya berbeda.
+  searchSynonyms: [
+    ["bahaya", "rawan", "kerentanan"],
+    ["gempa", "gempabumi", "patahan", "sesar"],
+    ["longsor", "gerakan tanah"],
+    ["letusan", "erupsi", "gunung api", "gunungapi", "vulkanik"],
+    ["kebakaran", "karhutla", "terbakar", "hotspot", "titik panas"],
+    ["gambut", "khg", "feg"],
+    ["sawit", "perkebunan", "kebun"],
+    ["izin", "perizinan", "persetujuan", "pbph", "ppkh"],
+    ["perhutanan sosial", "hutan sosial", "hutan adat", "piaps", "pphkm"],
+    ["kelautan", "laut", "pelayaran", "terumbu"],
+    ["tata ruang", "rtrw", "rtrl", "rzkaw"],
+    ["tutupan", "penutupan", "penggunaan lahan"],
+    ["sungai", "das", "bendungan"],
+    ["batas", "administrasi"],
+    ["sampah", "tpa"],
+    ["amblesan", "subsiden", "penurunan muka tanah"],
+    ["konservasi", "taman nasional"]
+  ],
   geoportals: [
     // Batas wilayah: pengganti preset BIG (geoservices.big.go.id tidak menjawab dari luar, 20 Des 2026).
     // Data RBI 1:50.000 (Rupabumi Indonesia), disajikan ulang oleh server Kementerian Kehutanan.
