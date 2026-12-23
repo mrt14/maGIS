@@ -145,7 +145,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok(await p.locator("#base-list").isVisible() && await p.getAttribute("#btn-base", "aria-expanded") === "true", "tombol Peta dasar membuka daftar");
   await p.check("input[name=base][value=topo]");
   ok(/#.*\/topo$/.test(await p.evaluate(() => location.hash)), "ganti peta dasar memperbarui hash");
-  ok(await p.locator("input[name=base]").count() === 5, "lima peta dasar");
+  ok(await p.locator("input[name=base]").count() === 6, "enam peta dasar");
   ok(await p.locator("#base-list button").count() === 0, "daftar peta dasar tanpa tombol Kutip");
   await p.click("#map", { position: { x: 300, y: 600 } });
   ok(!(await p.locator("#base-list").isVisible()), "klik peta menutup daftar peta dasar");
@@ -496,7 +496,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.locator("#layer-list .layer-item").first().getByText("Kutip").click();
   const clip = await p.evaluate(() => window.__clip);
   ok(/^U\.S\. Geological Survey\. \(t\.t\.\)\. .* \[Data set\]\. Diakses \d+ \w+ 2026, dari https:\/\//.test(clip || ""), "sitasi APA 7 bahasa Indonesia: " + (clip || "").slice(0, 60));
-  ok(await p.evaluate(() => App.config.bases.length + App.config.layers.length) === 14, "14 entri sitasi (5 peta dasar, 9 layer tematik)");
+  ok(await p.evaluate(() => App.config.bases.length + App.config.layers.length) === 15, "15 entri sitasi (6 peta dasar, 9 layer tematik)");
 
   console.log("Sekitar: kartu Di titik ini");
   await p.evaluate(() => { App.showTab("geodata"); });

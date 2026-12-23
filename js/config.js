@@ -1,7 +1,7 @@
 /* maGIS — konfigurasi. Dimuat pertama; tanpa ketergantungan. */
 window.App = window.App || {};
 App.config = {
-  version: "0.2.63",
+  version: "0.2.64",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -35,7 +35,7 @@ App.config = {
   quakeRadiusKm: 300,
   quakeDays: 30,
 
-  // Lima peta dasar. Tidak ada ubin Google.
+  // Enam peta dasar. Tidak ada ubin Google.
   bases: [
     { id: "osm", name: "OpenStreetMap", url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", maxZoom: 19,
       attr: "&copy; kontributor <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a>",
@@ -55,7 +55,12 @@ App.config = {
       cite: { publisher: "OpenTopoMap", title: "Peta topografi OpenTopoMap", url: "https://opentopomap.org" } },
     { id: "esri", name: "Esri Citra Dunia", url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", maxZoom: 19,
       attr: "Tiles &copy; Esri &mdash; Maxar, Earthstar Geographics, dan komunitas pengguna GIS",
-      cite: { publisher: "Esri", title: "World Imagery", url: "https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9" } }
+      cite: { publisher: "Esri", title: "World Imagery", url: "https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9" } },
+    // EOX Sentinel-2 cloudless 2025: lisensi CC BY-NC-SA 4.0, hanya pemakaian nonkomersial. Bila maGIS jadi komersial, ganti
+    // ke edisi 2016 (CC BY 4.0) atau beli lisensi. Resolusi sumber 10 m, jadi di atas zoom 14 hanya diperbesar.
+    { id: "s2", name: "Sentinel-2 bebas awan (2025)", url: "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2025_3857/default/g/{z}/{y}/{x}.jpg", maxZoom: 19, maxNativeZoom: 14,
+      attr: "<a href=\"https://cloudless.eox.at\">EOxCloudless</a> by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2025), <a href=\"https://creativecommons.org/licenses/by-nc-sa/4.0/\">CC BY-NC-SA 4.0</a>",
+      cite: { publisher: "EOX IT Services GmbH", title: "EOxCloudless: mosaik Sentinel-2 bebas awan 2025", url: "https://cloudless.eox.at" } }
   ],
 
   // Sembilan layer tematik. Warna data berasal dari penyedia; legenda menjelaskannya dengan kata.
@@ -137,7 +142,7 @@ App.config = {
     ["amblesan", "subsiden", "penurunan muka tanah"],
     ["konservasi", "taman nasional"]
   ],
-  // Tampilan database geoportal per tema (v0.2.63). Sumber tetap didefinisikan di geoportals; tiap sumber punya theme dan agency,
+  // Tampilan database geoportal per tema (v0.2.64). Sumber tetap didefinisikan di geoportals; tiap sumber punya theme dan agency,
   // item boleh menimpanya. Judul kelompok di daftar = grup item + nama instansi.
   themes: [
     { id: "batas", name: "Batas administrasi dan negara" },
