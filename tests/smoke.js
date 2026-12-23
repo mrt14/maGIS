@@ -123,7 +123,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok(await p.evaluate(() => localStorage.getItem("magis.disclaimer")) === '"v1"', "persetujuan tersimpan");
 
   console.log("Menu di header");
-  ok(await p.evaluate(() => document.querySelector("#topbar #nav") !== null && document.querySelectorAll("#nav [role=tab]").length === 8 && !document.getElementById("t-layer")), "tujuh menu berada di header; tab Layer sudah dihapus");
+  ok(await p.evaluate(() => document.querySelector("#topbar #nav") !== null && document.querySelectorAll("#nav [role=tab]").length === 7 && !document.getElementById("t-layer")), "tujuh menu berada di header; tab Layer sudah dihapus");
   ok(!(await p.locator("#panel").isVisible()), "panel tertutup di awal; peta penuh");
   await p.click("#t-geodata");
   ok(await p.locator("#panel").isVisible() && /Geodata/.test(await p.locator("#panel-title").innerText()) && await p.getAttribute("#t-geodata", "aria-selected") === "true", "klik menu membuka panel di sisi kiri dengan isi menu itu");
@@ -495,25 +495,32 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.unroute(/identify|MapServer\/0\?f=json/, handler);
   await p.evaluate(() => { App.showTab("geodata"); document.querySelectorAll("#gpt-list input:checked").forEach(c => c.click()); });
 
-  console.log("Beranda");
-  const hp = await ctx.newPage(); hp.on("pageerror", e => jsErrors.push(e.message));
-  await hp.route(/^https?:\/\/(?!localhost)/, route => { const u = route.request().url(); if (IMG.test(u)) return imgFulfill(route, u);
-    for (const [re, fn] of MOCK) if (re.test(u)) { try { const r = fn(), x = r && r.__xml; return route.fulfill({ status: 200, contentType: x ? "application/xml" : "application/json", headers: { "access-control-allow-origin": "*" }, body: x || JSON.stringify(r) }); } catch (e) { return route.abort(); } } return route.abort(); });
-  await hp.goto(base); await hp.waitForTimeout(600);
-  ok(await hp.locator("#tab-beranda").isVisible() && await hp.getAttribute("#t-beranda", "aria-selected") === "true", "tanpa lokasi di alamat: Beranda terbuka");
-  await hp.click("#home-status"); await hp.waitForTimeout(500);
-  ok(/Sekitar/.test(await hp.locator("#panel-title").innerText()) && await hp.evaluate(() => App.geoportal.activeLayers().some(l => /Kawasan hutan/.test(l.name))), "Cek status lahan: layer Kawasan hutan menyala dan tab Sekitar terbuka");
-  await hp.click("#t-beranda"); await hp.click("#home-bahaya");
-  ok(/Geodata/.test(await hp.locator("#panel-title").innerText()) && await hp.inputValue("#gpt-preset") === "bnpb-inarisk", "Lihat bahaya: daftar InaRISK terbuka");
-  await hp.click("#t-beranda"); await hp.fill("#home-q", "Monas"); await hp.click("#home-search button");
-  await hp.waitForSelector("#search-results .result"); await hp.click("#search-results .result");
-  await hp.click("#t-beranda");
-  ok(/Monas/.test(await hp.locator("#home-recent").innerText()), "pencarian dari Beranda tercatat di Terakhir dibuka");
-  await hp.click("#home-recent-clear");
-  ok(!(await hp.locator("#home-recent-box").isVisible()), "daftar terakhir bisa dikosongkan");
-  await hp.goto(base + "#-6.2/106.8/10/esri-gray"); await hp.reload(); await hp.waitForTimeout(600);
-  ok(!(await hp.locator("#tab-beranda").isVisible()), "tautan berisi lokasi: Beranda tidak muncul");
-  await hp.close();
+  console.log("Layar awal");
+  const route2 = route => { const u = route.request().url(); if (IMG.test(u)) return imgFulfill(route, u);
+    for (const [re, fn] of MOCK) if (re.test(u)) { try { const r = fn(), x = r && r.__xml; return route.fulfill({ status: 200, contentType: x ? "application/xml" : "application/json", headers: { "access-control-allow-origin": "*" }, body: x || JSON.stringify(r) }); } catch (e) { return route.abort(); } } return route.abort(); };
+  const nc = await b.newContext({ viewport: { width: 1280, height: 800 } }); const np = await nc.newPage(); np.on("pageerror", e => jsErrors.push(e.message));
+  await np.route(/^https?:\/\/(?!localhost)/, route2);
+  await np.goto(base); await np.waitForTimeout(600);
+  ok(await np.locator("#disc-list").isVisible() && await np.locator("#disc-home").isVisible(), "kunjungan pertama: penafian dan layar awal dalam satu kotak");
+  await np.keyboard.press("Escape");
+  ok(await np.evaluate(() => document.getElementById("disclaimer").open), "kunjungan pertama: Escape tidak menutup");
+  await np.click("#home-status"); await np.waitForTimeout(500);
+  ok(await np.evaluate(() => !document.getElementById("disclaimer").open && localStorage.getItem("magis.disclaimer") === '"v1"' && App.geoportal.activeLayers().some(l => /Kawasan hutan/.test(l.name))) && /Sekitar/.test(await np.locator("#panel-title").innerText()), "memilih Cek status lahan: disetujui, layer menyala, tab Sekitar terbuka");
+  await np.click("#btn-home");
+  ok(!(await np.locator("#disc-list").isVisible()) && await np.locator("#disc-home").isVisible() && /tidak resmi/.test(await np.locator("#disc-home").innerText()), "logo membuka lagi layar awal tanpa daftar penafian");
+  await np.click("#home-bahaya");
+  ok(/Geodata/.test(await np.locator("#panel-title").innerText()) && await np.inputValue("#gpt-preset") === "bnpb-inarisk", "Lihat bahaya: daftar InaRISK terbuka");
+  await np.click("#btn-home"); await np.fill("#home-q", "Monas"); await np.click("#home-search button");
+  await np.waitForSelector("#search-results .result"); await np.click("#search-results .result");
+  await np.click("#btn-home");
+  ok(/Monas/.test(await np.locator("#home-recent").innerText()), "pencarian tercatat di Terakhir dibuka");
+  await np.click("#home-recent-clear");
+  ok(!(await np.locator("#home-recent-box").isVisible()), "daftar terakhir bisa dikosongkan");
+  await np.keyboard.press("Escape");
+  ok(await np.evaluate(() => !document.getElementById("disclaimer").open), "setelah setuju, Escape menutup layar awal");
+  await np.goto(base + "#-6.2/106.8/10/esri-gray"); await np.reload(); await np.waitForTimeout(600);
+  ok(await np.evaluate(() => !document.getElementById("disclaimer").open), "tautan berisi lokasi: layar awal tidak muncul");
+  await nc.close();
 
   console.log("F-09 gambar dan ukur");
   await p.click("#t-gambar");
@@ -612,7 +619,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok(bext.length === 0 && await bp.locator(".cards li").count() === 4 && /tidak resmi/.test(await bp.locator("body").innerText()), "beranda.html: tanpa permintaan luar, empat kegiatan, penafian");
   ok(await bp.evaluate(() => document.documentElement.scrollWidth <= 360), "beranda.html tanpa gulir horizontal di 360 px");
   await bp.locator(".hero .cta").click(); await bp.waitForSelector("#map.leaflet-container");
-  ok(!(await bp.locator("#tab-beranda").isVisible()), "Buka peta langsung ke peta tanpa tab Beranda");
+  ok(!(await bp.locator("#disc-home").isVisible()), "Buka peta langsung ke peta tanpa layar awal");
   await bp.close();
 
   console.log("Ponsel 360 px");
@@ -621,7 +628,10 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await mp.route(/^https?:\/\/(?!localhost)/, r => IMG.test(r.request().url()) ? r.fulfill({ status: 200, contentType: "image/png", body: PNG }) : r.abort());
   await mp.addInitScript(() => localStorage.setItem("magis.disclaimer", '"v1"'));
   await mp.goto(base);
-  ok(await mp.locator("#tab-beranda").isVisible(), "Beranda terbuka saat mulai di ponsel");
+  ok(await mp.locator("#disc-home").isVisible(), "layar awal muncul di ponsel");
+  ok(await mp.evaluate(() => document.getElementById("disclaimer").scrollWidth <= document.getElementById("disclaimer").clientWidth), "layar awal tanpa gulir horizontal");
+  await mp.screenshot({ path: path.join(tmp, "welcome.png") });
+  await mp.click("#btn-accept");
   await mp.click("#t-cari");
   const box = await mp.locator("#panel").boundingBox();
   ok(box.width >= 359 && Math.abs(box.height - 740 * 0.55) < 6, "panel menjadi lembar bawah setinggi 55%");

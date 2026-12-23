@@ -28,7 +28,7 @@ code { font-size: 0.9em; }
 #st-msg { overflow: hidden; text-overflow: ellipsis; }
 
 /* bilah atas */
-.brand { display: flex; align-items: center; gap: var(--space-sm); }
+.brand, .brand:hover:not(:disabled) { display: flex; align-items: center; gap: var(--space-sm); background: none; border: 0; padding: 0; }
 .brand-name { font-size: 1.05rem; font-weight: 400; color: var(--brand-ink); }
 .brand-name b { font-weight: 800; }
 .spacer { flex: 1; }
@@ -201,8 +201,12 @@ dialog ul { padding-left: 1.2rem; margin: var(--space-md) 0; display: flex; flex
 .pt-layer h4 { font-size: 0.85rem; margin: 0 0 2px; }
 .pt-head { font-weight: 700; }
 .pt-layer .kv { font-size: 0.85rem; overflow-wrap: anywhere; }
-/* Beranda */
+/* Layar awal (di dialog penafian) */
+#disc-home { margin-top: var(--space-md); }
+#disc-list[hidden] { display: none; }
+#disclaimer form { margin-top: var(--space-md); }
 .home-lead { font-size: 1rem; margin-bottom: var(--space-sm); }
 .home-act { display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 2px; padding: var(--space-sm) var(--space-md); border-color: var(--line); }
 #home-recent { margin-bottom: var(--space-xs); }
 .home-foot { margin-top: var(--space-lg); }
+.home-foot a { color: var(--brand); margin-left: var(--space-sm); }

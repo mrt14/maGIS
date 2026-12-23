@@ -126,7 +126,6 @@
     var btn = $("#t-" + name); $("#panel-title").textContent = btn ? (btn.firstChild.textContent || btn.textContent) : "";
     if (!opt || opt.open !== false) A.openPanel(true); else syncTabs();
     if (name === "riset") renderCitePreview();
-    if (name === "beranda") renderRecent();
   };
   function initTabs() {
     var tabs = $$("#nav [role=tab]");
@@ -254,31 +253,48 @@
     $("#home-recent-box").hidden = !list.length;
     ul.innerHTML = list.map(function (p, i) { return "<li><button type='button' class='linkish' data-i='" + i + "'>" + G.esc(p.name) + "</button></li>"; }).join("");
     $$("button", ul).forEach(function (b) {
-      b.addEventListener("click", function () { var p = list[+b.getAttribute("data-i")]; A.lastPlace = p; A.go(p.lat, p.lon); });
+      b.addEventListener("click", function () { var p = list[+b.getAttribute("data-i")]; closeWelcome(); A.lastPlace = p; A.go(p.lat, p.lon); });
     });
   }
   function remember(p) {
     if (!p.name) return;
     A.store.set(RECENT, [p].concat(recentList().filter(function (q) { return q.name !== p.name; })).slice(0, 5));
   }
+  // Layar awal berada di dialog penafian. mode: "first" (belum setuju), "home" (sudah setuju), "rules" (penafian saja).
+  function openWelcome(mode, withHome) {
+    var dlg = $("#disclaimer"), home = mode === "home" || (mode === "first" && withHome);
+    if (dlg.open || !dlg.showModal) return;
+    $("#disc-title").textContent = mode === "home" ? "maGIS" : "Sebelum memakai maGIS";
+    $("#disc-list").hidden = mode === "home";
+    $("#disc-home").hidden = !home;
+    $("#home-disc").hidden = mode !== "home";
+    $("#btn-accept").textContent = mode === "home" ? "Langsung ke peta" : "Saya mengerti";
+    if (home) renderRecent();
+    dlg.showModal();
+  }
+  function closeWelcome() { var dlg = $("#disclaimer"); if (dlg.open) dlg.close(); A.store.set("magis.disclaimer", "v1"); }
   function initHome() {
+    $("#btn-home").addEventListener("click", function () { openWelcome("home"); });
     $("#home-search").addEventListener("submit", function (e) {
       e.preventDefault();
       var q = $("#home-q").value.trim(); if (!q) return;
+      closeWelcome();
       $("#search-q").value = q; A.showTab("cari"); $("#search-form").requestSubmit();
     });
     $("#home-status").addEventListener("click", function () {
+      closeWelcome();
       A.showTab("sekitar");
       A.geoportal.activate("kemenhut-ipsdh", "Kawasan hutan");
       A.status("Layer Kawasan hutan menyala. Klik peta atau pilih titik di tab Sekitar.");
     });
-    $("#home-bahaya").addEventListener("click", function () { A.geoportal.openPreset("bnpb-inarisk"); A.showTab("geodata"); });
+    $("#home-bahaya").addEventListener("click", function () { closeWelcome(); A.geoportal.openPreset("bnpb-inarisk"); A.showTab("geodata"); });
     $("#home-luas").addEventListener("click", function () {
+      closeWelcome();
       A.showTab("geotools"); $("#ov-area").scrollIntoView({ block: "center" });
       A.toast("Pilih wilayah di tab Cari, nyalakan satu layer di Geodata, lalu hitung di sini.", 6000);
     });
-    $("#home-gambar").addEventListener("click", function () { A.showTab("gambar"); });
-    $("#home-info").addEventListener("click", function () { A.showTab("info"); });
+    $("#home-gambar").addEventListener("click", function () { closeWelcome(); A.showTab("gambar"); });
+    $("#home-info").addEventListener("click", function () { closeWelcome(); A.showTab("info"); });
     $("#home-recent-clear").addEventListener("click", function () { A.store.set(RECENT, []); renderRecent(); });
   }
   function initSearch() {
@@ -824,12 +840,14 @@
   }
 
   /* ---------- penafian (F-14) ---------- */
-  function initDisclaimer() {
+  function accepted() { return A.store.get("magis.disclaimer", null) === "v1"; }
+  function initDisclaimer(shared) {
     var dlg = $("#disclaimer");
-    dlg.addEventListener("cancel", function (e) { e.preventDefault(); }); // wajib klik "Saya mengerti"
+    dlg.addEventListener("cancel", function (e) { if (!accepted()) e.preventDefault(); }); // sebelum setuju, Escape tidak menutup
     dlg.addEventListener("close", function () { A.store.set("magis.disclaimer", "v1"); });
-    $("#btn-show-disclaimer").addEventListener("click", function () { if (!dlg.open) dlg.showModal(); });
-    if (A.store.get("magis.disclaimer", null) !== "v1" && dlg.showModal) dlg.showModal();
+    $("#btn-show-disclaimer").addEventListener("click", function () { openWelcome("rules"); });
+    // Layar awal tidak muncul bila alamat sudah menunjuk lokasi.
+    if (!accepted()) openWelcome("first", !shared); else if (!shared) openWelcome("home");
   }
 
   A.start = function () {
@@ -838,9 +856,8 @@
     initTabs(); initMap(); initLocate(); initSearch(); initRegions(); initFavs();
     buildBaseUI(); buildLayerUI(); buildInfo(); initResearch(); initPrint();
     A.context.init(); A.tools.init(); A.geoportal.init();
-    initDisclaimer();
     initHome();
-    // Beranda terbuka saat mulai, kecuali alamatnya sudah menunjuk lokasi.
-    if (shared) A.showTab("cari", { open: false }); else A.showTab("beranda");
+    A.showTab("cari", { open: false });
+    initDisclaimer(shared);
   };
 })();
