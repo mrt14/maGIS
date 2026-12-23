@@ -2,9 +2,7 @@
 * { box-sizing: border-box; }
 body { margin: 0; font: 16px/1.55 var(--font-sans); color: var(--ink); background: var(--bg); }
 .wrap { max-width: 760px; margin: 0 auto; padding: 0 var(--space-lg); }
-/* Kontur menempel di layar, jadi tidak terpotong di bagian mana pun halaman. */
-body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: url("../assets/kontur.svg?v=0.2.44") center / cover no-repeat; pointer-events: none; }
-.hero { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; padding: 3rem 0; }
+.hero { background: var(--brand) url("../assets/bola.svg?v=0.2.47") center / cover no-repeat; color: var(--brand-ink); min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; padding: 3rem 0; }
 .hero-wrap { width: 100%; }
 .hero-wrap { max-width: 1200px; margin: 0 auto; padding: 0 var(--space-lg); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 2.5rem; align-items: center; }
 .brand { display: flex; align-items: center; gap: var(--space-sm); margin: 0 0 1.5rem; font-size: 1.2rem; }
@@ -37,3 +35,10 @@ main h2 { font-size: 1.2rem; margin: 2rem 0 var(--space-md); }
 .sources { margin: 0; }
 .sources dt { font-weight: 700; margin-top: var(--space-sm); }
 .sources dd { margin: 0; color: var(--muted); }
+
+/* Bagian atas berlatar hijau: teks terang, ikon diberi tepi supaya tidak menyatu. */
+.hero .brand img { border: 2px solid var(--brand-ink); border-radius: var(--radius); }
+.hero h1 em { color: var(--accent); }
+.hero .lead { color: var(--brand-ink); }
+.hero .cta { background: var(--brand-ink); border-color: var(--brand-ink); color: var(--brand); }
+.preview { color: var(--ink); }
