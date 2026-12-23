@@ -1,7 +1,7 @@
 /* maGIS — konfigurasi. Dimuat pertama; tanpa ketergantungan. */
 window.App = window.App || {};
 App.config = {
-  version: "0.2.60",
+  version: "0.2.61",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -137,7 +137,7 @@ App.config = {
     ["amblesan", "subsiden", "penurunan muka tanah"],
     ["konservasi", "taman nasional"]
   ],
-  // Tampilan database geoportal per tema (v0.2.60). Sumber tetap didefinisikan di geoportals; tiap sumber punya theme dan agency,
+  // Tampilan database geoportal per tema (v0.2.61). Sumber tetap didefinisikan di geoportals; tiap sumber punya theme dan agency,
   // item boleh menimpanya. Judul kelompok di daftar = grup item + nama instansi.
   themes: [
     { id: "batas", name: "Batas administrasi dan negara" },
@@ -304,10 +304,10 @@ App.config = {
       base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK",
       note: "IGT kehutanan dari Kebijakan Satu Peta. Edisi tiap layer tidak dicantumkan server dan bisa lebih lama daripada data Kementerian Kehutanan. Bukan dasar perizinan atau penetapan.",
       items: [
-        { group: "Versi Satu Peta", name: "Penetapan kawasan hutan, 1:50.000 (Satu Peta)", path: "KEHUTANAN", layers: [0] },
-        { theme: "bencana", group: "Versi Satu Peta", name: "Rawan erosi (ton/ha/tahun) (Satu Peta)", path: "KEHUTANAN", layers: [14] }
+        { name: "Penetapan kawasan hutan, 1:50.000 (Satu Peta)", path: "KEHUTANAN", layers: [0] },
+        { theme: "bencana", name: "Rawan erosi (ton/ha/tahun) (Satu Peta)", path: "KEHUTANAN", layers: [14] }
       ] },
-    // Satu Peta, layanan SUMBER_DAYA_ALAM_DAN_LINGKUNGAN (23 Des 2026), layer 0 sampai 46. Tambahan 25+: kembar 27, 42, 43, 44, 45; 35 rusak; 40 identik dengan 39. Kembar dengan layer yang sudah ada,
+    // Satu Peta, layanan SUMBER_DAYA_ALAM_DAN_LINGKUNGAN (23 Des 2026), layer 0 sampai 60. Tambahan 25+: kembar 27, 42, 43, 44, 45, 47, 48, 49; 35 rusak; 40 identik dengan 39. Kembar dengan layer yang sudah ada,
     // tidak dipakai: 0, 7, 8, 10 sampai 14, 23. Kosong atau nyaris kosong: 4, 7, 22 (satu objek).
     { id: "satupeta-sda", theme: "geologi", agency: "Satu Peta, Badan Informasi Geospasial", name: "Satu Peta BIG: sumber daya alam", short: "Satu Peta", type: "map",
       publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial",
@@ -337,7 +337,17 @@ App.config = {
         { theme: "prasarana", name: "Sebaran lokasi cagar budaya, 2017 (titik)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [32] },
         { theme: "lahan", name: "Lahan baku sawah, 1:50.000 (perbesar peta)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [36] },
         { theme: "laut", name: "Pemantauan sampah laut, 2020 (17 titik)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [39] },
-        { theme: "laut", name: "Kerentanan pesisir, garis pantai (kelas lewat klik titik)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [46] }
+        { theme: "laut", name: "Kerentanan pesisir, garis pantai (kelas lewat klik titik)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [46] },
+        { theme: "prasarana", name: "Daya dukung air, 2023 (perbesar peta)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [50] },
+        { theme: "prasarana", name: "Danau (titik)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [53] },
+        { theme: "prasarana", name: "Embung (titik)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [54] },
+        { theme: "prasarana", name: "Situ (titik)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [55] },
+        { theme: "laut", name: "Potensi perikanan budidaya, 2020", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [51] },
+        { theme: "laut", name: "Lahan garam, 1:25.000 (perbesar peta)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [56] },
+        { theme: "hutan", name: "Mangrove, 1:25.000", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [57] },
+        { theme: "lahan", name: "Lahan sawah yang dilindungi, 2021", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [59] },
+        { theme: "bencana", name: "Rawan banjir, 2020 (hanya sebagian wilayah)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [58] },
+        { theme: "bencana", name: "Titik gempa 2010 sampai September 2022", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [60] }
       ] },
     // Kementerian PU (eks-PUPR): SIGI serverpu. CORS memantulkan asal halaman. Server memuat ribuan layanan, termasuk
     // layanan uji dan data internal; hanya layanan prasarana publik yang dipilih di sini. Diuji 20 Des 2026.
