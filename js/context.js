@@ -3,6 +3,35 @@
   "use strict";
   var A = window.App, C = A.config, G = A.geo, esc = G.esc, $ = A.$;
   var token = 0, marker = null, ring = null, last = null;
+  var facLayer = null, facShow = true;
+
+  var FAC_COLORS = { kesehatan: "#c62828", pendidikan: "#1565c0", ibadah: "#6a1b9a", darurat: "#e65100", pemerintah: "#4e342e", layanan: "#00796b" };
+  // Ringkasan di atas kartu: tiap nilai diisi oleh kartunya sendiri.
+  var SUMMARY = [["elev", "Ketinggian", "ketinggian"], ["temp", "Suhu saat ini", "cuaca"], ["rain", "Hujan hari ini (prakiraan)", "cuaca"],
+    ["aqi", "AQI AS (model)", "udara"], ["quake", "Gempa terkuat", "gempa"], ["fac", "Fasilitas", "fasilitas"]];
+
+  function clearFac() { if (facLayer) { A.map.removeLayer(facLayer); facLayer = null; } }
+  function drawFac(items) {
+    clearFac();
+    facLayer = L.layerGroup();
+    items.forEach(function (p) {
+      var m = L.circleMarker([p.lat, p.lon], { radius: p.nearest ? 8 : 5, color: "#fff", weight: p.nearest ? 2.5 : 1, fillColor: FAC_COLORS[p.cat], fillOpacity: 0.95, bubblingMouseEvents: false, className: "fac-dot" })
+        .bindPopup("<strong>" + esc(p.name) + "</strong><br>" + esc(p.label) + " · " + esc(G.fmtDist(p.d)) + " dari titik");
+      // Saat menggambar, klik pada titik fasilitas tetap dihitung sebagai titik gambar.
+      m.on("click", function (e) { if (A.tools && A.tools.isDrawing()) { m.closePopup(); A.tools.onMapClick(e.latlng); } });
+      p.marker = m; facLayer.addLayer(m);
+    });
+    if (facShow) facLayer.addTo(A.map);
+  }
+  // Bilah skala AQI AS 0 sampai 300; nilai di atasnya ditaruh di ujung kanan.
+  function aqiScale(v) {
+    if (v == null || !isFinite(v)) return "";
+    var pos = Math.max(0, Math.min(100, v / 300 * 100));
+    return "<div class='aqi' role='img' aria-label='AQI " + esc(G.fmtNum(v, 0)) + " pada skala 0 sampai 300 ke atas, kategori " + esc(G.aqiLabel(v)) + "'>" +
+      "<div class='aqi-bar'><span></span><span></span><span></span><span></span><span></span></div>" +
+      "<div class='aqi-mark' style='left:" + pos.toFixed(1) + "%'></div></div>" +
+      "<div class='aqi-ticks' aria-hidden='true'><span style='left:0'>0</span><span style='left:16.7%'>50</span><span style='left:33.3%'>100</span><span style='left:50%'>150</span><span style='left:66.7%'>200</span><span style='left:100%'>300+</span></div>";
+  }
 
   var FAC_RULES = [
     ["kesehatan", function (t) { return /^(hospital|clinic|doctors|pharmacy)$/.test(t.amenity || ""); }],
@@ -36,7 +65,7 @@
       var j = await A.getJSON(C.openMeteo + "/elevation?" + A.qs({ latitude: x.lat.toFixed(5), longitude: x.lon.toFixed(5) }));
       var e = j && j.elevation && j.elevation[0];
       if (e == null || !isFinite(e)) throw new Error("respons tanpa ketinggian");
-      return { html: "<p class='big'>" + esc(G.fmtNum(e, 0)) + " m di atas permukaan laut</p><p class='meta'>Perkiraan model; selisih beberapa meter dengan pengukuran lapangan wajar.</p>", text: "Ketinggian: " + G.fmtNum(e, 0) + " m dpl (perkiraan model)" };
+      return { html: "<p class='big'>" + esc(G.fmtNum(e, 0)) + " m di atas permukaan laut</p><p class='meta'>Perkiraan model; selisih beberapa meter dengan pengukuran lapangan wajar.</p>", text: "Ketinggian: " + G.fmtNum(e, 0) + " m dpl (perkiraan model)", sum: { elev: G.fmtNum(e, 0) + " m" } };
     } },
     { id: "cuaca", title: "Cuaca 3 hari", src: "Open-Meteo", run: async function (x) {
       var j = await A.getJSON(C.openMeteo + "/forecast?" + A.qs({ latitude: x.lat.toFixed(4), longitude: x.lon.toFixed(4), timezone: "auto", forecast_days: 3,
@@ -50,21 +79,21 @@
         var l = G.formatDateID(new Date(t + "T12:00:00Z")) + ": " + G.weatherText(d.weather_code[i]) + ", " + G.fmtNum(d.temperature_2m_min[i], 0) + " sampai " + G.fmtNum(d.temperature_2m_max[i], 0) + " °C, hujan " + G.fmtNum(d.precipitation_sum[i], 1) + " mm";
         html += "<li>" + esc(l) + "</li>"; text += "\n  " + l;
       });
-      return { html: html + "</ul>", text: text };
+      return { html: html + "</ul>", text: text, sum: { temp: G.fmtNum(c.temperature_2m, 1) + " °C", rain: G.fmtNum(d.precipitation_sum[0], 1) + " mm" } };
     } },
     { id: "udara", title: "Kualitas udara", src: "Open-Meteo Air Quality (model CAMS, perkiraan)", run: async function (x) {
       var j = await A.getJSON(C.airQuality + "?" + A.qs({ latitude: x.lat.toFixed(4), longitude: x.lon.toFixed(4), current: "us_aqi,pm2_5,pm10", timezone: "auto" }));
       var c = j && j.current; if (!c) throw new Error("respons kualitas udara tidak lengkap");
       var aqi = c.us_aqi, lab = G.aqiLabel(aqi);
-      return { html: "<p class='big'>AQI AS " + esc(aqi == null ? "-" : G.fmtNum(aqi, 0)) + ": " + esc(lab) + "</p><p class='meta'>PM2,5 " + esc(G.fmtNum(c.pm2_5, 1)) + " µg/m³ · PM10 " + esc(G.fmtNum(c.pm10, 1)) + " µg/m³. Hasil model, bukan pengukuran stasiun di titik ini.</p>",
-        text: "Kualitas udara: AQI AS " + (aqi == null ? "-" : G.fmtNum(aqi, 0)) + " (" + lab + "), PM2,5 " + G.fmtNum(c.pm2_5, 1) + " µg/m³" };
+      return { html: "<p class='big'>AQI AS " + esc(aqi == null ? "-" : G.fmtNum(aqi, 0)) + ": " + esc(lab) + "</p>" + aqiScale(aqi) + "<p class='meta'>PM2,5 " + esc(G.fmtNum(c.pm2_5, 1)) + " µg/m³ · PM10 " + esc(G.fmtNum(c.pm10, 1)) + " µg/m³. Hasil model, bukan pengukuran stasiun di titik ini.</p>",
+        text: "Kualitas udara: AQI AS " + (aqi == null ? "-" : G.fmtNum(aqi, 0)) + " (" + lab + "), PM2,5 " + G.fmtNum(c.pm2_5, 1) + " µg/m³", sum: { aqi: aqi == null ? "-" : G.fmtNum(aqi, 0) + ", " + lab } };
     } },
     { id: "gempa", title: "Gempa " + C.quakeRadiusKm + " km, " + C.quakeDays + " hari", src: "USGS Earthquake Catalog", run: async function (x) {
       var start = new Date(Date.now() - C.quakeDays * 864e5).toISOString().slice(0, 19);
       var j = await A.getJSON(C.usgsQuery + "?" + A.qs({ format: "geojson", latitude: x.lat.toFixed(4), longitude: x.lon.toFixed(4), maxradiuskm: C.quakeRadiusKm, starttime: start, orderby: "time", limit: 200 }));
       if (!j || j.type !== "FeatureCollection" || !Array.isArray(j.features)) throw new Error("respons USGS bukan FeatureCollection");
       var fs = j.features.filter(function (f) { return f.geometry && f.geometry.type === "Point"; });
-      if (!fs.length) return { html: "<p class='hint'>Tidak ada gempa tercatat USGS dalam " + C.quakeRadiusKm + " km selama " + C.quakeDays + " hari. USGS tidak mencatat semua gempa kecil di Indonesia.</p>", text: "Gempa: tidak ada tercatat USGS." };
+      if (!fs.length) return { html: "<p class='hint'>Tidak ada gempa tercatat USGS dalam " + C.quakeRadiusKm + " km selama " + C.quakeDays + " hari. USGS tidak mencatat semua gempa kecil di Indonesia.</p>", text: "Gempa: tidak ada tercatat USGS.", sum: { quake: "tidak tercatat" } };
       var items = fs.map(function (f) { var c = f.geometry.coordinates, p = f.properties || {};
         return { mag: p.mag, t: p.time, place: p.place, depth: c[2], d: G.haversine({ lat: x.lat, lon: x.lon }, { lat: c[1], lon: c[0] }) }; });
       var top = items.slice().sort(function (a, b) { return (b.mag || 0) - (a.mag || 0); })[0];
@@ -73,7 +102,7 @@
       var text = "Gempa " + C.quakeRadiusKm + " km, " + C.quakeDays + " hari: " + fs.length + " kejadian, terkuat M " + G.fmtNum(top.mag, 1);
       recent.forEach(function (q) { var l = G.formatDateTimeID(new Date(q.t)) + ": M " + G.fmtNum(q.mag, 1) + ", kedalaman " + G.fmtNum(q.depth, 0) + " km, " + G.fmtDist(q.d);
         html += "<li>" + esc(l) + "</li>"; });
-      return { html: html + "</ul><p class='meta'>Lima kejadian terbaru ditampilkan.</p>", text: text };
+      return { html: html + "</ul><p class='meta'>Lima kejadian terbaru ditampilkan.</p>", text: text, sum: { quake: "M " + G.fmtNum(top.mag, 1) + ", " + G.fmtDist(top.d) } };
     } },
     { id: "fasilitas", title: "Fasilitas sekitar", src: "Overpass API, data © OpenStreetMap", run: async function (x) {
       var R = x.r * 1000;
@@ -85,18 +114,37 @@
       var by = {}; C.facilities.forEach(function (f) { by[f.id] = []; });
       j.elements.forEach(function (el) {
         var cat = facCategory(el.tags), c = el.center || el; if (!cat || c.lat == null) return;
-        by[cat].push({ name: (el.tags && (el.tags.name || el.tags["name:id"])) || "(tanpa nama)", d: G.haversine({ lat: x.lat, lon: x.lon }, { lat: c.lat, lon: c.lon }), type: (el.tags.amenity || el.tags.office || el.tags.emergency || "") });
+        by[cat].push({ name: (el.tags && (el.tags.name || el.tags["name:id"])) || "(tanpa nama)", d: G.haversine({ lat: x.lat, lon: x.lon }, { lat: c.lat, lon: c.lon }), lat: c.lat, lon: c.lon, cat: cat });
       });
-      var total = 0, html = "<table class='tbl'><tbody>", text = "Fasilitas dalam " + x.r + " km:";
+      var total = 0, max = 0, points = [], nearest = {};
       C.facilities.forEach(function (f) {
-        var arr = by[f.id].sort(function (a, b) { return a.d - b.d; }); total += arr.length;
-        var near = arr[0] ? esc(arr[0].name) + " (" + esc(G.fmtDist(arr[0].d)) + ")" : "-";
-        html += "<tr><th scope='row'>" + esc(f.name) + "</th><td>" + arr.length + "</td><td class='meta'>Terdekat: " + near + "</td></tr>";
-        text += "\n  " + f.name + ": " + arr.length + (arr[0] ? ", terdekat " + arr[0].name + " (" + G.fmtDist(arr[0].d) + ")" : "");
+        var arr = by[f.id].sort(function (a, b) { return a.d - b.d; }); total += arr.length; max = Math.max(max, arr.length);
+        arr.forEach(function (p, i) { p.label = f.name; p.nearest = i === 0; points.push(p); });
+        if (arr[0]) nearest[f.id] = arr[0];
       });
-      html += "</tbody></table><p class='meta'>Radius " + x.r + " km. Cakupan bergantung pada kelengkapan OpenStreetMap; jumlah nol bukan bukti tidak ada." + (j.elements.length >= 300 ? " Hasil dibatasi 300 objek." : "") + "</p>";
-      if (!total) html = "<p class='hint'>Tidak ada fasilitas terpetakan dalam " + x.r + " km. Cakupan OpenStreetMap di sini mungkin belum lengkap.</p>";
-      return { html: html, text: text };
+      var html = "<ul class='fac-list'>", text = "Fasilitas dalam " + x.r + " km:";
+      C.facilities.forEach(function (f) {
+        var arr = by[f.id], n = nearest[f.id];
+        html += "<li><div class='fac-head'><span class='fac-key' style='background:" + FAC_COLORS[f.id] + "'></span><span class='fac-name'>" + esc(f.name) + "</span><strong>" + arr.length + "</strong></div>" +
+          "<div class='fac-bar' aria-hidden='true'><span style='width:" + (max ? arr.length / max * 100 : 0).toFixed(1) + "%;background:" + FAC_COLORS[f.id] + "'></span></div>" +
+          (n ? "<button type='button' class='linkish meta fac-near' data-cat='" + f.id + "'>Terdekat: " + esc(n.name) + " (" + esc(G.fmtDist(n.d)) + ")</button>" : "") + "</li>";
+        text += "\n  " + f.name + ": " + arr.length + (n ? ", terdekat " + n.name + " (" + G.fmtDist(n.d) + ")" : "");
+      });
+      html += "</ul><label class='fac-toggle'><input type='checkbox' class='fac-show'" + (facShow ? " checked" : "") + "> Tampilkan titik di peta</label>";
+      var note = "<p class='meta'>Radius " + x.r + " km. Cakupan bergantung pada kelengkapan OpenStreetMap; jumlah nol bukan bukti tidak ada." + (j.elements.length >= 300 ? " Hasil dibatasi 300 objek, jadi jumlahnya bisa kurang." : "") + "</p>";
+      html = total ? html + note : "<p class='hint'>Tidak ada fasilitas terpetakan dalam " + x.r + " km. Cakupan OpenStreetMap di sini mungkin belum lengkap.</p>";
+      return { html: html, text: text, sum: { fac: total + (j.elements.length >= 300 ? "+" : "") + " dalam " + x.r + " km" }, mount: function (el) {
+        drawFac(points);
+        var box = el.querySelector(".fac-show");
+        if (box) box.addEventListener("change", function () { facShow = box.checked; if (!facLayer) return; if (facShow) facLayer.addTo(A.map); else A.map.removeLayer(facLayer); });
+        Array.prototype.forEach.call(el.querySelectorAll(".fac-near"), function (btn) {
+          btn.addEventListener("click", function () {
+            var p = nearest[btn.getAttribute("data-cat")];
+            if (!facShow && box) { box.checked = true; facShow = true; if (facLayer) facLayer.addTo(A.map); }
+            A.go(p.lat, p.lon, 17); if (p.marker) p.marker.openPopup();
+          });
+        });
+      } };
     } }
   ];
 
@@ -106,17 +154,40 @@
     return d;
   }
 
+  function setSummary(cardId, values) {
+    SUMMARY.forEach(function (s) {
+      if (s[2] !== cardId) return;
+      var el = document.querySelector("#sk-summary [data-sum='" + s[0] + "']");
+      if (el) el.textContent = values ? (values[s[0]] || "-") : "gagal dimuat";
+    });
+  }
+  function buildSummary() {
+    var box = $("#sk-summary"); box.hidden = false;
+    box.innerHTML = SUMMARY.map(function (s) {
+      return "<button type='button' class='sum-tile' data-card='" + s[2] + "'><span class='meta'>" + esc(s[1]) + "</span><strong data-sum='" + s[0] + "'>…</strong></button>";
+    }).join("");
+    Array.prototype.forEach.call(box.querySelectorAll(".sum-tile"), function (b) {
+      b.addEventListener("click", function () { var c = $("#card-" + b.getAttribute("data-card")); if (c) c.scrollIntoView({ block: "start" }); });
+    });
+  }
+
   async function runCard(def, ctx) {
     var el = $("#card-" + def.id); if (!el) return;
     el.querySelector(".card-body").innerHTML = "<p class='hint'>Memuat…</p>";
+    SUMMARY.forEach(function (s) { if (s[2] !== def.id) return; var v = document.querySelector("#sk-summary [data-sum='" + s[0] + "']"); if (v) v.textContent = "…"; });
+    var seq = ctx.seq[def.id] = (ctx.seq[def.id] || 0) + 1;
+    var old = function () { return ctx.stale() || seq !== ctx.seq[def.id]; };
     try {
       var res = await def.run(ctx);
-      if (ctx.stale()) return;
+      if (old()) return;
       el.querySelector(".card-body").innerHTML = res.html;
       el.querySelector(".card-src").textContent = "Sumber: " + def.src + (res.noTime ? "" : " · diakses " + now());
       ctx.parts[def.id] = res.text;
+      setSummary(def.id, res.sum);
+      if (res.mount) res.mount(el);
     } catch (e) {
-      if (e.stale || ctx.stale()) return;
+      if (e.stale || old()) return;
+      setSummary(def.id, null);
       el.querySelector(".card-body").innerHTML = "<p class='error'>Gagal dimuat: " + esc(e.message) + ". Kartu lain tidak terpengaruh.</p><button type='button' class='small retry'>Coba lagi</button>";
       el.querySelector(".retry").addEventListener("click", function () { runCard(def, ctx); });
       ctx.parts[def.id] = def.title + ": gagal dimuat (" + e.message + ")";
@@ -134,7 +205,8 @@
     var my = ++token, r = radius(), lat = ll.lat, lon = ll.lng != null ? ll.lng : ll.lon;
     placeMarker([lat, lon], r);
     var box = $("#cards"); box.innerHTML = "";
-    var ctx = { lat: lat, lon: lon, r: r, parts: {}, stale: function () { return my !== token; } };
+    clearFac(); buildSummary(); $("#sk-coord-err").textContent = "";
+    var ctx = { lat: lat, lon: lon, r: r, parts: {}, seq: {}, stale: function () { return my !== token; } };
     last = ctx; $("#btn-copy-summary").disabled = false;
     CARDS.forEach(function (def) { box.appendChild(cardEl(def)); });
     CARDS.forEach(function (def) { runCard(def, ctx); });
@@ -169,7 +241,7 @@
     $$radios().forEach(function (r) {
       r.addEventListener("change", function () {
         if (!last) return;
-        last.r = radius(); placeMarker([last.lat, last.lon], last.r);
+        last.r = radius(); placeMarker([last.lat, last.lon], last.r); clearFac();
         var def = CARDS.filter(function (c) { return c.id === "fasilitas"; })[0];
         runCard(def, last);
       });

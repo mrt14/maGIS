@@ -170,3 +170,30 @@ dialog ul { padding-left: 1.2rem; margin: var(--space-md) 0; display: flex; flex
 .gl-group { margin: var(--space-sm) 0 0; font-size: 0.8rem; font-weight: 700; color: var(--brand); }
 .gl-group:first-child { margin-top: 0; }
 .draw-name { font-weight: 600; width: 100%; }
+
+/* Sekitar: ringkasan, fasilitas, skala AQI */
+.sk-sum { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-xs); margin-bottom: var(--space-sm); }
+.sk-sum[hidden] { display: none; }
+.sum-tile { display: flex; flex-direction: column; align-items: flex-start; text-align: left; border-color: var(--line); padding: var(--space-xs) var(--space-sm); }
+.sum-tile strong { font-size: 0.95rem; overflow-wrap: anywhere; }
+.card { scroll-margin-top: var(--space-sm); }
+.fac-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-sm); font-size: 0.85rem; }
+.fac-head { display: flex; align-items: center; gap: var(--space-xs); }
+.fac-name { flex: 1; font-weight: 600; }
+.fac-key { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.fac-bar { height: 6px; background: var(--bg); border-radius: 3px; margin-top: 2px; }
+.fac-bar span { display: block; height: 100%; border-radius: 3px; }
+#panel button.fac-near { min-height: 0; font-size: 12px; }
+.fac-toggle { display: block; margin-top: var(--space-sm); font-size: 0.85rem; }
+.aqi { position: relative; padding: 3px 0; }
+.aqi-bar { display: flex; height: 10px; border-radius: 3px; overflow: hidden; }
+.aqi-bar span { flex: 1; background: #00e400; }
+.aqi-bar span:nth-child(2) { background: #ffff00; }
+.aqi-bar span:nth-child(3) { background: #ff7e00; }
+.aqi-bar span:nth-child(4) { background: #ff0000; }
+.aqi-bar span:nth-child(5) { flex: 2; background: #8f3f97; }
+.aqi-mark { position: absolute; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: var(--ink); border: 1px solid #fff; border-radius: 2px; }
+.aqi-ticks { position: relative; height: 1.2em; font-size: 11px; color: var(--muted); }
+.aqi-ticks span { position: absolute; transform: translateX(-50%); }
+.aqi-ticks span:first-child { transform: none; }
+.aqi-ticks span:last-child { transform: translateX(-100%); }

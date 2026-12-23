@@ -221,6 +221,21 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok(/Gagal dimuat/.test(await card("ketinggian")) && /Kartu lain tidak terpengaruh/.test(await card("ketinggian")), "kartu ketinggian gagal dengan pesan");
   ok(/AQI AS 62/.test(await card("udara")), "kartu lain tetap berhasil");
 
+  console.log("Sekitar: ringkasan, skala AQI, fasilitas di peta");
+  const sum = await p.locator("#sk-summary").innerText();
+  ok(await p.locator("#sk-summary .sum-tile").count() === 6 && /gagal dimuat/.test(sum) && /62/.test(sum) && /dalam 5 km/.test(sum), "ringkasan: enam nilai, kartu gagal ditandai gagal");
+  ok(await p.locator("#card-udara .aqi-mark").getAttribute("style").then(s => /left: ?20\.7%/.test(s)), "skala AQI: penanda di posisi nilai 62");
+  const dots = await p.locator("path.fac-dot").count();
+  ok(dots >= 2 && await p.locator("#card-fasilitas .fac-bar").count() === 6, "fasilitas tampil sebagai titik di peta dan batang per kategori");
+  await p.uncheck("#card-fasilitas .fac-show");
+  ok(await p.locator("path.fac-dot").count() === 0, "titik fasilitas bisa disembunyikan");
+  await p.click("#card-fasilitas .fac-near >> nth=0");
+  ok(await p.locator("path.fac-dot").count() === dots && await p.locator(".leaflet-popup-content").count() === 1 && await p.evaluate(() => App.map.getZoom() === 17), "klik Terdekat: titik tampil, peta diperbesar, popup terbuka");
+  const before = await p.evaluate(() => App.context.last.lat);
+  await p.click("path.fac-dot >> nth=0", { force: true });
+  await p.waitForTimeout(300);
+  ok(await p.evaluate(() => App.context.last.lat) === before, "klik titik fasilitas tidak menganalisis titik baru");
+
   console.log("F-06/07/08/16 layer pantauan (tab Geodata)");
   await p.click("#t-geodata");
   ok(await p.locator("#tab-geodata #layer-list .layer-item").count() === 9, "sembilan layer pantauan ada di tab Geodata");
