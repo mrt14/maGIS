@@ -37,7 +37,7 @@
 
   function normalizeUrl(u) {
     u = String(u || "").trim().replace(/\?.*$/, "").replace(/\/+$/, "");
-    if (!/^https:\/\/.+\/rest\/services\/.+\/MapServer$/i.test(u)) throw new Error("alamat harus berbentuk https://…/rest/services/…/MapServer");
+    if (!/^https:\/\/.+\/rest\/services\/.+\/MapServer$/i.test(u)) throw new Error("alamat harus berbentuk https://…/rest/services/…/MapServer, atau alamat WMS berawalan https://");
     return u;
   }
 
@@ -48,16 +48,58 @@
     return j;
   }
 
-  // src (opsional): { kind: "image" | "map", url, fn } untuk layer dari daftar tetap.
+  /* ---------- WMS ---------- */
+  // Hanya gambar peta dan legenda. Tanpa GetFeatureInfo, jadi layer WMS tidak ikut "Informasi di titik" dan tumpang susun.
+  function isWms(u) { return /^https:\/\//i.test(u) && /wms/i.test(u) && !/\/MapServer\/?(\?.*)?$/i.test(u); }
+  // Buang parameter permintaan, pertahankan parameter server (mis. ?map=...).
+  function wmsBase(u) {
+    var x = new URL(u), drop = [];
+    x.searchParams.forEach(function (v, k) { if (/^(service|request|version|layers|styles|bbox|width|height|srs|crs|format|transparent)$/i.test(k)) drop.push(k); });
+    drop.forEach(function (k) { x.searchParams.delete(k); });
+    return x.origin + x.pathname + x.search;
+  }
+  function wmsUrl(base, q) { return base + (base.indexOf("?") >= 0 ? "&" : "?") + A.qs(q); }
+  function kids(el, name) { return Array.prototype.filter.call(el.children, function (c) { return c.localName === name; }); }
+  function kidText(el, name) { var c = kids(el, name)[0]; return c ? c.textContent.trim() : ""; }
+  async function discoverWms(base) {
+    var text = await A.getJSON(wmsUrl(base, { service: "WMS", request: "GetCapabilities" }), { text: true, timeout: 60000 });
+    var doc = new DOMParser().parseFromString(text, "text/xml"), root = doc.documentElement;
+    var els = Array.prototype.slice.call(doc.getElementsByTagName("*")).filter(function (e) { return e.localName === "Layer"; });
+    if (doc.querySelector("parsererror") || !/Capabilities$/.test(root.localName) || !els.length) throw new Error("respons bukan daftar layer WMS (GetCapabilities)");
+    var version = root.getAttribute("version") || "1.1.1";
+    var layers = els.map(function (e, i) {
+      var name = kidText(e, "Name"), legend = "";
+      kids(e, "Style").slice(0, 1).forEach(function (st) {
+        var res = st.getElementsByTagName("OnlineResource")[0], href = res ? res.getAttribute("xlink:href") || "" : "";
+        if (/^https:\/\//i.test(href)) legend = href;
+      });
+      return { id: i, wms: name, legend: legend, name: kidText(e, "Title") || name || "(tanpa judul)", parentLayerId: els.indexOf(e.parentNode), subLayerIds: name ? null : [0] };
+    });
+    var service = Array.prototype.slice.call(doc.getElementsByTagName("*")).filter(function (e) { return e.localName === "Service"; })[0];
+    return { layers: layers, version: version, mapName: service ? kidText(service, "Title") : "" };
+  }
+  function wmsLegend(row, l, on) {
+    var box = row.querySelector(".gl-legend");
+    if (!on) { if (box) box.remove(); return; }
+    if (box || !l.legend) return; // hanya legenda yang diumumkan server; menebak GetLegendGraphic bisa menghasilkan gambar kosong
+    box = document.createElement("div"); box.className = "gl-legend";
+    var img = document.createElement("img"); img.alt = "Legenda " + l.name; img.style.maxWidth = "100%";
+    img.onerror = function () { box.innerHTML = "<p class='meta'>Server tidak memberi legenda untuk layer ini.</p>"; };
+    img.src = l.legend;
+    box.appendChild(img); row.appendChild(box);
+  }
+
+  // src (opsional): { kind: "image" | "map" | "wms", url, fn } untuk layer dari daftar tetap atau WMS.
   function addLayer(key, label, ids, src) {
     var it = items[key] || (items[key] = { on: false, layer: null, name: label, cite: null });
-    var img = src && src.kind === "image" ? src : null, url = src ? src.url : svc.url;
+    var img = src && src.kind === "image" ? src : null, wms = src && src.kind === "wms" ? src : null, url = src ? src.url : svc.url;
     var pub = (src && src.publisher) || svc.publisher;
-    it.cite = { publisher: pub, title: label + (img ? " (layanan citra ArcGIS)" : " (layanan peta ArcGIS)"), url: url };
-    it.url = url; it.ids = ids || null; it.legendIds = (src && src.legend) || null; it.kind = img ? "image" : "map"; it.name = label;
+    it.cite = { publisher: pub, title: label + (wms ? " (layanan WMS)" : img ? " (layanan citra ArcGIS)" : " (layanan peta ArcGIS)"), url: url };
+    it.url = url; it.ids = ids || null; it.legendIds = (src && src.legend) || null; it.kind = wms ? "wms" : img ? "image" : "map"; it.name = label;
     if (!it.layer) {
       var errs = 0, loads = 0, o = parseFloat($("#gpt-op-all").value), lo = { zIndex: 6, opacity: o, maxZoom: 19, attribution: esc(pub) };
-      it.layer = img ? new ImgExport(img.url, img.fn, lo) : new ArcExport(url, ids, lo);
+      it.layer = wms ? L.tileLayer.wms(url, Object.assign(lo, { layers: wms.layers, version: wms.version, format: "image/png", transparent: true }))
+        : img ? new ImgExport(img.url, img.fn, lo) : new ArcExport(url, ids, lo);
       it.layer.on("tileload", function () { loads++; });
       it.layer.on("tileerror", function () { errs++; });
       it.layer.on("load", function () {
@@ -80,8 +122,10 @@
       if (!leaf) { row.innerHTML = "<span class='meta'><b>" + esc(l.name) + "</b> (grup)</span>"; box.appendChild(row); return; }
       row.innerHTML = "<label><input type='checkbox' " + (items[k] && items[k].on ? "checked" : "") + "> " + esc(l.name) + "</label><span class='meta' id='gl-st-" + k + "'></span>";
       var cb = row.querySelector("input");
+      if (svc.wms && cb.checked) wmsLegend(row, l, true);
       cb.addEventListener("change", function () {
-        if (cb.checked) addLayer(k, svc.name + ": " + l.name, [l.id]);
+        if (svc.wms) wmsLegend(row, l, cb.checked);
+        if (cb.checked) addLayer(k, svc.name + ": " + l.name, svc.wms ? null : [l.id], svc.wms ? { kind: "wms", url: svc.url, layers: l.wms, version: svc.wms, publisher: svc.publisher } : null);
         else if (items[k]) { A.map.removeLayer(items[k].layer); items[k].on = false; note("gl-st-" + k, ""); A.updateBadges(); ovFill(); }
       });
       box.appendChild(row);
@@ -214,13 +258,37 @@
   function leaveSearch() { if (before) { before = null; $("#gpt-list").innerHTML = ""; $("#gpt-manual").hidden = true; $("#gpt-source").hidden = false; } $("#gpt-search").value = ""; }
 
   var last = null;
-  async function load() {
+  function customKey(url) { return "kustom_" + url.replace(/^https:\/\//i, "").replace(/[^\w-]/g, "_"); }
+  // Isian nomor layer (MapServer) berganti menjadi nama layer untuk WMS.
+  function manualMode(wms) {
+    $("label[for=gpt-ids]").textContent = wms ? "Nama layer WMS manual (pisahkan koma)" : "Nomor layer manual (pisahkan koma)";
+    $("#gpt-ids").placeholder = wms ? "nama_layer" : "0,1"; $("#gpt-ids").inputMode = wms ? "text" : "numeric";
+  }
+  async function loadWms(raw) {
     var st = "gpt-status";
+    view = null; last = null; $("#gpt-list").innerHTML = ""; $("#gpt-filter").hidden = true; manualMode(true);
+    try {
+      var url = wmsBase(raw);
+      svc = { url: url, key: customKey(url), name: "WMS kustom", publisher: new URL(url).hostname, wms: "1.1.1" };
+      note(st, "Memuat daftar layer WMS… server bisa lambat, menunggu sampai 60 detik.");
+      var j = await discoverWms(url); last = j; svc.wms = j.version;
+      var n = j.layers.filter(function (l) { return l.wms; }).length;
+      note(st, n + " layer WMS terbaca dari " + (j.mapName || svc.publisher) + ". Diakses " + G.formatDateTimeID(new Date()) + ". Layer WMS hanya digambar; tidak ikut informasi di titik dan hitung tumpang susun.");
+      $("#gpt-filter").hidden = false; $("#gpt-manual").hidden = true; renderList(j, "");
+    } catch (e) {
+      note(st, "Gagal dimuat: " + e.message + ". Layer lain tidak terpengaruh. Bila Anda tahu nama layernya, isi di bawah.", true);
+      $("#gpt-manual").hidden = !svc;
+    }
+  }
+  async function load() {
+    var st = "gpt-status", raw = $("#gpt-url").value.trim();
+    if (isWms(raw)) return loadWms(raw);
+    manualMode(false);
     try {
       view = null;
       var url = normalizeUrl($("#gpt-url").value);
       var preset = (C.geoportals || []).filter(function (g) { return g.url === url; })[0];
-      svc = { url: url, key: (preset ? preset.id : "kustom").replace(/[^\w-]/g, "_"), name: preset ? preset.name : "Layanan kustom",
+      svc = { url: url, key: preset ? preset.id.replace(/[^\w-]/g, "_") : customKey(url), name: preset ? preset.name : "Layanan kustom",
         publisher: preset ? preset.publisher : (new URL(url)).hostname };
       note(st, "Memuat daftar layer… server pemerintah bisa lambat, menunggu sampai 60 detik."); $("#gpt-list").innerHTML = "";
       var j = await discover(url); last = j;
@@ -231,12 +299,18 @@
     } catch (e) {
       note(st, "Gagal dimuat: " + e.message + ". Layer lain tidak terpengaruh. Anda masih bisa memasukkan nomor layer secara manual di bawah.", true);
       $("#gpt-manual").hidden = false;
-      if (!svc) { try { var u = normalizeUrl($("#gpt-url").value); svc = { url: u, key: "kustom", name: "Layanan kustom", publisher: (new URL(u)).hostname }; } catch (x) { /* alamat salah */ } }
+      if (!svc) { try { var u = normalizeUrl($("#gpt-url").value); svc = { url: u, key: customKey(u), name: "Layanan kustom", publisher: (new URL(u)).hostname }; } catch (x) { /* alamat salah */ } }
     }
   }
 
   function manual() {
     if (!svc) { note("gpt-status", "Isi alamat layanan yang valid lebih dulu.", true); return; }
+    if (svc.wms) {
+      var names = $("#gpt-ids").value.split(",").map(function (x) { return x.trim(); }).filter(Boolean).join(",");
+      if (!names) { note("gpt-status", "Isi nama layer WMS, dipisah koma.", true); return; }
+      addLayer(svc.key + "_m" + names.replace(/[^\w-]/g, "_"), svc.name + ": " + names, null, { kind: "wms", url: svc.url, layers: names, version: svc.wms, publisher: svc.publisher });
+      note("gpt-status", "Layer " + names + " ditampilkan. Bila kosong, nama atau cakupannya mungkin tidak sesuai."); return;
+    }
     var ids = $("#gpt-ids").value.split(/[\s,]+/).filter(Boolean).map(Number);
     if (!ids.length || ids.some(function (n) { return !isFinite(n) || n < 0; })) { note("gpt-status", "Nomor layer harus angka, dipisah koma. Contoh: 0,1", true); return; }
     var key = svc.key + "_m" + ids.join("_");
@@ -251,7 +325,7 @@
   // Dua pilihan yang selalu sama: #ov-layer di Geodata dan #ov-layer2 di GeoTools.
   function ovFill() {
     var s1 = $("#ov-layer"), s2 = $("#ov-layer2"); if (!s1) return;
-    var keep = s1.value, ks = Object.keys(items).filter(function (k) { return items[k].on; });
+    var keep = s1.value, ks = queryable();
     var html = ks.length ? ks.map(function (k) { return "<option value='" + esc(k) + "'>" + esc(items[k].name) + "</option>"; }).join("")
       : "<option value=''>Belum ada layer geoportal aktif di tab Geodata</option>";
     [s1, s2].forEach(function (sel) { if (!sel) return; sel.innerHTML = html; if (ks.indexOf(keep) >= 0) sel.value = keep; sel.disabled = !ks.length; });
@@ -414,8 +488,10 @@
     if (!store[key]) store[key] = make().catch(function (e) { delete store[key]; throw e; });
     return store[key];
   }
+  // Layer aktif yang bisa dibaca isinya (bukan WMS).
+  function queryable() { return Object.keys(items).filter(function (k) { return items[k].on && items[k].kind !== "wms"; }); }
   function activeLayers() {
-    return Object.keys(items).filter(function (k) { return items[k].on; }).map(function (k) { return { key: k, name: items[k].name, publisher: items[k].cite.publisher }; });
+    return queryable().map(function (k) { return { key: k, name: items[k].name, publisher: items[k].cite.publisher }; });
   }
   async function pointImage(url, lat, lon) {
     var j = await A.getJSON(url + "/identify?" + A.qs({ geometry: JSON.stringify({ x: lon, y: lat, spatialReference: { wkid: 4326 } }), geometryType: "esriGeometryPoint", returnGeometry: false, returnCatalogItems: false, f: "json" }), { timeout: 30000 });

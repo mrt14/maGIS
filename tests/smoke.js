@@ -50,6 +50,7 @@ const MOCK = [
   [/api\.open-meteo\.com\/v1\/elevation/, () => ({ elevation: [8] })],
   [/undersea-cables.*\/cable-geo\.json/, () => ({ type: "FeatureCollection", features: [{ type: "Feature", properties: { id: "uji-kabel", name: "Kabel Uji", color: "#4ab970" }, geometry: { type: "MultiLineString", coordinates: [[[105, -6], [110, -4]]] } }] })],
   [/undersea-cables.*landing-point-geo\.json/, () => ({ type: "FeatureCollection", features: [{ type: "Feature", properties: { id: "x", name: "Anyer, Indonesia" }, geometry: { type: "Point", coordinates: [105.9, -6.05] } }] })],
+  [/contoh\.go\.id\/geoserver\/wms\?.*GetCapabilities/, () => ({ __xml: `<?xml version="1.0"?><WMS_Capabilities version="1.3.0"><Service><Title>Geoserver Uji</Title></Service><Capability><Layer><Title>Akar</Title><Layer><Name>uji:sungai</Name><Title>Sungai Uji</Title></Layer><Layer><Name>uji:jalan</Name><Title>Jalan Uji</Title></Layer></Layer></Capability></WMS_Capabilities>` })],
   [/api\.open-meteo\.com\/v1\/forecast/, () => ({ current: { temperature_2m: 30.1, relative_humidity_2m: 70, weather_code: 3, wind_speed_10m: 9, wind_direction_10m: 95 }, daily: { time: ["2026-12-20", "2026-12-21", "2026-12-22"], weather_code: [3, 61, 80], temperature_2m_max: [32, 31, 30], temperature_2m_min: [24, 24, 23], precipitation_sum: [0, 5.2, 12] } })],
   [/air-quality-api\.open-meteo\.com/, () => ({ current: { us_aqi: 62, pm2_5: 18.2, pm10: 30 } })],
   [/earthquake\.usgs\.gov\/fdsnws/, () => ({ type: "FeatureCollection", features: [{ type: "Feature", properties: { mag: 5.1, time: now - 864e5, place: "Selatan Jawa" }, geometry: { type: "Point", coordinates: [107.1, -7.9, 35] } }] })],
@@ -309,6 +310,15 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok((await p.evaluate(() => App.activeCites())).some(c => /geoservices\.big\.go\.id\. \(t\.t\.\)\. Layanan kustom: Batas Kabupaten/.test(c)), "sitasi layer geoportal masuk daftar aktif");
   await p.fill("#gpt-url", "http://bukan-https.example/x"); await p.click("#gpt-load");
   ok(/alamat harus berbentuk/.test(await p.locator("#gpt-status").innerText()), "alamat tidak valid ditolak dengan pesan");
+  const wmsReq = []; const onReq = (r) => { if (/geoserver\/wms/.test(r.url())) wmsReq.push(r.url()); }; p.on("request", onReq);
+  await p.fill("#gpt-url", "https://contoh.go.id/geoserver/wms?service=WMS&request=GetCapabilities"); await p.click("#gpt-load");
+  await p.waitForSelector("#gpt-list input[type=checkbox]", { timeout: 8000 }).catch(() => {});
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 2 && /2 layer WMS terbaca dari Geoserver Uji/.test(await p.locator("#gpt-status").innerText()), "alamat WMS: daftar layer terbaca dari GetCapabilities");
+  await p.getByLabel("Sungai Uji").check();
+  await p.waitForTimeout(800);
+  ok(wmsReq.some(u => /request=GetMap/.test(u) && /layers=uji%3Asungai/.test(u) && /crs=EPSG%3A3857/i.test(u)), "layer WMS diminta lewat GetMap dalam EPSG:3857");
+  ok(await p.evaluate(() => App.geoportal.count() >= 1 && !App.geoportal.activeLayers().some(l => /WMS/.test(l.name)) && App.geoportal.activeCites().some(c => /layanan WMS/.test(c))), "layer WMS dihitung dan bisa dikutip, tetapi tidak dipakai untuk analisis titik");
+  await p.getByLabel("Sungai Uji").uncheck(); p.off("request", onReq);
   await p.fill("#gpt-url", "https://contoh.go.id/rest/services/X/MapServer"); await p.click("#gpt-load");
   await p.waitForFunction(() => /Gagal dimuat/.test(document.getElementById("gpt-status").textContent));
   ok(await p.locator("#bd-geodata").isVisible() && await gBadge(1), "lencana Geodata: layer pantauan ditambah 1 layer geoportal");

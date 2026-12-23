@@ -36,7 +36,7 @@ Unggah isi folder ini (bukan folder pembungkusnya, dan sertakan `.nojekyll`) ke 
 | `js/geo.js` | Fungsi murni: jarak, koordinat, UTM, CSV, GeoJSON, sitasi |
 | `js/core.js` | Peta, layer, pencarian, wilayah, favorit, riwayat, cetak |
 | `js/context.js` | Tujuh kartu "Sekitar titik" |
-| `js/geoportal.js` | Layanan ArcGIS MapServer pihak lain (BIG Batas Wilayah, alamat kustom) |
+| `js/geoportal.js` | Layanan ArcGIS MapServer dan WMS pihak lain (daftar tetap dan alamat kustom) |
 | `js/tools.js` | Gambar, impor, geoprocessing, konverter |
 | `vendor/` | Leaflet 1.9.4, Turf 7.2.0 (dibundel esbuild), proj4, shpjs, togeojson |
 | `css/tokens.css` | Token desain (dari design system maGIS) |
