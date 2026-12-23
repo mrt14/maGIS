@@ -12,8 +12,8 @@ if (!location.hash) location.replace("beranda.html");</script>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/tokens.css?v=0.2.81">
-<link rel="stylesheet" href="css/app.css?v=0.2.81">
+<link rel="stylesheet" href="css/tokens.css?v=0.2.82">
+<link rel="stylesheet" href="css/app.css?v=0.2.82">
 </head>
 <body>
 <div id="app">
@@ -42,16 +42,17 @@ if (!location.hash) location.replace("beranda.html");</script>
 
     <!-- CARI -->
     <section class="tabpanel" id="tab-cari" role="tabpanel" aria-labelledby="t-cari">
-      <h2 class="section-label">Cari tempat</h2>
       <form id="search-form" class="row" role="search">
         <label class="sr-only" for="search-q">Nama tempat atau alamat</label>
-        <input id="search-q" type="search" placeholder="Nama tempat atau alamat" autocomplete="off">
+        <input id="search-q" type="search" placeholder="Tempat, alamat, atau nama daerah" autocomplete="off">
         <button class="btn-primary" type="submit">Cari</button>
       </form>
-      <p class="hint">Hasil dibatasi ke Indonesia. Satu permintaan per detik ke geokoder.</p>
       <div id="search-results" class="results" aria-live="polite"></div>
 
-      <h2 class="section-label">Cari wilayah</h2>
+      <details class="fold" id="fold-wilayah">
+        <summary><h2>Pilih batas wilayah</h2></summary>
+        <div class="fold-body">
+        <p class="hint">Provinsi sampai desa. Batasnya digambar di peta dan bisa dipakai untuk menghitung luas.</p>
       <div class="stack">
         <label class="field-label" for="reg-prov">Provinsi</label>
         <select id="reg-prov"><option value="">Memuat…</option></select>
@@ -62,9 +63,10 @@ if (!location.hash) location.replace("beranda.html");</script>
         <label class="field-label" for="reg-desa">Desa atau kelurahan</label>
         <select id="reg-desa" disabled><option value="">Pilih kecamatan dahulu</option></select>
       </div>
-      <div class="row"><button id="reg-analyze" type="button" class="small" disabled>Pakai untuk analisis</button><button id="reg-clear" type="button" class="small">Hapus batas</button></div>
+      <div class="row"><button id="reg-luas" type="button" class="small btn-primary" disabled>Hitung luas per kelas</button><button id="reg-analyze" type="button" class="small" disabled>Pakai untuk analisis</button><button id="reg-clear" type="button" class="small">Hapus batas</button></div>
       <p id="reg-status" class="meta" aria-live="polite"></p>
-
+        </div>
+      </details>
       <h2 class="section-label">Tampilan tersimpan</h2>
       <div class="row"><button id="btn-fav-save" type="button">Simpan tampilan ini</button></div>
       <ul id="fav-list" class="plain-list"></ul>
@@ -72,8 +74,8 @@ if (!location.hash) location.replace("beranda.html");</script>
 
     <!-- SEKITAR -->
     <section class="tabpanel" id="tab-sekitar" role="tabpanel" aria-labelledby="t-sekitar" hidden>
-      <h2 class="section-label">Informasi di sekitar titik</h2>
-      <p class="hint">Titik yang Anda pilih dikirim ke Nominatim, Open-Meteo, USGS, dan Overpass, serta ke server pemilik layer geoportal yang sedang aktif. Klik peta hanya memilih titik selama tab ini terbuka.</p>
+      <div class="label-row"><h2 class="section-label">Pilih titik</h2><details class="info-tip"><summary aria-label="Ke mana titik dikirim">?</summary><p class="hint">Titik yang Anda pilih dikirim ke Nominatim, Open-Meteo, USGS, dan Overpass, serta ke server pemilik layer geoportal yang sedang aktif. Klik peta hanya memilih titik selama tab ini terbuka.</p></details></div>
+      <p class="meta">Klik peta, atau pakai salah satu cara di bawah.</p>
       <div class="row">
         <button id="sk-center" type="button" class="small">Pakai pusat peta</button>
         <button id="sk-locate" type="button" class="small">Lokasi saya</button>
@@ -109,35 +111,41 @@ if (!location.hash) location.replace("beranda.html");</script>
         <input id="gpt-search" type="search" placeholder="Cari layer di semua tema" aria-label="Cari layer di semua tema" autocomplete="off">
         <div id="gpt-source" class="stack">
         <select id="gpt-preset" aria-label="Tema data"><option value="">Pilih tema…</option></select>
-        <label class="field-label" for="gpt-url">Atau alamat layanan (ArcGIS MapServer atau WMS)</label>
-        <input id="gpt-url" type="url" placeholder="https://…/MapServer atau …/wms" autocomplete="off">
-        <div class="row"><button id="gpt-load" type="button" class="btn-primary">Muat daftar layer</button></div>
         </div>
       </div>
       <p id="gpt-status" class="meta" aria-live="polite"></p>
       <label class="sr-only" for="gpt-filter">Cari layer</label>
       <input id="gpt-filter" type="search" placeholder="Cari nama layer" hidden>
       <div id="gpt-list" class="stack"></div>
-      <p class="hint">Key Biodiversity Areas tidak ditampilkan di peta ini karena ketentuan datanya. <a href="https://www.keybiodiversityareas.org/en/map" target="_blank" rel="noopener noreferrer">Buka peta KBA di situs KBA</a> (tab baru).</p>
+      <details class="fold" id="fold-pantauan" open>
+        <summary><h2>Layer pantauan</h2></summary>
+        <div class="fold-body">
+      <p class="hint">Gempa, kualitas udara, peringatan cuaca, citra satelit, titik panas, radar hujan, dan laporan warga. Diperbarui berkala oleh pemilik data. Peta dasar dipilih di pojok kanan atas peta.</p>
+      <div id="layer-list" class="stack"></div>
+        </div>
+      </details>
+      <details class="fold" id="fold-layanan">
+        <summary><h2>Tambah layanan sendiri</h2></summary>
+        <div class="fold-body">
+          <div class="stack">
+        <label class="field-label" for="gpt-url">Alamat layanan (ArcGIS MapServer atau WMS)</label>
+        <input id="gpt-url" type="url" placeholder="https://…/MapServer atau …/wms" autocomplete="off">
+        <div class="row"><button id="gpt-load" type="button" class="btn-primary">Muat daftar layer</button></div>
       <div id="gpt-manual" class="stack" hidden>
         <label class="field-label" for="gpt-ids">Nomor layer manual (pisahkan koma)</label>
         <div class="row"><input id="gpt-ids" type="text" placeholder="0,1" inputmode="numeric"><button id="gpt-manual-go" type="button">Tampilkan</button></div>
       </div>
-      <div class="stack">
-        <label class="field-label" for="ov-layer">Layer yang dihitung</label>
-        <select id="ov-layer"></select>
-        <p class="meta">Dipakai oleh Hitung tumpang susun di tab GeoTools, dan sama dengan pilihan di sana. Layer peta (MapServer) dan citra (ImageServer) yang aktif.</p>
-      </div>
-      <h2 class="section-label">Layer pantauan</h2>
-      <p class="hint">Gempa, kualitas udara, peringatan cuaca, citra satelit, titik panas, radar hujan, dan laporan warga. Diperbarui berkala oleh pemilik data. Peta dasar dipilih di pojok kanan atas peta.</p>
-      <div id="layer-list" class="stack"></div>
+          </div>
+        </div>
+      </details>
+      <p class="hint">Key Biodiversity Areas tidak ditampilkan di peta ini karena ketentuan datanya. <a href="https://www.keybiodiversityareas.org/en/map" target="_blank" rel="noopener noreferrer">Buka peta KBA di situs KBA</a> (tab baru).</p>
     </section>
 
     <!-- GAMBAR -->
     <section class="tabpanel" id="tab-gambar" role="tabpanel" aria-labelledby="t-gambar" hidden>
       <p class="hint">Alat titik, garis, poligon, dan lingkaran ada di kiri atas peta, di bawah tombol zoom. Panjang dan luas langsung diukur.</p>
       <h2 class="section-label">Objek gambar</h2>
-      <p class="hint">Tiap objek diberi nama dan tersimpan sementara di peramban ini sampai Anda menghapusnya. Namanya bisa diubah. Objek tampil sebagai sumber di GeoTools; poligon dan lingkaran juga bisa dipakai sebagai area Hitung tumpang susun.</p>
+      <p class="hint">Tiap objek diberi nama dan tersimpan sementara di peramban ini sampai Anda menghapusnya. Namanya bisa diubah. Objek tampil sebagai sumber di GeoTools; poligon dan lingkaran juga bisa dipakai sebagai area Hitung luas per kelas.</p>
       <ul id="draw-list" class="plain-list"></ul>
       <div class="row">
         <button id="btn-draw-export" type="button">Unduh semua (GeoJSON)</button>
@@ -147,7 +155,25 @@ if (!location.hash) location.replace("beranda.html");</script>
 
     <!-- GEOTOOLS -->
     <section class="tabpanel" id="tab-geotools" role="tabpanel" aria-labelledby="t-geotools" hidden>
-      <h2 class="section-label">Impor data</h2>
+      <details class="fold" id="fold-hitung" open>
+        <summary><h2>Hitung luas per kelas</h2></summary>
+        <div class="fold-body">
+          <ol class="steps">
+            <li><div class="label-row"><label class="field-label" for="ov-area">Area</label><details class="info-tip"><summary aria-label="Tentang Hitung luas per kelas">?</summary><p class="hint">Perkiraan luas tiap kelas layer peta yang aktif di tab Geodata, di dalam area yang Anda pilih: batas wilayah dari tab Cari, data impor atau hasil geoproses yang berisi poligon, atau poligon dan lingkaran dari tab Gambar. Contohnya kawasan hutan di satu desa. Dihitung dari warna gambar server, bukan dari data vektor, jadi ketelitiannya dibatasi skala data dan resolusi gambar. Informatif dan tidak resmi.</p></details></div>
+              <select id="ov-area"></select>
+              <div class="row"><button id="ov-pick-region" type="button" class="small">Pilih wilayah</button><button id="ov-pick-draw" type="button" class="small">Gambar poligon</button><button id="ov-pick-file" type="button" class="small">Impor berkas</button></div></li>
+            <li><label class="field-label" for="ov-layer2">Layer yang dihitung</label>
+              <select id="ov-layer2"></select>
+              <div class="row"><button id="ov-pick-layer" type="button" class="small">Tambah layer</button></div></li>
+            <li><button id="ov-run" type="button" class="btn-primary">Hitung luas</button>
+              <p id="ov-status" class="meta" aria-live="polite"></p>
+              <div id="ov-result"></div></li>
+          </ol>
+        </div>
+      </details>
+      <details class="fold" id="fold-data" open>
+        <summary><h2>Data saya</h2></summary>
+        <div class="fold-body">
       <div id="import-drop" class="empty-box drop" role="button" tabindex="0">
         <strong>Pilih berkas</strong> atau seret ke sini. GeoJSON, SHP (zip, WGS84), KML, GPX, CSV berkolom lat dan lon.
       </div>
@@ -155,7 +181,11 @@ if (!location.hash) location.replace("beranda.html");</script>
       <p id="import-status" class="meta" aria-live="polite">Berkas diproses di peramban Anda dan tidak diunggah.</p>
       <ul id="source-list" class="plain-list"></ul>
 
-      <h2 class="section-label">Geoprocessing</h2>
+        </div>
+      </details>
+      <details class="fold" id="fold-gp">
+        <summary><h2>Geoprocessing</h2></summary>
+        <div class="fold-body">
       <div class="stack">
         <label class="field-label" for="gp-op">Operasi</label>
         <select id="gp-op">
@@ -176,20 +206,11 @@ if (!location.hash) location.replace("beranda.html");</script>
       </div>
       <p id="gp-status" class="meta" aria-live="polite"></p>
 
-      <h2 class="section-label">Hitung tumpang susun</h2>
-      <p class="hint">Perkiraan luas tiap kelas layer peta yang aktif di tab Geodata, di dalam area yang Anda pilih: batas wilayah dari tab Cari, data impor atau hasil geoproses yang berisi poligon, atau poligon dan lingkaran dari tab Gambar. Contohnya kawasan hutan di satu desa. Dihitung dari warna gambar server, bukan dari data vektor, jadi ketelitiannya dibatasi skala data dan resolusi gambar. Informatif dan tidak resmi.</p>
-      <div class="stack">
-        <label class="field-label" for="ov-area">Area yang dihitung</label>
-        <select id="ov-area"></select>
-        <label class="field-label" for="ov-layer2">Layer yang dihitung</label>
-        <select id="ov-layer2"></select>
-        <p class="meta">Pilihan ini sama dengan Layer yang dihitung di tab Geodata; mengganti salah satu ikut mengganti yang lain.</p>
-        <div class="row"><button id="ov-run" type="button" class="btn-primary">Hitung</button></div>
-      </div>
-      <p id="ov-status" class="meta" aria-live="polite"></p>
-      <div id="ov-result"></div>
-
-      <h2 class="section-label">Konverter koordinat</h2>
+        </div>
+      </details>
+      <details class="fold" id="fold-cv">
+        <summary><h2>Konverter koordinat</h2></summary>
+        <div class="fold-body">
       <div class="stack">
         <label class="field-label" for="cv-input">Koordinat (desimal, DMS, DMM, atau UTM)</label>
         <input id="cv-input" type="text" placeholder="-6,2088, 106,8456" autocomplete="off">
@@ -202,11 +223,17 @@ if (!location.hash) location.replace("beranda.html");</script>
       <div id="cv-out" class="card" hidden aria-live="polite"></div>
       <p class="hint">UTM ditulis zona dan hemisfer: S untuk selatan, U untuk utara. Contoh: 48 S 704207 9313358.</p>
 
-      <h2 class="section-label">Cetak</h2>
+        </div>
+      </details>
+      <details class="fold" id="fold-cetak">
+        <summary><h2>Judul peta cetak</h2></summary>
+        <div class="fold-body">
       <div class="stack">
         <label class="field-label" for="print-title">Judul peta cetak</label>
         <input id="print-title" type="text" placeholder="Judul peta" maxlength="120">
       </div>
+        </div>
+      </details>
     </section>
 
     <!-- RISET -->
@@ -236,9 +263,13 @@ if (!location.hash) location.replace("beranda.html");</script>
       <h2 class="section-label">Ke mana koordinat dikirim</h2>
       <p>Berkas yang Anda impor diproses di peramban dan tidak diunggah. Titik yang Anda klik dikirim ke layanan pihak ketiga: Nominatim (alamat), Overpass (fasilitas), Open-Meteo (cuaca, ketinggian, udara), dan USGS (gempa). Layanan ubin dan API tetap melihat alamat IP Anda.</p>
       <p><b>Jangan masukkan data responden atau lokasi pribadi.</b> Repositori maGIS publik dan aplikasi tidak bisa mendeteksi data sensitif.</p>
-      <h2 class="section-label">Sumber data</h2>
+      <details class="fold" id="fold-sumber">
+        <summary><h2>Sumber data</h2></summary>
+        <div class="fold-body">
       <ul id="source-info" class="plain-list"></ul>
       <p class="meta">Daftar lengkap dengan ketentuan dan status verifikasi ada di <code>docs/DATA_SOURCES.md</code>.</p>
+        </div>
+      </details>
       <h2 class="section-label">Versi</h2>
       <p id="app-version" class="meta"></p>
     </section>
@@ -292,7 +323,7 @@ if (!location.hash) location.replace("beranda.html");</script>
       <div class="stack">
         <button type="button" class="home-act" id="home-status"><strong>Cek status lahan di satu titik</strong><span class="meta">Menyalakan layer Kawasan hutan, lalu Anda memilih titik.</span></button>
         <button type="button" class="home-act" id="home-bahaya"><strong>Lihat peta bahaya bencana</strong><span class="meta">Membuka daftar indeks bahaya InaRISK.</span></button>
-        <button type="button" class="home-act" id="home-luas"><strong>Hitung luas per kelas</strong><span class="meta">Tumpang susun batas wilayah dengan satu layer.</span></button>
+        <button type="button" class="home-act" id="home-luas"><strong>Hitung luas per kelas</strong><span class="meta">Pilih area dan satu layer, lalu unduh CSV.</span></button>
         <button type="button" class="home-act" id="home-gambar"><strong>Gambar dan ukur</strong><span class="meta">Titik, garis, poligon, dan lingkaran.</span></button>
       </div>
       <div id="home-recent-box" hidden>
@@ -312,13 +343,13 @@ if (!location.hash) location.replace("beranda.html");</script>
 <script src="vendor/turf.min.js"></script>
 <script src="vendor/shp.min.js"></script>
 <script src="vendor/togeojson.umd.js"></script>
-<script src="js/config.js?v=0.2.81"></script>
-<script src="js/geo.js?v=0.2.81"></script>
-<script src="js/core.js?v=0.2.81"></script>
-<script src="js/layers.js?v=0.2.81"></script>
-<script src="js/geoportal.js?v=0.2.81"></script>
-<script src="js/context.js?v=0.2.81"></script>
-<script src="js/tools.js?v=0.2.81"></script>
+<script src="js/config.js?v=0.2.82"></script>
+<script src="js/geo.js?v=0.2.82"></script>
+<script src="js/core.js?v=0.2.82"></script>
+<script src="js/layers.js?v=0.2.82"></script>
+<script src="js/geoportal.js?v=0.2.82"></script>
+<script src="js/context.js?v=0.2.82"></script>
+<script src="js/tools.js?v=0.2.82"></script>
 <script>App.start();</script>
 </body>
 </html>

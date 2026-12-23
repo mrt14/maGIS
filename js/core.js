@@ -320,12 +320,23 @@
     $("#home-bahaya").addEventListener("click", function () { closeWelcome(); A.geoportal.openPreset("bencana"); A.showTab("geodata"); });
     $("#home-luas").addEventListener("click", function () {
       closeWelcome();
-      A.showTab("geotools"); $("#ov-area").scrollIntoView({ block: "center" });
-      A.toast("Pilih wilayah di tab Cari, nyalakan satu layer di Geodata, lalu hitung di sini.", 6000);
+      A.geoportal.openCalc();
     });
     $("#home-gambar").addEventListener("click", function () { closeWelcome(); A.showTab("gambar"); });
     $("#home-info").addEventListener("click", function () { closeWelcome(); A.showTab("info"); });
     $("#home-recent-clear").addEventListener("click", function () { A.store.set(RECENT, []); renderRecent(); });
+  }
+  // Pintasan dari beranda.html: index.html?tugas=... Dijalankan setelah penafian disetujui, karena tugas "lokasi" mengirim titik ke layanan luar.
+  var TASKS = {
+    lokasi: function () { A.showTab("sekitar"); A.geoportal.activate("hutan", "Kawasan hutan"); $("#sk-locate").click(); },
+    bahaya: function () { $("#home-bahaya").click(); }, luas: function () { $("#home-luas").click(); },
+    gambar: function () { A.showTab("gambar"); A.toast("Pilih alat gambar di kiri atas peta.", 5000); }
+  };
+  function runTask() {
+    var t = new URLSearchParams(location.search).get("tugas"); if (!t) return;
+    history.replaceState(null, "", location.pathname + location.hash);
+    if (!Object.prototype.hasOwnProperty.call(TASKS, t)) return;
+    if (accepted()) TASKS[t](); else $("#disclaimer").addEventListener("close", TASKS[t], { once: true });
   }
   function initSearch() {
     $("#search-form").addEventListener("submit", async function (e) {
@@ -404,15 +415,16 @@
     regNames("prov", C.wilayah.prov, "1=1", REG_FIELD.prov).then(function (l) { fillSel(sel.prov, l, "Pilih provinsi"); setSt("Pilih wilayah untuk menampilkan batasnya. Sumber: SIGI Kementerian PU (data BIG), tidak resmi untuk penetapan batas."); })
       .catch(function (e) { sel.prov.innerHTML = "<option value=''>Gagal dimuat</option>"; setSt("Gagal dimuat: " + e.message + ". Pencarian tempat tetap bisa dipakai.", true); });
     var LVL = { prov: "provinsi", kab: "kabupaten/kota", kec: "kecamatan", desa: "desa/kelurahan" }, btnA = $("#reg-analyze");
-    var setRegion = function (r) { A.region = r; btnA.disabled = !r; if (A.geoportal && A.geoportal.areasChanged) A.geoportal.areasChanged(r ? "region" : null); };
+    var setRegion = function (r) { A.region = r; btnA.disabled = !r; $("#reg-luas").disabled = !r; if (A.geoportal && A.geoportal.areasChanged) A.geoportal.areasChanged(r ? "region" : null); };
     $("#reg-clear").addEventListener("click", function () { ++regSeq; showBoundary(null); setRegion(null); setSt("Batas wilayah dihapus dari peta."); });
+    $("#reg-luas").addEventListener("click", function () { if (A.region) A.geoportal.useArea("region"); });
     // Kirim batas yang tampil ke GeoTools sebagai sumber data (untuk irisan, hapus bagian, buffer dengan data lain).
     btnA.addEventListener("click", function () {
       var r = A.region; if (!r || !A.tools || !A.tools.addSource) return;
       var props = { nama: r.name, tingkat: LVL[r.level], sumber: "SIGI Kementerian PU (data BIG), tidak resmi" };
       var fc = { type: "FeatureCollection", features: r.fc.features.map(function (f) { return { type: "Feature", geometry: f.geometry, properties: Object.assign({}, props) }; }) };
       A.tools.addSource("Batas " + LVL[r.level] + " " + r.name, fc, "batas wilayah", { sumber: r.src });
-      A.showTab("geotools");
+      A.showTab("geotools"); $("#fold-gp").open = true; $("#fold-gp").scrollIntoView({ block: "start" });
       A.toast("Batas " + r.name + " masuk GeoTools. Pilih sebagai Sumber A atau B untuk geoprocessing.");
     });
     order.forEach(function (lvl, i) {
@@ -946,6 +958,6 @@
     A.context.init(); A.tools.init(); A.geoportal.init();
     initHome();
     A.showTab("cari", { open: false });
-    initDisclaimer();
+    initDisclaimer(); runTask();
   };
 })();

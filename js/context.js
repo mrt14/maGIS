@@ -194,9 +194,12 @@
     } }
   ];
 
+  // Kartu terlipat supaya ringkasan cukup dibaca sekilas; yang dibuka pemakai tetap terbuka di titik berikutnya.
+  var openCards = { titik: true };
   function cardEl(def) {
-    var d = document.createElement("div"); d.className = "card"; d.id = "card-" + def.id;
-    d.innerHTML = "<h3 class='card-title'>" + esc(def.title) + "</h3><div class='card-body'><p class='hint'>Memuat…</p></div><p class='meta card-src'>Sumber: " + esc(def.src) + "</p>";
+    var d = document.createElement("details"); d.className = "card"; d.id = "card-" + def.id; d.open = !!openCards[def.id];
+    d.addEventListener("toggle", function () { openCards[def.id] = d.open; });
+    d.innerHTML = "<summary><h3 class='card-title'>" + esc(def.title) + "</h3></summary><div class='card-body'><p class='hint'>Memuat…</p></div><p class='meta card-src'>Sumber: " + esc(def.src) + "</p>";
     return d;
   }
 
@@ -213,7 +216,7 @@
       return "<button type='button' class='sum-tile' data-card='" + s[2] + "'><span class='meta'>" + esc(s[1]) + "</span><strong data-sum='" + s[0] + "'>…</strong></button>";
     }).join("");
     Array.prototype.forEach.call(box.querySelectorAll(".sum-tile"), function (b) {
-      b.addEventListener("click", function () { var c = $("#card-" + b.getAttribute("data-card")); if (c) c.scrollIntoView({ block: "start" }); });
+      b.addEventListener("click", function () { var c = $("#card-" + b.getAttribute("data-card")); if (c) { c.open = true; c.scrollIntoView({ block: "start" }); } });
     });
   }
 

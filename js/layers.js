@@ -65,7 +65,7 @@
       "<button type='button' class='lp-off' title='Matikan layer'><span aria-hidden='true'>×</span></button></div>" +
       "<p class='meta lp-status' aria-live='polite'></p>" +
       "<div class='lp-body'><div class='lp-legend'></div><div class='lp-op'><label class='meta'>Opasitas</label><input type='range' min='0.1' max='1' step='0.05'><output class='meta'></output></div>" +
-      "<p class='meta lp-src'></p><button type='button' class='linkish meta lp-zoom'>Zoom ke layer</button></div>";
+      "<p class='meta lp-src'></p><div class='lp-act'><button type='button' class='linkish meta lp-zoom'>Zoom ke layer</button><button type='button' class='linkish meta lp-calc' hidden>Hitung luas</button></div></div>";
     var cur = function () { return list().filter(function (e) { return e.id === id; })[0]; };
     var range = li.querySelector("input[type=range]"); range.id = "lp-op-" + id; li.querySelector(".lp-op label").htmlFor = range.id;
     range.value = s.opacity;
@@ -74,6 +74,7 @@
     li.querySelector(".lp-name").addEventListener("click", function () { s.open = !s.open; refresh(); });
     li.querySelector(".lp-off").addEventListener("click", function () { var e = cur(); if (e && e.off) e.off(); refresh(); });
     li.querySelector(".lp-zoom").addEventListener("click", function () { var e = cur(); if (e) zoomTo(e); });
+    li.querySelector(".lp-calc").addEventListener("click", function () { var e = cur(); if (e && e.calc) e.calc(); });
     grip(li, id);
     return li;
   }
@@ -94,6 +95,7 @@
       li.classList.toggle("is-hidden", s.hidden);
       q(".lp-status").textContent = e.status || ""; q(".lp-status").className = "meta lp-status" + (e.error ? " error" : "");
       q(".lp-src").textContent = e.source ? "Sumber: " + e.source : "";
+      q(".lp-calc").hidden = !e.calc;
       q(".lp-body").hidden = !s.open;
       if (!s.drawn) { s.drawn = true; if (e.legend) e.legend(q(".lp-legend")); }
     });

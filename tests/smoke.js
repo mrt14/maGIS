@@ -105,6 +105,8 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   const exe = fs.existsSync("/opt/pw-browsers/chromium") ? undefined : undefined;
   const b = await chromium.launch({ executablePath: exe });
   const ctx = await b.newContext({ viewport: { width: 1280, height: 800 }, acceptDownloads: true, permissions: [] });
+  // Bagian terlipat dibuka semua supaya isinya bisa diperiksa; keadaan awalnya diuji sendiri.
+  const bukaLipatan = pg => pg.evaluate(() => document.querySelectorAll(".tabpanel details.fold, #cards details.card").forEach(d => { d.open = true; }));
   const p = await ctx.newPage(); p.setDefaultTimeout(12000); const jsErrors = [], hits = [];
   const bukaSemua = () => p.$$eval("#gpt-list details", (ds) => ds.forEach((d) => { d.open = true; }));
   p.on("pageerror", e => jsErrors.push(e.message));
@@ -159,6 +161,8 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.waitForSelector("#search-results .result");
   await p.click("#search-results .result");
   ok(Math.abs(await p.evaluate(() => App.map.getCenter().lat) + 6.175) < 0.02, "memilih hasil memindahkan peta");
+  ok(await p.locator("#reg-prov").isHidden() && await p.locator("#tab-cari input[type=search]:visible").count() === 1, "Cari: satu kotak cari, pilihan wilayah terlipat");
+  await bukaLipatan(p);
   await p.waitForFunction(() => document.querySelectorAll("#reg-prov option").length > 2);
   ok(await p.locator("#reg-prov option").count() === 4, "daftar provinsi SIGI dimuat");
   await p.selectOption("#reg-prov", "Jawa Barat");
@@ -190,7 +194,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.waitForTimeout(300);
   ok(/Cari/.test(await p.locator("#panel-title").innerText()) && hits.filter(u => /open-meteo|overpass|usgs|nominatim\.openstreetmap\.org\/reverse/.test(u)).length === ext0 && /buka tab Sekitar/.test(await p.locator("#st-msg").innerText()), "klik peta di luar tab Sekitar tidak pindah tab dan tidak mengirim titik ke layanan luar");
   await p.click("#t-sekitar");
-  ok(/Pilih titik dengan tombol/.test(await p.locator("#cards").innerText()) && /dikirim ke Nominatim/.test(await p.locator("#tab-sekitar").innerText()), "tab Sekitar kosong: petunjuk memilih titik dan daftar layanan penerima titik");
+  ok(/Pilih titik dengan tombol/.test(await p.locator("#cards").innerText()) && /dikirim ke Nominatim/.test(await p.locator("#tab-sekitar").textContent()), "tab Sekitar kosong: petunjuk memilih titik dan daftar layanan penerima titik");
   await p.click("#sk-search");
   await p.waitForFunction(() => /Monas/.test(document.getElementById("cards").textContent) || document.querySelectorAll("#cards .card").length > 0, null, { timeout: 8000 });
   ok(await p.evaluate(() => Math.abs(App.context.last.lat - -6.1754) < 1e-3 && Math.abs(App.context.last.lon - 106.8272) < 1e-3), "Hasil Cari terakhir: titik hasil pencarian Monas dianalisis");
@@ -203,6 +207,8 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.click("#map", { position: { x: 600, y: 400 } });
   await p.waitForFunction(() => document.querySelectorAll("#cards .card .error").length + document.querySelectorAll("#cards .card .card-body > :not(.hint)").length >= 7, null, { timeout: 15000 });
   await p.waitForFunction(() => !/Memuat/.test(document.getElementById("cards").textContent), null, { timeout: 20000 });
+  ok(await p.evaluate(() => [...document.querySelectorAll("#cards details.card")].filter(d => d.open).map(d => d.id).join()) === "card-titik", "kartu Sekitar terlipat kecuali Di titik ini; ringkasan tetap di atas");
+  await bukaLipatan(p); await p.waitForTimeout(100);
   const cards = await p.locator("#cards .card").count();
   ok(cards === 8, "delapan kartu tampil");
   const txt = await p.locator("#cards").innerText();
@@ -401,24 +407,21 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
 
   console.log("Hitung tumpang susun (GeoTools) dan batas untuk analisis");
   ok(await p.locator("#tab-geodata #ov-run").count() === 0 && await p.locator("#tab-geotools #ov-run").count() === 1, "tombol Hitung tumpang susun berada di tab GeoTools, bukan Geodata");
-  ok(await p.locator("#tab-geodata #ov-layer").count() === 1 && await p.locator("#tab-geotools #ov-layer").count() === 0, "pilihan Layer yang dihitung tetap di tab Geodata");
-  ok(await p.locator("#tab-geotools #ov-layer2").count() === 1 && await p.evaluate(() => { const v = id => [...document.querySelectorAll(id + " option")].map(o => o.value + o.textContent).join("|"); return v("#ov-layer") === v("#ov-layer2") && v("#ov-layer").length > 0; }), "GeoTools juga punya pilihan layer dengan isi yang sama");
+  ok(await p.locator("#ov-layer").count() === 0 && await p.locator("#fold-hitung #ov-area").count() === 1 && await p.locator("#fold-hitung #ov-layer2").count() === 1, "area, layer, dan hasil hitung ada di satu bagian GeoTools");
   await p.evaluate(() => App.showTab("geotools"));
   await p.click("#ov-run");
   ok(/Pilih area dahulu/.test(await p.locator("#ov-status").innerText()) && await p.locator("#ov-area").isDisabled(), "tumpang susun tanpa area: pilihan area nonaktif dan petunjuk jelas");
-  ok(/Kawasan hutan/.test(await p.locator("#ov-layer").innerText()) && /InaRISK/.test(await p.locator("#ov-layer").innerText()), "pilihan layer memuat layer peta dan citra InaRISK yang aktif");
+  ok(/Kawasan hutan/.test(await p.locator("#ov-layer2").innerText()) && /InaRISK/.test(await p.locator("#ov-layer2").innerText()), "pilihan layer memuat layer peta dan citra InaRISK yang aktif");
   await p.evaluate(() => App.showTab("cari"));
   ok(await p.locator("#reg-analyze").isDisabled(), "tombol Pakai untuk analisis nonaktif tanpa batas");
   await p.selectOption("#reg-kec", "Sukajadi");
   await p.waitForFunction(() => /Sukajadi: batas ditampilkan/.test(document.getElementById("reg-status").textContent), null, { timeout: 8000 });
   ok(!(await p.locator("#reg-analyze").isDisabled()), "tombol Pakai untuk analisis aktif setelah batas tampil");
-  await p.evaluate(() => App.showTab("geodata"));
-  await p.selectOption("#ov-layer", { label: "Kemenhut: Kawasan hutan" });
-  await p.evaluate(() => App.showTab("geotools"));
-  ok(await p.locator("#ov-layer2 option:checked").innerText() === "Kemenhut: Kawasan hutan", "ganti pilihan di Geodata ikut mengganti pilihan di GeoTools");
-  const firstOpt = await p.locator("#ov-layer2 option").first().getAttribute("value");
-  await p.selectOption("#ov-layer2", firstOpt);
-  ok(await p.locator("#ov-layer").inputValue() === firstOpt, "ganti pilihan di GeoTools ikut mengganti pilihan di Geodata");
+  await p.click("#reg-luas");
+  ok(/GeoTools/.test(await p.locator("#panel-title").innerText()) && await p.inputValue("#ov-area") === "region", "Hitung luas per kelas dari Cari: area wilayah langsung terpilih");
+  await p.click("#btn-layers"); await barisAktif("InaRISK: Bahaya banjir bandang").locator(".lp-calc").click();
+  ok(await p.locator("#ov-layer2 option:checked").innerText() === "InaRISK: Bahaya banjir bandang", "Hitung luas dari Layer aktif mengisi pilihan layer");
+  await p.click("#btn-layers");
   await p.selectOption("#ov-layer2", { label: "Kemenhut: Kawasan hutan" });
   await p.click("#ov-run");
   await p.waitForFunction(() => /Selesai|Gagal/.test(document.getElementById("ov-status").textContent), null, { timeout: 15000 });
@@ -462,7 +465,12 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   const dvm = dvTxt.match(/Luas batas ([\d.,]+) ha dari piksel, ([\d.,]+) ha geodesik/);
   ok(dvm && Math.abs(parseFloat(dvm[1].replace(/\./g, "").replace(",", ".")) / parseFloat(dvm[2].replace(/\./g, "").replace(",", ".")) - 1) < 0.03, "luas poligon gambar dari piksel cocok dengan geodesik (" + (dvm ? dvm[1] + " vs " + dvm[2] : "-") + ")");
   ok(await p.evaluate(() => [...document.querySelectorAll("#gp-a option")].some(o => /^Gambar: Kebun uji/.test(o.textContent)) && [...document.querySelectorAll("#gp-a option")].some(o => /^Gambar saya \(semua\)/.test(o.textContent))), "objek gambar bernama muncul sebagai sumber sendiri di GeoTools");
+  await p.click("#ov-pick-draw");
+  for (const [x, y] of [[500, 300], [600, 300], [600, 400]]) await p.click("#map", { position: { x, y } });
+  await p.click("#btn-draw-finish");
+  ok(/^draw:/.test(await p.inputValue("#ov-area")) && /Poligon 1/.test(await p.locator("#ov-area option:checked").innerText()) && !(await p.evaluate(() => App.tools.isDrawing())), "Gambar poligon dari Hitung luas: hasilnya langsung menjadi area dan alat berhenti");
   await p.evaluate(() => App.showTab("gambar"));
+  await p.locator("#draw-list .obj").last().getByText("Hapus").click();
   await p.locator("#draw-list .obj").first().getByText("Hapus").click();
   ok(await p.locator("#draw-list .obj").count() === 0 && await p.locator("#ov-area option[value^='draw:']").count() === 0, "hapus objek gambar juga menghapusnya dari pilihan area");
   await p.evaluate(() => App.showTab("cari"));
@@ -610,6 +618,13 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok(await np.evaluate(() => !document.getElementById("disclaimer").open), "Escape menutup layar sapaan");
   await np.reload(); await np.waitForTimeout(600);
   ok(/index\.html#/.test(np.url()) && await np.evaluate(() => !document.getElementById("disclaimer").open), "muat ulang peta tetap di peta, tanpa dialog");
+  await np.goto(base + "index.html?tugas=bahaya#-2.5/118/5/osm"); await np.waitForTimeout(500);
+  ok(/Geodata/.test(await np.locator("#panel-title").innerText()) && await np.inputValue("#gpt-preset") === "bencana" && !/tugas/.test(np.url()), "pintasan beranda menjalankan tugas lalu hilang dari alamat");
+  await np.evaluate(() => localStorage.removeItem("magis.disclaimer"));
+  await np.goto(base + "index.html?tugas=luas#-2.5/118/5/osm"); await np.waitForTimeout(400);
+  ok(await np.evaluate(() => document.getElementById("disclaimer").open && document.getElementById("app").classList.contains("panel-closed")), "tugas menunggu penafian disetujui");
+  await np.click("#btn-accept"); await np.waitForTimeout(200);
+  ok(/GeoTools/.test(await np.locator("#panel-title").innerText()) && await np.locator("#ov-area").isVisible(), "setelah disetujui, tugas Hitung luas terbuka");
   await nc.close();
 
   console.log("F-09 gambar dan ukur");
@@ -630,7 +645,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok(await p.locator("#draw-list .obj").count() === 4, "empat objek tergambar");
   ok(JSON.stringify(await p.locator("#draw-list .draw-name").evaluateAll(l => l.map(i => i.value))) === JSON.stringify(["Poligon 1", "Garis 1", "Lingkaran 1", "Titik 1"]), "tiap objek gambar punya nama bawaan");
   await p.locator("#draw-list .draw-name").nth(1).fill("Jalur survei"); await p.locator("#draw-list .draw-name").nth(1).blur();
-  await p.reload(); await p.click("#t-gambar"); await p.waitForSelector("#draw-list .obj");
+  await p.reload(); await bukaLipatan(p); await p.click("#t-gambar"); await p.waitForSelector("#draw-list .obj");
   ok(await p.locator("#draw-list .obj").count() === 4 && await p.locator("#draw-list .draw-name").nth(1).inputValue() === "Jalur survei", "gambar dan namanya bertahan setelah muat ulang");
   const [dl] = await Promise.all([p.waitForEvent("download"), p.click("#btn-draw-export")]);
   const gj = JSON.parse(fs.readFileSync(await dl.path(), "utf8"));

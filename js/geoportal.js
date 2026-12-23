@@ -117,7 +117,8 @@
     return Object.keys(items).filter(function (k) { return items[k].on; }).map(function (k) {
       var it = items[k];
       return { id: "geo-" + k, name: it.name, rank: 1, layer: it.layer, source: it.cite.publisher, status: it.status === "Aktif." ? "" : it.status, error: it.error, legend: it.legend,
-        bounds: function () { return extentOf(it); }, off: function () { switchOff(k); } };
+        bounds: function () { return extentOf(it); }, off: function () { switchOff(k); },
+        calc: it.kind === "map" || it.kind === "image" ? function () { useLayer(k); } : null };
     });
   }
 
@@ -330,7 +331,7 @@
       note(st, "Memuat daftar layer WMS… server bisa lambat, menunggu sampai 60 detik.");
       var j = await discoverWms(url); last = j; svc.wms = j.version;
       var n = j.layers.filter(function (l) { return l.wms; }).length;
-      note(st, n + " layer WMS terbaca dari " + (j.mapName || svc.publisher) + ". Diakses " + G.formatDateTimeID(new Date()) + ". Layer WMS hanya digambar; tidak ikut informasi di titik dan hitung tumpang susun.");
+      note(st, n + " layer WMS terbaca dari " + (j.mapName || svc.publisher) + ". Diakses " + G.formatDateTimeID(new Date()) + ". Layer WMS hanya digambar; tidak ikut informasi di titik dan hitung luas.");
       $("#gpt-filter").hidden = false; $("#gpt-manual").hidden = true; renderList(j, "");
     } catch (e) {
       note(st, "Gagal dimuat: " + e.message + ". Layer lain tidak terpengaruh. Bila Anda tahu nama layernya, isi di bawah.", true);
@@ -379,13 +380,12 @@
   // Gambar /export server untuk kotak batas wilayah dibaca pikselnya (butuh CORS), lalu dicocokkan dengan warna legenda.
   // Hasilnya perkiraan: bergantung skala data, resolusi gambar, dan simbol server. Bukan data vektor.
   var ovLast = null, OV_MAX = 1024, LVL = { prov: "provinsi", kab: "kabupaten/kota", kec: "kecamatan", desa: "desa/kelurahan" };
-  // Dua pilihan yang selalu sama: #ov-layer di Geodata dan #ov-layer2 di GeoTools.
   function ovFill() {
-    var s1 = $("#ov-layer"), s2 = $("#ov-layer2"); if (!s1) return;
-    var keep = s1.value, ks = queryable();
+    var sel = $("#ov-layer2"); if (!sel) return;
+    var keep = sel.value, ks = queryable();
     var html = ks.length ? ks.map(function (k) { return "<option value='" + esc(k) + "'>" + esc(items[k].name) + "</option>"; }).join("")
-      : "<option value=''>Belum ada layer geoportal aktif di tab Geodata</option>";
-    [s1, s2].forEach(function (sel) { if (!sel) return; sel.innerHTML = html; if (ks.indexOf(keep) >= 0) sel.value = keep; sel.disabled = !ks.length; });
+      : "<option value=''>Belum ada layer yang bisa dihitung</option>";
+    sel.innerHTML = html; if (ks.indexOf(keep) >= 0) sel.value = keep; sel.disabled = !ks.length;
   }
   // Area hitung: batas wilayah dari tab Cari, data impor atau hasil geoproses yang berisi poligon, dan objek gambar poligon atau lingkaran.
   function ovAreas() {
@@ -401,13 +401,17 @@
     list.forEach(function (a) { var g = groups.filter(function (x) { return x.name === a.group; })[0]; if (!g) groups.push(g = { name: a.group, items: [] }); g.items.push(a); });
     sel.innerHTML = list.length ? groups.map(function (g) {
       return "<optgroup label='" + esc(g.name) + "'>" + g.items.map(function (a) { return "<option value='" + esc(a.id) + "'>" + esc(a.label) + "</option>"; }).join("") + "</optgroup>";
-    }).join("") : "<option value=''>Belum ada area: pilih wilayah di tab Cari, impor poligon, atau gambar poligon</option>";
+    }).join("") : "<option value=''>Belum ada area</option>";
     sel.disabled = !list.length;
     if (list.some(function (a) { return a.id === keep; })) sel.value = keep;
   }
   function ovArea() { var sel = $("#ov-area"), id = sel && sel.value; return ovAreas().filter(function (a) { return a.id === id; })[0] || null; }
-  function useArea(id) { ovAreasFill(id); A.showTab("geotools"); }
-  function ovSync(e) { var o = e.target.id === "ov-layer" ? $("#ov-layer2") : $("#ov-layer"); if (o) o.value = e.target.value; }
+  function openCalc() {
+    A.showTab("geotools"); var f = $("#fold-hitung"); f.open = true; f.scrollIntoView({ block: "start" });
+  }
+  function useArea(id) { ovAreasFill(id); openCalc(); }
+  // Dipilih dari Layer aktif: layer langsung terisi di Hitung luas per kelas.
+  function useLayer(k) { ovFill(); $("#ov-layer2").value = k; openCalc(); }
   function loadImg(src, ms) {
     return new Promise(function (ok, no) {
       var im = new Image(), t = setTimeout(function () { im.src = ""; no(new Error("server tidak menjawab dalam " + ms / 1000 + " detik")); }, ms);
@@ -495,7 +499,7 @@
     A.log("analisis", "Tumpang susun " + it.name + " di " + r.name, { layanan: it.url, batas: r.src, piksel: w + "x" + h, kelas: rows.length });
   }
   async function ovRun() {
-    var st = "ov-status", box = $("#ov-result"), r = ovArea(), it = items[$("#ov-layer").value];
+    var st = "ov-status", box = $("#ov-result"), r = ovArea(), it = items[$("#ov-layer2").value];
     box.innerHTML = "";
     if (!r) { note(st, "Pilih area dahulu: batas wilayah di tab Cari (provinsi sampai desa), data impor berisi poligon, atau poligon dari tab Gambar.", true); return; }
     if (!it || !it.on) { note(st, "Nyalakan satu layer geoportal (peta atau citra) di tab Geodata dahulu.", true); return; }
@@ -617,7 +621,7 @@
   A.geoportal = {
     openPreset: openPreset, activate: activate,
     activeLayers: activeLayers, pointQuery: pointQuery,
-    areasChanged: ovAreasFill, useArea: useArea,
+    areasChanged: ovAreasFill, useArea: useArea, openCalc: openCalc,
     count: function () { return Object.keys(items).filter(function (k) { return items[k].on; }).length; },
     _ovRun: ovRun,
     activeCites: function () { return Object.keys(items).filter(function (k) { return items[k].on; }).map(function (k) { return G.cite(items[k].cite, new Date()); }); },
@@ -634,7 +638,12 @@
       $("#gpt-search").addEventListener("input", search);
       $("#gpt-filter").addEventListener("input", function (e) { if (last) renderList(last, e.target.value); });
       $("#gpt-manual-go").addEventListener("click", manual);
-      $("#ov-run").addEventListener("click", ovRun); $("#ov-layer").addEventListener("change", ovSync); $("#ov-layer2").addEventListener("change", ovSync); ovFill(); ovAreasFill();
+      $("#ov-run").addEventListener("click", ovRun);
+      $("#ov-pick-region").addEventListener("click", function () { A.showTab("cari"); var f = $("#fold-wilayah"); f.open = true; f.scrollIntoView({ block: "start" }); $("#reg-prov").focus(); });
+      $("#ov-pick-draw").addEventListener("click", function () { A.tools.pickArea("draw"); });
+      $("#ov-pick-file").addEventListener("click", function () { A.tools.pickArea("file"); });
+      $("#ov-pick-layer").addEventListener("click", function () { A.showTab("geodata"); $("#gpt-search").focus(); });
+      ovFill(); ovAreasFill();
     }
   };
 })();

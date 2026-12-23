@@ -42,3 +42,12 @@ main h2 { font-size: 1.2rem; margin: 2rem 0 var(--space-md); }
 .hero .lead { color: var(--brand-ink); }
 .hero .cta { background: var(--brand-ink); border-color: var(--brand-ink); color: var(--brand); }
 .preview { color: var(--ink); }
+
+/* Kartu tugas: seluruh kartu bisa diklik. */
+.cards li { position: relative; }
+.cards li:hover { border-color: var(--brand); }
+.cards a { color: var(--brand); text-decoration: none; }
+.cards a::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius-lg); }
+.cards a:focus-visible { outline: none; }
+.cards a:focus-visible::after { outline: 3px solid var(--brand); outline-offset: 2px; }
+.cards h3::after { content: "→"; margin-left: 0.4rem; color: var(--brand); }

@@ -32,6 +32,14 @@
     circle: "Klik pusat lingkaran, lalu klik lagi di tepinya."
   };
 
+  // Dipanggil dari Hitung luas per kelas: poligon atau berkas berikutnya langsung menjadi area hitung.
+  var picking = null;
+  function pickArea(how) {
+    if (how === "file") { picking = "file"; $("#import-file").click(); return; }
+    if (mode !== "polygon") setMode("polygon");
+    picking = "draw";
+  }
+
   function measure(o) {
     var f = { type: "Feature", properties: {}, geometry: o.geom };
     if (o.kind === "point") { var c = o.geom.coordinates; return "Titik " + G.fmtDD(c[1], c[0]); }
@@ -70,7 +78,7 @@
       li.addEventListener("click", function (e) {
         var a = e.target.getAttribute && e.target.getAttribute("data-a"); if (!a) return;
         if (a === "zoom") zoomGeom(o.geom);
-        if (a === "analisis") { refreshSelects(); A.geoportal.useArea("draw:" + o.id); A.toast(o.name + " dipilih sebagai area di Hitung tumpang susun."); }
+        if (a === "analisis") { refreshSelects(); A.geoportal.useArea("draw:" + o.id); A.toast(o.name + " dipilih sebagai area di Hitung luas per kelas."); }
         if (a === "dl") A.download("magis-" + slug(o.name) + ".geojson", JSON.stringify(G.geojsonWithMeta(drawFC([o]), { nama: o.name, catatan: "Objek gambar maGIS." }), null, 2));
         if (a === "del") { drawn.splice(i, 1); persist(); renderDrawn(); refreshSelects(); }
       });
@@ -83,7 +91,7 @@
   }
 
   function setMode(m) {
-    mode = (m === mode) ? null : m; pts = []; cursor = null; tmp.clearLayers();
+    mode = (m === mode) ? null : m; if (!mode) picking = null; pts = []; cursor = null; tmp.clearLayers();
     $$("#tool-grid button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.tool === mode)); });
     document.body.classList.toggle("drawing", !!mode);
     var line = mode === "line" || mode === "polygon";
@@ -107,6 +115,7 @@
     o.text = measure(o); drawn.push(o); persist(); renderDrawn(); refreshSelects();
     A.log("gambar", o.name + ": " + o.text, { jenis: kind });
     A.toast(o.name + ": " + o.text);
+    if (picking === "draw" && (kind === "polygon" || kind === "circle")) { picking = null; setMode(null); A.geoportal.useArea("draw:" + o.id); }
   }
   function undo() { if (pts.length) { pts.pop(); preview(); } }
   function finish() {
@@ -118,7 +127,7 @@
       var ring = pts.map(function (p) { return [p.lng, p.lat]; }); ring.push(ring[0]);
       addObj("polygon", { type: "Polygon", coordinates: [ring] });
     } else return;
-    setMode(mode);
+    if (mode) setMode(mode);
   }
   function onMapClick(ll) {
     if (mode === "point") { addObj("point", { type: "Point", coordinates: [ll.lng, ll.lat] }); return; }
@@ -128,7 +137,7 @@
       if (r < 1) { A.toast("Radius terlalu kecil. Klik lebih jauh dari pusat."); return; }
       var c = turf.circle([pts[0].lng, pts[0].lat], r / 1000, { steps: 96, units: "kilometers" });
       addObj("circle", c.geometry, { radius: r, center: [pts[0].lng, pts[0].lat] });
-      setMode("circle"); return;
+      if (mode) setMode("circle"); return;
     }
     var last = pts[pts.length - 1];
     if (last && A.map.latLngToContainerPoint(last).distanceTo(A.map.latLngToContainerPoint(ll)) < 4) return; // klik ganda
@@ -176,6 +185,7 @@
     var s = { id: uid(), name: name, fc: fc, layer: layer, color: color, origin: origin, visible: true, date: today() };
     A.sources.push(s); A.layers.mount("src-" + s.id, layer, 3); renderSources(); refreshSelects();
     try { var b = layer.getBounds(); if (b.isValid()) A.map.fitBounds(b, { padding: [30, 30], maxZoom: 17 }); } catch (e) { /* kosong */ }
+    if (picking === "file" && origin === "impor") { picking = null; if (areas().some(function (a) { return a.id === "src:" + s.id; })) A.geoportal.useArea("src:" + s.id); else A.toast("Berkas ini tidak berisi poligon, jadi tidak bisa dipakai sebagai area."); }
     A.log(origin === "geoproses" ? "geoproses" : "impor", name + ": " + fc.features.length + " objek", params || {});
     return s;
   }
@@ -388,6 +398,6 @@
     isDrawing: function () { return !!mode; },
     onMapClick: onMapClick,
     init: function () { initDraw(); initImport(); initGP(); initConverter(); renderSources(); },
-    addSource: addSource, areas: areas, _parseFile: parseFile, _runGP: runGP
+    addSource: addSource, pickArea: pickArea, areas: areas, _parseFile: parseFile, _runGP: runGP
   };
 })();
