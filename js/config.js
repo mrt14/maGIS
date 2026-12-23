@@ -2,8 +2,10 @@
 window.App = window.App || {};
 // Ubin DEM Terrain Tiles di AWS Open Data. Sumber untuk Indonesia: SRTM, dengan GMTED2010 dan ETOPO1 sebagai tambalan.
 App.DEM_CITE = { publisher: "Mapzen; U.S. Geological Survey; National Oceanic and Atmospheric Administration", title: "Terrain Tiles (SRTM, GMTED2010, ETOPO1)", url: "https://registry.opendata.aws/terrain-tiles/" };
+// GEM-15 v1.1 (eksperimental, pracetak doi:10.31223/X55N75): dipakai profil garis dan statistik area. Atribusi wajib: "This dataset is produced by Google".
+App.GEM_CITE = { publisher: "Google Research", title: "GEM-15 v1.1: Near-Global Surface and Terrain Elevation Models (15 m). This dataset is produced by Google. CC BY 4.0", url: "https://doi.org/10.31223/X55N75" };
 App.config = {
-  version: "0.3.0",
+  version: "0.3.1",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -22,6 +24,8 @@ App.config = {
   demTiles: "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/", // {z}/{x}/{y}.png, CORS terbuka, tanpa kunci. Diuji 23 Des 2026.
   demAttr: "Terrain Tiles (Mapzen): SRTM dan GMTED2010 (USGS), ETOPO1 (NOAA)",
   demCite: App.DEM_CITE,
+  gemCog: "https://storage.googleapis.com/climate-and-sustainability/gem-15_v1.1.0/", // COG per kotak 1 derajat, CORS dan Range terbuka, tanpa kunci. Diuji 23 Des 2026.
+  gemCite: App.GEM_CITE,
   gibs: "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/",
   rainviewer: "https://api.rainviewer.com/public/weather-maps.json",
   petabencana: "https://data.petabencana.id/reports?timeperiod=604800&geoformat=geojson", // 7 hari
@@ -180,7 +184,7 @@ App.config = {
     ["amblesan", "subsiden", "penurunan muka tanah"],
     ["konservasi", "taman nasional"]
   ],
-  // Tampilan database geoportal per tema (v0.3.0). Sumber tetap didefinisikan di geoportals; tiap sumber punya theme dan agency,
+  // Tampilan database geoportal per tema (v0.3.1). Sumber tetap didefinisikan di geoportals; tiap sumber punya theme dan agency,
   // item boleh menimpanya. Kelompok, urutan, dan nama pendek di daftar ada di katalog.js; group di item hanya membantu pencarian.
   themes: [
     { id: "batas", name: "Batas administrasi dan negara" },

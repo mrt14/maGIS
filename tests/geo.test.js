@@ -385,3 +385,17 @@ test("DEM: sampel garis berjarak sama, naik turun mengabaikan derau, sumbu bulat
   assert.deepStrictEqual(G.profileStats([200, 100], 5), { min: 100, max: 200, up: 0, down: 100 });
   assert.deepStrictEqual(G.niceTicks(103, 287, 4), [100, 150, 200, 250, 300]);
 });
+
+test("GEM-15: alamat kotak 1 derajat dan kepala COG", () => {
+  assert.strictEqual(G.gemPath(-8, 110), "m10_p110/w110sm8/dtm/zall/mosaic.tif"); assert.strictEqual(G.gemPath(0, 102), "p0_p100/w102s0/dtm/zall/mosaic.tif"); assert.strictEqual(G.gemPath(-11, 119), "m20_p110/w119sm11/dtm/zall/mosaic.tif");
+  const b = require("./cog.js")({ epsg: 32748, x0: 690000, y0: 9330000, size: 1024, fn: () => 5 }), ab = b.buffer.slice(b.byteOffset, b.byteOffset + b.length), h = G.cogHead(ab);
+  assert.deepStrictEqual([h.zone, h.south, h.res, h.x0, h.y0, h.levels.length, h.levels[0].offs.length, h.levels[1].w], [48, true, 15, 690000, 9330000, 2, 4, 512]);
+  const l = h.levels[1], f = require("node:zlib").inflateSync(b.subarray(l.offs[0], l.offs[0] + l.lens[0])); assert.strictEqual(f.readFloatLE(0), 5); assert.strictEqual(f.length, 512 * 512 * 4);
+  assert.throws(() => G.cogHead(new ArrayBuffer(64)), /berubah/); assert.throws(() => G.cogHead(ab.slice(0, 200)), /berubah/);
+});
+
+test("GEM-15: tepi celah data tidak menambah lereng palsu, daratan negatif tetap dihitung", () => {
+  const w = 5, h = 5, W = w + 2, e = new Float32Array(W * W); for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) e[y * W + x] = -20 + 3 * x;
+  e[3 * W + 3] = NaN; const mask = new Uint8ClampedArray(w * h * 4).fill(255), r = G.demTally(e, mask, w, h, Array(h).fill(900), true, true);
+  assert.strictEqual(r.none, 900); assert.strictEqual(r.sea, 0); assert.strictEqual(r.cls[1], 24 * 900); assert.ok(Math.abs(r.slope - 10) < 1e-4); assert.strictEqual(r.min, -17);
+});

@@ -573,30 +573,68 @@
     for (var i = 0, p = 0; i < out.length; i++, p += 4) { var v = px[p] * 256 + px[p + 1] + px[p + 2] / 256 - 32768; out[i] = px[p + 3] < 255 || v < -12000 || v > 9000 ? NaN : v; }
     return out;
   };
+  // Berkas GEM-15 untuk kotak 1 derajat dengan sudut barat daya (lat, lon).
+  G.gemPath = function (lat, lon) {
+    var t = function (v, a, b) { return v < 0 ? a + -v : b + v; }, f = function (v) { return t(Math.floor(v / 10) * 10, "m", "p"); };
+    return f(lat) + "_" + f(lon) + "/w" + t(lon, "m", "") + "s" + t(lat, "m", "") + "/dtm/zall/mosaic.tif";
+  };
+  // Meter UTM pada zona yang ditentukan, termasuk untuk titik sedikit di luar zona itu.
+  G.utmXY = function (zone, south, lat, lon) {
+    if (!proj) throw new Error("proj4 belum dipasang");
+    return proj("EPSG:4326", utmDef(zone, south), [lon, lat]);
+  };
+  // Kepala COG BigTIFF: letak ubin tiap tingkat. Hanya bentuk yang dipakai GEM-15 (float32, deflate, tanpa prediktor); selain itu ditolak.
+  G.cogHead = function (buf) {
+    var d = new DataView(buf), bad = function () { return new Error("bentuk berkas GEM-15 berubah"); };
+    if (d.getUint16(0, true) !== 0x4949 || d.getUint16(2, true) !== 43) throw bad();
+    var u64 = function (o) { return d.getUint32(o, true) + d.getUint32(o + 4, true) * 4294967296; }, SZ = { 3: 2, 4: 4, 12: 8, 16: 8 };
+    var out = { levels: [] };
+    try {
+      for (var o = u64(8); o;) {
+        var n = u64(o), t = {};
+        for (var i = 0; i < n; i++) {
+          var e = o + 8 + 20 * i, ty = d.getUint16(e + 2, true), c = u64(e + 4), s = SZ[ty]; if (!s) continue;
+          var p = c * s > 8 ? u64(e + 12) : e + 12, v = [];
+          for (var j = 0; j < c; j++) { var q = p + j * s; v.push(ty === 3 ? d.getUint16(q, true) : ty === 4 ? d.getUint32(q, true) : ty === 12 ? d.getFloat64(q, true) : u64(q)); }
+          t[d.getUint16(e, true)] = v;
+        }
+        if (t[259][0] !== 8 || (t[317] && t[317][0] !== 1) || t[258][0] !== 32 || t[339][0] !== 3 || t[277][0] !== 1 || t[322][0] !== t[323][0]) throw bad();
+        if (!out.levels.length) {
+          for (var k = 4; k < t[34735].length; k += 4) if (t[34735][k] === 3072) var epsg = t[34735][k + 3];
+          if (!(epsg > 32600 && epsg <= 32760)) throw bad();
+          out.zone = epsg % 100; out.south = epsg > 32700; out.res = t[33550][0]; out.x0 = t[33922][3]; out.y0 = t[33922][4];
+        }
+        out.levels.push({ w: t[256][0], h: t[257][0], tile: t[322][0], offs: t[324], lens: t[325] });
+        o = u64(o + 8 + 20 * n);
+      }
+    } catch (x) { throw bad(); }
+    return out;
+  };
   // Gradien Horn untuk bagian dalam potongan W x H (tepi satu piksel hanya tetangga). cell(y): lebar piksel (m) baris dalam ke-y.
-  // cb(indeks dalam, gradien ke timur, gradien ke utara, tinggi). Laut dianggap rata 0 m.
-  G.demGrad = function (e, W, H, cell, cb) {
-    var v = function (p) { var x = e[p]; return x < 0 ? 0 : x; };
+  // cb(indeks dalam, gradien ke timur, gradien ke utara, tinggi). Laut dianggap rata 0 m,
+  // kecuali raw: nilai negatif tetap (daratan di bawah laut) dan tetangga tanpa data diganti cerminan sisi seberangnya.
+  G.demGrad = function (e, W, H, cell, cb, raw) {
+    var v = raw ? function (p, o) { var x = e[p]; if (x === x) return x; var c = e[o], r = 2 * c - e[2 * o - p]; return r === r ? r : c; } : function (p) { var x = e[p]; return x < 0 ? 0 : x; };
     for (var y = 1; y < H - 1; y++) {
       var c = 8 * cell(y - 1);
       for (var x = 1; x < W - 1; x++) {
-        var p = y * W + x, a = v(p - W - 1), b = v(p - W), d = v(p - W + 1), f = v(p - 1), g = v(p + 1), h = v(p + W - 1), i = v(p + W), j = v(p + W + 1);
+        var p = y * W + x, a = v(p - W - 1, p), b = v(p - W, p), d = v(p - W + 1, p), f = v(p - 1, p), g = v(p + 1, p), h = v(p + W - 1, p), i = v(p + W, p), j = v(p + W + 1, p);
         cb((y - 1) * (W - 2) + x - 1, (d + 2 * g + j - a - 2 * f - h) / c, (a + 2 * b + d - h - 2 * i - j) / c, e[p]);
       }
     }
   };
-  // Statistik di dalam topeng. e berukuran (w+2) x (h+2); piksel 0 m ke bawah dipisah sebagai laut.
-  G.demTally = function (e, mask, w, h, rowArea, slope) {
+  // Statistik di dalam topeng. e berukuran (w+2) x (h+2); piksel 0 m ke bawah dipisah sebagai laut, kecuali raw.
+  G.demTally = function (e, mask, w, h, rowArea, slope, raw) {
     var r = { n: 0, total: 0, land: 0, sea: 0, none: 0, min: Infinity, max: -Infinity, mean: 0, slope: 0, cls: [0, 0, 0, 0, 0] }, sa = 0;
     G.demGrad(e, w + 2, h + 2, function (y) { return Math.sqrt(rowArea[y]); }, function (i, gx, gy, v) {
       if (mask[4 * i + 3] < 128) return;
       var a = rowArea[Math.floor(i / w)]; r.n++; r.total += a;
       if (v !== v) { r.none += a; return; }
-      if (v <= 0) { r.sea += a; return; }
+      if (v <= 0 && !raw) { r.sea += a; return; }
       if (slope && gx !== gx) { r.none += a; return; }
       r.land += a; r.mean += a * v; if (v < r.min) r.min = v; if (v > r.max) r.max = v;
       if (slope) { var p = 100 * Math.sqrt(gx * gx + gy * gy); r.cls[G.slopeClass(p)] += a; sa += a * p; }
-    });
+    }, raw);
     if (r.land) { r.mean /= r.land; r.slope = sa / r.land; }
     return r;
   };

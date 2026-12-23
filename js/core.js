@@ -498,6 +498,7 @@
     var out = [];
     C.bases.forEach(function (b) { out.push({ id: b.id, kind: "base", name: b.name, cite: b.cite }); });
     C.layers.forEach(function (l) { out.push({ id: l.id, kind: "layer", name: l.name, cite: l.cite }); });
+    out.push({ id: "gem15", kind: "layer", name: "GEM-15 (profil dan statistik ketinggian)", cite: C.gemCite });
     return out;
   }
   A.citeFor = function (id) {

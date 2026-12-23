@@ -33,12 +33,20 @@ const tiffFor = u => {
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) b.writeFloatLE(y < h * 0.1 ? -1 : x < w / 2 ? 0.2 : 0.8, base + 4 * (y * w + x));
   return b;
 };
+// COG GEM-15 tiruan untuk kotak 106 BT, 7 LS (UTM 48S), dilayani lewat Range. Kotak lain dijawab 404 seperti server aslinya.
+const GEM = require("./cog.js")({ epsg: 32748, x0: 697000, y0: 9322000, size: 1024, fn: (e, n) => e > 703000 && e < 704000 ? NaN : 0.2 * (e - 701400) - 3 });
+let gemPotong = 1; // jawaban ubin pertama terpotong: harus diulang sendiri
+const gemMinta = [], gemFulfill = (route, u) => {
+  const cors = { "access-control-allow-origin": "*" }; if (!/w106sm7\/dtm/.test(u)) return route.fulfill({ status: 404, headers: cors, body: "" });
+  const q = route.request().headers().range || ""; gemMinta.push(q); const m = q.match(/(\d+)-(\d+)/); if (!m) return route.fulfill({ status: 200, headers: cors, body: "seluruh berkas" });
+  return route.fulfill({ status: 206, headers: cors, contentType: "image/tiff", body: GEM.subarray(+m[1], +m[2] + 1 - (+m[1] && gemPotong-- > 0 ? 500 : 0)) });
+};
 // Ubin DEM terrarium: bidang yang naik 3,8 m per piksel zoom 12 ke timur (lereng sekitar 10%), sama di semua zoom.
 const demPng = u => {
   const [z, tx] = u.match(/terrarium\/(\d+)\/(\d+)\//).slice(1).map(Number), k = 2 ** (12 - z);
   return makePng(256, 256, x => { const v = Math.max(0, Math.min(8000, 10 + 3.8 * ((tx * 256 + x) * k - 3260 * 256))) + 32768; return [v >> 8, v & 255, Math.floor((v % 1) * 256), 255]; });
 };
-const imgFulfill = (route, u) => /elevation-tiles-prod/.test(u)
+const imgFulfill = (route, u) => /climate-and-sustainability/.test(u) ? gemFulfill(route, u) : /elevation-tiles-prod/.test(u)
   ? route.fulfill({ status: 200, contentType: "image/png", headers: { "access-control-allow-origin": "*" }, body: demPng(u) })
   : /gis\.bnpb.*exportImage\?.*format=tiff/.test(u)
   ? route.fulfill({ status: 200, contentType: "image/tiff", headers: { "access-control-allow-origin": "*" }, body: tiffFor(u) })
@@ -102,7 +110,7 @@ const MOCK = [
     { layerId: 108, layerName: "POLA RUANG - ALUR PELAYARAN", legend: [{ label: "ALUR PELAYARAN", contentType: "image/png", imageData: swatch([0, 0, 200]) }] }] })],
   [/emsifa\.github\.io/, () => { throw "tidak dipakai lagi"; }]
 ];
-const IMG = /elevation-tiles-prod|kspservices\.big\.go\.id.*\/export\?|sigi\.pu\.go\.id.*\/export\?|geoportal\.esdm\.go\.id.*\/export\?|planologi\.kehutanan\.go\.id.*\/export\?|geoservices\.big\.go\.id.*\/export\?|gis\.bnpb\.go\.id.*\/exportImage\?|tile\.openstreetmap|basemaps\.cartocdn|opentopomap|arcgisonline|gibs\.earthdata|tilecache\.rainviewer/;
+const IMG = /climate-and-sustainability|elevation-tiles-prod|kspservices\.big\.go\.id.*\/export\?|sigi\.pu\.go\.id.*\/export\?|geoportal\.esdm\.go\.id.*\/export\?|planologi\.kehutanan\.go\.id.*\/export\?|geoservices\.big\.go\.id.*\/export\?|gis\.bnpb\.go\.id.*\/exportImage\?|tile\.openstreetmap|basemaps\.cartocdn|opentopomap|arcgisonline|gibs\.earthdata|tilecache\.rainviewer/;
 
 let fail = 0;
 const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fail++; };
@@ -630,6 +638,8 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.evaluate(() => App.map.setZoom(9, { animate: false }));
   ok(/Perbesar peta/.test(await p.locator("#ls-demlereng").innerText()), "kelas lereng di zoom jauh meminta perbesar peta, bukan menggambar lereng yang salah");
   await p.evaluate(() => { App.map.setZoom(12, { animate: false }); ["demlereng", "demrelief", "demwarna"].forEach(i => document.getElementById("lc-" + i).click()); App.showTab("geotools"); document.getElementById("fold-dem").open = true; });
+  ok(await p.inputValue("#dem-src") === "gem" && /Google/.test(await p.locator("#dem-src-note").innerText()), "GEM-15 menjadi sumber bawaan dan servernya disebut");
+  await p.selectOption("#dem-src", "srtm");
   await p.click("#dp-run"); ok(/Gambar garis dahulu|Selesai/.test(await p.locator("#dp-status").innerText()), "profil tanpa garis memberi petunjuk");
   await p.click("#dp-draw"); const dm = await p.locator("#map").boundingBox(), my = dm.y + dm.height - 160;
   await p.mouse.click(dm.x + 460, my); await p.waitForTimeout(350); await p.mouse.click(dm.x + 660, my); await p.click("#btn-draw-finish");
@@ -642,6 +652,30 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.selectOption("#ds-area", { label: "petak.geojson (1 poligon)" }); await p.click("#ds-run"); await p.waitForSelector("#ds-result table", { timeout: 8000 });
   const luasL = await p.evaluate(() => { const r = [...document.querySelectorAll("#ds-result tbody tr")].find(x => /Landai/.test(x.textContent)); return [r.cells[1].textContent.replace(/\./g, "").replace(",", "."), r.cells[2].textContent]; });
   ok(Math.abs(+luasL[0] - 1967) < 25 && luasL[1] === "100,0", "area 0,04 derajat: seluruhnya Landai, luas cocok dengan geodesik (" + luasL.join(" ha, ") + "%)");
+  // GEM-15 tiruan: naik 20 cm per meter ke timur (20%), celah data selebar 1 km, daratan mulai di bawah 0 m.
+  await p.selectOption("#dem-src", "gem"); await p.click("#ds-run"); await p.waitForFunction(() => /Selesai|Gagal/.test(document.getElementById("ds-status").textContent), null, { timeout: 15000 });
+  const gA = await p.evaluate(() => [...document.querySelectorAll("#ds-result tbody tr")].map(r => [r.cells[0].textContent, +r.cells[1].textContent.replace(/\./g, "").replace(",", "."), r.cells[2].textContent]));
+  const gCuram = gA.find(r => /Agak curam/.test(r[0])) || [], gKosong = gA.find(r => /Air atau tanpa data/.test(r[0])) || [];
+  ok(Math.abs(gCuram[1] + gKosong[1] - 1967) < 25 && Math.abs(gKosong[1] - 443) < 12 && gA.filter(r => r[1] > 0).length === 2, "GEM-15: lereng 20% dan celah data terpisah, jumlahnya sama dengan luas area: " + JSON.stringify(gA.filter(r => r[1] > 0)));
+  await p.evaluate(() => App.tools.addSource("lintas.geojson", { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: [[106.82, -6.2], [106.86, -6.2]] } }] }));
+  await p.selectOption("#dp-line", { label: "lintas.geojson" }); await p.click("#dp-run"); await p.waitForSelector("#dp-svg", { timeout: 8000 });
+  const gP = await p.locator("#dp-result").innerText(), naik = +(gP.match(/Total naik\s+([\d.]+) m/) || [])[1];
+  ok(Math.abs(naik - 884) < 8 && /2\d(,\d)?% garis tanpa data/.test(gP) && await p.evaluate(() => (document.querySelector(".dp-line").getAttribute("d").match(/M/g) || []).length === 2) && /produced by Google/.test(gP), "GEM-15: profil terputus di celah data dan menyebut atribusi, naik " + naik + " m");
+  const luar = await p.evaluate(async () => {
+    const pts = []; for (let i = 0; i <= 600; i++) pts.push({ lat: -6.2, lon: 106.82 + i * 0.04 / 600 });
+    const v = await App.gem.points(pts, 1); return v.map((x, i) => { const e = App.geo.utmXY(48, true, pts[i].lat, pts[i].lon)[0]; return isFinite(x) ? Math.abs(x - (0.2 * (e - 701400) - 3)) : 0; }).reduce((a, b) => Math.max(a, b), 0);
+  });
+  ok(luar < 3.1, "GEM-15: nilai di tepi celah tidak meramal melewati data (selisih maks " + luar.toFixed(1) + " m)");
+  ok(gemMinta.every(x => /^bytes=\d+-\d+$/.test(x)), "GEM-15 selalu diminta sebagian, tidak pernah seluruh berkas (" + gemMinta.length + " permintaan)");
+  await p.evaluate(() => App.tools.addSource("laut.geojson", { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: [[108.2, -4.2], [108.3, -4.2]] } }] }));
+  await p.selectOption("#dp-line", { label: "laut.geojson" }); await p.click("#dp-run"); await p.waitForFunction(() => /coba SRTM/.test(document.getElementById("dp-status").textContent), null, { timeout: 8000 }).catch(() => {});
+  ok(/tidak ada data GEM-15/.test(await p.locator("#dp-status").innerText()), "GEM-15 tidak ada di laut: disebut tanpa data, bukan 0 m");
+  await p.evaluate(() => ["lintas.geojson", "laut.geojson"].forEach(n => [...document.querySelectorAll("#source-list li")].find(x => x.textContent.includes(n)).querySelector("[data-a=del]").click()));
+  gemPotong = 99; await p.evaluate(() => App.tools.addSource("potong.geojson", { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: [[106.83, -6.17], [106.83, -6.25]] } }] }));
+  await p.selectOption("#dp-line", { label: "potong.geojson" }); await p.click("#dp-run"); await p.waitForFunction(() => /Gagal/.test(document.getElementById("dp-status").textContent), null, { timeout: 8000 }).catch(() => {}); gemPotong = 0;
+  ok(/terpotong/.test(await p.locator("#dp-status").innerText()) && await p.locator("#dp-svg").count() === 0, "GEM-15: unduhan terpotong terus-menerus dilaporkan, tidak digambar");
+  await p.evaluate(() => [...document.querySelectorAll("#source-list li")].find(x => x.textContent.includes("potong.geojson")).querySelector("[data-a=del]").click());
+  await p.selectOption("#dem-src", "srtm");
   await p.route(/elevation-tiles-prod/, r => r.abort()); await p.evaluate(() => App.tools.addSource("jauh.geojson", { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: [[120, -3], [120.1, -3]] } }] }));
   await p.selectOption("#dp-line", { label: "jauh.geojson" }); await p.click("#dp-run"); await p.waitForFunction(() => /Gagal/.test(document.getElementById("dp-status").textContent), null, { timeout: 8000 }).catch(() => {});
   ok(/Gagal dihitung/.test(await p.locator("#dp-status").innerText()) && await p.locator("#dp-svg").count() === 0, "ubin DEM gagal: profil tidak digambar sebagian");
