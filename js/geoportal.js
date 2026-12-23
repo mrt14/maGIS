@@ -137,32 +137,49 @@
     return row;
   }
 
-  // Preset dengan daftar layer tetap (tanpa membaca ?f=json, jadi tidak butuh CORS).
-  function loadFixed(p) {
-    var box = $("#gpt-list"); last = null;
-    svc = { url: p.base, key: p.id.replace(/[^\w-]/g, "_"), name: p.name, publisher: p.publisher };
+  // Daftar tetap di config (tanpa membaca ?f=json, jadi tidak butuh CORS), ditampilkan per tema. Sumber tiap layer disebut
+  // di judul kelompok, dan catatan batasan sumbernya muncul begitu layer dinyalakan.
+  var view = null; // tema yang sedang tampil
+  function allItems() {
+    var out = [];
+    (C.geoportals || []).forEach(function (p) {
+      (p.items || []).forEach(function (l) { out.push({ p: p, l: l, theme: l.theme || p.theme, from: l.agency || p.agency }); });
+    });
+    return out;
+  }
+  function noteRow(x) {
+    var row = fixedRow(x.p, x.l), cav = document.createElement("span"), cb = row.querySelector("input");
+    cav.className = "meta gl-caveat"; cav.textContent = x.p.note || ""; cav.hidden = !cb.checked;
+    cb.addEventListener("change", function () { cav.hidden = !cb.checked; });
+    row.appendChild(cav);
+    return row;
+  }
+  function loadTheme(t) {
+    var box = $("#gpt-list"); last = null; view = t; svc = null;
     $("#gpt-url").value = ""; $("#gpt-filter").hidden = true; $("#gpt-manual").hidden = true; box.innerHTML = "";
-    note("gpt-status", p.items.length + " layer dari " + p.name + ". " + (p.note || ""));
-    var lastGroup = null;
-    p.items.forEach(function (l) {
-      if (l.group && l.group !== lastGroup) { lastGroup = l.group; var gh = document.createElement("p"); gh.className = "gl-group"; gh.textContent = l.group; box.appendChild(gh); }
-      box.appendChild(fixedRow(p, l));
+    var list = allItems().filter(function (x) { return x.theme === t.id; }), groups = [];
+    list.forEach(function (x) {
+      var title = x.l.group ? x.l.group + " (" + x.from + ")" : x.from;
+      var gr = groups.filter(function (y) { return y.title === title; })[0];
+      if (!gr) groups.push(gr = { title: title, items: [] });
+      gr.items.push(x);
+    });
+    note("gpt-status", list.length + " layer dalam tema " + t.name + ". Judul kelompok menyebut instansi pemilik data.");
+    groups.forEach(function (gr) {
+      var gh = document.createElement("p"); gh.className = "gl-group"; gh.textContent = gr.title; box.appendChild(gh);
+      gr.items.forEach(function (x) { box.appendChild(noteRow(x)); });
     });
   }
 
-  /* ---------- cari layer di semua sumber ---------- */
-  // Hanya daftar tetap di config; sublayer layanan kustom tidak ikut. Tiap hasil menyebut sumbernya,
-  // dan catatan batasan sumber muncul begitu layer dinyalakan.
+  /* ---------- cari layer di semua tema ---------- */
+  // Hanya daftar tetap di config; sublayer layanan kustom tidak ikut. Tiap hasil menyebut sumbernya.
   var before = null; // tampilan sebelum mencari: {status, cls, filter, manual}
   function searchIndex() {
-    var out = [];
-    (C.geoportals || []).forEach(function (p) {
-      (p.items || []).forEach(function (l) {
-        var from = l.publisher || (p.short === "Satu Peta" ? p.name + ", server Satu Peta BIG" : p.name);
-        out.push({ p: p, l: l, from: from, text: [l.name, l.group || "", p.name, p.short, from].join(" ").toLowerCase(), alt: [l.name, p.name, from].join(" ").toLowerCase() });
-      });
+    return allItems().map(function (x) {
+      x.text = [x.l.name, x.l.group || "", x.p.name, x.p.short, x.from].join(" ").toLowerCase();
+      x.alt = [x.l.name, x.p.name, x.from].join(" ").toLowerCase();
+      return x;
     });
-    return out;
   }
   function search() {
     var words = $("#gpt-search").value.toLowerCase().split(/\s+/).filter(Boolean), box = $("#gpt-list"), st = $("#gpt-status");
@@ -176,32 +193,31 @@
       return !!used;
     });
     hits.forEach(function (x) {
-      from[x.p.id] = 1;
-      var row = fixedRow(x.p, x.l), src = document.createElement("span"), cav = document.createElement("span"), cb = row.querySelector("input");
+      from[x.from] = 1;
+      var row = noteRow(x), src = document.createElement("span");
       src.className = "meta gl-src"; src.textContent = x.from + (x.l.group ? " · " + x.l.group : "");
-      cav.className = "meta gl-caveat"; cav.textContent = x.p.note || ""; cav.hidden = !cb.checked;
-      cb.addEventListener("change", function () { cav.hidden = !cb.checked; });
-      row.insertBefore(src, row.querySelector("[id^=gl-st-]")); row.appendChild(cav);
+      row.insertBefore(src, row.querySelector("[id^=gl-st-]"));
       box.appendChild(row);
     });
     note("gpt-status", hits.length ? hits.length + " layer cocok dari " + Object.keys(from).length + " sumber." + (alts.length ? " Termasuk istilah serupa: " + alts.join(", ") + "." : "") : "Tidak ada layer yang cocok.");
   }
   function endSearch() {
     if (!before) return;
-    var b = before, p = (C.geoportals || []).filter(function (g) { return g.id === $("#gpt-preset").value; })[0];
+    var b = before;
     before = null; $("#gpt-list").innerHTML = ""; $("#gpt-source").hidden = false;
     if (last) renderList(last, $("#gpt-filter").value);
-    else if (p && p.items && svc && svc.url === p.base) loadFixed(p);
+    else if (view) loadTheme(view);
     var st = $("#gpt-status"); st.textContent = b.status; st.className = b.cls;
     $("#gpt-filter").hidden = b.filter; $("#gpt-manual").hidden = b.manual;
   }
-  // Memilih sumber atau memuat alamat mengakhiri pencarian.
+  // Memilih tema atau memuat alamat mengakhiri pencarian.
   function leaveSearch() { if (before) { before = null; $("#gpt-list").innerHTML = ""; $("#gpt-manual").hidden = true; $("#gpt-source").hidden = false; } $("#gpt-search").value = ""; }
 
   var last = null;
   async function load() {
     var st = "gpt-status";
     try {
+      view = null;
       var url = normalizeUrl($("#gpt-url").value);
       var preset = (C.geoportals || []).filter(function (g) { return g.url === url; })[0];
       svc = { url: url, key: (preset ? preset.id : "kustom").replace(/[^\w-]/g, "_"), name: preset ? preset.name : "Layanan kustom",
@@ -453,7 +469,7 @@
     return it.kind === "image" ? pointImage(it.url.replace(/\/+$/, ""), lat, lon) : pointMap(it, lat, lon);
   }
 
-  // Dipakai Beranda: tampilkan daftar layer suatu layanan, atau sekalian nyalakan satu layer.
+  // Dipakai layar awal: tampilkan daftar layer suatu tema, atau sekalian nyalakan satu layer.
   function openPreset(id) {
     var sel = $("#gpt-preset"); sel.value = id; sel.dispatchEvent(new Event("change"));
   }
@@ -473,11 +489,10 @@
     activeCites: function () { return Object.keys(items).filter(function (k) { return items[k].on; }).map(function (k) { return G.cite(items[k].cite, new Date()); }); },
     init: function () {
       var sel = $("#gpt-preset");
-      (C.geoportals || []).forEach(function (g) { var o = document.createElement("option"); o.value = g.id; o.textContent = g.name; sel.appendChild(o); });
+      (C.themes || []).forEach(function (t) { var o = document.createElement("option"); o.value = t.id; o.textContent = t.name; sel.appendChild(o); });
       sel.addEventListener("change", function () {
-        var p = (C.geoportals || []).filter(function (g) { return g.id === sel.value; })[0]; if (!p) return;
-        leaveSearch();
-        if (p.items) loadFixed(p); else { $("#gpt-url").value = p.url; load(); }
+        var t = (C.themes || []).filter(function (x) { return x.id === sel.value; })[0]; if (!t) return;
+        leaveSearch(); loadTheme(t);
       });
       $("#gpt-load").addEventListener("click", function () { leaveSearch(); load(); });
       $("#gpt-url").addEventListener("keydown", function (e) { if (e.key === "Enter") { leaveSearch(); load(); } });

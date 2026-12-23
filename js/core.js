@@ -284,10 +284,10 @@
     $("#home-status").addEventListener("click", function () {
       closeWelcome();
       A.showTab("sekitar");
-      A.geoportal.activate("kemenhut-ipsdh", "Kawasan hutan");
+      A.geoportal.activate("hutan", "Kawasan hutan");
       A.status("Layer Kawasan hutan menyala. Klik peta atau pilih titik di tab Sekitar.");
     });
-    $("#home-bahaya").addEventListener("click", function () { closeWelcome(); A.geoportal.openPreset("bnpb-inarisk"); A.showTab("geodata"); });
+    $("#home-bahaya").addEventListener("click", function () { closeWelcome(); A.geoportal.openPreset("bencana"); A.showTab("geodata"); });
     $("#home-luas").addEventListener("click", function () {
       closeWelcome();
       A.showTab("geotools"); $("#ov-area").scrollIntoView({ block: "center" });

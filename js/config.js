@@ -1,7 +1,7 @@
 /* maGIS — konfigurasi. Dimuat pertama; tanpa ketergantungan. */
 window.App = window.App || {};
 App.config = {
-  version: "0.2.54",
+  version: "0.2.55",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -137,37 +137,47 @@ App.config = {
     ["amblesan", "subsiden", "penurunan muka tanah"],
     ["konservasi", "taman nasional"]
   ],
+  // Tampilan database geoportal per tema (v0.2.55). Sumber tetap didefinisikan di geoportals; tiap sumber punya theme dan agency,
+  // item boleh menimpanya. Judul kelompok di daftar = grup item + nama instansi.
+  themes: [
+    { id: "batas", name: "Batas administrasi dan negara" },
+    { id: "hutan", name: "Kehutanan dan penggunaan lahan" },
+    { id: "bencana", name: "Kebencanaan" },
+    { id: "geologi", name: "Geologi dan energi" },
+    { id: "laut", name: "Kelautan dan pesisir" },
+    { id: "prasarana", name: "Prasarana, air, dan tata ruang" }
+  ],
   geoportals: [
     // Batas wilayah: pengganti preset BIG (geoservices.big.go.id tidak menjawab dari luar, 20 Des 2026).
     // Data RBI 1:50.000 (Rupabumi Indonesia), disajikan ulang oleh server Kementerian Kehutanan.
-    { id: "batas-wilayah", name: "Batas wilayah dan negara", short: "Batas wilayah", type: "map",
+    { id: "batas-wilayah", theme: "batas", agency: "Kementerian Kehutanan", name: "Batas wilayah dan negara", short: "Batas wilayah", type: "map",
       publisher: "Kementerian Kehutanan, Direktorat Jenderal Planologi Kehutanan",
       base: "https://geoportal.planologi.kehutanan.go.id/server/rest/services/Peta_Interaktif_2026",
       note: "Dua sumber dengan edisi berbeda: RBI 1:50.000 dari server Kementerian Kehutanan (2025 dan 2026) dan Satu Peta BIG (2021 dan 2022, tidak selengkap atau semutakhir RBI). Garis batas indikatif; bukan dasar penegasan batas daerah atau batas tanah.",
       items: [
-        { group: "RBI 1:50.000, Kementerian Kehutanan", name: "Batas provinsi (pemutakhiran 2025)", path: "RBI50K_ADMINISTRASI_PROVINSI_202512" },
-        { group: "RBI 1:50.000, Kementerian Kehutanan", name: "Batas kabupaten/kota (edisi Juni 2026)", path: "RBI50K_ADMINISTRASI_KAB_KOTA_202512" },
-        { group: "Satu Peta, Badan Informasi Geospasial", name: "Batas provinsi, garis (Satu Peta)", path: "BATAS_WILAYAH", layers: [0], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
-        { group: "Satu Peta, Badan Informasi Geospasial", name: "Batas kabupaten/kota, garis (Satu Peta)", path: "BATAS_WILAYAH", layers: [1], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
-        { group: "Satu Peta, Badan Informasi Geospasial", name: "Wilayah kabupaten/kota, area (Satu Peta, edisi 2022)", path: "BATAS_WILAYAH", layers: [2], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
-        { group: "Satu Peta, Badan Informasi Geospasial", name: "Wilayah kecamatan (Satu Peta, edisi 2022)", path: "BATAS_WILAYAH", layers: [3], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
-        { group: "Satu Peta, Badan Informasi Geospasial", name: "Batas desa (Satu Peta, 2021; cakupan sangat terbatas, 1.419 desa)", path: "BATAS_WILAYAH", layers: [4], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
-        { group: "Batas negara dan maritim, Satu Peta", name: "Batas darat negara (Malaysia, Papua Nugini, Timor Leste)", path: "BATAS_WILAYAH", layers: [5], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
-        { group: "Batas negara dan maritim, Satu Peta", name: "Batas laut negara (semua garis dan titik maritim)", path: "BATAS_WILAYAH", layers: [6], legend: [7, 8, 9, 10, 11, 12, 13, 14], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
-        { group: "Batas negara dan maritim, Satu Peta", name: "Batas landas kontinen", path: "BATAS_WILAYAH", layers: [7], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
-        { group: "Batas negara dan maritim, Satu Peta", name: "Batas laut teritorial", path: "BATAS_WILAYAH", layers: [9], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
-        { group: "Batas negara dan maritim, Satu Peta", name: "Batas ZEE (zona ekonomi eksklusif)", path: "BATAS_WILAYAH", layers: [10], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
-        { group: "Batas negara dan maritim, Satu Peta", name: "Batas zona tambahan", path: "BATAS_WILAYAH", layers: [12], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
-        { group: "Batas negara dan maritim, Satu Peta", name: "Garis pangkal", path: "BATAS_WILAYAH", layers: [11], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
-        { group: "Batas negara dan maritim, Satu Peta", name: "Titik dasar", path: "BATAS_WILAYAH", layers: [13], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
-        { group: "Batas negara dan maritim, Satu Peta", name: "Titik perjanjian maritim", path: "BATAS_WILAYAH", layers: [14], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
-        { group: "Wilayah kerja dan wilayah adat, Satu Peta", name: "Wilayah kerja pelabuhan perikanan (area dan titik)", path: "BATAS_WILAYAH", layers: [15, 16], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
-        { group: "Wilayah kerja dan wilayah adat, Satu Peta", name: "Wilayah adat di perairan laut", path: "BATAS_WILAYAH", layers: [17], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
-        { group: "Wilayah kerja dan wilayah adat, Satu Peta", name: "Wilayah kerja panas bumi", path: "BATAS_WILAYAH", layers: [19], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" }
+        { group: "RBI 1:50.000", name: "Batas provinsi (pemutakhiran 2025)", path: "RBI50K_ADMINISTRASI_PROVINSI_202512" },
+        { group: "RBI 1:50.000", name: "Batas kabupaten/kota (edisi Juni 2026)", path: "RBI50K_ADMINISTRASI_KAB_KOTA_202512" },
+        { agency: "Satu Peta, Badan Informasi Geospasial", group: "Batas daerah", name: "Batas provinsi, garis (Satu Peta)", path: "BATAS_WILAYAH", layers: [0], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
+        { agency: "Satu Peta, Badan Informasi Geospasial", group: "Batas daerah", name: "Batas kabupaten/kota, garis (Satu Peta)", path: "BATAS_WILAYAH", layers: [1], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
+        { agency: "Satu Peta, Badan Informasi Geospasial", group: "Batas daerah", name: "Wilayah kabupaten/kota, area (Satu Peta, edisi 2022)", path: "BATAS_WILAYAH", layers: [2], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
+        { agency: "Satu Peta, Badan Informasi Geospasial", group: "Batas daerah", name: "Wilayah kecamatan (Satu Peta, edisi 2022)", path: "BATAS_WILAYAH", layers: [3], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
+        { agency: "Satu Peta, Badan Informasi Geospasial", group: "Batas daerah", name: "Batas desa (Satu Peta, 2021; cakupan sangat terbatas, 1.419 desa)", path: "BATAS_WILAYAH", layers: [4], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
+        { agency: "Satu Peta, Badan Informasi Geospasial", group: "Batas negara dan maritim", name: "Batas darat negara (Malaysia, Papua Nugini, Timor Leste)", path: "BATAS_WILAYAH", layers: [5], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
+        { agency: "Satu Peta, Badan Informasi Geospasial", group: "Batas negara dan maritim", name: "Batas laut negara (semua garis dan titik maritim)", path: "BATAS_WILAYAH", layers: [6], legend: [7, 8, 9, 10, 11, 12, 13, 14], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
+        { agency: "Satu Peta, Badan Informasi Geospasial", group: "Batas negara dan maritim", name: "Batas landas kontinen", path: "BATAS_WILAYAH", layers: [7], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
+        { agency: "Satu Peta, Badan Informasi Geospasial", group: "Batas negara dan maritim", name: "Batas laut teritorial", path: "BATAS_WILAYAH", layers: [9], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
+        { agency: "Satu Peta, Badan Informasi Geospasial", group: "Batas negara dan maritim", name: "Batas ZEE (zona ekonomi eksklusif)", path: "BATAS_WILAYAH", layers: [10], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
+        { agency: "Satu Peta, Badan Informasi Geospasial", group: "Batas negara dan maritim", name: "Batas zona tambahan", path: "BATAS_WILAYAH", layers: [12], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
+        { agency: "Satu Peta, Badan Informasi Geospasial", group: "Batas negara dan maritim", name: "Garis pangkal", path: "BATAS_WILAYAH", layers: [11], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
+        { agency: "Satu Peta, Badan Informasi Geospasial", group: "Batas negara dan maritim", name: "Titik dasar", path: "BATAS_WILAYAH", layers: [13], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
+        { agency: "Satu Peta, Badan Informasi Geospasial", group: "Batas negara dan maritim", name: "Titik perjanjian maritim", path: "BATAS_WILAYAH", layers: [14], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
+        { theme: "laut", agency: "Satu Peta, Badan Informasi Geospasial", group: "Wilayah kerja dan wilayah adat", name: "Wilayah kerja pelabuhan perikanan (area dan titik)", path: "BATAS_WILAYAH", layers: [15, 16], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
+        { theme: "laut", agency: "Satu Peta, Badan Informasi Geospasial", group: "Wilayah kerja dan wilayah adat", name: "Wilayah adat di perairan laut", path: "BATAS_WILAYAH", layers: [17], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
+        { theme: "geologi", agency: "Satu Peta, Badan Informasi Geospasial", group: "Wilayah kerja", name: "Wilayah kerja panas bumi", path: "BATAS_WILAYAH", layers: [19], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" }
       ] },
     // InaRISK: layanan ImageServer, satu layanan per bahaya. Nama fungsi raster (fn) dibaca dari
     // rasterFunctionInfos tiap layanan pada 20 Des 2026. Nilai indeks 0 sampai 1, piksel 100 m.
-    { id: "bnpb-inarisk", name: "BNPB", short: "InaRISK", publisher: "Badan Nasional Penanggulangan Bencana",
+    { id: "bnpb-inarisk", theme: "bencana", agency: "BNPB", name: "BNPB", short: "InaRISK", publisher: "Badan Nasional Penanggulangan Bencana",
       base: "https://gis.bnpb.go.id/server/rest/services/inarisk",
       note: "Indeks bahaya 0 sampai 1; warna mengikuti penyajian server BNPB. Resolusi 100 m, cakupan Indonesia. Bukan peta zona resmi untuk perizinan.",
       // Legenda: server tidak menyediakan legenda warna (hanya "RGB Composite"). Warna dibaca dari gambar
@@ -193,7 +203,7 @@ App.config = {
       ] },
     // Eks-KLHK: sejak 2024 data kehutanan dikelola Kementerian Kehutanan. Domain menlhk.go.id tidak lagi
     // terdaftar di DNS (20 Des 2026). Tiap layer satu MapServer; legenda dibaca dari /legend server.
-    { id: "kemenhut-ipsdh", name: "Kementerian Kehutanan", short: "Kemenhut", type: "map",
+    { id: "kemenhut-ipsdh", theme: "hutan", agency: "Kementerian Kehutanan", name: "Kementerian Kehutanan", short: "Kemenhut", type: "map",
       publisher: "Kementerian Kehutanan, Direktorat Jenderal Planologi Kehutanan",
       base: "https://geoportal.planologi.kehutanan.go.id/server/rest/services/Peta_Interaktif_2026",
       note: "Peta interaktif IPSDH 2026. Skala 1:50.000 sampai 1:250.000; batas kawasan hutan di sini bukan dasar penetapan atau perizinan.",
@@ -224,12 +234,12 @@ App.config = {
         { group: "Deforestasi, reforestasi, dan lahan kritis", name: "Deforestasi 2024-2025", path: "DEFORESTASI_2024_2025_AR_50K" },
         { group: "Deforestasi, reforestasi, dan lahan kritis", name: "Reforestasi 2024-2025", path: "REFORESTASI_2024_2025_AR_50K" },
         { group: "Deforestasi, reforestasi, dan lahan kritis", name: "Lahan kritis", path: "LAHAN_KRITIS_AR_50K" },
-        { group: "Kebakaran hutan dan lahan", name: "Rawan kebakaran hutan dan lahan", path: "RAWAN_KARHUTLA_AR_250K" },
-        { group: "Kebakaran hutan dan lahan", name: "Areal terbakar 2025", path: "Areal_Kebakaran_Hutan_dan_Lahan_2025" },
-        { group: "Kebakaran hutan dan lahan", name: "Areal terbakar periode berjalan", path: "Areal_Kebakaran_Hutan_dan_Lahan_Periode_Berjalan" },
-        { group: "Kebakaran hutan dan lahan", name: "Sebaran hotspot Januari-Desember 2025 (titik), 1:250.000", path: "SEBARAN_HOTSPOT_JANUARI_DESEMBER_2025_PNT_250K" },
-        { group: "Gambut", name: "KHG: kesatuan hidrologis gambut, 1:50.000", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [37], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
-        { group: "Gambut", name: "FEG: fungsi ekosistem gambut (lindung dan budidaya), 1:50.000", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [48], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
+        { theme: "bencana", group: "Kebakaran hutan dan lahan", name: "Rawan kebakaran hutan dan lahan", path: "RAWAN_KARHUTLA_AR_250K" },
+        { theme: "bencana", group: "Kebakaran hutan dan lahan", name: "Areal terbakar 2025", path: "Areal_Kebakaran_Hutan_dan_Lahan_2025" },
+        { theme: "bencana", group: "Kebakaran hutan dan lahan", name: "Areal terbakar periode berjalan", path: "Areal_Kebakaran_Hutan_dan_Lahan_Periode_Berjalan" },
+        { theme: "bencana", group: "Kebakaran hutan dan lahan", name: "Sebaran hotspot Januari-Desember 2025 (titik), 1:250.000", path: "SEBARAN_HOTSPOT_JANUARI_DESEMBER_2025_PNT_250K" },
+        { agency: "Satu Peta, Badan Informasi Geospasial", group: "Gambut", name: "KHG: kesatuan hidrologis gambut, 1:50.000", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [37], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
+        { agency: "Satu Peta, Badan Informasi Geospasial", group: "Gambut", name: "FEG: fungsi ekosistem gambut (lindung dan budidaya), 1:50.000", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [48], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
         { group: "Hutan sosial", name: "Hutan adat", path: "HUTAN_ADAT_AR_50K" },
         { group: "Konservasi dan biodiversitas", name: "Zona taman nasional, 1:50.000", path: "ZONA_TN_AR_50K" },
         { group: "FOLU, REDD+, dan emisi", name: "Renja FOLU 2030, 1:250.000 (05/12/2024)", path: "RENJA_FOLU_2030_AR_250K_051224" },
@@ -247,21 +257,21 @@ App.config = {
     // ESDM: server ArcGIS Badan Geologi (gis4). CORS memantulkan asal halaman. Diuji 20 Des 2026: tampilan seluruh
     // pulau bisa 15 sampai 60 detik per ubin, skala kota 1 sampai 5 detik. Prakiraan gerakan tanah bulanan tidak
     // dipakai karena datanya tertinggal (Juni 2026). MAGMA (status gunung api) butuh token dan robots.txt melarang akses otomatis.
-    { id: "esdm-geologi", name: "Kementerian ESDM", short: "ESDM", type: "map",
+    { id: "esdm-geologi", theme: "geologi", agency: "Kementerian ESDM", name: "Kementerian ESDM", short: "ESDM", type: "map",
       publisher: "Kementerian Energi dan Sumber Daya Mineral, Badan Geologi",
       base: "https://geoportal.esdm.go.id/gis4/rest/services",
       note: "Data Badan Geologi, sebagian besar berstatus 2018 sampai 2020, skala regional. Pada tampilan seluruh pulau ubin bisa sangat lambat; perbesar peta untuk hasil cepat. Bukan dasar perizinan atau penetapan zona.",
       items: [
         { name: "Geologi: litologi (tampil sampai zoom 10)", path: "BGS_PM/Geologi_Litologi" },
-        { name: "Patahan aktif, skala besar", path: "BGS_PM/Patahan_Aktif_Skala_Besar" },
-        { name: "Patahan aktif, skala kecil", path: "BGS_PM/Patahan_Aktif_Skala_Kecil" },
-        { name: "Kawasan rawan bencana gunung api", path: "BGV_GA/KRB_Gunung_Api_Area" },
-        { name: "Pos pengamatan gunung api", path: "BGV_GA/Pos_Pengamat_Gunung_Api" },
-        { name: "Kawasan rawan bencana gempa bumi", path: "BGV_GT/KRB_Gempa_Bumi" },
-        { name: "Kawasan rawan bencana tsunami", path: "BGV_GT/KRB_Tsunami" },
-        { name: "Zona kerentanan gerakan tanah", path: "BGV_GT/Zona_Kerentanan_Gerakan_Tanah" },
-        { name: "Kerentanan likuefaksi", path: "BGE_GT/Kerentanan_Likuefaksi" },
-        { name: "Laju penurunan muka tanah", path: "BGE_GT/Laju_Penurunan_Muka_Tanah" },
+        { theme: "bencana", name: "Patahan aktif, skala besar", path: "BGS_PM/Patahan_Aktif_Skala_Besar" },
+        { theme: "bencana", name: "Patahan aktif, skala kecil", path: "BGS_PM/Patahan_Aktif_Skala_Kecil" },
+        { theme: "bencana", name: "Kawasan rawan bencana gunung api", path: "BGV_GA/KRB_Gunung_Api_Area" },
+        { theme: "bencana", name: "Pos pengamatan gunung api", path: "BGV_GA/Pos_Pengamat_Gunung_Api" },
+        { theme: "bencana", name: "Kawasan rawan bencana gempa bumi", path: "BGV_GT/KRB_Gempa_Bumi" },
+        { theme: "bencana", name: "Kawasan rawan bencana tsunami", path: "BGV_GT/KRB_Tsunami" },
+        { theme: "bencana", name: "Zona kerentanan gerakan tanah", path: "BGV_GT/Zona_Kerentanan_Gerakan_Tanah" },
+        { theme: "bencana", name: "Kerentanan likuefaksi", path: "BGE_GT/Kerentanan_Likuefaksi" },
+        { theme: "bencana", name: "Laju penurunan muka tanah", path: "BGE_GT/Laju_Penurunan_Muka_Tanah" },
         { name: "Cekungan air tanah", path: "BGE_AT/Cekungan_Air_Tanah" },
         { name: "Kawasan bentang alam karst", path: "BGE_GL/Kawasan_Bentang_Alam_Karst" },
         { name: "Potensi panas bumi", path: "BGD_TU/Potensi_Sumber_Daya_dan_Cadangan_Panas_Bumi" }
@@ -271,7 +281,7 @@ App.config = {
     // padang lamun, substrat dasar, OECM, potensi karang, dan data KK 2025 dari katalog KKP tidak ada di folder PUBLIK.
     // Layer 35 (Zonasi Kawasan Konservasi Perairan) tidak dipakai: query gagal dan gambar kosong di semua uji.
     // legend: id sublayer yang legendanya dibaca bila layers menunjuk sublayer grup (legenda server per sublayer, bukan per grup).
-    { id: "satupeta-kelautan", name: "Kementerian KKP", short: "Satu Peta", type: "map",
+    { id: "satupeta-kelautan", theme: "laut", agency: "Kementerian KKP", name: "Kementerian KKP", short: "Satu Peta", type: "map",
       publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial",
       base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK",
       note: "IGT dari Kebijakan Satu Peta (akses masyarakat), sebagian besar bersumber dari walidata KKP. Server pernah tidak menjawab berhari-hari; bila layer kosong, coba lagi nanti. Bukan dasar perizinan ruang laut.",
@@ -279,7 +289,7 @@ App.config = {
         { group: "Konservasi", name: "Zonasi kawasan konservasi (8 zona)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [33] },
         { group: "Konservasi", name: "Blok kawasan konservasi, 1:50.000", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [34] },
         { group: "Konservasi", name: "Terumbu karang, 1:50.000 (cakupan terbatas)", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [41] },
-        { group: "Konservasi", name: "Batas kewenangan pengelolaan laut provinsi", path: "BATAS_WILAYAH", layers: [21] },
+        { theme: "batas", group: "Batas negara dan maritim", name: "Batas kewenangan pengelolaan laut provinsi", path: "BATAS_WILAYAH", layers: [21] },
         { group: "Tata ruang laut dan zonasi", name: "RTRL nasional (rencana tata ruang laut, semua sublayer)", path: "PERENCANAAN_RUANG", layers: [103], legend: [104, 105, 106, 107, 108, 109, 110, 111] },
         { group: "Tata ruang laut dan zonasi", name: "RTRL: alur pelayaran dan ALKI", path: "PERENCANAAN_RUANG", layers: [108] },
         { group: "Tata ruang laut dan zonasi", name: "RZKAW Selat Makassar (rencana zonasi kawasan antarwilayah)", path: "PERENCANAAN_RUANG", layers: [142], legend: [144, 145, 146, 147, 148] },
@@ -289,7 +299,7 @@ App.config = {
     // layanan uji dan data internal; hanya layanan prasarana publik yang dipilih di sini. Diuji 20 Des 2026.
     // Sengaja tidak dipakai: layanan berisi data rumah tangga atau pegawai (rumah swadaya, rumah terdampak, data pegawai,
     // sasaran stunting/miskin) dan pelacakan kendaraan.
-    { id: "pu-sigi", name: "Kementerian PU", short: "PU", type: "map",
+    { id: "pu-sigi", theme: "prasarana", agency: "Kementerian PU", name: "Kementerian PU", short: "PU", type: "map",
       publisher: "Kementerian Pekerjaan Umum, Pusat Data dan Teknologi Informasi",
       base: "https://sigi.pu.go.id/serverpu/rest/services",
       note: "Data prasarana dari SIGI PU. Beberapa lapisan berstatus 2019. RTRWN adalah data Ditjen Tata Ruang ATR/BPN yang diterbitkan ulang di server PU. Bukan dasar perizinan atau penetapan.",

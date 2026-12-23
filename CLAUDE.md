@@ -32,4 +32,4 @@ Celah diketahui: F-23 belum bisa memutar ulang log; SHP belum diuji otomatis; se
 
 ## Perintah
 `npm test` (unit), `npm run test:ui` (UI, tiruan). Keduanya harus lulus sebelum penerapan.
-Database geoportal (v0.2.51): tetap dikelompokkan per sumber (keputusan pemakai); `#gpt-search` mencari di semua daftar tetap, menampilkan sumber tiap hasil dan catatan batasannya saat dinyalakan. Sublayer layanan kustom tidak ikut dicari. Padanan istilah di `C.searchSynonyms` (v0.2.52), dicocokkan `G.matchTerms`.
+Database geoportal (v0.2.55): dikelompokkan per tema (`C.themes`, keputusan pemakai, menggantikan per sumber). Sumber tetap di `C.geoportals` dengan `theme` dan `agency` (item boleh menimpa); judul kelompok harus menyebut instansi. `#gpt-search` mencari di semua tema; catatan batasan sumber muncul saat layer dinyalakan. Sublayer layanan kustom tidak ikut dicari. Padanan istilah di `C.searchSynonyms` (v0.2.52), dicocokkan `G.matchTerms`.
