@@ -623,8 +623,9 @@
     return proj("EPSG:4326", utmDef(zone, south), [lon, lat]);
   };
   // Kepala COG BigTIFF: letak ubin tiap tingkat. Hanya bentuk yang dipakai GEM-15 (float32, deflate, tanpa prediktor); selain itu ditolak.
-  G.cogHead = function (buf) {
-    var d = new DataView(buf), bad = function () { return new Error("bentuk berkas GEM-15 berubah"); };
+  // ll: berkas global EPSG:4326 dengan LZW (js/raster.js); tanpa ll: UTM dengan deflate (js/gem.js).
+  G.cogHead = function (buf, ll) {
+    var d = new DataView(buf), bad = function () { return new Error(ll ? "bentuk berkas raster berubah" : "bentuk berkas GEM-15 berubah"); };
     if (d.getUint16(0, true) !== 0x4949 || d.getUint16(2, true) !== 43) throw bad();
     var u64 = function (o) { return d.getUint32(o, true) + d.getUint32(o + 4, true) * 4294967296; }, SZ = { 3: 2, 4: 4, 12: 8, 16: 8 };
     var out = { levels: [] };
@@ -637,10 +638,10 @@
           for (var j = 0; j < c; j++) { var q = p + j * s; v.push(ty === 3 ? d.getUint16(q, true) : ty === 4 ? d.getUint32(q, true) : ty === 12 ? d.getFloat64(q, true) : u64(q)); }
           t[d.getUint16(e, true)] = v;
         }
-        if (t[259][0] !== 8 || (t[317] && t[317][0] !== 1) || t[258][0] !== 32 || t[339][0] !== 3 || t[277][0] !== 1 || t[322][0] !== t[323][0]) throw bad();
+        if (t[259][0] !== (ll ? 5 : 8) || (t[317] && t[317][0] !== 1) || t[258][0] !== 32 || t[339][0] !== 3 || t[277][0] !== 1 || t[322][0] !== t[323][0]) throw bad();
         if (!out.levels.length) {
-          for (var k = 4; k < t[34735].length; k += 4) if (t[34735][k] === 3072) var epsg = t[34735][k + 3];
-          if (!(epsg > 32600 && epsg <= 32760)) throw bad();
+          for (var k = 4; k < t[34735].length; k += 4) if (t[34735][k] === (ll ? 2048 : 3072)) var epsg = t[34735][k + 3];
+          if (ll ? epsg !== 4326 || t[33550][0] !== t[33550][1] : !(epsg > 32600 && epsg <= 32760)) throw bad();
           out.zone = epsg % 100; out.south = epsg > 32700; out.res = t[33550][0]; out.x0 = t[33922][3]; out.y0 = t[33922][4];
         }
         out.levels.push({ w: t[256][0], h: t[257][0], tile: t[322][0], offs: t[324], lens: t[325] });
@@ -648,6 +649,24 @@
       }
     } catch (x) { throw bad(); }
     return out;
+  };
+  // LZW menurut TIFF 6.0: kode 9 sampai 12 bit, bit tertinggi dulu, lebar naik satu kode lebih awal.
+  G.tiffLzw = function (z, size) {
+    var out = new Uint8Array(size), at = 0, pre = new Uint16Array(4097), suf = new Uint8Array(4097), len = new Uint16Array(4097), next = 258, w = 9, acc = 0, bits = 0, old = -1, i, bad = function () { return new Error("isi berkas raster rusak"); };
+    for (i = 0; i < 256; i++) { suf[i] = i; len[i] = 1; }
+    for (var p = 0; ;) {
+      while (bits < w) { if (p >= z.length) { if (at === size) return out; throw bad(); } acc = (acc << 8 | z[p++]) & 0xffffff; bits += 8; }
+      var c = acc >>> (bits - w) & ((1 << w) - 1); bits -= w;
+      if (c === 257) break;
+      if (c === 256) { next = 258; w = 9; old = -1; continue; }
+      if (c > next || (c === next && old < 0) || next > 4096) throw bad();
+      var s = c < next ? c : old, n = len[s], e = at + n; if (e + (c < next ? 0 : 1) > size) throw bad();
+      for (i = e - 1; i >= at; i--) { out[i] = suf[s]; s = pre[s]; }
+      if (c === next) out[e++] = out[at];
+      if (old >= 0) { pre[next] = old; suf[next] = out[at]; len[next] = len[old] + 1; next++; }
+      at = e; old = c; w = next >= 2047 ? 12 : next >= 1023 ? 11 : next >= 511 ? 10 : 9;
+    }
+    if (at !== size) throw bad(); return out;
   };
   // Gradien Horn untuk bagian dalam potongan W x H (tepi satu piksel hanya tetangga). cell(y): lebar piksel (m) baris dalam ke-y.
   // cb(indeks dalam, gradien ke timur, gradien ke utara, tinggi). Laut dianggap rata 0 m,

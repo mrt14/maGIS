@@ -451,3 +451,17 @@ test("BPS: isi tabel persis seperti dari BPS, nol dan kosong dibedakan, galat Da
   assert.ok(B.isRegionRow("23. Kota Bandung", ["3273"]) && !B.isRegionRow("Bandung", ["3273"]) && B.isRegionRow("JAWA BARAT", ["3200"]));
   const csv = B.toCSV({ columns: ["a,b"], rows: [{ label: "=HYPERLINK(1)", values: ["-", "-5,2", null] }] }, [["Judul", "x"]]); assert.ok(csv.includes('"a,b"') && csv.includes("'=HYPERLINK(1),-,\"-5,2\","));
 });
+
+test("Raster FAO: LZW terbuka utuh lintas lebar kode, berkas terpotong atau berubah ditolak", () => {
+  const { lzw, cog } = require("./lzw.js"), src = Buffer.alloc(60000); let r = 7; for (let i = 0; i < src.length; i++) { r = (r * 1103515245 + 12345) % 2147483648; src[i] = i % 3000 < 1500 ? 5 : (r >> 16) & 63; }
+  const z = new Uint8Array(lzw(src)); assert.ok(Buffer.from(G.tiffLzw(z, src.length)).equals(src)); assert.ok(Buffer.from(G.tiffLzw(new Uint8Array(lzw(Buffer.alloc(9000, 3))), 9000)).equals(Buffer.alloc(9000, 3)));
+  assert.throws(() => G.tiffLzw(z.subarray(0, z.length >> 1), src.length), /rusak/); assert.throws(() => G.tiffLzw(z, 100), /rusak/);
+  const b = cog({ fn: lat => lat }), ab = b.buffer.slice(b.byteOffset, b.byteOffset + b.length), h = G.cogHead(ab, true); assert.deepStrictEqual([h.res, h.x0, h.y0, h.levels.length, h.levels[1].w], [0.25, -180, 90, 2, 720]);
+  const f = new Float32Array(G.tiffLzw(new Uint8Array(ab, h.levels[0].offs[0], h.levels[0].lens[0]), 4 * 256 * 256).buffer); assert.strictEqual(f[256 * 3], 90 - 3.5 * 0.25);
+  assert.throws(() => G.cogHead(ab), /berubah/);
+});
+test("Emisi gambut FAO: skala satu gas sama di kedua lahan, faktor ubah benar, lisensi dan faktor emisi disebut", () => {
+  const p = muatI18n().C.geoportals.find(x => x.id === "fao-gambut"); assert.strictEqual(p.items.length, 4); assert.match(p.note, /CC BY-NC-SA 4\.0/); assert.match(p.note, /IPCC 2006/);
+  assert.strictEqual(p.items[0].keys, p.items[1].keys); assert.strictEqual(p.items[2].keys, p.items[3].keys); assert.ok(Math.abs(p.items[0].scale - 3666.667) < 0.01); assert.strictEqual(p.items[2].scale, 1e6);
+  p.items.forEach(l => { assert.match(l.url, /^https:\/\/storage\.googleapis\.com\/fao-gismgr-faostat-data\/.*2018\.(CROP|GRASS)\.(CRB|N2O)\.tif$/); l.keys.slice(1, -1).forEach((k, i) => assert.ok(k[2] > l.keys[i][2])); });
+});

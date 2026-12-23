@@ -376,7 +376,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.selectOption("#gpt-preset", "hutan");
   ok(await p.locator("#gpt-list details[open]").count() === 0 && await p.locator("#gpt-list .gl-fold > summary").count() > 5 && await p.locator("#gpt-list input[type=checkbox]:visible").count() === 0, "kelompok layer tertutup sejak awal");
   await bukaSemua();
-  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 47, "tema Kehutanan: 47 layer tampil");
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 51, "tema Kehutanan: 51 layer tampil");
   const greqs = []; const gOn = r => { if (/kspservices\.big\.go\.id.*SUMBER_DAYA_ALAM_DAN_LINGKUNGAN\/MapServer\/export\?/.test(r.url())) greqs.push(decodeURIComponent(r.url())); }; p.on("request", gOn);
   await p.getByRole("checkbox", { name: /^Kesatuan hidrologis gambut/ }).check();
   await p.waitForTimeout(500);

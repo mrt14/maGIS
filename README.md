@@ -36,6 +36,7 @@ Unggah isi folder ini (bukan folder pembungkusnya, dan sertakan `.nojekyll`) ke 
 | `js/geo.js` | Fungsi murni: jarak, koordinat, UTM, CSV, GeoJSON, sitasi |
 | `js/core.js` | Peta, layer, pencarian, wilayah, favorit, riwayat, cetak |
 | `js/bps.js`, `js/bpsinti.js`, `js/bpswil.js` | Tab Data BPS: antarmuka, inti pencarian, daftar situs BPS |
+| `js/raster.js` | Layer dari berkas COG global (emisi gambut FAO) |
 | `js/context.js` | Tujuh kartu "Sekitar titik" |
 | `js/geoportal.js` | Layanan ArcGIS MapServer dan WMS pihak lain (daftar tetap dan alamat kustom) |
 | `js/tools.js` | Gambar, impor, geoprocessing, konverter |

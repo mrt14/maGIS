@@ -5,7 +5,7 @@ App.DEM_CITE = { publisher: "Mapzen; U.S. Geological Survey; National Oceanic an
 // GEM-15 v1.1 (eksperimental, pracetak doi:10.31223/X55N75): dipakai profil garis dan statistik area. Atribusi wajib: "This dataset is produced by Google".
 App.GEM_CITE = { publisher: "Google Research", title: "GEM-15 v1.1: Near-Global Surface and Terrain Elevation Models (15 m). This dataset is produced by Google. CC BY 4.0", url: "https://doi.org/10.31223/X55N75" };
 App.config = {
-  version: "0.3.4",
+  version: "0.3.5",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -172,6 +172,7 @@ App.config = {
     ["letusan", "erupsi", "gunung api", "gunungapi", "vulkanik"],
     ["kebakaran", "karhutla", "terbakar", "hotspot", "titik panas"],
     ["gambut", "khg", "feg"],
+    ["emisi", "karbon", "gas rumah kaca", "grk", "co2", "n2o", "drainase"],
     ["sawit", "perkebunan", "kebun"],
     ["izin", "perizinan", "persetujuan", "pbph", "ppkh"],
     ["perhutanan sosial", "hutan sosial", "hutan adat", "piaps", "pphkm"],
@@ -387,6 +388,22 @@ App.config = {
         { name: "Zona bentuk terumbu, citra 2018-2020 (peta 2022, mulai zoom 12)", path: "geomorphic", url: q + "coral-atlas:geomorphic_data_verbose", field: "class_name", zoom: 12,
           keys: [["#77d0fc", "Laguna dangkal", "Shallow Lagoon"], ["#2ca2f9", "Laguna dalam", "Deep Lagoon"], ["#fbdefb", "Rataan terumbu tepi daratan", "Terrestrial Reef Flat"], ["#c5a7cb", "Rataan terumbu bagian dalam", "Inner Reef Flat"], ["#92739d", "Rataan terumbu bagian luar", "Outer Reef Flat"], ["#614272", "Puncak terumbu", "Reef Crest"], ["#10bda6", "Lereng terumbu terlindung", "Sheltered Reef Slope"], ["#288471", "Lereng terumbu terbuka", "Reef Slope"], ["#befbff", "Lereng belakang terumbu", "Back Reef Slope"], ["#cd6812", "Plato", "Plateau"], ["#ffba15", "Gosong terumbu", "Patch Reef"]] }
       ]; })("https://allencoralatlas.org/geoserver/ows?service=WMS&version=1.1.1&request=GetMap&srs=EPSG:3857&width=256&height=256&styles=&format=application/vnd.mapbox-vector-tile&layers=") },
+    // FAO DROSE-A (24 Des 2026): berkas yang sama dengan FAO/GHG/1/DROSE_A di Earth Engine, tetapi langsung dari penyimpanan FAO di Google Cloud Storage (tanpa kunci, CORS *).
+    // Nilai asli Gg C atau Gg N2O per piksel per tahun. scale mengubahnya: Gg C ke ton CO2 (x 1000 x 44/12) dan Gg N2O ke kg (x 1e6), lalu dibagi luas piksel di js/raster.js.
+    // Rasio C terhadap N2O-N di berkas ini tepat 1250 (kebun) dan 312,5 (padang rumput): faktor bawaan IPCC 2006 (20 dan 5 ton C/ha; 16 kg N2O-N/ha). Seri baru FAO
+    // DRAINED-GHG-* (1992-2025, ton per ha) memakai 14 dan 9,6 ton C/ha serta 5 kg N2O-N/ha, jadi kedua seri tidak boleh dicampur.
+    { id: "fao-gambut", theme: "hutan", agency: "FAO", name: "FAO: emisi gambut berdrainase", short: "FAO", type: "raster",
+      credit: "© FAO, FAOSTAT Drained Organic Soils (DROSE-A), CC BY-NC-SA 4.0", publisher: "Food and Agriculture Organization of the United Nations (FAO)",
+      note: "Hasil model FAO, bukan pengukuran dan bukan data pemerintah Indonesia. Hanya emisi dari tanah gambut yang dikeringkan untuk pertanian; kebakaran gambut dan hutan tanaman tidak dihitung. Data terbaru tahun 2018, memakai faktor emisi IPCC 2006; seri FAO yang lebih baru memberi angka N2O sekitar tiga kali lebih rendah. Lisensi CC BY-NC-SA 4.0, nonkomersial.",
+      items: (function (q) {
+        var co2 = [["#fdd49e", "Kurang dari 1", 1], ["#fdbb84", "1 sampai 5", 5], ["#fc8d59", "5 sampai 15", 15], ["#d7301f", "15 sampai 30", 30], ["#7f0000", "30 atau lebih"]];
+        var n2o = [["#dadaeb", "Kurang dari 1", 1], ["#bcbddc", "1 sampai 2", 2], ["#9e9ac8", "2 sampai 5", 5], ["#6a51a3", "5 sampai 10", 10], ["#3f007d", "10 atau lebih"]];
+        var C = { keys: co2, scale: 1000 * 44 / 12, unit: "ton CO2/ha/tahun", raw: "Gg C", legend: "Ton CO2 per hektare per tahun, dirata-rata ke seluruh piksel (sekitar 1 km)." };
+        var N = { keys: n2o, scale: 1e6, unit: "kg N2O/ha/tahun", raw: "Gg N2O", legend: "Kilogram N2O per hektare per tahun, dirata-rata ke seluruh piksel (sekitar 1 km)." };
+        return [["Emisi CO2 gambut berdrainase, lahan pertanian dan kebun (FAO, 2018)", "CROP.CRB", C], ["Emisi CO2 gambut berdrainase, padang rumput (FAO, 2018)", "GRASS.CRB", C],
+          ["Emisi N2O gambut berdrainase, lahan pertanian dan kebun (FAO, 2018)", "CROP.N2O", N], ["Emisi N2O gambut berdrainase, padang rumput (FAO, 2018)", "GRASS.N2O", N]]
+          .map(function (r) { return Object.assign({ name: r[0], path: r[1].toLowerCase().replace(".", "_"), url: q + r[1] + ".tif" }, r[2]); });
+      })("https://storage.googleapis.com/fao-gismgr-faostat-data/DATA/FAOSTAT/MAPSET/DROSE-A/FAOSTAT.DROSE-A.2018.") },
     // Satu Peta, layanan KEHUTANAN (23 Des 2026). Tidak dipakai karena kosong atau query gagal di server: KHDTK (1), Hutan adat (3),
     // Neraca fungsi kawasan (5), PPKH operasi produksi (9), PPHKm (12). Layer 2, 6, 7, 10, 11, 13 berfungsi tetapi kembar dengan data
     // Kemenhut dan tanpa keterangan edisi, jadi dihapus atas keputusan pemakai.
