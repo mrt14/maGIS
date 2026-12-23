@@ -339,6 +339,34 @@
   // campuran dua kelas bisa mirip kelas ketiga (mis. mangrove di desa pedalaman). Piksel transparan di sela kelas
   // berpola ikut kelas itu bila minimal 4 dari 8 tetangganya kelas tersebut (di dalam pola selalu 4 atau lebih,
   // di batas lurus pola paling banyak 3); selain itu "tanpa simbol".
+  // Atribut hasil identify ArcGIS: buang kolom teknis, nilai kosong, dan kolom yang bisa memuat kontak orang.
+  var SKIP_FIELD = /^(objectid|shape|globalid|fid$|st_)|shape[._ ]|feature code|layer code|^(fcode|lcode|srs_id|metadata)$|spatial reference|^luas|kode pum|telp|telepon|phone|e-?mail|\bnik\b|pemilik|penanggung|kontak/i;
+  var FIELD_NAMES = { kode_khg: "Kode KHG", peat_thick: "Tebal gambut", tnh_gambut: "Jenis tanah", feg_peat: "Fungsi menurut tebal gambut", feg_50k: "Fungsi ekosistem gambut" };
+  G.cleanAttrs = function (attrs) {
+    return Object.keys(attrs || {}).filter(function (k) { return !SKIP_FIELD.test(k); })
+      .map(function (k) { return [k, String(attrs[k] == null ? "" : attrs[k]).trim()]; })
+      .filter(function (r) { return r[1] !== "" && !/^(-|null|<null>|nodata)$/i.test(r[1]); })
+      .map(function (r) { return [FIELD_NAMES[r[0].toLowerCase()] || r[0], r[1]]; });
+  };
+  // Nama kelas untuk kode pada renderer "uniqueValue" (mis. 2001 menjadi Hutan Lahan Kering Primer). null bila tidak cocok.
+  G.rendererLabel = function (meta, attrs) {
+    var r = meta && meta.drawingInfo && meta.drawingInfo.renderer;
+    if (!r || r.type !== "uniqueValue" || !r.field1 || r.field2) return null;
+    var f = (meta.fields || []).filter(function (x) { return x.name.toLowerCase() === r.field1.toLowerCase(); })[0];
+    var names = [r.field1, f && f.alias].filter(Boolean).map(function (n) { return n.toLowerCase(); });
+    var key = Object.keys(attrs || {}).filter(function (k) { return names.indexOf(k.toLowerCase()) >= 0; })[0];
+    if (key == null) return null;
+    var v = String(attrs[key]).trim(), hit = (r.uniqueValueInfos || []).filter(function (i) { return String(i.value).trim() === v; })[0];
+    return hit && hit.label ? String(hit.label) : null;
+  };
+  // Nama kolom yang dipakai renderer (nama atau alias), untuk tidak mengulang kodenya di bawah nama kelas.
+  G.rendererFields = function (meta) {
+    var r = meta && meta.drawingInfo && meta.drawingInfo.renderer;
+    if (!r || !r.field1) return [];
+    var f = (meta.fields || []).filter(function (x) { return x.name.toLowerCase() === r.field1.toLowerCase(); })[0];
+    return [r.field1, f && f.alias].filter(Boolean).map(function (n) { return n.toLowerCase(); });
+  };
+
   G.tallyPixels = function (img, mask, w, h, palette, rowArea, tol) {
     var cls = [], byKey = {}, tt = tol == null ? 24 : tol, t2 = tt * tt;
     palette.forEach(function (p) {

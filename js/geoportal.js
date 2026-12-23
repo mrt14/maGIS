@@ -338,7 +338,69 @@
     A.download("magis-tumpang-susun.csv", lines.join("\n") + "\n", "text/csv;charset=utf-8");
   }
 
+  /* ---------- nilai di satu titik (kartu "Di titik ini" di tab Sekitar) ---------- */
+  var metaCache = {}, palCache = {};
+  function cached(store, key, make) {
+    if (!store[key]) store[key] = make().catch(function (e) { delete store[key]; throw e; });
+    return store[key];
+  }
+  function activeLayers() {
+    return Object.keys(items).filter(function (k) { return items[k].on; }).map(function (k) { return { key: k, name: items[k].name, publisher: items[k].cite.publisher }; });
+  }
+  async function pointImage(url, lat, lon) {
+    var j = await A.getJSON(url + "/identify?" + A.qs({ geometry: JSON.stringify({ x: lon, y: lat, spatialReference: { wkid: 4326 } }), geometryType: "esriGeometryPoint", returnGeometry: false, returnCatalogItems: false, f: "json" }), { timeout: 30000 });
+    if (j.error) throw new Error("server menolak: " + (j.error.message || j.error.code));
+    var raw = String(j.value == null ? "" : j.value).trim(), v = parseFloat(raw);
+    if (!raw || /nodata/i.test(raw) || (isFinite(v) && v < 0)) return { status: "none", text: "Tidak ada data di titik ini." };
+    if (!isFinite(v)) throw new Error("respons tanpa nilai");
+    var c = v < IMG_BREAKS[0] ? 0 : v < IMG_BREAKS[1] ? 1 : 2;
+    return { status: "ok", head: IMG_LABELS[c], rows: [["Nilai indeks", G.fmtNum(v, 2)]], note: "Kelas dari batas 1/3 dan 2/3 buatan maGIS, bukan kelas BNPB." };
+  }
+  // Layanan yang hanya bisa menggambar: baca warna piksel di sekitar titik lalu cocokkan dengan legenda.
+  async function pointColor(it, lat, lon) {
+    var pal = await cached(palCache, it.url + "|" + (it.legendIds || it.ids || ""), function () { return ovPalette(it); });
+    var N = 64, res4 = 4, c = L.CRS.EPSG3857.project(L.latLng(lat, lon)), half = N * res4 / 2;
+    var q = { bbox: [c.x - half, c.y - half, c.x + half, c.y + half].join(","), bboxSR: 3857, imageSR: 3857, size: N + "," + N, dpi: 96, format: "png32", transparent: "true", f: "image" };
+    if (it.ids) q.layers = "show:" + it.ids.join(",");
+    var im = await loadImg(it.url.replace(/\/+$/, "") + "/export?" + A.qs(q), 30000), data = pixels(im, N, N);
+    var mask = new Uint8ClampedArray(N * N * 4), rowArea = [];
+    for (var y = 0; y < N; y++) { rowArea.push(1); for (var x = 0; x < N; x++) if (Math.abs(x - 31.5) < 3 && Math.abs(y - 31.5) < 3) mask[(y * N + x) * 4 + 3] = 255; }
+    var r = G.tallyPixels(data, mask, N, N, pal, rowArea), hit = r.classes.filter(function (k) { return k.n > 0; });
+    if (!hit.length) return { status: "none", text: r.other > r.none ? "Warna di titik ini tidak cocok dengan legenda (bisa garis batas atau label)." : "Tidak ada kelas di titik ini (di luar cakupan atau tanpa data)." };
+    var note = "Dibaca maGIS dari warna peta dan legenda server, bukan dari atribut data.";
+    if (hit.length > 1 || hit[0].n / r.n < 0.8) note += " Titik ini dekat batas kelas" + (hit.length > 1 ? "; di sekitarnya juga ada " + hit.slice(1).map(function (k) { return k.label; }).join(", ") : "") + ".";
+    return { status: "ok", head: hit[0].label, rows: [], note: note };
+  }
+  async function pointMap(it, lat, lon) {
+    var url = it.url.replace(/\/+$/, ""), ids = it.legendIds || it.ids;
+    var j = await A.getJSON(url + "/identify?" + A.qs({ geometry: lon + "," + lat, geometryType: "esriGeometryPoint", sr: 4326, layers: "all" + (ids ? ":" + ids.join(",") : ""),
+      tolerance: 3, mapExtent: [lon - 0.005, lat - 0.005, lon + 0.005, lat + 0.005].join(","), imageDisplay: "400,400,96", returnGeometry: false, f: "json" }), { timeout: 30000 });
+    if (j.error) {
+      if (/not supported/i.test([j.error.message].concat(j.error.details || []).join(" "))) return pointColor(it, lat, lon);
+      throw new Error("server menolak: " + (j.error.message || j.error.code));
+    }
+    if (!Array.isArray(j.results)) throw new Error("respons identify tanpa daftar hasil");
+    if (!j.results.length) return { status: "none", text: "Tidak ada objek di titik ini." };
+    var seen = {}, records = [];
+    for (var i = 0; i < j.results.length; i++) {
+      var f = j.results[i], rows = G.cleanAttrs(f.attributes), sig = f.layerId + JSON.stringify(rows);
+      if (seen[sig]) continue; seen[sig] = true;
+      if (records.length >= 3) continue;
+      var meta = null;
+      try { meta = await cached(metaCache, url + "/" + f.layerId, function () { return A.getJSON(url + "/" + f.layerId + "?f=json", { timeout: 20000 }); }); } catch (e) { /* tanpa nama kelas; atribut tetap tampil */ }
+      var head = G.rendererLabel(meta, f.attributes), drop = head ? G.rendererFields(meta) : [];
+      records.push({ head: head, rows: rows.filter(function (r) { return drop.indexOf(r[0].toLowerCase()) < 0 && r[1] !== head; }) });
+    }
+    return { status: "ok", records: records, more: Object.keys(seen).length - records.length };
+  }
+  function pointQuery(key, lat, lon) {
+    var it = items[key];
+    if (!it || !it.on) return Promise.reject(new Error("layer sudah dimatikan"));
+    return it.kind === "image" ? pointImage(it.url.replace(/\/+$/, ""), lat, lon) : pointMap(it, lat, lon);
+  }
+
   A.geoportal = {
+    activeLayers: activeLayers, pointQuery: pointQuery,
     areasChanged: ovAreasFill, useArea: useArea,
     count: function () { return Object.keys(items).filter(function (k) { return items[k].on; }).length; },
     _ovRun: ovRun,

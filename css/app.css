@@ -197,3 +197,7 @@ dialog ul { padding-left: 1.2rem; margin: var(--space-md) 0; display: flex; flex
 .aqi-ticks span { position: absolute; transform: translateX(-50%); }
 .aqi-ticks span:first-child { transform: none; }
 .aqi-ticks span:last-child { transform: translateX(-100%); }
+.pt-layer { border-top: 1px solid var(--line); padding-top: var(--space-xs); margin-bottom: var(--space-sm); }
+.pt-layer h4 { font-size: 0.85rem; margin: 0 0 2px; }
+.pt-head { font-weight: 700; }
+.pt-layer .kv { font-size: 0.85rem; overflow-wrap: anywhere; }

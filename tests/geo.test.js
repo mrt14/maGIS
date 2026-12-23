@@ -192,3 +192,13 @@ test("tallyValues: kelas menurut batas, tanpa data, rata-rata berbobot luas, han
   assert.deepStrictEqual(r.classes.map(c => c.m2), [2, 3, 1]);
   assert.ok(Math.abs(r.mean - (0.1 + 0.2 + 0.5 + 0.9 + 0.34 + 0.66) / 6) < 1e-6);
 });
+
+test("cleanAttrs membuang kolom teknis, kosong, dan kontak; rendererLabel menerjemahkan kode", () => {
+  assert.deepEqual(G.cleanAttrs({ OBJECTID: "1", Shape_Area: "2", "Feature Code": "x", Metadata: "m", Catatan: "-", Telepon: "08", "Nama Daerah Aliran Sungai": "Kampar" }), [["Nama Daerah Aliran Sungai", "Kampar"]]);
+  const meta = { fields: [{ name: "PL_ID", alias: "ID Penutupan Lahan" }], drawingInfo: { renderer: { type: "uniqueValue", field1: "PL_ID", uniqueValueInfos: [{ value: "2001", label: "Hutan Lahan Kering Primer" }] } } };
+  assert.equal(G.rendererLabel(meta, { "ID Penutupan Lahan": "2001" }), "Hutan Lahan Kering Primer");
+  assert.equal(G.rendererLabel(meta, { "ID Penutupan Lahan": "9" }), null);
+  assert.equal(G.rendererLabel(null, {}), null);
+  assert.deepEqual(G.rendererFields(meta), ["pl_id", "id penutupan lahan"]);
+  assert.deepEqual(G.cleanAttrs({ kode_khg: "KHG.1", Luas: "3", "Kode PUM Provinsi": "14" }), [["Kode KHG", "KHG.1"]]);
+});

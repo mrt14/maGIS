@@ -47,7 +47,53 @@
   }
   var now = function () { return G.formatDateTimeID(new Date()); };
 
+  var POINT_MAX = 10;
+  function pointHTML(res) {
+    if (res.status === "none") return "<p class='hint'>" + esc(res.text) + "</p>";
+    var recs = res.records || [{ head: res.head, rows: res.rows }];
+    var table = function (rows) { return "<dl class='kv'>" + rows.map(function (r) { return "<dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd>"; }).join("") + "</dl>"; };
+    return recs.map(function (r) {
+      var first = r.rows.slice(0, 5), rest = r.rows.slice(5);
+      return (r.head ? "<p class='pt-head'>" + esc(r.head) + "</p>" : "") + (first.length ? table(first) : "") +
+        (rest.length ? "<details><summary class='meta'>" + rest.length + " kolom lain</summary>" + table(rest) + "</details>" : "") +
+        (!r.head && !first.length ? "<p class='hint'>Ada objek di titik ini tanpa atribut yang bisa ditampilkan.</p>" : "");
+    }).join("") + (res.more > 0 ? "<p class='meta'>" + res.more + " objek lain di titik ini tidak ditampilkan.</p>" : "") + (res.note ? "<p class='meta'>" + esc(res.note) + "</p>" : "");
+  }
+  function pointText(res) {
+    if (res.status === "none") return res.text;
+    return (res.records || [{ head: res.head, rows: res.rows }]).map(function (r) {
+      return [r.head].concat(r.rows.slice(0, 5).map(function (x) { return x[0] + ": " + x[1]; })).filter(Boolean).join("; ");
+    }).join(" | ") + (res.note ? " (" + res.note + ")" : "");
+  }
+
   var CARDS = [
+    { id: "titik", title: "Di titik ini (layer geoportal aktif)", src: "server pemilik tiap layer, disebut per baris", run: async function (x) {
+      var all = A.geoportal.activeLayers(), layers = all.slice(0, POINT_MAX), refresh = "<button type='button' class='small pt-refresh'>Baca ulang layer aktif</button>";
+      var bind = function (el) { el.querySelector(".pt-refresh").addEventListener("click", function () { runCard(CARDS[0], x); }); };
+      if (!layers.length) return { html: "<p class='hint'>Belum ada layer geoportal yang aktif. Nyalakan di tab Geodata (misalnya Kawasan hutan atau InaRISK), lalu baca ulang.</p>" + refresh,
+        text: "Di titik ini: tidak ada layer geoportal aktif.", noTime: true, mount: bind };
+      var texts = layers.map(function (l) { return "  " + l.name + " [" + l.publisher + "]: belum selesai dibaca"; });
+      var join = function () { return "Di titik ini:\n" + texts.join("\n"); };
+      var html = layers.map(function (l) { return "<section class='pt-layer'><h4>" + esc(l.name) + "</h4><div class='pt-body'><p class='hint'>Memuat…</p></div><p class='meta'>" + esc(l.publisher) + "</p></section>"; }).join("") +
+        (all.length > POINT_MAX ? "<p class='meta'>Hanya " + POINT_MAX + " layer pertama yang dibaca.</p>" : "") +
+        "<p class='meta'>Informatif dan tidak resmi; bukan dasar keputusan hukum, perizinan, atau batas tanah. Peta sumber berskala kecil, jadi di dekat batas kelas hasilnya bisa meleset. Layer titik atau garis hanya terbaca bila titik Anda hampir tepat di atasnya.</p>" + refresh;
+      return { html: html, text: join(), mount: function (el) {
+        bind(el);
+        var boxes = el.querySelectorAll(".pt-body"), next = 0;
+        // Paling banyak tiga permintaan sekaligus; tiap layer gagal sendiri.
+        async function worker() {
+          while (next < layers.length && !x.stale()) {
+            var i = next++, l = layers[i], box = boxes[i], out, html;
+            if (!box.isConnected) return;
+            try { var res = await A.geoportal.pointQuery(l.key, x.lat, x.lon); html = pointHTML(res); out = pointText(res); }
+            catch (e) { html = "<p class='error'>Gagal dimuat: " + esc(e.message) + ". Layer lain tidak terpengaruh.</p>"; out = "gagal dimuat (" + e.message + ")"; }
+            if (x.stale() || !box.isConnected) return;
+            box.innerHTML = html; texts[i] = "  " + l.name + " [" + l.publisher + "]: " + out; x.parts.titik = join();
+          }
+        }
+        worker(); worker(); worker();
+      } };
+    } },
     { id: "alamat", title: "Alamat", src: "Nominatim, data © OpenStreetMap", run: async function (x) {
       var r = await A.nominatim("/reverse", { lat: x.lat, lon: x.lon, zoom: 18, addressdetails: 1 }, x.stale);
       if (r && r.error) return { html: "<p class='hint'>Tidak ada alamat tercatat di titik ini (misalnya laut atau hutan).</p>", text: "Alamat: tidak ada alamat tercatat." };
@@ -210,7 +256,7 @@
     last = ctx; $("#btn-copy-summary").disabled = false;
     CARDS.forEach(function (def) { box.appendChild(cardEl(def)); });
     CARDS.forEach(function (def) { runCard(def, ctx); });
-    A.log("kartu", "Sekitar titik " + G.fmtDD(lat, lon), { radius: r + " km", sumber: "Nominatim; Open-Meteo; USGS; Overpass" });
+    A.log("kartu", "Sekitar titik " + G.fmtDD(lat, lon), { radius: r + " km", sumber: ["Nominatim; Open-Meteo; USGS; Overpass"].concat(A.geoportal.activeLayers().map(function (l) { return l.publisher; })).filter(function (v, i, a) { return a.indexOf(v) === i; }).join("; ") });
     return ctx;
   }
 

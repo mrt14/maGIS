@@ -10,8 +10,8 @@
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/tokens.css?v=0.2.35">
-<link rel="stylesheet" href="css/app.css?v=0.2.35">
+<link rel="stylesheet" href="css/tokens.css?v=0.2.36">
+<link rel="stylesheet" href="css/app.css?v=0.2.36">
 </head>
 <body>
 <div id="app">
@@ -70,7 +70,7 @@
     <!-- SEKITAR -->
     <section class="tabpanel" id="tab-sekitar" role="tabpanel" aria-labelledby="t-sekitar" hidden>
       <h2 class="section-label">Informasi di sekitar titik</h2>
-      <p class="hint">Titik yang Anda pilih dikirim ke Nominatim, Open-Meteo, USGS, dan Overpass. Klik peta hanya memilih titik selama tab ini terbuka.</p>
+      <p class="hint">Titik yang Anda pilih dikirim ke Nominatim, Open-Meteo, USGS, dan Overpass, serta ke server pemilik layer geoportal yang sedang aktif. Klik peta hanya memilih titik selama tab ini terbuka.</p>
       <div class="row">
         <button id="sk-center" type="button" class="small">Pakai pusat peta</button>
         <button id="sk-locate" type="button" class="small">Lokasi saya</button>
@@ -265,7 +265,7 @@
   <ul>
     <li>Informatif dan tidak resmi; bukan dasar keputusan hukum, perizinan, atau batas tanah.</li>
     <li>Data berasal dari pihak ketiga dan bisa tertunda, salah, atau berhenti tersedia. Setiap kartu dan layer menyebut sumber dan waktunya.</li>
-    <li>Titik yang Anda pilih di tab Sekitar dikirim ke Nominatim, Overpass, Open-Meteo, dan USGS. Jangan masukkan data responden atau lokasi pribadi.</li>
+    <li>Titik yang Anda pilih di tab Sekitar dikirim ke Nominatim, Overpass, Open-Meteo, USGS, dan server layer geoportal yang aktif. Jangan masukkan data responden atau lokasi pribadi.</li>
   </ul>
   <form method="dialog"><button id="btn-accept" class="btn-primary" value="ok">Saya mengerti</button></form>
 </dialog>
@@ -277,12 +277,12 @@
 <script src="vendor/turf.min.js"></script>
 <script src="vendor/shp.min.js"></script>
 <script src="vendor/togeojson.umd.js"></script>
-<script src="js/config.js?v=0.2.35"></script>
-<script src="js/geo.js?v=0.2.35"></script>
-<script src="js/core.js?v=0.2.35"></script>
-<script src="js/geoportal.js?v=0.2.35"></script>
-<script src="js/context.js?v=0.2.35"></script>
-<script src="js/tools.js?v=0.2.35"></script>
+<script src="js/config.js?v=0.2.36"></script>
+<script src="js/geo.js?v=0.2.36"></script>
+<script src="js/core.js?v=0.2.36"></script>
+<script src="js/geoportal.js?v=0.2.36"></script>
+<script src="js/context.js?v=0.2.36"></script>
+<script src="js/tools.js?v=0.2.36"></script>
 <script>App.start();</script>
 </body>
 </html>

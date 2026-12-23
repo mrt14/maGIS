@@ -200,7 +200,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.waitForFunction(() => document.querySelectorAll("#cards .card .error").length + document.querySelectorAll("#cards .card .card-body > :not(.hint)").length >= 7, null, { timeout: 15000 });
   await p.waitForFunction(() => !/Memuat/.test(document.getElementById("cards").textContent), null, { timeout: 20000 });
   const cards = await p.locator("#cards .card").count();
-  ok(cards === 7, "tujuh kartu tampil");
+  ok(cards === 8, "delapan kartu tampil");
   const txt = await p.locator("#cards").innerText();
   for (const k of ["Jalan Medan Merdeka", "8 m di atas", "Berawan", "AQI AS 62", "1 gempa", "RS Contoh", "UTM"]) ok(txt.includes(k), "kartu memuat: " + k);
   ok((await p.locator("#cards .card-src").allInnerTexts()).every(s => /^Sumber:/.test(s)), "setiap kartu menyebut sumber");
@@ -466,6 +466,34 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   const clip = await p.evaluate(() => window.__clip);
   ok(/^U\.S\. Geological Survey\. \(t\.t\.\)\. .* \[Data set\]\. Diakses \d+ \w+ 2026, dari https:\/\//.test(clip || ""), "sitasi APA 7 bahasa Indonesia: " + (clip || "").slice(0, 60));
   ok(await p.evaluate(() => App.config.bases.length + App.config.layers.length) === 14, "14 entri sitasi (5 peta dasar, 9 layer tematik)");
+
+  console.log("Sekitar: kartu Di titik ini");
+  await p.evaluate(() => { App.showTab("geodata"); });
+  await p.evaluate(() => Object.values(document.querySelectorAll("#gpt-list input:checked")).forEach(c => c.click()));
+  for (const [preset, name] of [["kemenhut-ipsdh", "Kawasan hutan"], ["kemenhut-ipsdh", /^Penutupan lahan 2025/], ["kemenhut-ipsdh", /^Daerah aliran sungai/], ["bnpb-inarisk", /anjir/]]) {
+    await p.selectOption("#gpt-preset", preset);
+    const cb = p.locator("#gpt-list").getByRole("checkbox", typeof name === "string" ? { name, exact: true } : { name }).first();
+    if (!(await cb.isChecked())) await cb.check();
+  }
+  const extra = [
+    [/KWSHUTAN_AR_250K\/MapServer\/identify/, { error: { code: 400, message: "Requested operation is not supported by this service.", details: ["The requested capability is not supported."] } }],
+    [/PL_AR_250K\/MapServer\/identify/, { results: [{ layerId: 0, attributes: { OBJECTID: "1", "ID Penutupan Lahan Tahun 2025": "2001", Luas: "12", Catatan: "-", "Nama Objek": "<img src=x onerror=alert(1)>" } }] }],
+    [/PL_AR_250K\/MapServer\/0\?f=json/, { fields: [{ name: "PL2025_ID_50K", alias: "ID Penutupan Lahan Tahun 2025" }], drawingInfo: { renderer: { type: "uniqueValue", field1: "PL2025_ID_50K", uniqueValueInfos: [{ value: "2001", label: "Hutan Lahan Kering Primer" }] } } }],
+    [/DAS_AR_50K\/MapServer\/identify/, { results: [] }],
+    [/ImageServer\/identify/, { value: "0.875" }]
+  ];
+  const handler = route => { const u = route.request().url(); for (const [re, body] of extra) if (re.test(u)) return route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(body) }); return route.fallback(); };
+  await p.route(/identify|MapServer\/0\?f=json/, handler);
+  await p.click("#t-sekitar");
+  await p.fill("#sk-coord", "-2.5, 110"); await p.click("#sk-coord-form button");
+  await p.waitForFunction(() => { const c = document.getElementById("card-titik"); return c && !/Memuat/.test(c.textContent); }, null, { timeout: 20000 });
+  const pt = await p.locator("#card-titik").innerText();
+  ok(/Hutan Lahan Kering Primer/.test(pt) && /Tidak ada objek di titik ini/.test(pt) && /Tinggi/.test(pt) && /0,88/.test(pt), "Di titik ini: nama kelas dari kode, kosong dibedakan, indeks InaRISK");
+  const hutan = await p.locator("#card-titik .pt-layer").filter({ has: p.locator("h4", { hasText: "Kawasan hutan" }) }).innerText();
+  ok(/Hutan Produksi Terbatas/.test(hutan) && /Dibaca maGIS dari warna peta/.test(hutan) && !/Gagal dimuat/.test(hutan), "layanan tanpa identify (Kawasan hutan) dibaca dari warna peta");
+  ok(await p.locator("#card-titik img").count() === 0, "atribut dari server di-escape");
+  await p.unroute(/identify|MapServer\/0\?f=json/, handler);
+  await p.evaluate(() => { App.showTab("geodata"); document.querySelectorAll("#gpt-list input:checked").forEach(c => c.click()); });
 
   console.log("F-09 gambar dan ukur");
   await p.click("#t-gambar");
