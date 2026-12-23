@@ -590,6 +590,17 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   const hutan = await p.locator("#card-titik .pt-layer").filter({ has: p.locator("h4", { hasText: "Kawasan hutan" }) }).innerText();
   ok(/Hutan Produksi Terbatas/.test(hutan) && /Dibaca maGIS dari warna peta/.test(hutan) && !/Gagal dimuat/.test(hutan), "layanan tanpa identify (Kawasan hutan) dibaca dari warna peta");
   ok(await p.locator("#card-titik img").count() === 0, "atribut dari server di-escape");
+  console.log("Klik peta: tabel atribut");
+  const keluar = hits.length, tengah = () => p.evaluate(() => { const r = document.getElementById("map").getBoundingClientRect(); return [r.left + r.width * 0.3, r.top + r.height * 0.6]; });
+  await p.evaluate(() => { App.showTab("geodata"); App.map.closePopup(); });
+  const [kx, ky] = await tengah(); await p.mouse.click(kx, ky);
+  await p.waitForFunction(() => { const c = document.querySelector(".ins"); return c && !/Memuat/.test(c.textContent); }, null, { timeout: 20000 });
+  const ins = await p.locator(".ins").innerText();
+  ok(await p.locator(".ins table.attr").count() >= 3 && /Hutan Lahan Kering Primer/.test(ins) && /Hutan Produksi Terbatas/.test(ins) && /Nilai indeks/.test(ins), "klik peta di tab Geodata membuka tabel atribut tiap layer yang tampil");
+  ok(await p.locator(".ins img").count() === 0 && /onerror/.test(ins), "nilai atribut di jendela di-escape");
+  ok(!hits.slice(keluar).some(u => /nominatim|open-meteo|overpass|usgs/i.test(u)), "klik peta di luar tab Sekitar tidak mengirim titik ke layanan lain");
+  const zA = await p.evaluate(() => { App.map.closePopup(); return App.map.getZoom(); }); await p.mouse.dblclick(kx, ky); await p.waitForTimeout(700);
+  ok(await p.evaluate(() => App.map.getZoom()) > zA && await p.locator(".ins").count() === 0, "klik ganda memperbesar peta tanpa membuka tabel");
   await p.unroute(/identify|MapServer\/0\?f=json/, handler);
   await p.evaluate(() => { App.showTab("geodata"); document.querySelectorAll("#gpt-list input:checked").forEach(c => c.click()); });
 

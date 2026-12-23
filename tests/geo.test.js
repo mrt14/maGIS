@@ -264,6 +264,13 @@ test("katalog Geodata: tiap layer terdaftar sekali dan keterangan dari nama leng
   for (const k in cat) assert.ok(seen[k], "di katalog.js tetapi tidak di config.js: " + k);
 });
 
+test("atribut: tanggal server dibalik hanya untuk kolom bertipe tanggal, nama kolom baku, nama pemegang tidak tampil", () => {
+  const meta = { fields: [{ name: "TGLTAP", alias: "Tanggal SK", type: "esriFieldTypeDate" }, { name: "TGL2", alias: "Tanggal lain", type: "esriFieldTypeString" }] };
+  const a = G.dateAttrs(meta, { "Tanggal SK": "7/11/2023", "Tanggal lain": "7/11/2023" });
+  assert.strictEqual(a["Tanggal SK"], "11 Juli 2023"); assert.strictEqual(a["Tanggal lain"], "7/11/2023");
+  assert.deepStrictEqual(G.cleanAttrs({ NAMOBJ: "X", "Nama Pemegang izin/Pemegang Persetujuan": "Budi", tim: "Budi", "Luas": "9", "Luas SK (hektar)": "10", "bgl.x.area": "1" }), [["Nama objek", "X"], ["Luas SK (hektar)", "10"]]);
+});
+
 /* ---------- bahasa Inggris (js/en.js, js/i18n.js) ---------- */
 function muatI18n() {
   const fs = require("node:fs"), path = require("node:path"), vm = require("node:vm");

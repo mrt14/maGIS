@@ -338,3 +338,13 @@ dialog ul { padding-left: 1.2rem; margin: var(--space-md) 0; display: flex; flex
 .lang button[aria-pressed=true], .lang button[aria-pressed=true]:hover:not(:disabled) { background: var(--brand-ink); color: var(--brand); }
 #topbar .lang button:focus-visible { outline-offset: -3px; }
 @media (max-width: 820px) { :lang(en) #nav button { font-size: 0.62rem; } }
+
+/* tabel atribut (klik peta dan kartu Isi layer di titik ini) */
+.attr { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: var(--space-xs) 0; }
+.attr th, .attr td { text-align: left; vertical-align: top; padding: 4px 6px; border: 1px solid var(--line); overflow-wrap: anywhere; }
+.attr tbody th { width: 42%; font-weight: 400; color: var(--muted); background: var(--bg); }
+.ins-layer + .ins-layer { border-top: 2px solid var(--line); margin-top: var(--space-sm); padding-top: var(--space-sm); }
+.ins h4 { margin: 0; font-size: 0.95rem; padding-right: 1rem; }
+.ins p { margin: 2px 0; }
+.ins-foot { border-top: 1px solid var(--line); padding-top: var(--space-xs); margin-top: var(--space-sm) !important; }
+@media (max-width: 820px) { .ins-open .leaflet-top { visibility: hidden; } }

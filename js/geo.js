@@ -354,11 +354,13 @@
   // berpola ikut kelas itu bila minimal 4 dari 8 tetangganya kelas tersebut (di dalam pola selalu 4 atau lebih,
   // di batas lurus pola paling banyak 3); selain itu "tanpa simbol".
   // Atribut hasil identify ArcGIS: buang kolom teknis, nilai kosong, dan kolom yang bisa memuat kontak orang.
-  var SKIP_FIELD = /^(objectid|shape|globalid|fid$|st_)|shape[._ ]|feature code|layer code|^(fcode|lcode|srs_id|metadata)$|spatial reference|^luas|kode pum|telp|telepon|phone|e-?mail|\bnik\b|pemilik|penanggung|kontak|^(nmoprt|adoprt|phoprt|nib)$/i;
+  var SKIP_FIELD = /^(objectid|shape|globalid|fid$|st_)|shape[._ ]|feature code|layer code|^(fcode|lcode|srs_id|metadata)$|spatial reference|^luas(?! (sk|menurut))|\.area$|kode pum|telp|telepon|phone|e-?mail|\bnik\b|pemilik|pemegang|nama pengguna|penanggung|^tim$|^contributo|kontak|^(nmoprt|adoprt|phoprt|nib)$/i;
   // Izin tambang (Satu Peta): pemegang izin bisa orang. Namanya hanya ditampilkan bila jenisnya badan usaha;
   // keterangan bebas dan lokasi teks ikut dibuang untuk rekaman semacam ini.
   var BADAN_USAHA = /^(PT|CV|PD|PERUM|KOPERASI|KUD|KSU)$/i;
-  var FIELD_NAMES = { mikon_p1: "Minyak dan kondensat P1", mikon_p2: "Minyak dan kondensat P2", mikon_p3: "Minyak dan kondensat P3", gas_p1: "Gas P1", gas_p2: "Gas P2", gas_p3: "Gas P3", status_cad: "Status cadangan per", kode_khg: "Kode KHG", peat_thick: "Tebal gambut", tnh_gambut: "Jenis tanah", feg_peat: "Fungsi menurut tebal gambut", feg_50k: "Fungsi ekosistem gambut" };
+  var FIELD_NAMES = { mikon_p1: "Minyak dan kondensat P1", mikon_p2: "Minyak dan kondensat P2", mikon_p3: "Minyak dan kondensat P3", gas_p1: "Gas P1", gas_p2: "Gas P2", gas_p3: "Gas P3", status_cad: "Status cadangan per", kode_khg: "Kode KHG", peat_thick: "Tebal gambut", tnh_gambut: "Jenis tanah", feg_peat: "Fungsi menurut tebal gambut", feg_50k: "Fungsi ekosistem gambut",
+    namobj: "Nama objek", namaobj: "Nama objek", "nama objek": "Nama objek", "name object": "Nama objek", "nama object": "Nama objek", remark: "Catatan", wadmpr: "Provinsi", wadmkk: "Kabupaten/kota", wadmkc: "Kecamatan", wadmkd: "Desa/kelurahan", "nama wilayah administrasi propinsi": "Provinsi", "nama wilayah administrasi kebupaten/ kota": "Kabupaten/kota",
+    nama_prov: "Provinsi", nprov: "Provinsi", provinsi: "Provinsi", nama_kab: "Kabupaten/kota", kota_kab: "Kabupaten/kota", kabupaten: "Kabupaten/kota", kecamatan: "Kecamatan", desa_kel: "Desa/kelurahan", lokasi: "Lokasi", keterangan: "Keterangan", ket: "Keterangan", pulau: "Pulau", status: "Status", kelas: "Kelas", kriteria: "Kriteria", komoditas: "Komoditas", kegiatan: "Kegiatan", jenis_izin: "Jenis izin", kode_wiup: "Kode WIUP", sk_iup: "Nomor SK izin", tgl_berlak: "Tanggal berlaku", tgl_akhir: "Tanggal berakhir", fungsikws: "Fungsi kawasan hutan", noskkws: "Nomor SK kawasan hutan", tglskkws: "Tanggal SK kawasan hutan", kode_prov: "Kode provinsi", "kode provinsi": "Kode provinsi", nkws: "Nama kawasan", zona_blok: "Zona atau blok", kode_das: "Kode DAS", nama_das: "Nama DAS", bpdashl: "BPDAS", kerentanan: "Kerentanan", laju_penur: "Laju penurunan", nama_patah: "Nama patahan", klspthn: "Kelas patahan", pjgpthn: "Panjang patahan", sjrhgempa: "Sejarah gempa", tahun: "Tahun", unsur: "Unsur" };
   G.cleanAttrs = function (attrs) {
     // Dua skema: Satu Peta (nmoprt, tipopr) dan geoportal ESDM (nama_usaha, badan_usah).
     var a = attrs || {}, tambang = "nmoprt" in a || "nama_usaha" in a, badan = tambang && BADAN_USAHA.test(String(a.tipopr || a.badan_usah || "").trim());
@@ -368,6 +370,16 @@
     return rows
       .filter(function (r) { return r[1] !== "" && !/^(-|null|<null>|nodata)$/i.test(r[1]); })
       .map(function (r) { return [FIELD_NAMES[r[0].toLowerCase()] || r[0], r[1]]; });
+  };
+  // Kolom bertipe tanggal dikirim server ArcGIS sebagai bulan/hari/tahun ("7/11/2023" = 11 Juli), yang di sini mudah terbaca terbalik.
+  // Hanya kolom yang di metadata bertipe tanggal yang diubah; tanggal berupa teks dibiarkan seperti aslinya.
+  G.dateAttrs = function (meta, attrs) {
+    var out = Object.assign({}, attrs), names = (meta && meta.fields || []).filter(function (f) { return f.type === "esriFieldTypeDate"; }).reduce(function (a, f) { return a.concat(f.name, f.alias); }, []);
+    names.forEach(function (n) {
+      var m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?: .*)?$/.exec(String(out[n] == null ? "" : out[n]).trim());
+      if (m && +m[1] >= 1 && +m[1] <= 12 && +m[2] >= 1 && +m[2] <= 31) out[n] = +m[2] + " " + (en ? MONTHS : BULAN)[m[1] - 1] + " " + m[3];
+    });
+    return out;
   };
   // Nama kelas untuk kode pada renderer "uniqueValue" (mis. 2001 menjadi Hutan Lahan Kering Primer). null bila tidak cocok.
   G.rendererLabel = function (meta, attrs) {

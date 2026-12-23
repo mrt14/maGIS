@@ -607,9 +607,17 @@
       var meta = null;
       try { meta = await cached(metaCache, url + "/" + f.layerId, function () { return A.getJSON(url + "/" + f.layerId + "?f=json", { timeout: 20000 }); }); } catch (e) { /* tanpa nama kelas; atribut tetap tampil */ }
       var head = G.rendererLabel(meta, f.attributes), drop = head ? G.rendererFields(meta) : [];
-      records.push({ head: head, rows: rows.filter(function (r) { return drop.indexOf(r[0].toLowerCase()) < 0 && r[1] !== head; }) });
+      records.push({ head: head, rows: G.cleanAttrs(G.dateAttrs(meta, f.attributes)).filter(function (r) { return drop.indexOf(r[0].toLowerCase()) < 0 && r[1] !== head; }) });
     }
     return { status: "ok", records: records, more: Object.keys(seen).length - records.length };
+  }
+  // Semua layer geoportal yang tampil, dari yang paling atas di peta. can = false: hanya gambar, atributnya tidak bisa dibaca.
+  function shownLayers() {
+    var can = queryable();
+    return A.layers.order().filter(function (e) { return !e.hidden && e.id.indexOf("geo-") === 0; }).map(function (e) {
+      var k = e.id.slice(4), it = items[k];
+      return it && it.on ? { key: k, name: it.name, label: it.label || it.name, info: it.info, publisher: it.cite.publisher, can: can.indexOf(k) >= 0 } : null;
+    }).filter(Boolean);
   }
   function pointQuery(key, lat, lon) {
     var it = items[key];
@@ -630,7 +638,7 @@
   }
 
   A.geoportal = {
-    openPreset: openPreset, activate: activate,
+    openPreset: openPreset, activate: activate, shownLayers: shownLayers,
     // Untuk ganti bahasa (core.js): layer aktif dari daftar tetap, dan apakah ada layer layanan sendiri yang tidak bisa dipasang ulang.
     resumeList: function () {
       var on = Object.keys(items).filter(function (k) { return items[k].on; });

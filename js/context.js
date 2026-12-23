@@ -48,16 +48,63 @@
   var now = function () { return G.formatDateTimeID(new Date()); };
 
   var POINT_MAX = 10;
+  function attrTable(rows) {
+    return "<table class='attr'><thead class='sr-only'><tr><th scope='col'>Atribut</th><th scope='col'>Nilai</th></tr></thead><tbody>" +
+      rows.map(function (r) { return "<tr><th scope='row'>" + esc(r[0]) + "</th><td>" + esc(r[1]) + "</td></tr>"; }).join("") + "</tbody></table>";
+  }
   function pointHTML(res) {
     if (res.status === "none") return "<p class='hint'>" + esc(res.text) + "</p>";
     var recs = res.records || [{ head: res.head, rows: res.rows }];
-    var table = function (rows) { return "<dl class='kv'>" + rows.map(function (r) { return "<dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd>"; }).join("") + "</dl>"; };
+    var table = attrTable;
     return recs.map(function (r) {
       var first = r.rows.slice(0, 5), rest = r.rows.slice(5);
       return (r.head ? "<p class='pt-head'>" + esc(r.head) + "</p>" : "") + (first.length ? table(first) : "") +
         (rest.length ? "<details><summary class='meta'>" + rest.length + " kolom lain</summary>" + table(rest) + "</details>" : "") +
         (!r.head && !first.length ? "<p class='hint'>Ada objek di titik ini tanpa atribut yang bisa ditampilkan.</p>" : "");
     }).join("") + (res.more > 0 ? "<p class='meta'>" + res.more + " objek lain di titik ini tidak ditampilkan.</p>" : "") + (res.note ? "<p class='meta'>" + esc(res.note) + "</p>" : "");
+  }
+  /* ---------- klik peta saat layer geoportal aktif: tabel atribut di jendela kecil ---------- */
+  // Titik hanya dikirim ke server pemilik layer yang sedang tampil, tidak ke layanan lain.
+  var insSeq = 0, insTimer = null;
+  function recordHTML(res) {
+    if (res.status === "none") return "<p class='hint'>" + esc(res.text) + "</p>";
+    var recs = res.records || [{ head: res.head, rows: res.rows }];
+    return recs.map(function (r, i) {
+      var rows = (r.head ? [["Kelas", r.head]] : []).concat(r.rows);
+      return (recs.length > 1 ? "<p class='meta'>Objek " + (i + 1) + "</p>" : "") + (rows.length ? attrTable(rows) : "<p class='hint'>Ada objek di titik ini tanpa atribut yang bisa ditampilkan.</p>");
+    }).join("") + (res.more > 0 ? "<p class='meta'>" + res.more + " objek lain di titik ini tidak ditampilkan.</p>" : "") + (res.note ? "<p class='meta'>" + esc(res.note) + "</p>" : "");
+  }
+  function inspect(ll) {
+    clearTimeout(insTimer); // klik ganda untuk memperbesar tidak ikut membaca atribut
+    insTimer = setTimeout(function () { openInspect(ll); }, 260);
+  }
+  function openInspect(ll) {
+    var all = A.geoportal.shownLayers(), layers = all.slice(0, POINT_MAX); if (!layers.length) return;
+    var my = ++insSeq, size = A.map.getSize(), wide = window.innerWidth > 820, lp = $("#lp-panel"), panel = $("#panel");
+    // Jendela tidak boleh terbuka di balik daftar Layer aktif (layar lebar) atau lembar bawah (ponsel).
+    var right = wide && lp && !lp.hidden ? lp.offsetWidth + 20 : 10, bottom = !wide && panel && getComputedStyle(panel).display !== "none" ? panel.offsetHeight + 10 : 10;
+    var box = document.createElement("div"); box.className = "ins";
+    box.innerHTML = layers.map(function (l) {
+      return "<section class='ins-layer'><h4 title='" + esc(l.name) + "'>" + esc(l.label) + "</h4>" + (l.info ? "<p class='meta'>" + esc(l.info) + "</p>" : "") + "<div class='ins-body' aria-live='polite'>" +
+        (l.can ? "<p class='hint'>Memuat…</p>" : "<p class='hint'>Layer ini hanya berupa gambar; atributnya tidak bisa dibaca.</p>") + "</div></section>";
+    }).join("") + (all.length > POINT_MAX ? "<p class='meta'>Hanya " + POINT_MAX + " layer pertama yang dibaca.</p>" : "") +
+      "<p class='meta ins-foot'><span translate='no'>" + esc(G.fmtDD(ll.lat, ll.lng)) + "</span><br>Informatif dan tidak resmi; bukan dasar keputusan hukum, perizinan, atau batas tanah.</p>";
+    var pop = L.popup({ className: "ins-pop", minWidth: Math.min(260, size.x - 60), maxWidth: Math.min(380, size.x - 50), maxHeight: Math.max(160, Math.min(360, (size.y - (bottom > 10 ? bottom : 0)) * 0.7)),
+      autoPanPaddingTopLeft: [wide ? 50 : 10, 10], autoPanPaddingBottomRight: [right, bottom] }).setLatLng(ll).setContent(box);
+    // Di ponsel tombol pojok peta disembunyikan selama jendela terbuka supaya tidak menutupi tabel.
+    pop.on("remove", function () { if (my === insSeq) document.body.classList.remove("ins-open"); });
+    pop.openOn(A.map); document.body.classList.add("ins-open");
+    var bodies = box.querySelectorAll(".ins-body"), next = 0, stale = function () { return my !== insSeq || !A.map.hasLayer(pop); };
+    async function worker() {
+      while (next < layers.length && !stale()) {
+        var i = next++, l = layers[i], html; if (!l.can) continue;
+        try { html = recordHTML(await A.geoportal.pointQuery(l.key, ll.lat, ll.lng)); }
+        catch (e) { html = "<p class='error'>Gagal dimuat: " + esc(e.message) + ". Layer lain tidak terpengaruh.</p>"; }
+        if (stale()) return;
+        bodies[i].innerHTML = html; pop.update();
+      }
+    }
+    worker(); worker(); worker();
   }
   function pointText(res) {
     if (res.status === "none") return res.text;
@@ -306,5 +353,5 @@
   }
   function $$radios() { return Array.prototype.slice.call(document.querySelectorAll("input[name=radius]")); }
 
-  A.context = { init: init, analyze: analyze, cards: CARDS, get last() { return last; } };
+  A.context = { init: init, analyze: analyze, inspect: inspect, cancelInspect: function () { clearTimeout(insTimer); }, cards: CARDS, get last() { return last; } };
 })();

@@ -12,8 +12,8 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/tokens.css?v=0.2.88">
-<link rel="stylesheet" href="css/app.css?v=0.2.88">
+<link rel="stylesheet" href="css/tokens.css?v=0.2.89">
+<link rel="stylesheet" href="css/app.css?v=0.2.89">
 </head>
 <body>
 <div id="app">
@@ -75,7 +75,7 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
 
     <!-- SEKITAR -->
     <section class="tabpanel" id="tab-sekitar" role="tabpanel" aria-labelledby="t-sekitar" hidden>
-      <div class="label-row"><h2 class="section-label">Pilih titik</h2><details class="info-tip"><summary aria-label="Ke mana titik dikirim">?</summary><p class="hint">Titik yang Anda pilih dikirim ke Nominatim, Open-Meteo, USGS, dan Overpass, serta ke server pemilik layer geoportal yang sedang aktif. Klik peta hanya memilih titik selama tab ini terbuka.</p></details></div>
+      <div class="label-row"><h2 class="section-label">Pilih titik</h2><details class="info-tip"><summary aria-label="Ke mana titik dikirim">?</summary><p class="hint">Titik yang Anda pilih dikirim ke Nominatim, Open-Meteo, USGS, dan Overpass, serta ke server pemilik layer geoportal yang sedang aktif. Klik peta hanya memilih titik selama tab ini terbuka. Di tab lain, klik peta menampilkan tabel atribut layer geoportal yang tampil.</p></details></div>
       <p class="meta">Klik peta, atau ambil titik dari:</p>
       <div class="row">
         <button id="sk-center" type="button" class="small">Pusat peta</button>
@@ -312,7 +312,7 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
   <ul id="disc-list">
     <li>Informatif dan tidak resmi; bukan dasar keputusan hukum, perizinan, atau batas tanah.</li>
     <li>Data berasal dari pihak ketiga dan bisa tertunda, salah, atau berhenti tersedia. Setiap kartu dan layer menyebut sumber dan waktunya.</li>
-    <li>Titik yang Anda pilih di tab Sekitar dikirim ke Nominatim, Overpass, Open-Meteo, USGS, dan server layer geoportal yang aktif. Jangan masukkan data responden atau lokasi pribadi.</li>
+    <li>Titik yang Anda pilih di tab Sekitar dikirim ke Nominatim, Overpass, Open-Meteo, USGS, dan server layer geoportal yang aktif. Di luar tab itu, klik peta hanya mengirim titik ke server layer geoportal yang tampil. Jangan masukkan data responden atau lokasi pribadi.</li>
   </ul>
   <div id="disc-home" hidden>
       <p class="home-lead">Jelajahi data lahan, hutan, dan kebencanaan Indonesia dari sumber terbuka.</p>
@@ -345,16 +345,16 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
 <script src="vendor/turf.min.js"></script>
 <script src="vendor/shp.min.js"></script>
 <script src="vendor/togeojson.umd.js"></script>
-<script src="js/config.js?v=0.2.88"></script>
-<script src="js/katalog.js?v=0.2.88"></script>
-<script src="js/en.js?v=0.2.88"></script>
-<script src="js/i18n.js?v=0.2.88"></script>
-<script src="js/geo.js?v=0.2.88"></script>
-<script src="js/core.js?v=0.2.88"></script>
-<script src="js/layers.js?v=0.2.88"></script>
-<script src="js/geoportal.js?v=0.2.88"></script>
-<script src="js/context.js?v=0.2.88"></script>
-<script src="js/tools.js?v=0.2.88"></script>
+<script src="js/config.js?v=0.2.89"></script>
+<script src="js/katalog.js?v=0.2.89"></script>
+<script src="js/en.js?v=0.2.89"></script>
+<script src="js/i18n.js?v=0.2.89"></script>
+<script src="js/geo.js?v=0.2.89"></script>
+<script src="js/core.js?v=0.2.89"></script>
+<script src="js/layers.js?v=0.2.89"></script>
+<script src="js/geoportal.js?v=0.2.89"></script>
+<script src="js/context.js?v=0.2.89"></script>
+<script src="js/tools.js?v=0.2.89"></script>
 <script>App.start();</script>
 </body>
 </html>

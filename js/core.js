@@ -220,10 +220,12 @@
     A.map.on("mousemove", function (e) { $("#st-coord").textContent = G.fmtDD(e.latlng.lat, e.latlng.lng) + " · zoom " + A.map.getZoom(); });
     A.map.on("click", function (e) {
       if (A.tools && A.tools.isDrawing()) { A.tools.onMapClick(e.latlng); return; }
-      // Titik hanya dianalisis (dan dikirim ke layanan luar) bila tab Sekitar sedang terbuka.
+      // Tab Sekitar terbuka: titik dianalisis lengkap (layanan luar). Selain itu, hanya atribut layer geoportal yang tampil yang dibaca.
       if (A.sekitarOpen()) { A.context.analyze(e.latlng); return; }
-      A.status("Untuk melihat informasi titik, buka tab Sekitar lalu klik peta.");
+      if (A.geoportal.shownLayers().length) { A.context.inspect(e.latlng); return; }
+      A.status("Nyalakan layer di tab Geodata lalu klik peta untuk membaca atributnya, atau buka tab Sekitar untuk informasi titik.");
     });
+    A.map.on("dblclick", function () { A.context.cancelInspect(); });
     window.addEventListener("hashchange", function () {
       var n = parseHash(); if (!n) return;
       hashLock = true; A.map.setView([n.lat, n.lon], n.z); if (n.base && n.base !== A.base) A.setBase(n.base); hashLock = false;
