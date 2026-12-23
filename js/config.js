@@ -1,7 +1,7 @@
 /* maGIS — konfigurasi. Dimuat pertama; tanpa ketergantungan. */
 window.App = window.App || {};
 App.config = {
-  version: "0.2.72",
+  version: "0.2.73",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -150,7 +150,7 @@ App.config = {
     ["amblesan", "subsiden", "penurunan muka tanah"],
     ["konservasi", "taman nasional"]
   ],
-  // Tampilan database geoportal per tema (v0.2.72). Sumber tetap didefinisikan di geoportals; tiap sumber punya theme dan agency,
+  // Tampilan database geoportal per tema (v0.2.73). Sumber tetap didefinisikan di geoportals; tiap sumber punya theme dan agency,
   // item boleh menimpanya. Judul kelompok di daftar = grup item + nama instansi.
   themes: [
     { id: "batas", name: "Batas administrasi dan negara" },
@@ -255,6 +255,9 @@ App.config = {
         { group: "Perizinan dan pemanfaatan hutan", name: "PPKH eksplorasi, 1:50.000 (01/2026)", path: "PPKH_AR_50K_012026", layers: [2] },
         { group: "Perizinan dan pemanfaatan hutan", name: "PPTPKH: penguasaan tanah dalam kawasan hutan, 1:250.000 (revisi IV)", path: "PPTPKH_AR_250K_REV_IV" },
         { group: "Perizinan dan pemanfaatan hutan", name: "PBPH: areal kerja perizinan berusaha pemanfaatan hutan, 1:50.000 (10/2026)", path: "PBPH_AR_50K" },
+        { group: "Deforestasi, reforestasi, dan lahan kritis", name: "Deforestasi 2020-2021, 1:250.000 (perbesar peta)", path: "Deforestasi/DEFORESTASI_2020_2021_AR_250K", base: "https://geoportal.planologi.kehutanan.go.id/server/rest/services", note: "Arsip deforestasi 1:250.000 Kementerian Kehutanan, di luar Peta Interaktif 2026. Semua periode berwarna sama; nyalakan satu per satu untuk membedakan tahun. Bukan dasar penetapan atau perizinan." },
+        { group: "Deforestasi, reforestasi, dan lahan kritis", name: "Deforestasi 2021-2022, 1:250.000 (perbesar peta)", path: "DEFORESTASI_2021_2022_AR_250K", base: "https://geoportal.planologi.kehutanan.go.id/server/rest/services", note: "Arsip deforestasi 1:250.000 Kementerian Kehutanan, di luar Peta Interaktif 2026. Semua periode berwarna sama; nyalakan satu per satu untuk membedakan tahun. Bukan dasar penetapan atau perizinan." },
+        { group: "Deforestasi, reforestasi, dan lahan kritis", name: "Deforestasi 2022-2023, 1:250.000 (perbesar peta)", path: "Deforestasi/DEFORESTASI_2022_2023_AR_250K", base: "https://geoportal.planologi.kehutanan.go.id/server/rest/services", note: "Arsip deforestasi 1:250.000 Kementerian Kehutanan, di luar Peta Interaktif 2026. Semua periode berwarna sama; nyalakan satu per satu untuk membedakan tahun. Bukan dasar penetapan atau perizinan." },
         { group: "Deforestasi, reforestasi, dan lahan kritis", name: "Deforestasi 2024-2025", path: "DEFORESTASI_2024_2025_AR_50K" },
         { group: "Deforestasi, reforestasi, dan lahan kritis", name: "Reforestasi 2024-2025", path: "REFORESTASI_2024_2025_AR_50K" },
         { group: "Deforestasi, reforestasi, dan lahan kritis", name: "Lahan kritis", path: "LAHAN_KRITIS_AR_50K" },

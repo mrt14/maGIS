@@ -194,7 +194,7 @@
   }
   function noteRow(x) {
     var row = fixedRow(x.p, x.l), cav = document.createElement("span"), cb = row.querySelector("input");
-    cav.className = "meta gl-caveat"; cav.textContent = x.p.note || ""; cav.hidden = !cb.checked;
+    cav.className = "meta gl-caveat"; cav.textContent = x.l.note || x.p.note || ""; cav.hidden = !cb.checked;
     cb.addEventListener("change", function () { cav.hidden = !cb.checked; });
     row.appendChild(cav);
     return row;
