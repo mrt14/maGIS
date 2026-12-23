@@ -143,7 +143,29 @@
   }
 
   function init() {
-    $("#cards").innerHTML = "<div class='empty-box'>Klik di peta untuk memilih titik.</div>";
+    $("#cards").innerHTML = "<div class='empty-box'>Pilih titik dengan tombol di atas, ketik koordinat, atau klik peta selama tab ini terbuka.</div>";
+    var go = function (lat, lon, z) { A.go(lat, lon, z); analyze({ lat: lat, lng: lon }); };
+    $("#sk-center").addEventListener("click", function () { var c = A.map.getCenter(); analyze(c); });
+    $("#sk-locate").addEventListener("click", function () {
+      if (A.myLocation) { go(A.myLocation.lat, A.myLocation.lon); return; }
+      if (!navigator.geolocation) { A.toast("Peramban ini tidak mendukung lokasi."); return; }
+      A.onLocate = function (l) { analyze({ lat: l.lat, lng: l.lon }); };
+      A.status("Meminta lokasi…");
+      A.map.locate({ setView: true, maxZoom: 16, enableHighAccuracy: true, timeout: 15000 });
+    });
+    $("#sk-search").addEventListener("click", function () {
+      var r = A.region, p = A.lastPlace;
+      if (r && r.fc) {
+        try { var pt = turf.pointOnFeature(r.fc).geometry.coordinates; go(pt[1], pt[0]); A.toast("Titik di dalam batas " + r.name + "."); return; } catch (e) { /* lanjut ke hasil pencarian */ }
+      }
+      if (p) { go(p.lat, p.lon); return; }
+      A.toast("Belum ada hasil di tab Cari. Cari tempat atau pilih wilayah dahulu.");
+    });
+    $("#sk-coord-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      try { var c = G.parseCoord($("#sk-coord").value); go(c.lat, c.lon); $("#sk-coord-err").textContent = ""; }
+      catch (err) { $("#sk-coord-err").textContent = err.message; }
+    });
     $$radios().forEach(function (r) {
       r.addEventListener("change", function () {
         if (!last) return;

@@ -10,8 +10,8 @@
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/tokens.css?v=0.2.33">
-<link rel="stylesheet" href="css/app.css?v=0.2.33">
+<link rel="stylesheet" href="css/tokens.css?v=0.2.34">
+<link rel="stylesheet" href="css/app.css?v=0.2.34">
 </head>
 <body>
 <div id="app">
@@ -70,6 +70,18 @@
     <!-- SEKITAR -->
     <section class="tabpanel" id="tab-sekitar" role="tabpanel" aria-labelledby="t-sekitar" hidden>
       <h2 class="section-label">Informasi di sekitar titik</h2>
+      <p class="hint">Titik yang Anda pilih dikirim ke Nominatim, Open-Meteo, USGS, dan Overpass. Klik peta hanya memilih titik selama tab ini terbuka.</p>
+      <div class="row">
+        <button id="sk-center" type="button" class="small">Pakai pusat peta</button>
+        <button id="sk-locate" type="button" class="small">Lokasi saya</button>
+        <button id="sk-search" type="button" class="small">Hasil Cari terakhir</button>
+      </div>
+      <form id="sk-coord-form" class="row">
+        <label class="sr-only" for="sk-coord">Koordinat</label>
+        <input id="sk-coord" type="text" placeholder="-6.2, 106.8 atau 6°12'S 106°48'E" autocomplete="off">
+        <button type="submit" class="small">Analisis</button>
+      </form>
+      <p id="sk-coord-err" class="meta error" aria-live="polite"></p>
       <fieldset class="radius-set">
         <legend class="field-label">Radius fasilitas</legend>
         <label><input type="radio" name="radius" value="1"> 1 km</label>
@@ -252,8 +264,7 @@
   <ul>
     <li>Informatif dan tidak resmi; bukan dasar keputusan hukum, perizinan, atau batas tanah.</li>
     <li>Data berasal dari pihak ketiga dan bisa tertunda, salah, atau berhenti tersedia. Setiap kartu dan layer menyebut sumber dan waktunya.</li>
-    <li>Titik yang Anda klik dikirim ke Nominatim, Overpass, Open-Meteo, dan USGS. Jangan masukkan data responden atau lokasi pribadi.</li>
-    <li>Layer Satelit BMKG memakai endpoint tidak terdokumentasi, dan ketentuan pemakaiannya belum diverifikasi.</li>
+    <li>Titik yang Anda pilih di tab Sekitar dikirim ke Nominatim, Overpass, Open-Meteo, dan USGS. Jangan masukkan data responden atau lokasi pribadi.</li>
   </ul>
   <form method="dialog"><button id="btn-accept" class="btn-primary" value="ok">Saya mengerti</button></form>
 </dialog>
@@ -265,12 +276,12 @@
 <script src="vendor/turf.min.js"></script>
 <script src="vendor/shp.min.js"></script>
 <script src="vendor/togeojson.umd.js"></script>
-<script src="js/config.js?v=0.2.33"></script>
-<script src="js/geo.js?v=0.2.33"></script>
-<script src="js/core.js?v=0.2.33"></script>
-<script src="js/geoportal.js?v=0.2.33"></script>
-<script src="js/context.js?v=0.2.33"></script>
-<script src="js/tools.js?v=0.2.33"></script>
+<script src="js/config.js?v=0.2.34"></script>
+<script src="js/geo.js?v=0.2.34"></script>
+<script src="js/core.js?v=0.2.34"></script>
+<script src="js/geoportal.js?v=0.2.34"></script>
+<script src="js/context.js?v=0.2.34"></script>
+<script src="js/tools.js?v=0.2.34"></script>
 <script>App.start();</script>
 </body>
 </html>

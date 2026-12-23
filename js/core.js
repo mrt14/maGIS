@@ -114,6 +114,7 @@
       b.tabIndex = (on || (!open && b.dataset.tab === (activeTab || "cari"))) ? 0 : -1;
     });
   }
+  A.sekitarOpen = function () { return activeTab === "sekitar" && !$("#app").classList.contains("panel-closed"); };
   A.openPanel = function (open) {
     $("#app").classList.toggle("panel-closed", !open); syncTabs();
     if (A.map) setTimeout(function () { A.map.invalidateSize({ pan: false }); }, 0);
@@ -187,7 +188,9 @@
     A.map.on("mousemove", function (e) { $("#st-coord").textContent = G.fmtDD(e.latlng.lat, e.latlng.lng) + " · zoom " + A.map.getZoom(); });
     A.map.on("click", function (e) {
       if (A.tools && A.tools.isDrawing()) { A.tools.onMapClick(e.latlng); return; }
-      A.showTab("sekitar"); A.context.analyze(e.latlng);
+      // Titik hanya dianalisis (dan dikirim ke layanan luar) bila tab Sekitar sedang terbuka.
+      if (A.sekitarOpen()) { A.context.analyze(e.latlng); return; }
+      A.status("Untuk melihat informasi titik, buka tab Sekitar lalu klik peta.");
     });
     window.addEventListener("hashchange", function () {
       var n = parseHash(); if (!n) return;
@@ -210,12 +213,14 @@
       circle = L.circle(e.latlng, { radius: e.accuracy, color: "#0f5c4d", weight: 1, fillOpacity: 0.08 }).addTo(A.map);
       marker = L.circleMarker(e.latlng, { radius: 6, color: "#fff", weight: 2, fillColor: "#0f5c4d", fillOpacity: 1 }).addTo(A.map)
         .bindPopup("Lokasi Anda, akurasi ±" + G.fmtNum(e.accuracy, 0) + " m");
-      A.status("Lokasi ditemukan, akurasi ±" + G.fmtNum(e.accuracy, 0) + " m. Klik peta untuk melihat sekitar titik.");
+      A.myLocation = { lat: e.latlng.lat, lon: e.latlng.lng, acc: e.accuracy };
+      A.status("Lokasi ditemukan, akurasi ±" + G.fmtNum(e.accuracy, 0) + " m. Buka tab Sekitar untuk melihat informasi titik.");
+      if (A.onLocate) { var f = A.onLocate; A.onLocate = null; f(A.myLocation); }
     });
     A.map.on("locationerror", function (e) {
       var msg = e.code === 1 ? "Izin lokasi ditolak. Aktifkan izin di pengaturan peramban." :
         e.code === 3 ? "Lokasi tidak ditemukan dalam 15 detik. Coba lagi di tempat terbuka." : "Lokasi tidak bisa ditentukan: " + e.message;
-      A.status(""); A.toast(msg, 6000);
+      A.onLocate = null; A.status(""); A.toast(msg, 6000);
     });
   }
 
@@ -234,6 +239,7 @@
       var b = r.boundingbox.map(parseFloat);
       if (b.every(isFinite)) A.map.fitBounds([[b[0], b[2]], [b[1], b[3]]], { maxZoom: 17, padding: [20, 20] }); else A.go(lat, lon);
     } else A.go(lat, lon);
+    if (isFinite(lat) && isFinite(lon)) A.lastPlace = { lat: lat, lon: lon, name: String(r.display_name || "").split(",")[0] };
     A.log("pencarian", "Memilih " + (r.display_name || "").slice(0, 120), { lat: lat.toFixed(5), lon: lon.toFixed(5), sumber: "Nominatim" });
   }
   A.flyToResult = goResult;

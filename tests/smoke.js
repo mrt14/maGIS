@@ -181,6 +181,21 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok(/dihapus/.test(await p.locator("#reg-status").innerText()), "tombol Hapus batas bekerja");
 
   console.log("F-05 kartu sekitar titik");
+  const ext0 = hits.filter(u => /open-meteo|overpass|usgs|nominatim\.openstreetmap\.org\/reverse/.test(u)).length;
+  await p.click("#map", { position: { x: 600, y: 400 } });
+  await p.waitForTimeout(300);
+  ok(/Cari/.test(await p.locator("#panel-title").innerText()) && hits.filter(u => /open-meteo|overpass|usgs|nominatim\.openstreetmap\.org\/reverse/.test(u)).length === ext0 && /buka tab Sekitar/.test(await p.locator("#st-msg").innerText()), "klik peta di luar tab Sekitar tidak pindah tab dan tidak mengirim titik ke layanan luar");
+  await p.click("#t-sekitar");
+  ok(/Pilih titik dengan tombol/.test(await p.locator("#cards").innerText()) && /dikirim ke Nominatim/.test(await p.locator("#tab-sekitar").innerText()), "tab Sekitar kosong: petunjuk memilih titik dan daftar layanan penerima titik");
+  await p.click("#sk-search");
+  await p.waitForFunction(() => /Monas/.test(document.getElementById("cards").textContent) || document.querySelectorAll("#cards .card").length > 0, null, { timeout: 8000 });
+  ok(await p.evaluate(() => Math.abs(App.context.last.lat - -6.1754) < 1e-3 && Math.abs(App.context.last.lon - 106.8272) < 1e-3), "Hasil Cari terakhir: titik hasil pencarian Monas dianalisis");
+  await p.fill("#sk-coord", "abc"); await p.click("#sk-coord-form button");
+  ok(/./.test(await p.locator("#sk-coord-err").innerText()), "koordinat salah: pesan galat");
+  await p.fill("#sk-coord", "-6.9175, 107.6191"); await p.click("#sk-coord-form button");
+  ok(await p.evaluate(() => Math.abs(App.context.last.lat - -6.9175) < 1e-6 && Math.abs(App.context.last.lon - 107.6191) < 1e-6) && !(await p.locator("#sk-coord-err").innerText()), "koordinat diketik dianalisis");
+  await p.click("#sk-center");
+  ok(await p.evaluate(() => { const c = App.map.getCenter(); return Math.abs(App.context.last.lat - c.lat) < 1e-9 && Math.abs(App.context.last.lon - c.lng) < 1e-9; }), "Pakai pusat peta menganalisis pusat peta");
   await p.click("#map", { position: { x: 600, y: 400 } });
   await p.waitForFunction(() => document.querySelectorAll("#cards .card .error").length + document.querySelectorAll("#cards .card .card-body > :not(.hint)").length >= 7, null, { timeout: 15000 });
   await p.waitForFunction(() => !/Memuat/.test(document.getElementById("cards").textContent), null, { timeout: 20000 });
