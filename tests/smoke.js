@@ -446,7 +446,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.fill("#gpt-search", "");
   ok(await p.locator("#gpt-status").textContent() === stAwal && await p.locator("#gpt-list input[type=checkbox]").count() === nBefore, "kosongkan pencarian: daftar sumber kembali");
   await p.selectOption("#gpt-preset", "batas-wilayah");
-  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 7 && /provinsi[\s\S]*kabupaten[\s\S]*kecamatan[\s\S]*1\.419 desa/i.test(await p.locator("#gpt-list").innerText()), "preset batas wilayah: 2 layer RBI dan 5 layer Satu Peta, cakupan desa disebut");
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 19 && /ZEE[\s\S]*panas bumi/i.test(await p.locator("#gpt-list").innerText()) && /provinsi[\s\S]*kabupaten[\s\S]*kecamatan[\s\S]*1\.419 desa/i.test(await p.locator("#gpt-list").innerText()), "preset batas wilayah dan negara: 2 layer RBI dan 17 layer Satu Peta, cakupan desa disebut");
   const reqB = p.waitForRequest(r => /satupeta\/rest\/services\/PUBLIK\/BATAS_WILAYAH\/MapServer\/export/.test(r.url()) && /show(:|%3A)3(&|$)/.test(r.url()), { timeout: 8000 }).then(() => true, () => false);
   const kec = p.locator("#gpt-list").getByRole("checkbox", { name: /^Wilayah kecamatan/ });
   await kec.check();

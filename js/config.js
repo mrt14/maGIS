@@ -1,7 +1,7 @@
 /* maGIS — konfigurasi. Dimuat pertama; tanpa ketergantungan. */
 window.App = window.App || {};
 App.config = {
-  version: "0.2.53",
+  version: "0.2.54",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -140,7 +140,7 @@ App.config = {
   geoportals: [
     // Batas wilayah: pengganti preset BIG (geoservices.big.go.id tidak menjawab dari luar, 20 Des 2026).
     // Data RBI 1:50.000 (Rupabumi Indonesia), disajikan ulang oleh server Kementerian Kehutanan.
-    { id: "batas-wilayah", name: "Batas wilayah administrasi", short: "Batas wilayah", type: "map",
+    { id: "batas-wilayah", name: "Batas wilayah dan negara", short: "Batas wilayah", type: "map",
       publisher: "Kementerian Kehutanan, Direktorat Jenderal Planologi Kehutanan",
       base: "https://geoportal.planologi.kehutanan.go.id/server/rest/services/Peta_Interaktif_2026",
       note: "Dua sumber dengan edisi berbeda: RBI 1:50.000 dari server Kementerian Kehutanan (2025 dan 2026) dan Satu Peta BIG (2021 dan 2022, tidak selengkap atau semutakhir RBI). Garis batas indikatif; bukan dasar penegasan batas daerah atau batas tanah.",
@@ -151,7 +151,19 @@ App.config = {
         { group: "Satu Peta, Badan Informasi Geospasial", name: "Batas kabupaten/kota, garis (Satu Peta)", path: "BATAS_WILAYAH", layers: [1], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
         { group: "Satu Peta, Badan Informasi Geospasial", name: "Wilayah kabupaten/kota, area (Satu Peta, edisi 2022)", path: "BATAS_WILAYAH", layers: [2], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
         { group: "Satu Peta, Badan Informasi Geospasial", name: "Wilayah kecamatan (Satu Peta, edisi 2022)", path: "BATAS_WILAYAH", layers: [3], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
-        { group: "Satu Peta, Badan Informasi Geospasial", name: "Batas desa (Satu Peta, 2021; cakupan sangat terbatas, 1.419 desa)", path: "BATAS_WILAYAH", layers: [4], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" }
+        { group: "Satu Peta, Badan Informasi Geospasial", name: "Batas desa (Satu Peta, 2021; cakupan sangat terbatas, 1.419 desa)", path: "BATAS_WILAYAH", layers: [4], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
+        { group: "Batas negara dan maritim, Satu Peta", name: "Batas darat negara (Malaysia, Papua Nugini, Timor Leste)", path: "BATAS_WILAYAH", layers: [5], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
+        { group: "Batas negara dan maritim, Satu Peta", name: "Batas laut negara (semua garis dan titik maritim)", path: "BATAS_WILAYAH", layers: [6], legend: [7, 8, 9, 10, 11, 12, 13, 14], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
+        { group: "Batas negara dan maritim, Satu Peta", name: "Batas landas kontinen", path: "BATAS_WILAYAH", layers: [7], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
+        { group: "Batas negara dan maritim, Satu Peta", name: "Batas laut teritorial", path: "BATAS_WILAYAH", layers: [9], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
+        { group: "Batas negara dan maritim, Satu Peta", name: "Batas ZEE (zona ekonomi eksklusif)", path: "BATAS_WILAYAH", layers: [10], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
+        { group: "Batas negara dan maritim, Satu Peta", name: "Batas zona tambahan", path: "BATAS_WILAYAH", layers: [12], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
+        { group: "Batas negara dan maritim, Satu Peta", name: "Garis pangkal", path: "BATAS_WILAYAH", layers: [11], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
+        { group: "Batas negara dan maritim, Satu Peta", name: "Titik dasar", path: "BATAS_WILAYAH", layers: [13], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
+        { group: "Batas negara dan maritim, Satu Peta", name: "Titik perjanjian maritim", path: "BATAS_WILAYAH", layers: [14], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
+        { group: "Wilayah kerja dan wilayah adat, Satu Peta", name: "Wilayah kerja pelabuhan perikanan (area dan titik)", path: "BATAS_WILAYAH", layers: [15, 16], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
+        { group: "Wilayah kerja dan wilayah adat, Satu Peta", name: "Wilayah adat di perairan laut", path: "BATAS_WILAYAH", layers: [17], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
+        { group: "Wilayah kerja dan wilayah adat, Satu Peta", name: "Wilayah kerja panas bumi", path: "BATAS_WILAYAH", layers: [19], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" }
       ] },
     // InaRISK: layanan ImageServer, satu layanan per bahaya. Nama fungsi raster (fn) dibaca dari
     // rasterFunctionInfos tiap layanan pada 20 Des 2026. Nilai indeks 0 sampai 1, piksel 100 m.
