@@ -196,12 +196,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok(await p.evaluate(() => Math.abs(App.context.last.lat - -6.9175) < 1e-6 && Math.abs(App.context.last.lon - 107.6191) < 1e-6) && !(await p.locator("#sk-coord-err").innerText()), "koordinat diketik dianalisis");
   await p.click("#sk-center");
   ok(await p.evaluate(() => { const c = App.map.getCenter(); return Math.abs(App.context.last.lat - c.lat) < 1e-9 && Math.abs(App.context.last.lon - c.lng) < 1e-9; }), "Pakai pusat peta menganalisis pusat peta");
-  const lazy = () => hits.filter(u => /v1\/forecast|air-quality|fdsnws|overpass/.test(u)).length;
-  const lazy0 = lazy();
   await p.click("#map", { position: { x: 600, y: 400 } });
-  await p.waitForTimeout(1500);
-  ok(lazy() === lazy0 && await p.locator("#cards details.card:not([open])").count() === 4 && !(await p.locator(".radius-set").isVisible()), "cuaca, udara, gempa, fasilitas dilipat dan belum memanggil layanannya");
-  for (const id of ["cuaca", "udara", "gempa", "fasilitas"]) await p.click("#card-" + id + " > summary");
   await p.waitForFunction(() => document.querySelectorAll("#cards .card .error").length + document.querySelectorAll("#cards .card .card-body > :not(.hint)").length >= 7, null, { timeout: 15000 });
   await p.waitForFunction(() => !/Memuat/.test(document.getElementById("cards").textContent), null, { timeout: 20000 });
   const cards = await p.locator("#cards .card").count();
@@ -226,7 +221,9 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok(/Gagal dimuat/.test(await card("ketinggian")) && /Kartu lain tidak terpengaruh/.test(await card("ketinggian")), "kartu ketinggian gagal dengan pesan");
   ok(/AQI AS 62/.test(await card("udara")), "kartu lain tetap berhasil");
 
-  console.log("Sekitar: skala AQI, fasilitas di peta, kartu lipat");
+  console.log("Sekitar: ringkasan, skala AQI, fasilitas di peta");
+  const sum = await p.locator("#sk-summary").innerText();
+  ok(await p.locator("#sk-summary .sum-tile").count() === 6 && /gagal dimuat/.test(sum) && /62/.test(sum) && /dalam 5 km/.test(sum), "ringkasan: enam nilai, kartu gagal ditandai gagal");
   ok(await p.locator("#card-udara .aqi-mark").getAttribute("style").then(s => /left: ?20\.7%/.test(s)), "skala AQI: penanda di posisi nilai 62");
   const dots = await p.locator("path.fac-dot").count();
   ok(dots >= 2 && await p.locator("#card-fasilitas .fac-bar").count() === 6, "fasilitas tampil sebagai titik di peta dan batang per kategori");
@@ -238,11 +235,6 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.click("path.fac-dot >> nth=0", { force: true });
   await p.waitForTimeout(300);
   ok(await p.evaluate(() => App.context.last.lat) === before, "klik titik fasilitas tidak menganalisis titik baru");
-
-  await p.click("#card-fasilitas > summary"); await p.waitForTimeout(200);
-  ok(await p.locator("path.fac-dot").count() === 0 && !(await p.locator(".radius-set").isVisible()), "menutup kartu Fasilitas menyembunyikan titik dan pilihan radius");
-  await p.click("#card-fasilitas > summary"); await p.waitForTimeout(200);
-  ok(await p.locator("path.fac-dot").count() === dots, "membuka lagi menampilkan titik tanpa memuat ulang");
 
   console.log("F-06/07/08/16 layer pantauan (tab Geodata)");
   await p.click("#t-geodata");

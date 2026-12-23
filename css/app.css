@@ -171,7 +171,12 @@ dialog ul { padding-left: 1.2rem; margin: var(--space-md) 0; display: flex; flex
 .gl-group:first-child { margin-top: 0; }
 .draw-name { font-weight: 600; width: 100%; }
 
-/* Sekitar: fasilitas, skala AQI, kartu lipat */
+/* Sekitar: ringkasan, fasilitas, skala AQI */
+.sk-sum { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-xs); margin-bottom: var(--space-sm); }
+.sk-sum[hidden] { display: none; }
+.sum-tile { display: flex; flex-direction: column; align-items: flex-start; text-align: left; border-color: var(--line); padding: var(--space-xs) var(--space-sm); }
+.sum-tile strong { font-size: 0.95rem; overflow-wrap: anywhere; }
+.card { scroll-margin-top: var(--space-sm); }
 .fac-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-sm); font-size: 0.85rem; }
 .fac-head { display: flex; align-items: center; gap: var(--space-xs); }
 .fac-name { flex: 1; font-weight: 600; }
@@ -196,7 +201,3 @@ dialog ul { padding-left: 1.2rem; margin: var(--space-md) 0; display: flex; flex
 .pt-layer h4 { font-size: 0.85rem; margin: 0 0 2px; }
 .pt-head { font-weight: 700; }
 .pt-layer .kv { font-size: 0.85rem; overflow-wrap: anywhere; }
-details.card > summary { cursor: pointer; }
-details.card > summary h3 { display: inline; }
-details.card:not([open]) { gap: 0; }
-.radius-set[hidden] { display: none; }
