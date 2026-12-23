@@ -1,0 +1,265 @@
+/* maGIS — katalog layer Geodata: urutan, kelompok, nama pendek, dan keterangan tiap layer.
+ * Data teknis (alamat, sublayer, legenda) tetap di config.js. Tiap baris: [nama lengkap di config.js, nama pendek, keterangan].
+ * Nama lengkap dipakai di sitasi, CSV, riwayat, dan cetak; nama pendek hanya untuk dibaca di daftar.
+ * Keterangan: skala, tahun atau edisi, cakupan, lalu petunjuk, dipisah " · ". Pemilik data ditambahkan otomatis di depannya.
+ * Skala atau tahun yang tidak disebut server dikosongkan, tidak ditebak. tests/geo.test.js memeriksa tidak ada keterangan yang hilang. */
+App.config.agencyShort = { "Kementerian Kehutanan": "Kemenhut", "Satu Peta, Badan Informasi Geospasial": "Satu Peta BIG", "Kementerian KKP": "KKP", "Kementerian ESDM": "ESDM",
+  "Kementerian PU": "PU", "Global Forest Watch (WRI)": "GFW", "Protected Planet, UNEP-WCMC dan IUCN": "Protected Planet" };
+App.config.katalog = {
+  batas: [
+    ["Batas daerah", [
+      ["Batas provinsi (pemutakhiran 2025)", "Batas provinsi 2025", "RBI 1:50.000 · pemutakhiran 2025"],
+      ["Batas kabupaten/kota (edisi Juni 2026)", "Batas kabupaten/kota 2026", "RBI 1:50.000 · edisi Juni 2026"],
+      ["Batas provinsi, garis (Satu Peta)", "Garis batas provinsi", ""],
+      ["Batas kabupaten/kota, garis (Satu Peta)", "Garis batas kabupaten/kota", ""],
+      ["Wilayah kabupaten/kota, area (Satu Peta, edisi 2022)", "Wilayah kabupaten/kota", "edisi 2022 · area"],
+      ["Wilayah kecamatan (Satu Peta, edisi 2022)", "Wilayah kecamatan", "edisi 2022"],
+      ["Batas desa (Satu Peta, 2021; cakupan sangat terbatas, 1.419 desa)", "Batas desa", "2021 · cakupan sangat terbatas, 1.419 desa"]
+    ]],
+    ["Batas negara dan laut", [
+      ["Batas darat negara (Malaysia, Papua Nugini, Timor Leste)", "Batas darat negara", "Malaysia, Papua Nugini, Timor Leste"],
+      ["Batas laut negara (semua garis dan titik maritim)", "Batas laut negara", "semua garis dan titik maritim"],
+      ["Batas laut teritorial", "Laut teritorial", "batas"],
+      ["Batas zona tambahan", "Zona tambahan", "batas"],
+      ["Batas ZEE (zona ekonomi eksklusif)", "Zona ekonomi eksklusif (ZEE)", "batas"],
+      ["Batas landas kontinen", "Landas kontinen", "batas"],
+      ["Garis pangkal", "Garis pangkal", ""],
+      ["Titik dasar", "Titik dasar", ""],
+      ["Titik perjanjian maritim", "Titik perjanjian maritim", ""],
+      ["Batas kewenangan pengelolaan laut provinsi", "Kewenangan laut provinsi", "batas pengelolaan"]
+    ]]
+  ],
+  hutan: [
+    ["Kawasan hutan", [
+      ["Kawasan hutan", "Kawasan hutan", ""],
+      ["Penetapan kawasan hutan, 1:50.000 (Satu Peta)", "Penetapan kawasan hutan", "1:50.000"],
+      ["KPHP dan KPHL: kesatuan pengelolaan hutan produksi dan lindung", "Pengelolaan hutan produksi dan lindung (KPHP, KPHL)", "kesatuan pengelolaan hutan"],
+      ["KPHK: kesatuan pengelolaan hutan konservasi, 1:250.000", "Pengelolaan hutan konservasi (KPHK)", "1:250.000 · kesatuan pengelolaan hutan"],
+      ["KHDTK: kawasan hutan dengan tujuan khusus, 1:50.000 (11/2024)", "Hutan dengan tujuan khusus (KHDTK)", "1:50.000 · 11/2024 · kawasan hutan"],
+      ["KHKP: kawasan hutan untuk ketahanan pangan, 1:50.000", "Hutan untuk ketahanan pangan (KHKP)", "1:50.000 · kawasan hutan"]
+    ]],
+    ["Konservasi", [
+      ["Blok kawasan konservasi, 1:50.000", "Blok kawasan konservasi", "1:50.000"],
+      ["Zona taman nasional, 1:50.000", "Zona taman nasional", "1:50.000"],
+      ["Kawasan lindung dunia (WDPA, poligon)", "Kawasan lindung dunia (WDPA)", "poligon"]
+    ]],
+    ["Izin dan pemanfaatan hutan", [
+      ["PBPH: areal kerja perizinan berusaha pemanfaatan hutan, 1:50.000 (10/2026)", "Izin pemanfaatan hutan (PBPH)", "1:50.000 · 10/2026 · areal kerja perizinan berusaha"],
+      ["PPKH: persetujuan penggunaan kawasan hutan, operasi produksi, 1:50.000 (01/2026)", "Penggunaan kawasan hutan: operasi produksi (PPKH)", "1:50.000 · 01/2026 · persetujuan"],
+      ["PPKH eksplorasi, 1:50.000 (01/2026)", "Penggunaan kawasan hutan: eksplorasi (PPKH)", "1:50.000 · 01/2026 · persetujuan"],
+      ["PAPH: peta arahan pemanfaatan hutan (indikatif), 1:250.000 (08/2026)", "Arahan pemanfaatan hutan (PAPH)", "1:250.000 · 08/2026 · peta indikatif"],
+      ["PIPPIB (penghentian izin baru)", "Penghentian izin baru (PIPPIB)", ""],
+      ["PPTPKH: penguasaan tanah dalam kawasan hutan, 1:250.000 (revisi IV)", "Penguasaan tanah dalam kawasan hutan (PPTPKH)", "1:250.000 · revisi IV"],
+      ["Klaster industri hasil hutan (titik), 1:250.000 (2025)", "Klaster industri hasil hutan", "1:250.000 · 2025 · titik"]
+    ]],
+    ["Perhutanan sosial", [
+      ["Peta indikatif perhutanan sosial (PIAPS)", "Arahan perhutanan sosial (PIAPS)", "peta indikatif"],
+      ["PPHD: persetujuan pengelolaan hutan desa, 1:50.000 (08/2026)", "Hutan desa (PPHD)", "1:50.000 · 08/2026 · persetujuan pengelolaan"],
+      ["PPHKm: persetujuan pengelolaan hutan kemasyarakatan, 1:50.000 (08/2026)", "Hutan kemasyarakatan (PPHKm)", "1:50.000 · 08/2026 · persetujuan pengelolaan"],
+      ["PPHTR: persetujuan pengelolaan hutan tanaman rakyat, 1:50.000 (08/2026)", "Hutan tanaman rakyat (PPHTR)", "1:50.000 · 08/2026 · persetujuan pengelolaan"],
+      ["PKK: persetujuan kemitraan kehutanan, 1:50.000", "Kemitraan kehutanan (PKK)", "1:50.000 · persetujuan"],
+      ["Hutan adat", "Hutan adat", ""],
+      ["Perhutanan sosial di Jawa (IPHPS)", "Perhutanan sosial di Jawa (IPHPS)", ""]
+    ]],
+    ["Deforestasi dan reforestasi", [
+      ["Deforestasi 2024-2025", "Deforestasi 2024-2025", ""],
+      ["Deforestasi 2023-2024, 1:250.000", "Deforestasi 2023-2024", "1:250.000"],
+      ["Deforestasi 2022-2023, 1:250.000 (perbesar peta)", "Deforestasi 2022-2023", "1:250.000 · perbesar peta"],
+      ["Deforestasi 2021-2022, 1:250.000 (perbesar peta)", "Deforestasi 2021-2022", "1:250.000 · perbesar peta"],
+      ["Deforestasi 2020-2021, 1:250.000 (perbesar peta)", "Deforestasi 2020-2021", "1:250.000 · perbesar peta"],
+      ["Reforestasi 2024-2025", "Reforestasi 2024-2025", ""],
+      ["Reforestasi 2023-2024, 1:250.000", "Reforestasi 2023-2024", "1:250.000"],
+      ["Kehilangan tutupan pohon 2001-2025 (Hansen/UMD, kerapatan 30%)", "Kehilangan tutupan pohon 2001-2025", "Hansen/UMD · kerapatan 30% · data global"]
+    ]],
+    ["Gambut dan mangrove", [
+      ["KHG: kesatuan hidrologis gambut, 1:50.000", "Kesatuan hidrologis gambut (KHG)", "1:50.000"],
+      ["FEG: fungsi ekosistem gambut (lindung dan budidaya), 1:50.000", "Fungsi ekosistem gambut (FEG)", "1:50.000 · lindung dan budidaya"],
+      ["Lahan gambut: jenis dan kedalaman (cakupan terbatas)", "Jenis dan kedalaman gambut", "lahan gambut · cakupan terbatas"],
+      ["Lahan gambut global (komposit GFW, 2023)", "Lahan gambut global", "2023 · komposit"],
+      ["Mangrove, 1:25.000", "Mangrove", "1:25.000"],
+      ["Mangrove global (Global Mangrove Watch v3)", "Mangrove global", "Global Mangrove Watch v3"]
+    ]],
+    ["DAS dan pemulihan lahan", [
+      ["Daerah aliran sungai (DAS)", "Daerah aliran sungai (DAS)", ""],
+      ["Klasifikasi DAS, 1:50.000 (dipertahankan atau dipulihkan)", "Klasifikasi DAS", "1:50.000 · dipertahankan atau dipulihkan"],
+      ["Lahan kritis", "Lahan kritis", ""],
+      ["Persemaian permanen (titik), 1:250.000", "Persemaian permanen", "1:250.000 · titik"]
+    ]],
+    ["Rencana dan perubahan hutan", [
+      ["RKTN: rencana kehutanan tingkat nasional, 1:250.000", "Rencana kehutanan nasional (RKTN)", "1:250.000 · tingkat nasional"],
+      ["Renja FOLU 2030, 1:250.000 (05/12/2024)", "Rencana kerja FOLU 2030", "1:250.000 · 05/12/2024"],
+      ["NSDH 2025: perubahan sumber daya hutan, 1:250.000", "Perubahan sumber daya hutan 2025 (NSDH)", "1:250.000"]
+    ]],
+    ["Satwa dan tumbuhan", [
+      ["Catatan satwa dan tumbuhan (semua)", "Semua catatan satwa dan tumbuhan", ""],
+      ["Catatan mamalia", "Catatan mamalia", ""],
+      ["Catatan burung", "Catatan burung", ""]
+    ]]
+  ],
+  lahan: [
+    ["Tutupan dan penggunaan lahan", [
+      ["Penutupan lahan 2025, 1:50.000", "Penutupan lahan 2025", "1:50.000"],
+      ["Penutupan lahan 2024", "Penutupan lahan 2024", ""],
+      ["Penggunaan tanah 1:10.000 (terutama Jawa; satu warna)", "Penggunaan tanah, rinci", "1:10.000 · terutama Jawa · satu warna"],
+      ["Penggunaan tanah 1:50.000 (satu warna)", "Penggunaan tanah, umum", "1:50.000 · satu warna"]
+    ]],
+    ["Sawah", [
+      ["Lahan baku sawah, 1:50.000 (perbesar peta)", "Lahan baku sawah", "1:50.000 · perbesar peta"],
+      ["Lahan sawah yang dilindungi, 2021", "Lahan sawah dilindungi", "2021"]
+    ]],
+    ["Sawit", [
+      ["Izin lokasi sawit (sebagian kabupaten)", "Izin lokasi sawit", "sebagian kabupaten"],
+      ["Izin usaha sawit (7 kabupaten di Papua)", "Izin usaha sawit", "7 kabupaten di Papua"]
+    ]],
+    ["Pertanahan", [
+      ["Bidang tanah hak milik (15 provinsi, tidak lengkap; perbesar peta)", "Bidang tanah hak milik", "15 provinsi, tidak lengkap · perbesar peta"],
+      ["Pelepasan kawasan hutan (kebun dan transmigrasi), 1:50.000", "Pelepasan kawasan hutan", "1:50.000 · kebun dan transmigrasi"],
+      ["Neraca penatagunaan tanah, 1:50.000", "Neraca penatagunaan tanah", "1:50.000"],
+      ["Penetapan lokasi pengadaan tanah (5 lokasi)", "Lokasi pengadaan tanah", "penetapan · 5 lokasi"],
+      ["Zona nilai tanah (cakupan terbatas)", "Zona nilai tanah", "cakupan terbatas"]
+    ]]
+  ],
+  bencana: [
+    ["Indeks bahaya InaRISK", [
+      ["Bahaya banjir", "Bahaya banjir", ""],
+      ["Bahaya banjir bandang", "Bahaya banjir bandang", ""],
+      ["Bahaya tanah longsor", "Bahaya tanah longsor", ""],
+      ["Bahaya gempa bumi", "Bahaya gempa bumi", ""],
+      ["Bahaya tsunami", "Bahaya tsunami", ""],
+      ["Bahaya likuefaksi", "Bahaya likuefaksi", ""],
+      ["Bahaya letusan gunung api", "Bahaya letusan gunung api", ""],
+      ["Bahaya cuaca ekstrem", "Bahaya cuaca ekstrem", ""],
+      ["Bahaya gelombang ekstrem dan abrasi", "Bahaya gelombang ekstrem dan abrasi", ""],
+      ["Bahaya kekeringan", "Bahaya kekeringan", ""],
+      ["Bahaya kebakaran hutan dan lahan", "Bahaya kebakaran hutan dan lahan", ""],
+      ["Bahaya multi (gabungan)", "Bahaya gabungan (multi)", ""]
+    ]],
+    ["Gempa, patahan, dan tsunami", [
+      ["Kawasan rawan bencana gempa bumi", "Kawasan rawan gempa bumi", "kawasan rawan bencana"],
+      ["Kawasan rawan bencana tsunami", "Kawasan rawan tsunami", "kawasan rawan bencana"],
+      ["Kerentanan likuefaksi", "Kerentanan likuefaksi", ""],
+      ["Patahan aktif, skala besar", "Patahan aktif, skala besar", ""],
+      ["Patahan aktif, skala kecil", "Patahan aktif, skala kecil", ""],
+      ["Patahan aktif kerak dangkal, PuSGeN 2024", "Patahan aktif kerak dangkal", "PuSGeN 2024"],
+      ["Titik gempa 2010 sampai September 2022", "Titik gempa 2010-2022", "sampai September 2022"]
+    ]],
+    ["Gunung api", [
+      ["Kawasan rawan bencana gunung api", "Kawasan rawan gunung api", "kawasan rawan bencana"],
+      ["Pos pengamatan gunung api", "Pos pengamatan gunung api", ""]
+    ]],
+    ["Longsor, erosi, dan penurunan tanah", [
+      ["Zona kerentanan gerakan tanah", "Kerentanan gerakan tanah", "zona"],
+      ["Rawan erosi (ton/ha/tahun) (Satu Peta)", "Rawan erosi", "ton/ha/tahun"],
+      ["Laju penurunan muka tanah", "Laju penurunan muka tanah", ""]
+    ]],
+    ["Banjir, zona rawan, dan evakuasi", [
+      ["Rawan banjir, 2020 (hanya sebagian wilayah)", "Rawan banjir", "2020 · hanya sebagian wilayah"],
+      ["Zona rawan multibahaya Sumatra utara (hijau 1, kuning 2, merah 3; arti kelas tidak disebut server)", "Zona rawan multibahaya", "Sumatra utara · hijau 1, kuning 2, merah 3; arti kelas tidak disebut server"],
+      ["Zona rawan hidrometeorologi tinggi (Sumatra bagian utara)", "Zona rawan hidrometeorologi tinggi", "Sumatra bagian utara"],
+      ["Arah evakuasi (hanya Cilacap; perbesar peta)", "Arah evakuasi", "hanya Cilacap · perbesar peta"]
+    ]],
+    ["Kebakaran hutan dan lahan", [
+      ["Rawan kebakaran hutan dan lahan", "Rawan kebakaran hutan dan lahan", ""],
+      ["Areal terbakar periode berjalan", "Areal terbakar, periode berjalan", ""],
+      ["Areal terbakar 2025", "Areal terbakar 2025", ""],
+      ["Sebaran hotspot Januari-Desember 2025 (titik), 1:250.000", "Sebaran hotspot 2025", "1:250.000 · Januari-Desember · titik"]
+    ]]
+  ],
+  geologi: [
+    ["Batuan dan bentang lahan", [
+      ["Geologi: litologi (tampil sampai zoom 10)", "Jenis batuan (litologi)", "geologi · tampil sampai zoom 10"],
+      ["Struktur geologi (patahan, lipatan, rekahan)", "Struktur geologi", "patahan, lipatan, rekahan"],
+      ["Kawasan bentang alam karst", "Kawasan karst", "bentang alam"],
+      ["Sistem lahan morfologi", "Sistem lahan", "morfologi"],
+      ["Morfometri bentang lahan (kelas lereng)", "Kelas lereng", "morfometri bentang lahan"]
+    ]],
+    ["Hidrogeologi", [
+      ["Hidrogeologi: litologi akuifer", "Batuan akuifer", "hidrogeologi · litologi"],
+      ["Hidrogeologi: produktivitas akuifer", "Produktivitas akuifer", "hidrogeologi"]
+    ]],
+    ["Mineral dan batubara", [
+      ["Wilayah izin usaha pertambangan (WIUP)", "Wilayah izin tambang (WIUP)", "izin usaha pertambangan"],
+      ["WIUP menurut fungsi kawasan hutan (Maret 2026)", "Izin tambang dan fungsi kawasan hutan (WIUP)", "Maret 2026 · menurut fungsi kawasan"],
+      ["Sumber daya batubara (titik)", "Sumber daya batubara", "titik"],
+      ["Sumber daya mineral logam (titik)", "Mineral logam", "sumber daya · titik"],
+      ["Sumber daya mineral non logam (titik)", "Mineral non logam", "sumber daya · titik"]
+    ]],
+    ["Minyak dan gas", [
+      ["Wilayah kerja migas, konvensional dan non konvensional", "Wilayah kerja migas", "konvensional dan non konvensional"],
+      ["Cadangan minyak dan gas, total per wilayah (11 wilayah, 2025)", "Cadangan minyak dan gas", "2025 · total per wilayah, 11 wilayah"],
+      ["Kilang LNG hulu (2 kilang, status 2017)", "Kilang LNG hulu", "status 2017 · 2 kilang"]
+    ]],
+    ["Panas bumi, angin, dan matahari", [
+      ["Wilayah kerja panas bumi", "Wilayah kerja panas bumi", ""],
+      ["Potensi panas bumi", "Potensi panas bumi", ""],
+      ["Potensi energi angin", "Potensi energi angin", ""],
+      ["Potensi energi matahari", "Potensi energi matahari", ""]
+    ]]
+  ],
+  laut: [
+    ["Konservasi laut", [
+      ["Zonasi kawasan konservasi (8 zona)", "Zonasi kawasan konservasi", "8 zona"],
+      ["Blok kawasan konservasi, 1:50.000", "Blok kawasan konservasi", "1:50.000"],
+      ["Terumbu karang, 1:50.000 (cakupan terbatas)", "Terumbu karang", "1:50.000 · cakupan terbatas"]
+    ]],
+    ["Tata ruang laut dan pelayaran", [
+      ["RTRL nasional (rencana tata ruang laut, semua sublayer)", "Rencana tata ruang laut nasional (RTRL)", "semua sublayer"],
+      ["RTRL: alur pelayaran dan ALKI", "Alur pelayaran dan ALKI (RTRL)", ""],
+      ["RZKAW Selat Makassar (rencana zonasi kawasan antarwilayah)", "Zonasi Selat Makassar (RZKAW)", "rencana zonasi kawasan antarwilayah"],
+      ["Alur pelayaran laut, 1:50.000", "Alur pelayaran laut", "1:50.000"]
+    ]],
+    ["Perikanan dan garam", [
+      ["Wilayah pengelolaan perikanan (WPPNRI)", "Wilayah pengelolaan perikanan (WPPNRI)", ""],
+      ["Wilayah kerja pelabuhan perikanan (area dan titik)", "Pelabuhan perikanan", "wilayah kerja · area dan titik"],
+      ["Potensi perikanan budidaya, 2020", "Potensi perikanan budidaya", "2020"],
+      ["Lahan garam, 1:25.000 (perbesar peta)", "Lahan garam", "1:25.000 · perbesar peta"]
+    ]],
+    ["Pesisir dan wilayah adat", [
+      ["Kerentanan pesisir, garis pantai (kelas lewat klik titik)", "Kerentanan pesisir", "garis pantai · kelas lewat klik titik"],
+      ["Wilayah adat di perairan laut", "Wilayah adat di perairan laut", ""],
+      ["Pemantauan sampah laut, 2020 (17 titik)", "Pemantauan sampah laut", "2020 · 17 titik"]
+    ]]
+  ],
+  air: [
+    ["Air tanah", [
+      ["Cekungan air tanah", "Cekungan air tanah", ""],
+      ["Air tanah (titik)", "Titik air tanah", ""]
+    ]],
+    ["Hujan", [
+      ["Curah hujan (mm per tahun)", "Curah hujan", "mm per tahun"],
+      ["Hari hujan (titik pos, per tahun)", "Hari hujan", "per tahun · titik pos"],
+      ["Pos curah hujan", "Pos curah hujan", ""]
+    ]],
+    ["Sungai, danau, dan bendungan", [
+      ["Sungai ordo 1", "Sungai ordo 1", ""],
+      ["Sungai ordo 2", "Sungai ordo 2", ""],
+      ["Pos duga air", "Pos duga air", ""],
+      ["Prasarana pengendali banjir", "Prasarana pengendali banjir", ""],
+      ["Bendungan eksisting (2019)", "Bendungan", "2019 · eksisting"],
+      ["Danau (titik)", "Danau", "titik"],
+      ["Embung (titik)", "Embung", "titik"],
+      ["Situ (titik)", "Situ", "titik"]
+    ]],
+    ["Ketersediaan dan air minum", [
+      ["Ketersediaan air: surplus atau defisit, 1:250.000", "Ketersediaan air", "1:250.000 · surplus atau defisit"],
+      ["Daya dukung air, 2023 (perbesar peta)", "Daya dukung air", "2023 · perbesar peta"],
+      ["Sarana pengolahan air minum (2019)", "Pengolahan air minum", "2019 · sarana"]
+    ]]
+  ],
+  prasarana: [
+    ["Jalan", [
+      ["Jalan nasional (segmen survei Bina Marga)", "Jalan nasional", "segmen survei Bina Marga"],
+      ["Jalan tol beroperasi (2019)", "Jalan tol", "2019 · beroperasi"]
+    ]],
+    ["Tata ruang nasional", [
+      ["RTRWN: rencana pola ruang nasional (data ATR/BPN)", "Rencana pola ruang nasional (RTRWN)", "data ATR/BPN"],
+      ["Kawasan andalan (RTRWN)", "Kawasan andalan (RTRWN)", ""]
+    ]],
+    ["Desa, budaya, dan sampah", [
+      ["Potensi desa per kecamatan, 2020 (rincian lewat klik titik)", "Potensi desa", "2020 · per kecamatan · rincian lewat klik titik"],
+      ["Kawasan cagar budaya, 2017", "Kawasan cagar budaya", "2017"],
+      ["Sebaran lokasi cagar budaya, 2017 (titik)", "Lokasi cagar budaya", "2017 · sebaran titik"],
+      ["Tempat pemrosesan akhir sampah (2019)", "Tempat pemrosesan akhir sampah", "2019"]
+    ]]
+  ]
+};

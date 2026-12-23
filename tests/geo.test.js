@@ -233,3 +233,27 @@ test("cleanAttrs tidak membocorkan nama orang, alamat, telepon, dan nomor bidang
   assert.deepStrictEqual(G.cleanAttrs({ nama_usaha: "PT Contoh", badan_usah: "PT", pejabat: "x" }), [["Pemegang izin", "PT Contoh"], ["badan_usah", "PT"]]);
   assert.deepStrictEqual(G.cleanAttrs({ kelurahan: "Sari", nib: "123" }), [["kelurahan", "Sari"]]);
 });
+
+test("katalog Geodata: tiap layer terdaftar sekali dan keterangan dari nama lengkap tidak ada yang hilang", () => {
+  const fs = require("node:fs"), path = require("node:path"), vm = require("node:vm");
+  const ctx = { App: {} }; ctx.window = ctx; vm.createContext(ctx);
+  for (const f of ["config.js", "katalog.js"]) vm.runInContext(fs.readFileSync(path.join(__dirname, "../js", f), "utf8"), ctx);
+  const C = ctx.App.config, cat = {}, seen = {};
+  for (const t in C.katalog) for (const [topic, rows] of C.katalog[t]) for (const [full, label, info] of rows) {
+    const k = t + "|" + full; assert.ok(!cat[k], "ganda: " + k); cat[k] = { topic, label, info };
+  }
+  // Kepanjangan yang memang diganti istilah lebih umum; singkatannya tetap tampil.
+  const SETARA = { renja: 1, yang: 1, dan: 1, usaha: 1 };
+  const norm = s => s.toLowerCase();
+  for (const p of C.geoportals) for (const l of p.items || []) {
+    const k = (l.theme || p.theme) + "|" + l.name, c = cat[k]; assert.ok(c, "belum ada di katalog.js: " + k); assert.ok(!seen[k], "nama lengkap ganda dalam satu tema: " + k); seen[k] = 1;
+    const from = l.agency || p.agency, shown = norm([c.label, C.agencyShort[from] || from, c.info].join(" "));
+    for (const w of l.name.match(/\d[\d.,:/-]*\d|\d|[A-Za-z]{3,}/g)) {
+      if (/^20\d\d-20\d\d$/.test(w)) { assert.ok(shown.includes(w), k + " kehilangan " + w); continue; }
+      if (SETARA[norm(w)] && /^[a-z]/i.test(w)) continue;
+      assert.ok(shown.includes(norm(w)), k + " kehilangan \"" + w + "\"");
+    }
+    assert.ok(c.label.length <= 52, "nama pendek terlalu panjang: " + c.label);
+  }
+  for (const k in cat) assert.ok(seen[k], "di katalog.js tetapi tidak di config.js: " + k);
+});

@@ -63,7 +63,7 @@
     li.innerHTML = "<div class='lp-head'><button type='button' class='lp-grip' title='Geser untuk mengubah urutan'><span aria-hidden='true'>⠿</span></button>" +
       "<input type='checkbox' class='lp-eye' checked><button type='button' class='lp-name' aria-expanded='true'></button>" +
       "<button type='button' class='lp-off' title='Matikan layer'><span aria-hidden='true'>×</span></button></div>" +
-      "<p class='meta lp-status' aria-live='polite'></p>" +
+      "<p class='meta lp-info'></p><p class='meta lp-status' aria-live='polite'></p>" +
       "<div class='lp-body'><div class='lp-legend'></div><div class='lp-op'><label class='meta'>Opasitas</label><input type='range' min='0.1' max='1' step='0.05'><output class='meta'></output></div>" +
       "<p class='meta lp-src'></p><div class='lp-act'><button type='button' class='linkish meta lp-zoom'>Zoom ke layer</button><button type='button' class='linkish meta lp-calc' hidden>Hitung luas</button></div></div>";
     var cur = function () { return list().filter(function (e) { return e.id === id; })[0]; };
@@ -87,7 +87,7 @@
     l.forEach(function (e, i) {
       var s = st[e.id], li = s.el || (s.el = rowEl(e.id)), q = function (c) { return li.querySelector(c); };
       if (box.children[i] !== li) box.insertBefore(li, box.children[i] || null);
-      q(".lp-name").textContent = e.name; q(".lp-name").setAttribute("aria-expanded", String(s.open));
+      q(".lp-name").textContent = e.label || e.name; q(".lp-name").title = e.name; q(".lp-info").textContent = e.info || ""; q(".lp-name").setAttribute("aria-expanded", String(s.open));
       q(".lp-grip").setAttribute("aria-label", "Urutan " + e.name + ", posisi " + (i + 1) + " dari " + n + ". Panah atas atau bawah untuk memindahkan.");
       q(".lp-eye").checked = !s.hidden; q(".lp-eye").setAttribute("aria-label", "Tampilkan " + e.name);
       q(".lp-off").hidden = !e.off; q(".lp-off").setAttribute("aria-label", "Matikan " + e.name);
