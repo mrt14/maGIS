@@ -118,6 +118,25 @@
       "<p class='meta'>Indeks bahaya. Warna dibaca maGIS dari gambar server BNPB, bukan legenda resmi.</p></div>";
   }
 
+  // Satu baris layer dari daftar tetap. Dipakai oleh daftar per sumber dan oleh pencarian lintas sumber.
+  function fixedRow(p, l) {
+    var key = p.id.replace(/[^\w-]/g, "_");
+    var k = (key + "_" + l.path + (l.layers ? "_l" + l.layers.join("_") : "")).replace(/[^\w-]/g, "_"), row = document.createElement("div");
+    row.className = "gl-row";
+    row.innerHTML = "<label><input type='checkbox' " + (items[k] && items[k].on ? "checked" : "") + "> " + esc(l.name) + "</label><span class='meta' id='gl-st-" + k + "'></span>" + legendHTML(p, l);
+    var cb = row.querySelector("input"), lg = row.querySelector(".gl-legend");
+    var url = (l.base || p.base) + "/" + l.path + (p.type === "map" ? "/MapServer" : "/ImageServer");
+    if (lg) lg.hidden = !cb.checked;
+    if (lg && cb.checked && p.type === "map") fillServerLegend(lg, url, l.name, l.legend || l.layers);
+    cb.addEventListener("change", function () {
+      if (lg) lg.hidden = !cb.checked;
+      if (cb.checked && p.type === "map" && lg && !lg.dataset.done) fillServerLegend(lg, url, l.name, l.legend || l.layers);
+      if (cb.checked) { note("gl-st-" + k, "Memuat… server bisa lambat."); addLayer(k, p.short + ": " + l.name, l.layers || null, { kind: p.type === "map" ? "map" : "image", url: url, fn: l.fn, legend: l.legend || null, publisher: l.publisher || p.publisher }); }
+      else if (items[k]) { A.map.removeLayer(items[k].layer); items[k].on = false; note("gl-st-" + k, ""); A.updateBadges(); ovFill(); }
+    });
+    return row;
+  }
+
   // Preset dengan daftar layer tetap (tanpa membaca ?f=json, jadi tidak butuh CORS).
   function loadFixed(p) {
     var box = $("#gpt-list"); last = null;
@@ -127,22 +146,52 @@
     var lastGroup = null;
     p.items.forEach(function (l) {
       if (l.group && l.group !== lastGroup) { lastGroup = l.group; var gh = document.createElement("p"); gh.className = "gl-group"; gh.textContent = l.group; box.appendChild(gh); }
-      var k = (svc.key + "_" + l.path + (l.layers ? "_l" + l.layers.join("_") : "")).replace(/[^\w-]/g, "_"), row = document.createElement("div");
-      row.className = "gl-row";
-      row.innerHTML = "<label><input type='checkbox' " + (items[k] && items[k].on ? "checked" : "") + "> " + esc(l.name) + "</label><span class='meta' id='gl-st-" + k + "'></span>" + legendHTML(p, l);
-      var cb = row.querySelector("input"), lg = row.querySelector(".gl-legend");
-      if (lg) lg.hidden = !cb.checked;
-      if (lg && cb.checked && p.type === "map") fillServerLegend(lg, (l.base || p.base) + "/" + l.path + "/MapServer", l.name, l.legend || l.layers);
-      cb.addEventListener("change", function () {
-        if (lg) lg.hidden = !cb.checked;
-        var url = (l.base || p.base) + "/" + l.path + (p.type === "map" ? "/MapServer" : "/ImageServer");
-        if (cb.checked && p.type === "map" && lg && !lg.dataset.done) fillServerLegend(lg, url, l.name, l.legend || l.layers);
-        if (cb.checked) { note("gl-st-" + k, "Memuat… server bisa lambat."); addLayer(k, p.short + ": " + l.name, l.layers || null, { kind: p.type === "map" ? "map" : "image", url: url, fn: l.fn, legend: l.legend || null, publisher: l.publisher || null }); }
-        else if (items[k]) { A.map.removeLayer(items[k].layer); items[k].on = false; note("gl-st-" + k, ""); A.updateBadges(); ovFill(); }
-      });
-      box.appendChild(row);
+      box.appendChild(fixedRow(p, l));
     });
   }
+
+  /* ---------- cari layer di semua sumber ---------- */
+  // Hanya daftar tetap di config; sublayer layanan kustom tidak ikut. Tiap hasil menyebut sumbernya,
+  // dan catatan batasan sumber muncul begitu layer dinyalakan.
+  var before = null; // tampilan sebelum mencari: {status, cls, filter, manual}
+  function searchIndex() {
+    var out = [];
+    (C.geoportals || []).forEach(function (p) {
+      (p.items || []).forEach(function (l) {
+        var from = l.publisher || (p.short === "Satu Peta" ? p.name + ", server Satu Peta BIG" : p.name);
+        out.push({ p: p, l: l, from: from, text: [l.name, l.group || "", p.name, p.short, from].join(" ").toLowerCase() });
+      });
+    });
+    return out;
+  }
+  function search() {
+    var words = $("#gpt-search").value.toLowerCase().split(/\s+/).filter(Boolean), box = $("#gpt-list"), st = $("#gpt-status");
+    if (words.join("").length < 2) { endSearch(); return; }
+    if (!before) before = { status: st.textContent, cls: st.className, filter: $("#gpt-filter").hidden, manual: $("#gpt-manual").hidden };
+    $("#gpt-filter").hidden = true; $("#gpt-manual").hidden = true; $("#gpt-source").hidden = true; box.innerHTML = "";
+    var hits = searchIndex().filter(function (x) { return words.every(function (w) { return x.text.indexOf(w) >= 0; }); }), from = {};
+    hits.forEach(function (x) {
+      from[x.p.id] = 1;
+      var row = fixedRow(x.p, x.l), src = document.createElement("span"), cav = document.createElement("span"), cb = row.querySelector("input");
+      src.className = "meta gl-src"; src.textContent = x.from + (x.l.group ? " · " + x.l.group : "");
+      cav.className = "meta gl-caveat"; cav.textContent = x.p.note || ""; cav.hidden = !cb.checked;
+      cb.addEventListener("change", function () { cav.hidden = !cb.checked; });
+      row.insertBefore(src, row.querySelector("[id^=gl-st-]")); row.appendChild(cav);
+      box.appendChild(row);
+    });
+    note("gpt-status", hits.length ? hits.length + " layer cocok dari " + Object.keys(from).length + " sumber." : "Tidak ada layer yang cocok.");
+  }
+  function endSearch() {
+    if (!before) return;
+    var b = before, p = (C.geoportals || []).filter(function (g) { return g.id === $("#gpt-preset").value; })[0];
+    before = null; $("#gpt-list").innerHTML = ""; $("#gpt-source").hidden = false;
+    if (last) renderList(last, $("#gpt-filter").value);
+    else if (p && p.items && svc && svc.url === p.base) loadFixed(p);
+    var st = $("#gpt-status"); st.textContent = b.status; st.className = b.cls;
+    $("#gpt-filter").hidden = b.filter; $("#gpt-manual").hidden = b.manual;
+  }
+  // Memilih sumber atau memuat alamat mengakhiri pencarian.
+  function leaveSearch() { if (before) { before = null; $("#gpt-list").innerHTML = ""; $("#gpt-manual").hidden = true; $("#gpt-source").hidden = false; } $("#gpt-search").value = ""; }
 
   var last = null;
   async function load() {
@@ -422,10 +471,12 @@
       (C.geoportals || []).forEach(function (g) { var o = document.createElement("option"); o.value = g.id; o.textContent = g.name; sel.appendChild(o); });
       sel.addEventListener("change", function () {
         var p = (C.geoportals || []).filter(function (g) { return g.id === sel.value; })[0]; if (!p) return;
+        leaveSearch();
         if (p.items) loadFixed(p); else { $("#gpt-url").value = p.url; load(); }
       });
-      $("#gpt-load").addEventListener("click", load);
-      $("#gpt-url").addEventListener("keydown", function (e) { if (e.key === "Enter") load(); });
+      $("#gpt-load").addEventListener("click", function () { leaveSearch(); load(); });
+      $("#gpt-url").addEventListener("keydown", function (e) { if (e.key === "Enter") { leaveSearch(); load(); } });
+      $("#gpt-search").addEventListener("input", search);
       $("#gpt-filter").addEventListener("input", function (e) { if (last) renderList(last, e.target.value); });
       $("#gpt-op-all").addEventListener("input", function (e) { var v = parseFloat(e.target.value); Object.keys(items).forEach(function (k) { if (items[k].layer) items[k].layer.setOpacity(v); }); });
       $("#gpt-manual-go").addEventListener("click", manual);

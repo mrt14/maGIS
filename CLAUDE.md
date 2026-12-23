@@ -32,3 +32,4 @@ Celah diketahui: F-23 belum bisa memutar ulang log; SHP belum diuji otomatis; se
 
 ## Perintah
 `npm test` (unit), `npm run test:ui` (UI, tiruan). Keduanya harus lulus sebelum penerapan.
+Database geoportal (v0.2.51): tetap dikelompokkan per sumber (keputusan pemakai); `#gpt-search` mencari di semua daftar tetap, menampilkan sumber tiap hasil dan catatan batasannya saat dinyalakan. Sublayer layanan kustom tidak ikut dicari.

@@ -217,3 +217,6 @@ dialog ul { padding-left: 1.2rem; margin: var(--space-md) 0; display: flex; flex
 .info-tip[open] { flex-basis: 100%; }
 .info-tip[open] summary { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
 .info-tip .hint { margin: var(--space-sm) 0 0; }
+/* Hasil pencarian layer lintas sumber */
+.gl-row .gl-src, .gl-row .gl-caveat { display: block; margin: 0 0 var(--space-xs) 1.6rem; }
+.gl-row .gl-caveat[hidden] { display: none; }

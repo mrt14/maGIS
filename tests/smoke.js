@@ -425,6 +425,24 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok(/GeoTools/.test(await p.locator("#panel-title").innerText()) && /Batas kecamatan Sukajadi/.test(await p.locator("#gp-a").innerText()), "panel pindah ke GeoTools; batas bisa dipilih untuk geoprocessing");
   ok(await p.locator("#ov-area optgroup[label='Data impor dan hasil geoproses'] option").count() === 1 && /Batas kecamatan Sukajadi \(1 poligon\)/.test(await p.locator("#ov-area").innerText()), "data bergeometri poligon masuk pilihan area Hitung tumpang susun");
   await p.evaluate(() => App.showTab("geodata"));
+  // cari layer lintas sumber
+  const stAwal = await p.locator("#gpt-status").textContent(), nBefore = await p.locator("#gpt-list input[type=checkbox]").count();
+  await p.fill("#gpt-search", "banjir");
+  const found = await p.locator("#gpt-list").innerText();
+  ok(/Bahaya banjir/.test(found) && /pengendali banjir/.test(found) && /BNPB/.test(found) && /Kementerian PU/.test(found) && /dari 2 sumber/.test(await p.locator("#gpt-status").innerText()), "cari 'banjir': hasil lintas sumber dengan nama sumber");
+  ok(await p.locator("#gpt-preset").isHidden(), "pilihan sumber disembunyikan selama mencari");
+  const row = p.locator("#gpt-list .gl-row", { hasText: "Bahaya banjir bandang" });
+  if (await row.locator("input").isChecked()) await row.locator("input").uncheck();
+  ok(await row.locator(".gl-caveat").isHidden(), "catatan sumber tersembunyi sebelum layer dinyalakan");
+  await row.locator("input").check();
+  ok(await row.locator(".gl-caveat").isVisible() && await p.evaluate(() => App.geoportal.activeLayers().some(l => /banjir bandang/i.test(l.name))), "layer dari hasil cari menyala dan catatan sumber tampil");
+  await row.locator("input").uncheck();
+  await p.fill("#gpt-search", "gambut");
+  ok(/Badan Informasi Geospasial/.test(await p.locator("#gpt-list").innerText()), "KHG dan FEG menyebut sumber aslinya");
+  await p.fill("#gpt-search", "zzzz");
+  ok(/Tidak ada layer yang cocok/.test(await p.locator("#gpt-status").innerText()), "pencarian tanpa hasil diberi tahu");
+  await p.fill("#gpt-search", "");
+  ok(await p.locator("#gpt-status").textContent() === stAwal && await p.locator("#gpt-list input[type=checkbox]").count() === nBefore, "kosongkan pencarian: daftar sumber kembali");
   await p.selectOption("#gpt-preset", "batas-wilayah");
   ok(await p.locator("#gpt-list input[type=checkbox]").count() === 2 && /provinsi[\s\S]*kabupaten/.test(await p.locator("#gpt-list").innerText()), "preset batas wilayah RBI berisi provinsi dan kabupaten/kota");
 
