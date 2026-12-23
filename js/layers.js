@@ -5,7 +5,7 @@
   "use strict";
   var A = window.App, G = A.geo, esc = G.esc, $ = A.$;
   var order = []; // id, teratas dulu
-  var st = {}; // id -> { opacity, hidden, open, rank, el, drawn }
+  var st = {}; // id -> { opacity, hidden, open, rank, el, leg, drawn }
   var providers = []; // fungsi yang mengembalikan daftar entri layer yang sedang menyala
   var Z_TOP = 395; // di bawah overlayPane (400): batas wilayah, titik terpilih, dan gambar yang sedang dibuat tetap di atas
   var box = null, panel = null, btn = null, queued = false, touched = false;
@@ -23,7 +23,7 @@
     }
   }
   function ensure(id, rank) {
-    if (!st[id]) st[id] = { opacity: 1, hidden: false, open: true, rank: rank };
+    if (!st[id]) st[id] = { opacity: 1, hidden: false, open: false, rank: rank };
     if (order.indexOf(id) >= 0) return st[id];
     // Layer baru masuk di atas layer sejenis: citra di bawah, lalu geoportal, vektor pantauan, impor, dan gambar.
     var at = order.length;
@@ -48,7 +48,7 @@
     var by = {}, all = [];
     providers.forEach(function (f) { f().forEach(function (e) { by[e.id] = e; all.push(e); ensure(e.id, e.rank); }); });
     order = order.filter(function (id) { return by[id]; });
-    Object.keys(st).forEach(function (id) { if (!by[id]) { if (st[id].el) st[id].el.remove(); delete st[id]; } });
+    Object.keys(st).forEach(function (id) { if (!by[id]) { if (st[id].el) st[id].el.remove(); if (st[id].leg) st[id].leg.remove(); delete st[id]; } });
     return order.map(function (id) { return by[id]; });
   }
 
@@ -61,45 +61,59 @@
   function rowEl(id) {
     var s = st[id], li = document.createElement("li"); li.className = "lp-row"; li.dataset.id = id;
     li.innerHTML = "<div class='lp-head'><button type='button' class='lp-grip' title='Geser untuk mengubah urutan'><span aria-hidden='true'>⠿</span></button>" +
-      "<input type='checkbox' class='lp-eye' checked><button type='button' class='lp-name' aria-expanded='true'></button>" +
-      "<button type='button' class='lp-off' title='Matikan layer'><span aria-hidden='true'>×</span></button></div>" +
-      "<p class='meta lp-info'></p><p class='meta lp-status' aria-live='polite'></p>" +
-      "<div class='lp-body'><div class='lp-legend'></div><div class='lp-op'><label class='meta'>Opasitas</label><input type='range' min='0.1' max='1' step='0.05'><output class='meta'></output></div>" +
-      "<p class='meta lp-src'></p><div class='lp-act'><button type='button' class='linkish meta lp-zoom'>Zoom ke layer</button><button type='button' class='linkish meta lp-calc' hidden>Hitung luas</button></div></div>";
+      "<input type='checkbox' class='lp-eye' checked><span class='lp-name'></span>" +
+      "<button type='button' class='lp-more' title='Rincian layer' aria-expanded='false'><span aria-hidden='true'>⋮</span></button></div>" +
+      "<div class='lp-op'><input type='range' min='0.1' max='1' step='0.05'><output class='meta'></output></div>" +
+      "<p class='meta lp-status' aria-live='polite'></p>" +
+      "<div class='lp-body' hidden><p class='meta lp-info'></p><div class='lp-act'><button type='button' class='linkish meta lp-zoom'>Zoom ke layer</button><button type='button' class='linkish meta lp-calc' hidden>Hitung luas</button><button type='button' class='linkish meta lp-off'>Matikan layer</button></div></div>";
     var cur = function () { return list().filter(function (e) { return e.id === id; })[0]; };
-    var range = li.querySelector("input[type=range]"); range.id = "lp-op-" + id; li.querySelector(".lp-op label").htmlFor = range.id;
-    range.value = s.opacity;
+    var range = li.querySelector("input[type=range]"); range.value = s.opacity;
     range.addEventListener("input", function () { s.opacity = parseFloat(range.value); li.querySelector("output").textContent = Math.round(s.opacity * 100) + "%"; paint(); });
     li.querySelector(".lp-eye").addEventListener("change", function (e) { setHidden(id, !e.target.checked); });
-    li.querySelector(".lp-name").addEventListener("click", function () { s.open = !s.open; refresh(); });
+    li.querySelector(".lp-more").addEventListener("click", function () { s.open = !s.open; refresh(); });
     li.querySelector(".lp-off").addEventListener("click", function () { var e = cur(); if (e && e.off) e.off(); refresh(); });
     li.querySelector(".lp-zoom").addEventListener("click", function () { var e = cur(); if (e) zoomTo(e); });
     li.querySelector(".lp-calc").addEventListener("click", function () { var e = cur(); if (e && e.calc) e.calc(); });
     grip(li, id);
     return li;
   }
+  // Bagian legenda satu layer di tab Legenda: nama, legenda dari pemiliknya, dan sumber.
+  function legEl(id) {
+    var d = document.createElement("section"); d.className = "lp-leg"; d.dataset.id = id;
+    d.innerHTML = "<h4 class='lp-title'></h4><div class='lp-legend'></div><p class='meta lp-src'></p>";
+    return d;
+  }
   function render() {
-    var l = list(), n = l.length; paint();
+    var l = list(), n = l.length, legends = $("#lp-legends"); paint();
     btn.innerHTML = "Layer aktif" + (n ? "<span class='badge'>" + n + "</span>" : "");
-    $("#lp-empty").hidden = n > 0; $("#lp-fold").hidden = n < 2;
+    $("#lp-empty").hidden = n > 0; $("#lp-tabs").hidden = !n;
     panel.classList.toggle("lp-none", !n);
     if (n && !touched && window.innerWidth > 820) show(true);
     l.forEach(function (e, i) {
-      var s = st[e.id], li = s.el || (s.el = rowEl(e.id)), q = function (c) { return li.querySelector(c); };
+      var s = st[e.id], li = s.el || (s.el = rowEl(e.id)), leg = s.leg || (s.leg = legEl(e.id)), q = function (c) { return li.querySelector(c); };
       if (box.children[i] !== li) box.insertBefore(li, box.children[i] || null);
-      q(".lp-name").textContent = e.label || e.name; q(".lp-name").title = e.name; q(".lp-info").textContent = e.info || ""; q(".lp-name").setAttribute("aria-expanded", String(s.open));
+      if (legends.children[i] !== leg) legends.insertBefore(leg, legends.children[i] || null);
+      q(".lp-name").textContent = e.label || e.name; q(".lp-name").title = e.name; q(".lp-info").textContent = e.info || "";
       q(".lp-grip").setAttribute("aria-label", "Urutan " + e.name + ", posisi " + (i + 1) + " dari " + n + ". Panah atas atau bawah untuk memindahkan.");
       q(".lp-eye").checked = !s.hidden; q(".lp-eye").setAttribute("aria-label", "Tampilkan " + e.name);
+      q(".lp-more").setAttribute("aria-label", "Rincian " + e.name); q(".lp-more").setAttribute("aria-expanded", String(s.open));
       q(".lp-off").hidden = !e.off; q(".lp-off").setAttribute("aria-label", "Matikan " + e.name);
+      q("input[type=range]").setAttribute("aria-label", "Opasitas " + e.name);
       q("output").textContent = Math.round(s.opacity * 100) + "%";
-      li.classList.toggle("is-hidden", s.hidden);
+      li.classList.toggle("is-hidden", s.hidden); leg.classList.toggle("is-hidden", s.hidden);
       q(".lp-status").textContent = e.status || ""; q(".lp-status").className = "meta lp-status" + (e.error ? " error" : "");
-      q(".lp-src").textContent = e.source ? "Sumber: " + e.source : "";
       q(".lp-calc").hidden = !e.calc;
       q(".lp-body").hidden = !s.open;
-      if (!s.drawn) { s.drawn = true; if (e.legend) e.legend(q(".lp-legend")); }
+      leg.querySelector(".lp-title").textContent = e.label || e.name; leg.querySelector(".lp-title").title = e.name;
+      leg.querySelector(".lp-src").textContent = e.source ? "Sumber: " + e.source : "";
+      if (!s.drawn) { s.drawn = true; if (e.legend) e.legend(leg.querySelector(".lp-legend")); }
     });
-    $("#lp-fold").textContent = l.some(function (e) { return st[e.id].open; }) ? "Ciutkan semua" : "Buka semua";
+  }
+  function tab(name) {
+    ["layer", "legenda"].forEach(function (t) {
+      var on = t === name, b = $("#lp-tab-" + t);
+      b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; $("#lp-pane-" + t).hidden = !on;
+    });
   }
   function setHidden(id, v) {
     if (!st[id]) return;
@@ -155,7 +169,9 @@
         var c = L.DomUtil.create("div", "leaflet-bar base-ctl lp-ctl");
         c.innerHTML = "<button type='button' id='btn-layers' class='base-btn' aria-expanded='false' aria-controls='lp-panel'>Layer aktif</button>" +
           "<div id='lp-panel' class='lp-panel lp-none' role='region' aria-label='Layer aktif dan legenda' hidden><p id='lp-empty' class='hint'>Belum ada layer. Nyalakan layer di tab Geodata, impor data, atau gambar di peta.</p>" +
-          "<ul id='lp-list' class='lp-list'></ul><button type='button' id='lp-fold' class='linkish meta' hidden>Ciutkan semua</button></div>";
+          "<div id='lp-tabs' class='lp-tabs' role='tablist' hidden><button type='button' id='lp-tab-layer' role='tab' aria-controls='lp-pane-layer' aria-selected='true'>Layer</button><button type='button' id='lp-tab-legenda' role='tab' aria-controls='lp-pane-legenda' aria-selected='false' tabindex='-1'>Legenda</button></div>" +
+          "<div id='lp-pane-layer' role='tabpanel' aria-labelledby='lp-tab-layer'><ul id='lp-list' class='lp-list'></ul></div>" +
+          "<div id='lp-pane-legenda' role='tabpanel' aria-labelledby='lp-tab-legenda' hidden><div id='lp-legends'></div></div></div>";
         L.DomEvent.disableClickPropagation(c); L.DomEvent.disableScrollPropagation(c);
         return c;
       }
@@ -166,7 +182,11 @@
       touched = true; show(panel.hidden);
       if (!panel.hidden && window.innerWidth <= 820) A.openPanel(false); // di ponsel lembar bawah menutupi daftar ini
     });
-    $("#lp-fold").addEventListener("click", function () { var any = order.some(function (id) { return st[id].open; }); order.forEach(function (id) { st[id].open = !any; }); refresh(); });
+    ["layer", "legenda"].forEach(function (t) { $("#lp-tab-" + t).addEventListener("click", function () { tab(t); }); });
+    $("#lp-tabs").addEventListener("keydown", function (e) {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      e.preventDefault(); var t = $("#lp-tab-layer").getAttribute("aria-selected") === "true" ? "legenda" : "layer"; tab(t); $("#lp-tab-" + t).focus();
+    });
     refresh();
   }
 

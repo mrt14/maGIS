@@ -251,6 +251,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok(await p.evaluate(() => App.context.last.lat) === before, "klik titik fasilitas tidak menganalisis titik baru");
 
   const barisAktif = t => p.locator("#lp-list .lp-row").filter({ has: p.locator(`.lp-name[title*="${t}"]`) });
+  const bagianLegenda = t => p.locator("#lp-legends .lp-leg").filter({ has: p.locator(`.lp-title[title*="${t}"]`) });
   console.log("F-06/07/08/16 layer pantauan (tab Geodata)");
   await p.click("#t-geodata");
   ok(await p.locator("#tab-geodata #layer-list .layer-item").count() === 12, "dua belas layer pantauan ada di tab Geodata");
@@ -283,7 +284,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok(/Frame radar/.test(await note("radar")), "radar menampilkan waktu frame");
   await p.fill("#ld-gibs", "2026-12-10");
   ok(/10 Desember 2026/.test(await note("gibs")), "pemilih tanggal GIBS memperbarui layer");
-  ok(await p.locator("#layer-list").innerText().then(t => t.includes("Resolusi:")) && /Lingkaran|warna|magnitudo/i.test(await p.locator("#lp-list [data-id=pantau-usgs] .lp-legend").innerText()), "metadata dan legenda layer tampil (F-26)");
+  ok(await p.locator("#layer-list").innerText().then(t => t.includes("Resolusi:")) && /Lingkaran|warna|magnitudo/i.test(await p.locator("#lp-legends [data-id=pantau-usgs] .lp-legend").innerText()), "metadata dan legenda layer tampil (F-26)");
 
   console.log("Peringatan dini nowcast BMKG (CAP)");
   await p.check("#lc-bmkgnowcast");
@@ -345,7 +346,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.waitForFunction(() => /Aktif|Tidak ada gambar/.test(document.getElementById("gpt-list").innerText), null, { timeout: 8000 }).catch(() => {});
   const iu = ireqs[0] ? decodeURIComponent(ireqs[0]) : "";
   ok(/inarisk\/layer_bahaya_banjir_bandang\/ImageServer\/exportImage/.test(iu) && /"rasterFunction":"layer indeks bahaya banjir"/.test(iu) && /bboxSR=3857/.test(iu), "ubin /exportImage memakai fungsi raster dan bbox EPSG:3857");
-  ok(await p.locator("#gpt-list .gl-legend").count() === 0 && /Rendah[\s\S]*Sedang[\s\S]*Tinggi/.test(await barisAktif("InaRISK: Bahaya banjir bandang").locator(".gl-legend").innerText()), "legenda InaRISK tampil di Layer aktif, bukan di daftar Geodata");
+  ok(await p.locator("#gpt-list .gl-legend").count() === 0 && /Rendah[\s\S]*Sedang[\s\S]*Tinggi/.test(await bagianLegenda("InaRISK: Bahaya banjir bandang").locator(".gl-legend").textContent()), "legenda InaRISK tampil di Layer aktif, bukan di daftar Geodata");
   ok(await gBadge(2), "lencana Geodata menghitung layer BIG dan InaRISK");
   ok((await p.evaluate(() => App.activeCites())).some(c => /Badan Nasional Penanggulangan Bencana\. \(t\.t\.\)\. InaRISK: Bahaya banjir bandang/.test(c)), "sitasi InaRISK masuk daftar aktif");
 
@@ -375,8 +376,8 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.locator("#gpt-list").getByRole("checkbox", { name: /operasi produksi \(PPKH\)/ }).uncheck();
   ok(!(await p.evaluate(() => App.config.geoportals.some(g => (g.base + JSON.stringify(g.items || [])).includes("INTERAKTIF_SIGAP")))), "folder SIGAP yang meminta token tidak dipakai");
   await p.locator("#gpt-list").getByRole("checkbox", { name: "Kawasan hutan", exact: true }).check();
-  await p.waitForFunction(() => /Hutan Lindung/.test(document.getElementById("lp-list").textContent), null, { timeout: 8000 }).catch(() => {});
-  const lgH = await barisAktif("Kemenhut: Kawasan hutan").locator(".gl-legend").innerHTML();
+  await p.waitForFunction(() => /Hutan Lindung/.test(document.getElementById("lp-legends").textContent), null, { timeout: 8000 }).catch(() => {});
+  const lgH = await bagianLegenda("Kemenhut: Kawasan hutan").locator(".gl-legend").innerHTML();
   ok(/Hutan Lindung/.test(lgH) && /data:image\/png;base64,iVBORw0KGgo/.test(lgH), "legenda dari server tampil dengan simbol");
   ok(!/onerror/.test(lgH) && /&lt;b&gt;x/.test(lgH), "simbol legenda yang tidak sah ditolak dan teks label di-escape");
   await p.waitForTimeout(500);
@@ -400,6 +401,10 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await barisAktif("Kemenhut: Kawasan hutan").locator(".lp-eye").uncheck();
   ok(await p.evaluate(i => App.map.getPane("lyr-" + i).style.display === "none" && !App.geoportal.activeLayers().some(l => "geo-" + l.key === i) && App.geoportal.count() > 0, idHutan), "layer disembunyikan: tidak tampil dan tidak dibaca di titik, tetapi tetap menyala");
   await barisAktif("Kemenhut: Kawasan hutan").locator(".lp-eye").check();
+  await p.click("#lp-tab-legenda");
+  ok(await p.locator("#lp-pane-layer").isHidden() && await bagianLegenda("Kemenhut: Kawasan hutan").locator(".gl-legend").isVisible() && /Sumber:/.test(await bagianLegenda("Kemenhut: Kawasan hutan").innerText()) && await p.locator("#lp-legends .lp-leg").count() === nAktif, "tab Legenda memuat legenda dan sumber tiap layer");
+  await p.click("#lp-tab-layer");
+  await barisAktif("Kemenhut: Kawasan hutan").locator(".lp-more").click();
   await barisAktif("Kemenhut: Kawasan hutan").locator(".lp-off").click();
   ok(await p.getByRole("checkbox", { name: "Kawasan hutan", exact: true }).isChecked() === false && (await urut()).length === nAktif - 1, "tombol matikan melepas kotak di daftar Geodata");
   await p.getByRole("checkbox", { name: "Kawasan hutan", exact: true }).check();
@@ -424,7 +429,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok(!(await p.locator("#reg-analyze").isDisabled()), "tombol Pakai untuk analisis aktif setelah batas tampil");
   await p.click("#reg-luas");
   ok(/GeoTools/.test(await p.locator("#panel-title").innerText()) && await p.inputValue("#ov-area") === "region", "Hitung luas per kelas dari Cari: area wilayah langsung terpilih");
-  await p.click("#btn-layers"); await barisAktif("InaRISK: Bahaya banjir bandang").locator(".lp-calc").click();
+  await p.click("#btn-layers"); await barisAktif("InaRISK: Bahaya banjir bandang").locator(".lp-more").click(); await barisAktif("InaRISK: Bahaya banjir bandang").locator(".lp-calc").click();
   ok(await p.locator("#ov-layer2 option:checked").innerText() === "Bahaya banjir bandang (BNPB)", "Hitung luas dari Layer aktif mengisi pilihan layer");
   await p.click("#btn-layers");
   await p.selectOption("#ov-layer2", { label: "Kawasan hutan (Kemenhut)" });
@@ -526,8 +531,8 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.locator('#gpt-list label[title*="RTRL nasional"]').locator("input").check();
   await p.waitForTimeout(500);
   ok(sreqs.length > 0 && sreqs.every(u => /satupeta\/rest\/services\/PUBLIK\/PERENCANAAN_RUANG\/MapServer\/export\?/.test(u) && /layers=show:103(&|$)/.test(u)), "ubin RTRL memakai layanan PERENCANAAN_RUANG dan grup 103");
-  await p.waitForFunction(() => /ALUR PELAYARAN/.test(document.getElementById("lp-list").textContent), null, { timeout: 8000 }).catch(() => {});
-  const rtTxt = await barisAktif("RTRL nasional").locator(".gl-legend").innerText().catch(() => "");
+  await p.waitForFunction(() => /ALUR PELAYARAN/.test(document.getElementById("lp-legends").textContent), null, { timeout: 8000 }).catch(() => {});
+  const rtTxt = await bagianLegenda("RTRL nasional").locator(".gl-legend").textContent().catch(() => "");
   ok(/ALUR PELAYARAN/.test(rtTxt) && !/Penutup Lahan/.test(rtTxt), "legenda grup RTRL dibaca dari sublayernya, bukan dari layer lain di layanan");
   await p.locator('#gpt-list label[title*="RTRL nasional"]').locator("input").uncheck();
 
