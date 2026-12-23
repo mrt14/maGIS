@@ -34,6 +34,22 @@
     t.last = text; t.err = !!isErr;
   };
 
+  // Tandai isian yang salah dan hubungkan ke pesannya, lalu pindahkan fokus ke sana. Hanya untuk kesalahan isian, bukan gangguan server.
+  // Tandanya lepas saat isian diubah, atau saat pesannya berganti menjadi bukan kesalahan.
+  A.invalid = function (id, msgId) {
+    var f = $("#" + id), m = $("#" + msgId), was = (f.getAttribute("aria-describedby") || "").split(" ").filter(function (x) { return x && x !== msgId; });
+    if (f._bersih) f._bersih();
+    f.setAttribute("aria-invalid", "true"); f.setAttribute("aria-describedby", was.concat(msgId).join(" "));
+    var clear = function () {
+      f.removeAttribute("aria-invalid"); if (was.length) f.setAttribute("aria-describedby", was.join(" ")); else f.removeAttribute("aria-describedby");
+      ob.disconnect(); f.removeEventListener("input", clear); f.removeEventListener("change", clear); f._bersih = null;
+    };
+    var ob = new MutationObserver(function () { if (!m.classList.contains("error") || !m.textContent) clear(); });
+    ob.observe(m, { attributes: true, attributeFilter: ["class"], childList: true });
+    f.addEventListener("input", clear); f.addEventListener("change", clear); f._bersih = clear;
+    if (!f.disabled) f.focus();
+  };
+
   var storeWarned = false;
   A.store = {
     get: function (k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },

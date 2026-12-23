@@ -413,9 +413,9 @@
   }
   async function loadWms(raw) {
     var st = "gpt-status";
-    view = null; last = null; $("#gpt-list").innerHTML = ""; $("#gpt-filter").hidden = true; manualMode(true);
+    var alamat = false; view = null; last = null; $("#gpt-list").innerHTML = ""; $("#gpt-filter").hidden = true; manualMode(true);
     try {
-      var url = wmsBase(raw);
+      var url = wmsBase(raw); alamat = true;
       svc = { url: url, key: customKey(url), name: "WMS kustom", publisher: new URL(url).hostname, wms: "1.1.1" };
       note(st, "Memuat daftar layer WMS… server bisa lambat, menunggu sampai 60 detik.");
       var j = await discoverWms(url); last = j; svc.wms = j.version;
@@ -424,7 +424,7 @@
       $("#gpt-filter").hidden = false; $("#gpt-manual").hidden = true; renderList(j, "");
     } catch (e) {
       note(st, "Gagal dimuat: " + e.message + ". Layer lain tidak terpengaruh. Bila Anda tahu nama layernya, isi di bawah.", true);
-      $("#gpt-manual").hidden = !svc;
+      $("#gpt-manual").hidden = !svc; if (!alamat) A.invalid("gpt-url", st);
     }
   }
   async function load() {
@@ -446,20 +446,20 @@
     } catch (e) {
       note(st, "Gagal dimuat: " + e.message + ". Layer lain tidak terpengaruh. Anda masih bisa memasukkan nomor layer secara manual di bawah.", true);
       $("#gpt-manual").hidden = false;
-      if (!svc) { try { var u = normalizeUrl($("#gpt-url").value); svc = { url: u, key: customKey(u), name: "Layanan kustom", publisher: (new URL(u)).hostname }; } catch (x) { /* alamat salah */ } }
+      try { var u = normalizeUrl($("#gpt-url").value); if (!svc) svc = { url: u, key: customKey(u), name: "Layanan kustom", publisher: (new URL(u)).hostname }; } catch (x) { A.invalid("gpt-url", st); }
     }
   }
 
   function manual() {
-    if (!svc) { note("gpt-status", "Isi alamat layanan yang valid lebih dulu.", true); return; }
+    if (!svc) { note("gpt-status", "Isi alamat layanan yang valid lebih dulu.", true); A.invalid("gpt-url", "gpt-status"); return; }
     if (svc.wms) {
       var names = $("#gpt-ids").value.split(",").map(function (x) { return x.trim(); }).filter(Boolean).join(",");
-      if (!names) { note("gpt-status", "Isi nama layer WMS, dipisah koma.", true); return; }
+      if (!names) { note("gpt-status", "Isi nama layer WMS, dipisah koma.", true); A.invalid("gpt-ids", "gpt-status"); return; }
       addLayer(svc.key + "_m" + names.replace(/[^\w-]/g, "_"), svc.name + ": " + names, null, { kind: "wms", url: svc.url, layers: names, version: svc.wms, publisher: svc.publisher });
       note("gpt-status", "Layer " + names + " ditampilkan. Bila kosong, nama atau cakupannya mungkin tidak sesuai."); return;
     }
     var ids = $("#gpt-ids").value.split(/[\s,]+/).filter(Boolean).map(Number);
-    if (!ids.length || ids.some(function (n) { return !isFinite(n) || n < 0; })) { note("gpt-status", "Nomor layer harus angka, dipisah koma. Contoh: 0,1", true); return; }
+    if (!ids.length || ids.some(function (n) { return !isFinite(n) || n < 0; })) { note("gpt-status", "Nomor layer harus angka, dipisah koma. Contoh: 0,1", true); A.invalid("gpt-ids", "gpt-status"); return; }
     var key = svc.key + "_m" + ids.join("_");
     addLayer(key, svc.name + ": layer " + ids.join(", "), ids);
     note("gpt-status", "Layer " + ids.join(", ") + " ditampilkan. Bila kosong, nomor atau zoom mungkin tidak sesuai.");
@@ -594,8 +594,8 @@
   async function ovRun() {
     var st = "ov-status", box = $("#ov-result"), r = ovArea(), it = items[$("#ov-layer2").value];
     box.innerHTML = "";
-    if (!r) { note(st, "Pilih area dahulu: batas wilayah di tab Cari (provinsi sampai desa), data impor berisi poligon, atau poligon dari tab Gambar.", true); return; }
-    if (!it || !it.on) { note(st, "Nyalakan satu layer geoportal (peta atau citra) di tab Geodata dahulu.", true); return; }
+    if (!r) { note(st, "Pilih area dahulu: batas wilayah di tab Cari (provinsi sampai desa), data impor berisi poligon, atau poligon dari tab Gambar.", true); A.invalid("ov-area", st); return; }
+    if (!it || !it.on) { note(st, "Nyalakan satu layer geoportal (peta atau citra) di tab Geodata dahulu.", true); A.invalid("ov-layer2", st); return; }
     var btn = $("#ov-run"); btn.disabled = true;
     try {
       var P = L.CRS.EPSG3857, bb = turf.bbox(r.fc), sw = P.project(L.latLng(bb[1], bb[0])), ne = P.project(L.latLng(bb[3], bb[2]));

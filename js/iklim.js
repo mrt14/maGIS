@@ -40,8 +40,8 @@
   async function run() {
     var id = $("#ik-src").value, s = SRC[id], a = +$("#ik-dari").value, b = +$("#ik-sampai").value, box = $("#ik-result"), btn = $("#ik-run"), p = where();
     box.innerHTML = ""; data = null;
-    if (b < a) return note("Tahun akhir harus sama dengan atau sesudah tahun awal.", true);
-    if (b - a + 1 > s.max) return note("Untuk sumber ini pilih paling lama " + s.max + " tahun; layanan gratisnya membatasi permintaan panjang.", true);
+    if (b < a) { note("Tahun akhir harus sama dengan atau sesudah tahun awal.", true); A.invalid("ik-sampai", "ik-status"); return; }
+    if (b - a + 1 > s.max) { note("Untuk sumber ini pilih paling lama " + s.max + " tahun; layanan gratisnya membatasi permintaan panjang.", true); A.invalid("ik-dari", "ik-status"); return; }
     btn.disabled = true; note("Mengambil data iklim…");
     try {
       var rows = await s.get(p, a, b, id); if (!rows.length) throw new Error("tidak ada data di titik dan periode ini");

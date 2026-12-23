@@ -333,7 +333,7 @@
     $("#sk-coord-form").addEventListener("submit", function (e) {
       e.preventDefault();
       try { var c = G.parseCoord($("#sk-coord").value); go(c.lat, c.lon); $("#sk-coord-err").textContent = ""; }
-      catch (err) { $("#sk-coord-err").textContent = err.message; }
+      catch (err) { $("#sk-coord-err").textContent = err.message; A.invalid("sk-coord", "sk-coord-err"); }
     });
     $$radios().forEach(function (r) {
       r.addEventListener("change", function () {

@@ -70,9 +70,9 @@
   function setSt(t, bad) { var s = $("#bps-status"); s.textContent = t; s.classList.toggle("error", !!bad); }
   async function search(q) {
     var my = ++seq, kind = $("#bps-jenis").value, mode = $("#bps-wil").value, D = B.domains(), box = $("#bps-hasil"), forced = mode === "nasional" ? ["0000"] : mode === "peta" ? regionFromMap() : null;
-    if (mode === "peta" && !forced.length) { setSt("Belum ada batas wilayah di peta. Pilih provinsi atau kabupaten/kota di tab Cari dahulu.", true); return; }
+    if (mode === "peta" && !forced.length) { setSt("Belum ada batas wilayah di peta. Pilih provinsi atau kabupaten/kota di tab Cari dahulu.", true); A.invalid("bps-wil", "bps-status"); return; }
     var plan = B.plan(q, forced); box.innerHTML = ""; tables = {};
-    if (!plan.variants.length) { setSt("Tambahkan topiknya, misalnya penduduk miskin atau produksi padi.", true); return; }
+    if (!plan.variants.length) { setSt("Tambahkan topiknya, misalnya penduduk miskin atau produksi padi.", true); A.invalid("bps-q", "bps-status"); return; }
     try { sessionStorage.setItem(QKEY, q); } catch (e) { /* diblokir */ }
     var sites = Object.keys(plan.scope).sort(function (a, b) { return plan.scope[b] - plan.scope[a]; }).slice(0, 6), rows = [], bad = [], fatal = null;
     setSt("Mencari di " + sites.length + " situs BPS…"); $("#bps-cari").disabled = true;
@@ -184,10 +184,10 @@
       key = readKey(); keyUI();
       $("#bps-kunci-form").addEventListener("submit", async function (e) {
         e.preventDefault(); var k = $("#bps-kunci").value.trim(), st = $("#bps-kunci-st"), b = $("#bps-kunci-simpan"); st.classList.remove("error");
-        if (!/^[\w-]{8,200}$/.test(k)) { st.textContent = "Kunci hanya berisi huruf dan angka. Salin ulang dari halaman pengembang BPS."; st.classList.add("error"); return; }
+        if (!/^[\w-]{8,200}$/.test(k)) { st.textContent = "Kunci hanya berisi huruf dan angka. Salin ulang dari halaman pengembang BPS."; st.classList.add("error"); A.invalid("bps-kunci", "bps-kunci-st"); return; }
         b.disabled = true; st.textContent = "Memeriksa kunci ke BPS…";
         try { await api("/api/domain/type/prov/key/{key}", "", k); writeKey(k, $("#bps-ingat").checked); $("#bps-kunci").value = ""; st.textContent = "Kunci diterima BPS."; keyUI(); $("#bps-q").focus(); }
-        catch (x) { st.textContent = "Kunci belum disimpan: " + x.message + "."; st.classList.add("error"); }
+        catch (x) { st.textContent = "Kunci belum disimpan: " + x.message + "."; st.classList.add("error"); if (x.code === "kunci") A.invalid("bps-kunci", "bps-kunci-st"); }
         b.disabled = false;
       });
       $("#bps-kunci-hapus").addEventListener("click", function () { ++seq; writeKey("", false); cache.clear(); $("#bps-hasil").innerHTML = ""; setSt(""); $("#bps-kunci-st").textContent = "Kunci dihapus dari peramban ini."; keyUI(); });

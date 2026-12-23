@@ -19,7 +19,7 @@
   async function run() {
     var id = $("#em-area").value, a = A.geoportal.areas().filter(function (x) { return x.id === id; })[0], box = $("#em-result"), b = $("#em-run");
     box.innerHTML = "";
-    if (!a) { note("Pilih area dahulu: batas wilayah dari tab Cari, data impor berisi poligon, atau poligon dari tab Gambar.", true); return; }
+    if (!a) { note("Pilih area dahulu: batas wilayah dari tab Cari, data impor berisi poligon, atau poligon dari tab Gambar.", true); A.invalid("em-area", "em-status"); return; }
     var src = C.geoportals.filter(function (p) { return p.id === "fao-gambut"; })[0], url = {};
     src.items.forEach(function (l) { url[l.path] = l.url; });
     b.disabled = true; note("Membaca data emisi FAO di dalam area…");

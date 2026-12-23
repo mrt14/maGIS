@@ -80,7 +80,7 @@
       "<button type='button' class='lp-more' title='Rincian layer' aria-expanded='false'><span aria-hidden='true'>⋮</span></button></div>" +
       "<div class='lp-op'><input type='range' min='0.1' max='1' step='0.05'><output class='meta'></output></div>" +
       "<p class='meta lp-status'></p>" +
-      "<div class='lp-body' hidden><p class='meta lp-info'></p><div class='lp-act'><button type='button' class='linkish meta lp-zoom'>Zoom ke layer</button><button type='button' class='linkish meta lp-calc' hidden>Hitung luas</button><button type='button' class='linkish meta lp-off'>Matikan layer</button></div></div>";
+      "<div class='lp-body' hidden><p class='meta lp-info'></p><div class='lp-act'><button type='button' class='small lp-up'>Naikkan</button><button type='button' class='small lp-down'>Turunkan</button></div><div class='lp-act'><button type='button' class='linkish meta lp-zoom'>Zoom ke layer</button><button type='button' class='linkish meta lp-calc' hidden>Hitung luas</button><button type='button' class='linkish meta lp-off'>Matikan layer</button></div></div>";
     var cur = function () { return list().filter(function (e) { return e.id === id; })[0]; };
     var range = li.querySelector("input[type=range]"); range.value = s.opacity;
     range.addEventListener("change", function () { if (A.proyek) A.proyek.changed(); });
@@ -90,6 +90,10 @@
     li.querySelector(".lp-off").addEventListener("click", function () { var e = cur(); if (e && e.off) e.off(); refresh(); });
     li.querySelector(".lp-zoom").addEventListener("click", function () { var e = cur(); if (e) zoomTo(e); });
     li.querySelector(".lp-calc").addEventListener("click", function () { var e = cur(); if (e && e.calc) e.calc(); });
+    [["up", -1], ["down", 1]].forEach(function (x) {
+      var b = li.querySelector(".lp-" + x[0]);
+      b.addEventListener("click", function () { step(id, x[1]); (b.disabled ? li.querySelector(x[1] < 0 ? ".lp-down" : ".lp-up") : b).focus(); });
+    });
     grip(li, id);
     return li;
   }
@@ -111,6 +115,8 @@
       if (legends.children[i] !== leg) legends.insertBefore(leg, legends.children[i] || null);
       q(".lp-name").textContent = e.label || e.name; q(".lp-name").title = e.name; q(".lp-info").textContent = e.info || "";
       q(".lp-grip").setAttribute("aria-label", "Urutan " + e.name + ", posisi " + (i + 1) + " dari " + n + ". Panah atas atau bawah untuk memindahkan.");
+      q(".lp-up").disabled = i === 0; q(".lp-down").disabled = i === n - 1;
+      q(".lp-up").setAttribute("aria-label", "Naikkan " + e.name); q(".lp-down").setAttribute("aria-label", "Turunkan " + e.name);
       q(".lp-eye").checked = !s.hidden; q(".lp-eye").setAttribute("aria-label", "Tampilkan " + e.name);
       q(".lp-more").setAttribute("aria-label", "Rincian " + e.name); q(".lp-more").setAttribute("aria-expanded", String(s.open));
       q(".lp-off").hidden = !e.off; q(".lp-off").setAttribute("aria-label", "Matikan " + e.name);
@@ -143,11 +149,15 @@
     var i = order.indexOf(id); to = Math.max(0, Math.min(order.length - 1, to)); if (i < 0 || i === to) return;
     order.splice(i, 1); order.splice(to, 0, id); render();
   }
+  function step(id, d) {
+    var i = order.indexOf(id); move(id, i + d); if (order.indexOf(id) === i) return;
+    var e = list().filter(function (x) { return x.id === id; })[0]; A.say(A.t(e.label || e.name) + ": " + A.t("posisi") + " " + (order.indexOf(id) + 1) + " " + A.t("dari") + " " + order.length + ".");
+  }
   function grip(li, id) {
     var g = li.querySelector(".lp-grip"), on = false;
     g.addEventListener("keydown", function (e) {
       var d = e.key === "ArrowUp" ? -1 : e.key === "ArrowDown" ? 1 : 0; if (!d) return;
-      e.preventDefault(); move(id, order.indexOf(id) + d); g.focus();
+      e.preventDefault(); step(id, d); g.focus();
     });
     // Kejadian gerak dipasang di dokumen: baris berpindah tempat saat digeser, jadi penangkapan pointer pada tombol akan lepas.
     var onMove = function (e) {

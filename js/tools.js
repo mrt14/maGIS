@@ -371,15 +371,16 @@
     return acc;
   }
 
+  function salah(id, msg) { var e = new Error(msg); e.field = id; return e; }
   async function runGP() {
     var op = $("#gp-op").value, st = $("#gp-status"), A_ = fcOf($("#gp-a").value), B_ = fcOf($("#gp-b").value);
     var dist = parseFloat($("#gp-dist").value), needB = /^(union|intersect|erase|merge)$/.test(op), stat = { skipped: 0, notPoly: 0 };
     st.className = "meta";
     try {
-      if (!A_) throw new Error("pilih Data A lebih dulu");
-      if (needB && !B_) throw new Error("operasi ini butuh Data B");
-      if (needB && B_ && A_.id === B_.id && op !== "merge") throw new Error("Data A dan B sama; pilih data lain");
-      if (op === "buffer" && !(dist > 0)) throw new Error("jarak harus lebih dari nol");
+      if (!A_) throw salah("gp-a", "pilih Data A lebih dulu");
+      if (needB && !B_) throw salah("gp-b", "operasi ini butuh Data B");
+      if (needB && B_ && A_.id === B_.id && op !== "merge") throw salah("gp-b", "Data A dan B sama; pilih data lain");
+      if (op === "buffer" && !(dist > 0)) throw salah("gp-dist", "jarak harus lebih dari nol");
       st.textContent = "Memproses…"; await A.sleep(30);
       var out = [], polysA = A_.fc.features.filter(isPoly), name, params = { operasi: op, A: A_.name };
       if (op === "buffer") {
@@ -389,10 +390,10 @@
         out = A_.fc.features.concat(B_.fc.features); name = "Kumpulan " + A_.name + " dan " + B_.name; params.B = B_.name;
       } else {
         stat.notPoly = A_.fc.features.length - polysA.length;
-        if (!polysA.length) throw new Error("Data A tidak berisi poligon");
+        if (!polysA.length) throw salah("gp-a", "Data A tidak berisi poligon");
         if (op === "dissolve") { var d = unionAll(polysA, stat); if (d) { d.properties = {}; out = [d]; } name = "Leburan " + A_.name; }
         else {
-          var polysB = B_.fc.features.filter(isPoly); if (!polysB.length) throw new Error("Data B tidak berisi poligon");
+          var polysB = B_.fc.features.filter(isPoly); if (!polysB.length) throw salah("gp-b", "Data B tidak berisi poligon");
           params.B = B_.name;
           if (op === "union") { var u = unionAll(polysA.concat(polysB), stat); if (u) { u.properties = {}; out = [u]; } name = "Gabungan " + A_.name + " dan " + B_.name; }
           else {
@@ -412,7 +413,7 @@
       addSource(name, fc2(out), "geoproses", params);
       st.textContent = "Selesai: " + out.length + " objek di data baru “" + name + "”. Data asal tidak diubah." +
         (stat.skipped ? " " + stat.skipped + " objek dilewati (geometri bermasalah)." : "") + (stat.notPoly ? " " + stat.notPoly + " objek bukan poligon diabaikan." : "");
-    } catch (e) { st.className = "meta error"; st.textContent = "Gagal: " + e.message + ". Data lain tidak terpengaruh."; }
+    } catch (e) { st.className = "meta error"; st.textContent = "Gagal: " + e.message + ". Data lain tidak terpengaruh."; if (e.field) A.invalid(e.field, "gp-status"); }
   }
   // Keterangan mengikuti yang dikerjakan runGP: union dan dissolve menghasilkan satu objek tanpa atribut.
   var GP_INFO = {
@@ -445,7 +446,7 @@
     }
     $("#cv-parse").addEventListener("click", function () {
       try { var c = G.parseCoord($("#cv-input").value); show(c); A.log("konversi", "Koordinat " + c.format + " dikonversi", { lat: c.lat.toFixed(6), lon: c.lon.toFixed(6) }); }
-      catch (e) { out.hidden = false; out.className = "card error"; out.textContent = "Gagal: " + e.message; go.disabled = true; }
+      catch (e) { out.hidden = false; out.className = "card error"; out.textContent = "Gagal: " + e.message; go.disabled = true; A.invalid("cv-input", "cv-out"); }
     });
     $("#cv-input").addEventListener("keydown", function (e) { if (e.key === "Enter") $("#cv-parse").click(); });
     $("#cv-from-center").addEventListener("click", function () {

@@ -166,7 +166,7 @@
   async function runProfile() {
     var id = $("#dp-line").value, ln = A.tools.lines().filter(function (x) { return x.id === id; })[0], box = $("#dp-result"), b = $("#dp-run");
     box.innerHTML = ""; clearPin(); prof = null;
-    if (!ln) { note("dp-status", "Gambar garis dahulu, atau impor berkas yang berisi garis.", true); return; }
+    if (!ln) { note("dp-status", "Gambar garis dahulu, atau impor berkas yang berisi garis.", true); A.invalid("dp-line", "dp-status"); return; }
     var gem = isGem(); b.disabled = true; note("dp-status", "Membaca ketinggian di sepanjang garis…");
     try {
       var len = G.lineLength(ln.coords); if (!(len >= 60)) throw new Error("garis terlalu pendek untuk data 30 m (minimal 60 m)");
@@ -224,7 +224,7 @@
   async function runStats() {
     var id = $("#ds-area").value, a = A.geoportal.areas().filter(function (x) { return x.id === id; })[0], box = $("#ds-result"), b = $("#ds-run");
     box.innerHTML = "";
-    if (!a) { note("ds-status", "Pilih area dahulu: batas wilayah dari tab Cari, data impor berisi poligon, atau poligon dari tab Gambar.", true); return; }
+    if (!a) { note("ds-status", "Pilih area dahulu: batas wilayah dari tab Cari, data impor berisi poligon, atau poligon dari tab Gambar.", true); A.invalid("ds-area", "ds-status"); return; }
     var gem = isGem(); b.disabled = true; note("ds-status", "Membaca ketinggian di dalam area…");
     try {
       if (gem) { var g = await gemTally(a.fc); if (g.res.n < 20) throw new Error("area terlalu kecil untuk data 30 m (minimal sekitar 3 ha)"); if (!g.res.land) throw new Error("tidak ada data GEM-15 di area ini; coba SRTM"); showStats(box, a, g.res, g.slope, g.cell, true); return; }
