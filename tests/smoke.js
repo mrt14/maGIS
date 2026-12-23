@@ -150,7 +150,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok(await p.evaluate(() => localStorage.getItem("magis.disclaimer")) === '"v1"', "persetujuan tersimpan");
 
   console.log("Menu di header");
-  ok(await p.evaluate(() => document.querySelector("#topbar #nav") !== null && document.querySelectorAll("#nav [role=tab]").length === 7 && !document.getElementById("t-layer")), "tujuh menu berada di header; tab Layer sudah dihapus");
+  ok(await p.evaluate(() => document.querySelector("#topbar #nav") !== null && document.querySelectorAll("#nav [role=tab]").length === 8 && !document.getElementById("t-layer")), "delapan menu berada di header; tab Layer sudah dihapus");
   ok(!(await p.locator("#panel").isVisible()), "panel tertutup di awal; peta penuh");
   await p.click("#t-geodata");
   ok(await p.locator("#panel").isVisible() && /Geodata/.test(await p.locator("#panel-title").innerText()) && await p.getAttribute("#t-geodata", "aria-selected") === "true", "klik menu membuka panel di sisi kiri dengan isi menu itu");
@@ -902,7 +902,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   const box = await mp.locator("#panel").boundingBox();
   const ruang = await mp.evaluate(() => innerHeight - document.getElementById("topbar").offsetHeight - document.getElementById("statusbar").offsetHeight);
   ok(Math.abs(box.height / ruang - 0.55) < 0.02, "panel menjadi lembar bawah setinggi 55% ruang peta");
-  ok(await mp.evaluate(() => [...document.querySelectorAll("#nav [role=tab]")].every(b => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && b.scrollWidth <= b.clientWidth + 1; })), "ketujuh menu terlihat utuh di 360 px");
+  ok(await mp.evaluate(() => [...document.querySelectorAll("#nav [role=tab]")].every(b => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && b.scrollWidth <= b.clientWidth + 1; })), "kedelapan menu terlihat utuh di 360 px");
   const tinggi = async () => { await mp.waitForTimeout(280); return (await mp.locator("#panel").boundingBox()).height / ruang; };
   const seret = async dy => { const h = await mp.locator("#panel-title").boundingBox(); await mp.mouse.move(120, h.y + 8); await mp.mouse.down(); await mp.mouse.move(120, h.y + 8 + dy, { steps: 5 }); await mp.mouse.up(); };
   await seret(-ruang * 0.4); ok(Math.abs(await tinggi() - 1) < 0.02, "lembar diseret ke atas menjadi penuh");
@@ -914,6 +914,8 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok(await mp.evaluate(() => document.documentElement.scrollWidth <= 360), "tanpa gulir horizontal di 360 px");
   await mp.click(".lang [data-lang=en]"); await mp.waitForFunction(() => document.documentElement.lang === "en" && window.App && App.map);
   ok(await mp.evaluate(() => document.documentElement.scrollWidth <= 360 && [...document.querySelectorAll("#nav [role=tab], .lang button, #btn-locate")].every(b => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && b.scrollWidth <= b.clientWidth + 1; })), "menu dan tombol bahasa Inggris muat di 360 px");
+  const sempit = []; for (const w of [821, 900, 1000, 1099, 1100, 1279, 1280]) { await mp.setViewportSize({ width: w, height: 740 }); await mp.waitForTimeout(50); if (!await mp.evaluate(() => { const n = document.getElementById("nav"), l = document.querySelector(".lang").getBoundingClientRect().left; return n.scrollWidth <= n.clientWidth && n.getBoundingClientRect().right <= l && document.getElementById("btn-locate").getBoundingClientRect().right <= innerWidth; })) sempit.push(w); }
+  ok(!sempit.length, "delapan menu berbahasa Inggris terlihat utuh di lebar tablet dan laptop" + (sempit.length ? ": gagal di " + sempit.join(", ") : "")); await mp.setViewportSize({ width: 360, height: 740 });
   await mp.screenshot({ path: process.env.SHOT_MOBILE || path.join(tmp, "mobile.png") });
 
   await p.screenshot({ path: process.env.SHOT_DESKTOP || path.join(tmp, "desktop.png") });

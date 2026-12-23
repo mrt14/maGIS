@@ -1,0 +1,53 @@
+/* Uji asap tab Data BPS dengan WebAPI BPS tiruan. Dipisah dari smoke.js supaya bisa dijalankan bersamaan. */
+"use strict";
+const { chromium } = require("playwright"), http = require("http"), fs = require("fs"), path = require("path"), root = path.join(__dirname, ".."), jsErrors = []; let fail = 0;
+const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fail++; };
+const MIME = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml" };
+const server = http.createServer((q, r) => fs.readFile(path.join(root, decodeURIComponent(q.url.split("?")[0])), (e, d) => { r.writeHead(e ? 404 : 200, { "content-type": MIME[path.extname(q.url.split("?")[0])] || "application/octet-stream" }); r.end(e ? "" : d); }));
+(async () => {
+  await new Promise(k => server.listen(0, k)); const base = "http://localhost:" + server.address().port + "/", b = await chromium.launch();
+  console.log("Data BPS");
+  const KUNCI = "kunciuji1234567890", bps = require("./bps.js")(KUNCI), dc = await b.newContext({ viewport: { width: 1280, height: 800 }, acceptDownloads: true }), dp = await dc.newPage(); dp.setDefaultTimeout(15000);
+  dp.on("pageerror", e => jsErrors.push("bps: " + e.message)); await dp.addInitScript(() => { localStorage.setItem("magis.disclaimer", '"v1"'); const d = Date.now.bind(Date); window.__maju = 0; Date.now = () => d() + window.__maju; });
+  await dp.route(/^https?:\/\/(?!localhost)/, r => { const u = r.request().url(); if (!/^https:\/\/webapi\.bps\.go\.id\//.test(u)) return r.abort(); const [s, j] = bps.jawab(u); return r.fulfill({ status: s, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(j) }); });
+  const bpsMuat = async () => { await dp.goto(base + "index.html#-7.2/107.9/9/esri-gray"); await dp.waitForFunction(() => window.App && App.map); if (!(await dp.locator("#tab-bps").isVisible())) await dp.click("#t-bps"); };
+  const bpsCari = async q => { await dp.evaluate(() => { window.__maju += 61000; }); await dp.fill("#bps-q", q); await dp.click("#bps-cari"); await dp.waitForFunction(() => !/Mencari|Searching|Menunggu|Waiting/.test(document.getElementById("bps-status").textContent) && document.getElementById("bps-status").textContent); };
+  await bpsMuat();
+  ok(bps.urls.length === 0 && await dp.locator("#bps-cari").isDisabled() && await dp.locator("#bps-kunci").isVisible() && /Layanan ini menggunakan API Badan Pusat Statistik \(BPS\)\./.test(await dp.locator("#tab-bps").innerText()), "tanpa kunci: isian kunci terbuka, tidak ada permintaan ke BPS, atribusi wajib tampil");
+  await dp.fill("#bps-kunci", "kuncisalah99"); await dp.click("#bps-kunci-simpan"); await dp.waitForSelector("#bps-kunci-st.error");
+  const tolak = await dp.locator("#bps-kunci-st").innerText(); ok(/ditolak BPS/.test(tolak) && !/kuncisalah99/.test(tolak) && await dp.evaluate(() => !sessionStorage.getItem("magis.bps") && !localStorage.getItem("magis.bps")), "kunci salah ditolak, tidak disimpan, dan tidak tampil di pesan");
+  await dp.fill("#bps-kunci", KUNCI); await dp.click("#bps-kunci-simpan"); await dp.waitForFunction(() => !document.getElementById("bps-cari").disabled);
+  ok(await dp.evaluate(k => sessionStorage.getItem("magis.bps") === k && !localStorage.getItem("magis.bps") && document.getElementById("bps-kunci").value === "", KUNCI), "kunci benar hanya disimpan untuk sesi ini bila tidak diminta diingat");
+  await bpsCari("jumlah penduduk miskin kabupaten garut");
+  const bh = await dp.locator(".bps-row").allInnerTexts(); ok(/Kabupaten Garut/.test(bh[0]) && bh.some(t => /Jawa Barat/.test(t)) && bh.some(t => /· Indonesia/.test(t)) && !bh.some(t => /Mangga/.test(t)), "hasil dari situs kabupaten, provinsi, dan nasional; kabupaten di atas");
+  const baris = t => dp.locator(".bps-row", { hasText: t }).first();
+  await baris("(Ribu Jiwa)").locator("summary").click(); await baris("(Ribu Jiwa)").locator("table").waitFor();
+  ok(/^Garut\s+252\.56$/.test((await baris("(Ribu Jiwa)").locator("tbody tr").first().innerText()).trim()) && await baris("(Ribu Jiwa)").locator("tr.bps-hi").count() === 1, "tabel dinamis: angka asli, baris wilayah yang dicari disorot di atas");
+  await baris("(Ribu Jiwa)").locator("select").selectOption("124"); await dp.waitForFunction(() => /257\.4/.test(document.getElementById("bps-list").textContent)); ok(true, "ganti periode memuat ulang tabel");
+  const [bd] = await Promise.all([dp.waitForEvent("download"), baris("(Ribu Jiwa)").locator("[data-a=csv]").click()]), bcsv = fs.readFileSync(await bd.path(), "utf8");
+  ok(/Garut,257\.4/.test(bcsv) && /Satuan,Ribu Jiwa/.test(bcsv) && /Badan Pusat Statistik Provinsi Jawa Barat/.test(bcsv) && !bcsv.includes(KUNCI), "CSV memuat angka, satuan, dan sumber, tanpa kunci");
+  await baris("2002-2016").locator("summary").click(); await baris("2002-2016").locator("table").waitFor();
+  const bs = await baris("2002-2016").innerText(); ok(/data lama/.test(bs) && /5\. Garut\s+325,67\s+298,52/.test(bs) && !/\[1\]/.test(bs) && await dp.locator("#tab-bps img").count() === 0, "tabel arsip dibaca sebagai teks, HTML dari BPS tidak dijalankan");
+  bps.simdasiRusak = true; await baris("Garis Kemiskinan").locator("summary").click(); await baris("Garis Kemiskinan").locator(".error").waitFor();
+  ok(/Dalam Angka BPS sedang bermasalah/.test(await baris("Garis Kemiskinan").innerText()), "halaman galat Dalam Angka dilaporkan apa adanya, bukan tabel kosong");
+  bps.simdasiRusak = false; await baris("Garis Kemiskinan").locator("button").click(); await baris("Garis Kemiskinan").locator("table").waitFor(); ok(/252,56/.test(await baris("Garis Kemiskinan").innerText()), "coba lagi berhasil setelah layanan pulih");
+  await dp.evaluate(() => { App.region = { name: "Bandung", level: "kab" }; const s = document.getElementById("reg-kab"); s.innerHTML = "<option>Garut</option>"; s.value = "Garut"; }); await dp.selectOption("#bps-wil", "peta"); await bpsCari("penduduk miskin");
+  ok(/Wilayah: Kabupaten Garut/.test(await dp.locator("#bps-hasil").innerText()), "wilayah bisa diambil dari batas di peta");
+  await dp.selectOption("#bps-wil", "auto"); await dp.selectOption("#bps-jenis", "brs"); await bpsCari("penduduk miskin 2026");
+  ok(await dp.locator(".bps-row a").first().getAttribute("href") === "https://www.bps.go.id/id/pressrelease/2026/07/25/167857/persentase-penduduk-miskin-maret-2026-turun.html", "berita statistik menaut ke situs BPS");
+  await dp.selectOption("#bps-jenis", "tabel"); await bpsCari("harga bitcoin"); ok(/Tidak ada hasil/.test(await dp.locator("#bps-status").innerText()), "tanpa hasil diberi tahu");
+  bps.batas = true; await bpsCari("penduduk miskin papua"); ok(/belum lengkap: Papua\. Alasannya: BPS membatasi jumlah permintaan/.test(await dp.locator("#bps-hasil").innerText()), "satu situs kena batas: hasil lain tetap tampil, yang gagal dan alasannya disebut");
+  await bpsCari("upah buruh"); ok(/Pencarian gagal: BPS membatasi/.test(await dp.locator("#bps-status").innerText()), "semua situs kena batas: pencarian disebut gagal, bukan kosong"); bps.batas = false;
+  ok(await dp.evaluate(k => !document.documentElement.outerHTML.includes(k) && !(localStorage.getItem("magis.log") || "").includes(k) && !JSON.stringify(Object.entries(localStorage)).includes(k), KUNCI), "kunci tidak pernah muncul di halaman, riwayat, atau penyimpanan tetap");
+  await dp.evaluate(() => { window.__maju += 61000; }); const n0 = bps.urls.length; for (const q of ["penduduk miskin aceh", "penduduk miskin riau", "penduduk miskin jambi", "penduduk miskin bali", "penduduk miskin banten", "penduduk miskin maluku", "penduduk miskin bengkulu", "penduduk miskin lampung", "penduduk miskin gorontalo", "penduduk miskin jatim"]) { if (await dp.locator("#bps-cari").isDisabled()) break; await dp.fill("#bps-q", q); await dp.click("#bps-cari"); await dp.waitForFunction(() => !/Mencari/.test(document.getElementById("bps-status").textContent)); }
+  ok(bps.urls.length - n0 === 18 && /Menunggu giliran, sekitar \d+ detik/.test(await dp.locator("#bps-status").innerText()), "paling banyak 18 permintaan per menit, sisanya menunggu dan diberi tahu");
+  // Halaman dimuat ulang saat bahasa diganti, jadi hitungan jatah permintaan mulai lagi dari nol.
+  await dp.click(".lang [data-lang=en]"); await dp.waitForFunction(() => document.documentElement.lang === "en" && window.App && App.map && !document.getElementById("bps-cari").disabled); if (!(await dp.locator("#tab-bps").isVisible())) await dp.click("#t-bps");
+  await dp.evaluate(() => { document.getElementById("fold-bps-kunci").open = true; }); await bpsCari("penduduk miskin kabupaten garut"); await baris("(Ribu Jiwa)").locator("summary").click(); await baris("(Ribu Jiwa)").locator("table").waitFor();
+  const sP = await dp.evaluate(() => { const re = /\b(dan|yang|tidak|dari|untuk|atau|bukan|dengan|belum|pada|dalam|gagal|memuat|tanpa|sampai|sumber|pilih|hasil|kunci|wilayah|satuan|periode)\b/i, out = [], w = document.createTreeWalker(document.getElementById("tab-bps"), NodeFilter.SHOW_TEXT); while (w.nextNode()) { const n = w.currentNode; if (!n.parentElement.closest("[translate=no],#bps-contoh") && !/^Daerah Dalam Angka \(yearbook\)$/.test(n.nodeValue.trim()) && re.test(n.nodeValue)) out.push(n.nodeValue.trim()); } return out; });
+  ok(!sP.length, "tab Data BPS berbahasa Inggris tanpa sisa teks Indonesia" + (sP.length ? ": " + sP.join(" | ") : ""));
+  await dp.click("#bps-kunci-hapus"); ok(await dp.locator("#bps-cari").isDisabled() && await dp.evaluate(() => !sessionStorage.getItem("magis.bps")), "kunci bisa dihapus");
+  await dc.close();
+  console.log("Galat JS tak tertangkap:", jsErrors.length ? jsErrors.join(" | ") : "tidak ada"); if (jsErrors.length) fail++;
+  await b.close(); server.close(); console.log(fail ? fail + " pemeriksaan GAGAL" : "Semua pemeriksaan lulus (dengan layanan tiruan)"); process.exit(fail ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(2); });

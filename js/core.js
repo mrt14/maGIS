@@ -1021,7 +1021,7 @@
     G.setProj(window.proj4);
     initTabs(); initMap(); initLocate(); initSearch(); initRegions(); initFavs();
     buildBaseUI(); A.layers.init(); A.layers.provide(monitorEntries); buildLayerUI(); buildInfo(); initResearch(); initPrint();
-    A.context.init(); A.tools.init(); A.geoportal.init(); A.dem.init();
+    A.context.init(); A.tools.init(); A.geoportal.init(); A.dem.init(); A.bps.init();
     initHome();
     A.showTab("cari", { open: false });
     resume(); initDisclaimer(); runTask();

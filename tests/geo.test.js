@@ -414,3 +414,40 @@ test("Allen Coral Atlas: warna kelas unik dan sama banyak dengan katalog datanya
   const p = muatI18n().C.geoportals.find(x => x.id === "aca"); assert.strictEqual(p.items.map(l => l.keys.length).join(), "6,11");
   p.items.forEach(l => { [0, 1, 2].forEach(i => assert.strictEqual(new Set(l.keys.map(k => k[i])).size, l.keys.length)); assert.ok(l.zoom >= 12, "zoom lebih jauh berukuran jutaan bita"); });
 });
+
+const B = require("../js/bpsinti.js");
+test("BPS: wilayah dikenali, alias terpanjang menang, kata rancu bukan wilayah", () => {
+  const w = q => B.findRegions(q); assert.strictEqual(Object.keys(B.domains()).length, 549);
+  assert.deepStrictEqual(w("penduduk miskin kabupaten garut"), ["3205"]); assert.deepStrictEqual(w("penduduk kota bandung"), ["3273"]); assert.deepStrictEqual(w("penduduk bandung").sort(), ["3204", "3273"]);
+  assert.deepStrictEqual(w("penduduk miskin Papua Barat"), ["9100"]); assert.deepStrictEqual(w("NTP kepulauan riau"), ["2100"]); assert.deepStrictEqual(w("produksi batu bara kaltim"), ["6400"]); assert.deepStrictEqual(w("wisatawan kota batu"), ["3579"]);
+  assert.deepStrictEqual(B.scope(["3205"]), { 3205: 1, 3200: 0.85, "0000": 0.7 }); assert.deepStrictEqual(B.scope([]), { "0000": 1 });
+});
+test("BPS: periode dibaca, tahun dasar dan nama sensus tidak dihitung", () => {
+  const p = t => { const f = B.periods(t); return [f.m, f.q, f.y]; };
+  assert.deepStrictEqual(p("Pertumbuhan Ekonomi Triwulan II-2025"), [[], [2], [2025]]); assert.deepStrictEqual(p("Desember2024"), [[12], [], [2024]]); assert.deepStrictEqual(p("Januari - Maret 2025"), [[1, 2, 3], [], [2025]]);
+  assert.deepStrictEqual(p("Inflasi 2020-2023")[2], [2020, 2021, 2022, 2023]); assert.deepStrictEqual(p("[Seri 2010] PDRB (2018=100) SP2020 Harga Konstan 2010")[2], []); assert.deepStrictEqual(p("Inflasi (Q to Q)")[1], []);
+  const ask = B.periods("BRS Januari 2025"); assert.ok(B.factor(ask, B.periods("Januari 2025")) > 1 && B.factor(ask, B.periods("Juli 2025")) < 1 && B.factor(ask, B.periods("TPT menurut Provinsi")) === 1);
+});
+test("BPS: istilah sehari-hari dipadankan dan varian kata kunci mengecil", () => {
+  const v = q => B.plan(q).variants.map(x => x.join(" "));
+  assert.deepStrictEqual(v("TPT per provinsi 2025").slice(0, 2), ["tingkat pengangguran terbuka", "tpt"]); assert.ok(v("produksi cabai jabar").includes("tanaman sayuran")); assert.deepStrictEqual(v("tingkat pengangguran terbuka jabar")[0], "tingkat pengangguran terbuka");
+  assert.deepStrictEqual(v("di kabupaten garut 2025"), []); assert.deepStrictEqual(B.plan("penduduk garut", ["0000"]).regions, ["0000"]); assert.ok(!/garut/.test(B.plan("penduduk garut", ["0000"]).text));
+});
+test("BPS: peringkat mendahulukan daerah dan periode yang cocok; tautan luar ditolak", () => {
+  const api = require("./bps.js")("k"), P = B.plan("jumlah penduduk miskin garut"), get = u => api.jawab("https://webapi.bps.go.id/v1" + u)[1];
+  const rows = B.fromSearch(get("/searching/content/domain/3200/model/tablestatistic/key/k?keyword=penduduk+miskin"), "3200").concat(B.fromSimdasi(get("/api/interoperabilitas/datasource/simdasi/id/23/wilayah/3205000/key/k"), "3205"), B.fromSearch(get("/searching/content/domain/0000/model/tablestatistic/key/k?keyword=miskin"), "0000"));
+  const h = B.rank(rows.concat(rows), P, 2026); assert.strictEqual(h[0].domain, "3205"); assert.strictEqual(new Set(h.map(r => r.id)).size, h.length); assert.ok(!h.some(r => /Mangga/.test(r.title)));
+  assert.ok(h.findIndex(r => r.src === "83") < h.findIndex(r => r.src === "121"), "tabel lama turun"); assert.strictEqual(h.find(r => r.src === "83").title, "Jumlah Penduduk Miskin Menurut Kabupaten/Kota & Kota (Ribu Jiwa)");
+  assert.strictEqual(h.find(r => r.src === "99").url, null); assert.strictEqual(B.safeUrl("https://bps.go.id.jahat.com/x"), null); assert.strictEqual(B.safeUrl("javascript:alert(1)//.bps.go.id/"), null);
+  assert.ok(B.coverage(P, h[0]) === 1 || B.coverage(P, h[0]) > 0.9); assert.ok(B.coverage(B.plan("harga bitcoin"), h[0]) < 0.3);
+});
+test("BPS: isi tabel persis seperti dari BPS, nol dan kosong dibedakan, galat Dalam Angka dikenali", () => {
+  const api = require("./bps.js")("k"), get = u => api.jawab("https://webapi.bps.go.id/v1" + u)[1];
+  const t = B.dynTable(get("/api/list/model/data/domain/3200/var/83/th/125/key/k"), "125", []); assert.deepStrictEqual(t.columns, ["Maret"]); assert.deepStrictEqual(t.rows.map(r => r.values[0]), ["401.86", "252.56", "0"]); assert.strictEqual(t.note, "Sumber: Susenas");
+  const s = B.simTable(get("/api/interoperabilitas/datasource/simdasi/id/25/wilayah/3205000/tahun/2025/id_tabel/x/key/k"), 2025, [2024, 2025]); assert.deepStrictEqual(s.rows[0].values, ["252,56", null]); assert.strictEqual(s.note, "Catatan"); assert.strictEqual(s.periods[0].id, "2025");
+  assert.throws(() => B.simTable(["<html>SIMDASI - Error</html>"], 2025, [2025]), /sedang bermasalah/); assert.throws(() => B.dynTable({ "data-availability": "list-not-available" }, "1", []), /tidak memberi data/);
+  const a = B.statTable([["Judul tabel yang cukup panjang sekali", "", ""], ["Wilayah", "2015", "2016"], ["[1]", "[2]", "[3]"], ["5. Garut", "325,67", "-"], ["Sumber: BPS, Susenas, catatan panjang", "", ""]], { title: "T" });
+  assert.deepStrictEqual(a.columns, ["2015", "2016"]); assert.deepStrictEqual(a.rows, [{ label: "5. Garut", values: ["325,67", "-"] }]); assert.match(a.note, /^Sumber/);
+  assert.ok(B.isRegionRow("23. Kota Bandung", ["3273"]) && !B.isRegionRow("Bandung", ["3273"]) && B.isRegionRow("JAWA BARAT", ["3200"]));
+  const csv = B.toCSV({ columns: ["a,b"], rows: [{ label: "=HYPERLINK(1)", values: ["-", "-5,2", null] }] }, [["Judul", "x"]]); assert.ok(csv.includes('"a,b"') && csv.includes("'=HYPERLINK(1),-,\"-5,2\","));
+});
