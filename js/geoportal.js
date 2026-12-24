@@ -28,7 +28,7 @@
     getTileUrl: function (c) {
       var b = this._tileCoordsToBounds(c), crs = this._map.options.crs, sw = crs.project(b.getSouthWest()), ne = crs.project(b.getNorthEast());
       var q = { bbox: [sw.x, sw.y, ne.x, ne.y].join(","), bboxSR: 3857, imageSR: 3857, size: "256,256", format: this.time ? "png32" : "png", transparent: "true", f: "image" }; // tutupan lahan: png biasa berlatar hitam
-      if (this._fn) q.renderingRule = JSON.stringify({ rasterFunction: this._fn });
+      if (this._fn) q.renderingRule = JSON.stringify(typeof this._fn === "string" ? { rasterFunction: this._fn } : this._fn);
       if (this.time) q.time = this.time;
       return this._svc + "/exportImage?" + A.qs(q);
     }
@@ -261,7 +261,7 @@
     return "<div class='gl-legend'><div class='gl-ramp' style='background:linear-gradient(to right," + pal.join(",") + ")'></div>" +
       "<div class='gl-ticks'><span>0</span><span>0,33</span><span>0,67</span><span>1</span></div>" +
       "<div class='gl-classes'><span>Rendah</span><span>Sedang</span><span>Tinggi</span></div>" +
-      "<p class='meta'>Indeks bahaya. Warna dibaca maGIS dari gambar server BNPB, bukan legenda resmi.</p></div>";
+      "<p class='meta'>" + (p.indeks === "risiko" ? "Indeks risiko. " : "Indeks bahaya. ") + (l.warna ? "Server BNPB tidak menyediakan warna untuk layer ini; warnanya dari maGIS." : "Warna dibaca maGIS dari gambar server BNPB, bukan legenda resmi.") + "</p></div>";
   }
 
   // Satu baris layer dari daftar tetap. Dipakai oleh daftar per sumber dan oleh pencarian lintas sumber.
@@ -277,7 +277,7 @@
     // Legenda tampil di Layer aktif, di samping petanya, bukan di daftar ini.
     var fillLegend = function (box) { box.innerHTML = legendHTML(p, l); if (p.type === "map") fillServerLegend(box.firstChild, url, l.name, l.legend || l.layers); };
     // v: periode terpilih untuk layer berwaktu, kosong untuk layer lain.
-    var add = function (v) { addLayer(k, p.short + ": " + l.name + (v ? " · " + periodName(v) : ""), l.layers || null, { kind: p.type === "gibs" ? "gibs" : p.type === "map" ? "map" : p.type === "xyz" ? "xyz" : p.type === "view" ? "view" : p.type === "vektor" ? "vektor" : p.type === "raster" ? "raster" : "image", url: v && p.type === "gibs" ? C.gibs + l.path + "/default/" + (v.length === 4 ? v + "-01" : v) + "-01/GoogleMapsCompatible_Level" + l.level + "/{z}/{y}/{x}.png" : url, level: l.level, classes: p.type === "image" && l.keys ? l.keys : null, time: v && p.type === "image" ? Date.UTC(+v, 0, 1) + "," + Date.UTC(+v, 11, 31) : null, vektor: p.type === "vektor" ? vektorOf(l) : null, raster: p.type === "raster" ? rasterOf(l, v) : null, fn: l.fn, tile: l.tile, legend: p.type === "raster" ? null : l.legend || null, fillLegend: fillLegend, label: x.label + (v ? " · " + periodName(v) : ""), info: x.info, ref: [x.theme, l.name, v || null], publisher: l.publisher || p.publisher, credit: p.credit }); };
+    var add = function (v) { addLayer(k, p.short + ": " + l.name + (v ? " · " + periodName(v) : ""), l.layers || null, { kind: p.type === "gibs" ? "gibs" : p.type === "map" ? "map" : p.type === "xyz" ? "xyz" : p.type === "view" ? "view" : p.type === "vektor" ? "vektor" : p.type === "raster" ? "raster" : "image", url: v && p.type === "gibs" ? C.gibs + l.path + "/default/" + (v.length === 4 ? v + "-01" : v) + "-01/GoogleMapsCompatible_Level" + l.level + "/{z}/{y}/{x}.png" : url, level: l.level, classes: p.type === "image" && l.keys ? l.keys : null, time: v && p.type === "image" ? Date.UTC(+v, 0, 1) + "," + Date.UTC(+v, 11, 31) : null, vektor: p.type === "vektor" ? vektorOf(l) : null, raster: p.type === "raster" ? rasterOf(l, v) : null, fn: l.warna ? G.colormapRule(p.palettes[l.pal]) : l.fn, tile: l.tile, legend: p.type === "raster" ? null : l.legend || null, fillLegend: fillLegend, label: x.label + (v ? " · " + periodName(v) : ""), info: x.info, ref: [x.theme, l.name, v || null], publisher: l.publisher || p.publisher, credit: p.credit }); };
     var time = null, ask = async function () {
       var list, me = {}; time.token = me; if (!(items[k] && items[k].on)) note("gl-st-" + k, "Mencari periode terbaru…");
       try { list = await periods(p, l, url); } catch (e) { if (time.token === me && cb.checked && !(items[k] && items[k].on)) { cb.checked = false; cb.dispatchEvent(new Event("change", { bubbles: true })); var m = "Gagal dimuat: " + e.message + ". Layer lain tidak terpengaruh."; note("gl-st-" + k, m, true); A.say(A.t(x.label) + ": " + A.t(m)); } return; }

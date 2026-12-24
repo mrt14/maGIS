@@ -362,7 +362,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   const ireqs = []; p.on("request", r => { if (/exportImage\?/.test(r.url())) ireqs.push(r.url()); });
   await p.selectOption("#gpt-preset", "bencana");
   await bukaSemua();
-  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 32 && !(await p.locator("#gpt-manual").isVisible()), "tema Kebencanaan: 32 layer (4 InaRISK peta, 12 InaRISK, 4 karhutla, 9 geologi, erosi, banjir, gempa) tampil tanpa membaca daftar dari server");
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 38 && !(await p.locator("#gpt-manual").isVisible()), "tema Kebencanaan: 38 layer (4 InaRISK peta, 12 bahaya dan 6 risiko InaRISK, 4 karhutla, 9 geologi, erosi, banjir, gempa) tampil tanpa membaca daftar dari server");
   await p.locator('#gpt-list label[title*="Bahaya banjir bandang"]').locator("input").check();
   await p.waitForFunction(() => /Aktif|Tidak ada gambar/.test(document.getElementById("gpt-list").innerText), null, { timeout: 8000 }).catch(() => {});
   const iu = ireqs[0] ? decodeURIComponent(ireqs[0]) : "";

@@ -510,6 +510,13 @@
     return { w: w, h: h, data: out };
   };
 
+  // Aturan raster ArcGIS yang mewarnai indeks 0 sampai 1 per 0,1 dengan sepuluh warna. Nilai 0 dibiarkan transparan.
+  G.colormapRule = function (pal) {
+    var r = []; pal.forEach(function (_, i) { r.push(i ? i / 10 : 0.0001, i === 9 ? 1.01 : (i + 1) / 10); });
+    return { rasterFunction: "Colormap", rasterFunctionArguments: { Colormap: pal.map(function (c, i) { return [i, parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]; }),
+      Raster: { rasterFunction: "Remap", rasterFunctionArguments: { InputRanges: r, OutputValues: pal.map(function (_, i) { return i; }), AllowUnmatched: false }, outputPixelType: "U8" } } };
+  };
+
   // Hitung luas per kelas dari nilai raster mentah. breaks = batas bawah tiap kelas (naik), labels sama panjang.
   // Nilai < 0, NaN, atau tak hingga dianggap tanpa data. mask: ImageData RGBA (alpha >= 128 = di dalam batas).
   G.tallyValues = function (vals, mask, w, h, breaks, labels, rowArea) {

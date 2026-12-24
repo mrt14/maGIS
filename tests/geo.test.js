@@ -488,6 +488,11 @@ test("katalog global: tiap layer punya periode, legenda lengkap, dan kelas unik"
   ps.forEach(p => p.items.forEach(l => { assert.ok(l.note || p.note, l.name); assert.match(l.step, /^(bulan|tahun)$/); if (p.type === "raster") assert.ok(l.index && l.url.includes("{b}") && l.legend); if (l.ramp) { assert.strictEqual(l.ramp.length, l.ticks.length, l.name); assert.ok(l.unit); } else { assert.strictEqual(new Set(l.keys.map(k => k[0])).size, l.keys.length, l.name); } }));
   assert.ok(!C.themes.some(t => ids.includes(t.id)));
 });
+test("G.colormapRule: sepuluh kelas menutup 0 sampai 1 tanpa celah, nilai 0 tidak diwarnai", () => {
+  const { C } = muatI18n(), p = C.geoportals.find(x => x.id === "bnpb-inarisk-risiko"), r = G.colormapRule(p.palettes.b), a = r.rasterFunctionArguments, q = a.Raster.rasterFunctionArguments.InputRanges;
+  assert.deepStrictEqual([a.Colormap.length, a.Colormap[0], a.Colormap[9]], [10, [0, 71, 177, 0], [9, 255, 0, 0]]); assert.ok(q[0] > 0 && q[19] > 1); for (let i = 1; i < 10; i++) assert.strictEqual(q[2 * i], q[2 * i - 1]);
+  p.items.forEach(l => { assert.strictEqual(p.palettes[l.pal].length, 10); assert.ok(l.fn || l.warna, l.name); });
+});
 test("kelas indeks InaRISK di klik titik sama dengan kelas di hitung luas", () => {
   const b = [0, 1 / 3, 2 / 3]; assert.deepStrictEqual([0, 0.2, 0.33, 0.34, 0.5, 0.66, 0.67, 1, -1].map(v => G.classOf(v, b)), [0, 0, 0, 1, 1, 1, 2, 2, -1]);
 });

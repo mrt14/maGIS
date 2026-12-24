@@ -160,6 +160,14 @@ App.config.katalog = {
       ["Bahaya kebakaran hutan dan lahan", "Bahaya kebakaran hutan dan lahan", ""],
       ["Bahaya multi (gabungan)", "Bahaya gabungan (multi)", ""]
     ]],
+    ["Indeks risiko InaRISK", [
+      ["Risiko banjir", "Risiko banjir", ""],
+      ["Risiko banjir bandang", "Risiko banjir bandang", ""],
+      ["Risiko tanah longsor", "Risiko tanah longsor", ""],
+      ["Risiko likuefaksi", "Risiko likuefaksi", ""],
+      ["Risiko cuaca ekstrem", "Risiko cuaca ekstrem", ""],
+      ["Risiko gelombang ekstrem dan abrasi", "Risiko gelombang ekstrem dan abrasi", ""]
+    ]],
     ["Gempa, patahan, dan tsunami", [
       ["Kawasan rawan bencana gempa bumi", "Kawasan rawan gempa bumi", "kawasan rawan bencana"],
       ["Kawasan rawan bencana tsunami", "Kawasan rawan tsunami", "kawasan rawan bencana"],

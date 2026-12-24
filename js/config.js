@@ -5,7 +5,7 @@ App.DEM_CITE = { publisher: "Mapzen; U.S. Geological Survey; National Oceanic an
 // GEM-15 v1.1 (eksperimental, pracetak doi:10.31223/X55N75): dipakai profil garis dan statistik area. Atribusi wajib: "This dataset is produced by Google".
 App.GEM_CITE = { publisher: "Google Research", title: "GEM-15 v1.1: Near-Global Surface and Terrain Elevation Models (15 m). This dataset is produced by Google. CC BY 4.0", url: "https://doi.org/10.31223/X55N75" };
 App.config = {
-  version: "0.5.17",
+  version: "0.5.18",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -169,6 +169,7 @@ App.config = {
   // Hanya padanan dekat; "risiko" sengaja tidak disamakan dengan "bahaya" karena maknanya berbeda.
   searchSynonyms: [
     ["bahaya", "rawan", "kerentanan"],
+    ["risiko", "resiko", "risk"],
     ["gempa", "gempabumi", "patahan", "sesar"],
     ["longsor", "gerakan tanah"],
     ["letusan", "erupsi", "gunung api", "gunungapi", "vulkanik"],
@@ -264,6 +265,25 @@ App.config = {
         { name: "Bahaya kekeringan", path: "layer_bahaya_kekeringan", pal: "b", fn: "layer_bahaya_kekeringan" },
         { name: "Bahaya kebakaran hutan dan lahan", path: "layer_bahaya_kebakaran_hutan_dan_lahan", pal: "b", fn: "layer_bahaya_kebakaran_hutan_dan_lahan" },
         { name: "Bahaya multi (gabungan)", path: "layer_bahaya_multi", pal: "a", fn: "layer_bahaya_multi" }
+      ] },
+    // Indeks risiko InaRISK. Warna dibaca dari gambar server dan nilai mentah di empat kotak uji (24 Des 2026).
+    // Enam layanan risiko lain (gempa bumi, tsunami, letusan gunung api, kekeringan, karhutla, multi) menjawab 503 hari itu, jadi belum dipasang.
+    // warna: true = layanannya tidak punya pewarnaan, jadi server diminta mewarnai dengan palet maGIS (G.colormapRule).
+    { id: "bnpb-inarisk-risiko", theme: "bencana", agency: "BNPB", name: "BNPB: indeks risiko", short: "InaRISK", publisher: "Badan Nasional Penanggulangan Bencana", indeks: "risiko",
+      base: "https://gis.bnpb.go.id/server/rest/services/inarisk",
+      note: "Indeks risiko 0 sampai 1 menggabungkan bahaya, kerentanan, dan kapasitas. Resolusi 100 m, cakupan Indonesia. Server tidak menyebut tahun datanya. Bukan peta zona resmi untuk perizinan.",
+      palettes: {
+        r: ["#46b000", "#74c900", "#96d800", "#caec00", "#f9f900", "#ffd400", "#ff9e00", "#ff6d00", "#ff3a00", "#ff0000"],
+        s: ["#12801a", "#4d9e17", "#7db815", "#c9e61a", "#e3f427", "#fadd19", "#fdc61f", "#ff970d", "#ff621a", "#fe3c19"],
+        b: ["#47b100", "#69c300", "#8ed400", "#b3e300", "#e3f500", "#ffe600", "#ffb600", "#ff8000", "#ff5000", "#ff0000"]
+      },
+      items: [
+        { name: "Risiko banjir", path: "layer_risiko_banjir", pal: "r", fn: "layer_risiko_banjir" },
+        { name: "Risiko banjir bandang", path: "layer_risiko_banjir_bandang", pal: "r", fn: "layer_risiko_banjir_bandang" },
+        { name: "Risiko tanah longsor", path: "INDEKS_RISIKO_TANAH_LONGSOR", pal: "b", warna: true },
+        { name: "Risiko likuefaksi", path: "layer_risiko_likuefaksi", pal: "s", fn: "layer_risiko_likuefaksi" },
+        { name: "Risiko cuaca ekstrem", path: "layer_risiko_cuaca_ekstrim", pal: "r", fn: "layer_risiko_cuaca_ekstrim" },
+        { name: "Risiko gelombang ekstrem dan abrasi", path: "layer_risiko_gelombang_ekstrim_dan_abrasi", pal: "r", fn: "layer_risiko_gelombang_ekstrim_dan_abrasi" }
       ] },
     // Eks-KLHK: sejak 2024 data kehutanan dikelola Kementerian Kehutanan. Domain menlhk.go.id tidak lagi
     // terdaftar di DNS (20 Des 2026). Tiap layer satu MapServer; legenda dibaca dari /legend server.
