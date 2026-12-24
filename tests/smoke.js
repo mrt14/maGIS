@@ -439,7 +439,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   console.log("Hitung tumpang susun (GeoTools) dan batas untuk analisis");
   ok(await p.locator("#tab-geodata #ov-run").count() === 0 && await p.locator("#tab-geotools #ov-run").count() === 1, "tombol Hitung tumpang susun berada di tab GeoTools, bukan Geodata");
   ok(await p.locator("#ov-layer").count() === 0 && await p.locator("#fold-hitung #ov-area").count() === 1 && await p.locator("#fold-hitung #ov-layer2").count() === 1, "area, layer, dan hasil hitung ada di satu bagian GeoTools");
-  await p.evaluate(() => App.showTab("geotools"));
+  await p.evaluate(() => App.showTab("geotools")); await p.evaluate(() => { document.getElementById("fold-hitung").open = true; });
   await p.click("#ov-run");
   ok(/Pilih area dahulu/.test(await p.locator("#ov-status").innerText()) && await p.locator("#ov-area").isDisabled(), "tumpang susun tanpa area: pilihan area nonaktif dan petunjuk jelas");
   ok(/Kawasan hutan/.test(await p.locator("#ov-layer2").innerText()) && /BNPB/.test(await p.locator("#ov-layer2").innerText()), "pilihan layer memuat layer peta dan citra InaRISK yang aktif");
@@ -797,7 +797,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   const fBad = w("rusak.geojson", '{"features": []}');
   const fUtm = w("utm.geojson", JSON.stringify({ type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [704207, 9313358] } }] }));
   await p.setInputFiles("#import-file", [fA, fB, fC, fK, fG]);
-  await p.waitForFunction(() => App.sources.length === 5, null, { timeout: 10000 });
+  await p.waitForFunction(() => App.sources.length === 5, null, { timeout: 10000 }); ok(await p.locator("#fold-data").evaluate(d => d.open), "impor membuka Data saya");
   ok(/1 baris dilewati/.test(await p.locator("#import-status").innerText()), "CSV: baris rusak dilaporkan dilewati");
   ok(App_ok(await p.evaluate(() => App.sources.map(s => s.fc.features.length))), "GeoJSON, CSV, KML, GPX terimpor");
   function App_ok(a) { return JSON.stringify(a) === "[1,1,2,1,1]"; }

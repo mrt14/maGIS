@@ -226,7 +226,7 @@
         else if (a === "gambar") gambar(k);
         else if (confirm(t("Hapus kartu ini dan catatannya?"))) { S.kartu.splice(S.kartu.indexOf(k), 1); keep(); render(); muatPeta(); $("#rs-tanya").focus(); }
       });
-      $("#rs-geotools").addEventListener("click", function () { A.showTab("geotools"); });
+      $("#rs-geotools").addEventListener("click", function () { A.geoportal.openCalc(); });
       $("#rs-salin").addEventListener("click", function () { A.copy(teks(laporan()), "Laporan tersalin."); });
       $("#rs-unduh").addEventListener("click", unduh);
       var f = $("#rs-format"), pilih = A.store.get("magis.laporan", "pdf"); if (/^(pdf|docx|html)$/.test(pilih)) f.value = pilih;

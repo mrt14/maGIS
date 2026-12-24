@@ -293,7 +293,7 @@
     return { fc: fc, skipped: skipped };
   }
   async function importFiles(files) {
-    var st = $("#import-status"), lines = [], bad = false;
+    var st = $("#import-status"), lines = [], bad = false; if (files.length) $("#fold-data").open = true; // hasil dan pesan gagalnya ada di sini
     for (var i = 0; i < files.length; i++) {
       var f = files[i]; st.className = "meta"; st.textContent = "Memproses " + f.name + "…";
       await A.sleep(20);
@@ -411,7 +411,7 @@
       if (!out.length) { st.textContent = "Hasil kosong" + (stat.skipped ? ", " + stat.skipped + " objek dilewati karena geometri bermasalah" : "") + ". Tidak ada data baru dibuat."; return; }
       params.dilewati = stat.skipped; params.bukan_poligon = stat.notPoly;
       addSource(name, fc2(out), "geoproses", params);
-      st.textContent = "Selesai: " + out.length + " objek di data baru “" + name + "”. Data asal tidak diubah." +
+      st.textContent = "Selesai: " + out.length + " objek di data baru “" + name + "”. Data asal tidak diubah. Hasilnya ada di Data saya." +
         (stat.skipped ? " " + stat.skipped + " objek dilewati (geometri bermasalah)." : "") + (stat.notPoly ? " " + stat.notPoly + " objek bukan poligon diabaikan." : "");
     } catch (e) { st.className = "meta error"; st.textContent = "Gagal: " + e.message + ". Data lain tidak terpengaruh."; if (e.field) A.invalid(e.field, "gp-status"); }
   }
