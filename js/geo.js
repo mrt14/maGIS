@@ -562,6 +562,22 @@
 
   /* ---------- ubin vektor (MVT) ---------- */
   // Poligon dari semua lapisan di satu ubin beserta nilai satu kolom teks: [{ cls, rings: [[x, y, x, y, …], …] }]. Hanya bagian format yang dibutuhkan.
+  // Ubin OpenMapTiles mengisi 5 m bila tinggi dan jumlah lantai tidak tercatat. Bangunan yang memang 5 m ikut terhitung tidak diketahui.
+  G.heightKnown = function (h) { return typeof h === "number" && isFinite(h) && h !== 5; };
+  // Hitung bangunan yang tengahnya dalam r meter dari titik. Satu fitur ubin memuat semua bangunan setinggi sama, jadi yang dihitung poligonnya.
+  G.buildingStats = function (features, lat, lon, r) {
+    var out = { n: 0, known: 0, max: 0 };
+    features.forEach(function (f) {
+      var p = f.properties || {}, g = f.geometry || {}; if (p.hide_3d === true) return;
+      (g.type === "MultiPolygon" ? g.coordinates : g.type === "Polygon" ? [g.coordinates] : []).forEach(function (q) {
+        var a = q[0], x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+        a.forEach(function (c) { x0 = Math.min(x0, c[0]); x1 = Math.max(x1, c[0]); y0 = Math.min(y0, c[1]); y1 = Math.max(y1, c[1]); });
+        if (G.haversine({ lat: lat, lon: lon }, { lat: (y0 + y1) / 2, lon: (x0 + x1) / 2 }) > r) return;
+        out.n++; if (G.heightKnown(p.render_height)) { out.known++; out.max = Math.max(out.max, p.render_height); }
+      });
+    });
+    return out;
+  };
   G.mvtPolygons = function (b, field) {
     var out = { extent: 4096, polys: [] }, bad = function () { return new Error("ubin vektor rusak"); };
     var txt = function (a, z) { return new TextDecoder().decode(b.subarray(a, z)); };

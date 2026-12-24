@@ -952,7 +952,7 @@
     var items = allCites().map(function (e) {
       return "<li><b>" + esc(e.name) + "</b><br><span class='meta'>" + esc(e.cite.publisher) + ". " + esc(e.cite.title) + ".</span></li>";
     });
-    [["Nominatim (pencarian dan alamat)", "OpenStreetMap Foundation"], ["Overpass API (fasilitas)", "Kontributor OpenStreetMap"],
+    [["Nominatim (pencarian dan alamat)", "OpenStreetMap Foundation"], ["Overpass API (fasilitas)", "Kontributor OpenStreetMap"], ["OpenFreeMap (bangunan 3D)", "OpenMapTiles dan kontributor OpenStreetMap"],
       ["Open-Meteo (cuaca, ketinggian, kualitas udara)", "Open-Meteo.com, gratis untuk non-komersial"], ["SIGI Kementerian PU (daftar dan batas wilayah, data BIG)", "Kab/kota edisi September 2023, kecamatan 2018; tidak resmi untuk penetapan batas"]]
       .forEach(function (x) { items.push("<li><b>" + esc(x[0]) + "</b><br><span class='meta'>" + esc(x[1]) + "</span></li>"); });
     $("#source-info").innerHTML = items.join("");
@@ -1024,7 +1024,7 @@
     G.setProj(window.proj4);
     initTabs(); initMap(); initLocate(); initSearch(); initRegions();
     buildBaseUI(); A.layers.init(); A.layers.provide(monitorEntries); buildLayerUI(); buildInfo(); initResearch(); initPrint();
-    A.context.init(); A.tools.init(); A.geoportal.init(); A.dem.init(); A.emisi.init(); A.iklim.init(); A.bps.init(); A.proyek.init();
+    A.context.init(); A.tiga.init(); A.tools.init(); A.geoportal.init(); A.dem.init(); A.emisi.init(); A.iklim.init(); A.bps.init(); A.proyek.init();
     initHome();
     A.showTab("cari", { open: false });
     if (!resume() && linkLayers) A.proyek.openHash(linkLayers);

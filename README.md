@@ -42,9 +42,10 @@ Unggah isi folder ini (bukan folder pembungkusnya, dan sertakan `.nojekyll`) ke 
 | `js/proyek.js` | Simpan dan buka proyek (peramban atau berkas), tautan yang membawa layer |
 | `tools/no2.py`, `.github/workflows/no2.yml` | Peta bulanan NO2 Sentinel-5P dari Earth Engine; cara menyiapkannya di `docs/NO2_SENTINEL5P.md` |
 | `js/context.js` | Tujuh kartu "Sekitar titik" |
+| `js/tiga.js` | Bangunan 3D di sekitar titik (MapLibre, dimuat saat dibutuhkan) |
 | `js/geoportal.js` | Layanan ArcGIS MapServer dan WMS pihak lain (daftar tetap dan alamat kustom) |
 | `js/tools.js` | Gambar, impor, geoprocessing, konverter |
-| `vendor/` | Leaflet 1.9.4, Turf 7.2.0 (dibundel esbuild), proj4, shpjs, togeojson |
+| `vendor/` | Leaflet 1.9.4, MapLibre GL JS 5.24.2 (BSD-3, hanya untuk Lihat 3D), Turf 7.2.0 (dibundel esbuild), proj4, shpjs, togeojson |
 | `css/tokens.css` | Token desain (dari design system maGIS) |
 
 ## Lisensi

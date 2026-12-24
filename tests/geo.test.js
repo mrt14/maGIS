@@ -519,3 +519,7 @@ test("hasil lereng di proyek: piksel padat bolak-balik, isi rusak dilewati", () 
   for (const x of [{ w: 101 }, { w: 1e9 }, { data: 5 }, { stat: {} }, { px: 0 }, { kotak: [1] }, { date: "x" }]) { c = J(Object.assign({}, q, x)); assert.strictEqual(c.hasil, null); assert.strictEqual(c.lost, 1); }
   assert.strictEqual(G.layersToHash([{ id: "h", o: 1 }]), "");
 });
+test("bangunan 3D: dihitung per poligon dalam radius, 5 m berarti tidak diketahui", () => {
+  const k = (x, y) => [[[x, y], [x + 1e-4, y], [x + 1e-4, y + 1e-4], [x, y + 1e-4], [x, y]]], f = (h, c, o) => ({ properties: Object.assign({ render_height: h }, o), geometry: { type: "MultiPolygon", coordinates: c } });
+  assert.deepStrictEqual(G.buildingStats([f(5, [k(107, -6), k(107.001, -6)]), f(80, [k(107, -6.001), k(107.1, -6)]), f(200, [k(107, -6)], { hide_3d: true }), { properties: {}, geometry: { type: "Polygon", coordinates: k(107, -6) } }], -6, 107, 500), { n: 4, known: 1, max: 80 });
+});

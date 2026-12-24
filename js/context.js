@@ -304,7 +304,7 @@
     var box = $("#cards"); box.innerHTML = "";
     clearFac(); buildSummary(); $("#sk-coord-err").textContent = "";
     var ctx = { lat: lat, lon: lon, r: r, parts: {}, seq: {}, stale: function () { return my !== token; } };
-    last = ctx; $("#btn-copy-summary").disabled = false;
+    last = ctx; $("#btn-copy-summary").disabled = false; $("#sk-tiga").hidden = false;
     CARDS.forEach(function (def) { box.appendChild(cardEl(def)); });
     CARDS.forEach(function (def) { runCard(def, ctx); });
     A.log("kartu", "Sekitar titik " + G.fmtDD(lat, lon), { radius: r + " km", sumber: ["Nominatim; Open-Meteo; USGS; Overpass"].concat(A.geoportal.activeLayers().map(function (l) { return l.publisher; })).filter(function (v, i, a) { return a.indexOf(v) === i; }).join("; ") });

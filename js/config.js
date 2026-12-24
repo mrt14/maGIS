@@ -5,13 +5,15 @@ App.DEM_CITE = { publisher: "Mapzen; U.S. Geological Survey; National Oceanic an
 // GEM-15 v1.1 (eksperimental, pracetak doi:10.31223/X55N75): dipakai profil garis dan statistik area. Atribusi wajib: "This dataset is produced by Google".
 App.GEM_CITE = { publisher: "Google Research", title: "GEM-15 v1.1: Near-Global Surface and Terrain Elevation Models (15 m). This dataset is produced by Google. CC BY 4.0", url: "https://doi.org/10.31223/X55N75" };
 App.config = {
-  version: "0.5.6",
+  version: "0.5.7",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
   proxyUrl: "",
   nominatim: "https://nominatim.openstreetmap.org",
   overpass: "https://overpass-api.de/api/interpreter",
+  ofm: "https://tiles.openfreemap.org/", // ubin vektor OpenStreetMap, tanpa kunci dan tanpa batas pemakaian, CORS terbuka. Diuji 24 Des 2026.
+  ofmAttr: "<a href=\"https://openfreemap.org\">OpenFreeMap</a> &copy; <a href=\"https://www.openmaptiles.org/\">OpenMapTiles</a> Data: <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a>",
   openMeteo: "https://api.open-meteo.com/v1",
   airQuality: "https://air-quality-api.open-meteo.com/v1/air-quality",
   usgsQuery: "https://earthquake.usgs.gov/fdsnws/event/1/query",
