@@ -167,7 +167,30 @@
       if (x[0] === "ul" || x[0] === "ol") return "<" + x[0] + ">" + x[1].map(function (v) { return "<li>" + esc(v) + "</li>"; }).join("") + "</" + x[0] + ">";
       return "<" + x[0] + ">" + esc(x[1]) + "</" + x[0] + ">";
     }).join("\n");
-    return "<!doctype html>\n<html lang=\"" + A.lang + "\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><title>" + esc(b[0][1]) + "</title><style>body{font:11pt/1.5 Georgia,serif;max-width:46rem;margin:2rem auto;padding:0 1rem;color:#16221f}h1,h2,h3{line-height:1.25}table{border-collapse:collapse;margin:.5rem 0}th,td{border-bottom:1px solid #ccc;padding:.2rem .8rem .2rem 0;text-align:left}td+td,th+th{text-align:right}li{overflow-wrap:anywhere}figure{margin:1rem 0;break-inside:avoid}figure img{width:100%;height:auto;border:1px solid #ccc}figcaption{font-size:.85em}.rs-leg{list-style:none;padding:0;margin:.3rem 0;columns:2}.ov-sw{display:inline-block;width:.8em;height:.8em;margin-right:.4em;border:1px solid #888;print-color-adjust:exact;-webkit-print-color-adjust:exact}</style></head><body>\n" + isi + "\n</body></html>\n";
+    return "<!doctype html>\n<html lang=\"" + A.lang + "\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><title>" + esc(b[0][1]) + "</title><style>body{font:11pt/1.5 Georgia,serif;max-width:46rem;margin:2rem auto;padding:0 1rem;color:#16221f}h1,h2,h3{line-height:1.25}p{white-space:pre-line}table{border-collapse:collapse;margin:.5rem 0}th,td{border-bottom:1px solid #ccc;padding:.2rem .8rem .2rem 0;text-align:left}td+td,th+th{text-align:right}li{overflow-wrap:anywhere}figure{margin:1rem 0;break-inside:avoid}figure img{width:100%;height:auto;border:1px solid #ccc}figcaption{font-size:.85em}.rs-leg{list-style:none;padding:0;margin:.3rem 0;columns:2}@page{size:A4;margin:18mm}@media print{body{margin:0;padding:0;max-width:none}h1,h2,h3{break-after:avoid}tr{break-inside:avoid}}.ov-sw{display:inline-block;width:.8em;height:.8em;margin-right:.4em;border:1px solid #888;print-color-adjust:exact;-webkit-print-color-adjust:exact}</style></head><body>\n" + isi + "\n</body></html>\n";
+  }
+
+  function formatInfo() { $("#rs-format-info").textContent = { pdf: "Jendela cetak terbuka. Pilih Simpan sebagai PDF sebagai printernya.", docx: "Bisa disunting di Word, Google Dokumen, atau LibreOffice.", html: "Satu berkas yang bisa dibuka di peramban mana pun." }[$("#rs-format").value]; }
+  function unduh() {
+    if (S.kartu.some(function (k) { return (kerja[k.pid] || {}).status; })) { A.toast("Peta masih dibuat. Tunggu sampai petanya muncul, lalu coba lagi."); return; }
+    var f = $("#rs-format").value, b = laporan(), nama = "magis-lembar-studi-" + G.isoDate(new Date());
+    if (f === "pdf") cetak(html(b), nama);
+    else if (f === "docx") A.download(nama + ".docx", A.docx(b.map(function (x) { var k = x[1]; return x[0] === "img" ? ["img", [k.peta, [namaPeta(k) + ".", tglPeta(k)].filter(Boolean).join(" "), k.leg.map(function (l) { return [l[0], t(l[1])]; }), k.legNote ? t(k.legNote) : ""]] : x; }), b[0][1]), "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+    else A.download(nama + ".html", html(b), "text/html;charset=utf-8");
+  }
+  // Laporan dicetak dari bingkai tersembunyi, jadi aplikasinya sendiri tidak ikut tercetak. Judul halaman menjadi usulan nama berkas PDF.
+  function cetak(isi, nama) {
+    var lama = $("#rs-cetak"); if (lama) lama.remove();
+    var f = document.createElement("iframe"), judul = document.title; f.id = "rs-cetak"; f.title = t("Laporan"); f.setAttribute("aria-hidden", "true"); f.tabIndex = -1; f.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden";
+    f.addEventListener("load", async function () {
+      try {
+        await Promise.all(Array.prototype.map.call(f.contentDocument.images, function (i) { return i.decode().catch(function () {}); }));
+        document.title = nama; f.contentDocument.title = nama; f.contentWindow.addEventListener("afterprint", function () { document.title = judul; });
+        f.contentWindow.focus(); f.contentWindow.print();
+      } catch (e) { A.toast("Jendela cetak tidak bisa dibuka. Pilih format Word atau HTML."); }
+      setTimeout(function () { document.title = judul; }, 1000);
+    });
+    f.srcdoc = isi; document.body.appendChild(f);
   }
 
   /* ---------- isi ---------- */
@@ -205,7 +228,9 @@
       });
       $("#rs-geotools").addEventListener("click", function () { A.showTab("geotools"); });
       $("#rs-salin").addEventListener("click", function () { A.copy(teks(laporan()), "Laporan tersalin."); });
-      $("#rs-unduh").addEventListener("click", function () { A.download("magis-lembar-studi-" + G.isoDate(new Date()) + ".html", html(laporan()), "text/html;charset=utf-8"); });
+      $("#rs-unduh").addEventListener("click", unduh);
+      var f = $("#rs-format"), pilih = A.store.get("magis.laporan", "pdf"); if (/^(pdf|docx|html)$/.test(pilih)) f.value = pilih;
+      f.addEventListener("change", function () { A.store.set("magis.laporan", f.value); formatInfo(); }); formatInfo();
       $("#rs-baru").addEventListener("click", function () {
         if (confirm(t("Kosongkan Lembar Studi? Kartu dan catatan yang belum disimpan sebagai proyek akan hilang."))) { S = { tanya: "", kartu: [] }; keep(); render(); muatPeta(); $("#rs-tanya").focus(); }
       });
