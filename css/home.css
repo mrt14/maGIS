@@ -6,7 +6,9 @@ body { margin: 0; font: 16px/1.55 var(--font-sans); color: var(--ink); backgroun
 .hero { --w: min(100vw, (100vh - 310px) / 0.325); --w: min(100vw, (100svh - 310px) / 0.325); position: relative; isolation: isolate; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; padding: 1.2rem clamp(1rem, 4vw, 3.5rem) 1.4rem; overflow: hidden; }
 #h-peta { position: absolute; z-index: -1; left: calc(50% - var(--w) / 2); top: 4rem; width: var(--w); height: calc(var(--w) * 128 / 333); }
 .top { display: flex; justify-content: space-between; align-items: center; }
-.brand { display: flex; align-items: center; gap: var(--space-sm); margin: 0; font-size: 1.35rem; color: var(--brand); }
+/* Logo sama persis dengan bilah atas aplikasi (#topbar .brand): lambang dan tulisan putih di atas warna brand. */
+.brand { display: flex; align-items: center; gap: var(--space-sm); height: 56px; margin: 0; padding: 0 var(--space-lg); border-radius: var(--radius); background: var(--brand); color: var(--brand-ink); font-size: 1.05rem; font-weight: 400; }
+.brand b { font-weight: 800; }
 .lang { display: flex; border: 1px solid var(--brand); border-radius: var(--radius); overflow: hidden; background: var(--bg); }
 .lang button { background: transparent; color: var(--brand); border: 0; min-height: 42px; min-width: 44px; font: 600 0.85rem var(--font-sans); cursor: pointer; }
 .lang button:hover { background: var(--line); }
@@ -35,6 +37,7 @@ body { margin: 0; font: 16px/1.55 var(--font-sans); color: var(--ink); backgroun
   #h-peta { top: calc(4.4rem + max(0px, (100vh - 640px) / 4)); top: calc(4.4rem + max(0px, (100svh - 640px) / 4)); }
   .isi { grid-template-columns: minmax(0, 1fr); gap: 1.1rem; margin-top: 43vw; }
   .hero h1 { font-size: clamp(1.7rem, 7.4vw, 3rem); }
+  .brand { height: 48px; padding: 0 0.7rem; }
   .hero .cta { padding: 0.75rem 1.1rem; font-size: 1rem; }
   .h-kiri .h-aksi { gap: 0.2rem 1rem; font-size: 0.92rem; }
 }
