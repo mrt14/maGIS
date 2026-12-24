@@ -380,6 +380,7 @@
     lokasi: function () { A.showTab("sekitar"); A.geoportal.activate("hutan", "Kawasan hutan"); $("#sk-locate").click(); },
     bahaya: function () { $("#home-bahaya").click(); }, luas: function () { $("#home-luas").click(); },
     gambar: function () { A.showTab("gambar"); A.toast("Pilih alat gambar di kiri atas peta.", 5000); },
+    info: function () { A.showTab("info"); $("#fold-sumber").open = true; },
     // Tombol "Buka peta ini" di beranda: menyalakan layer yang sedang tampil di sana.
     layer: function (q) {
       var d = Object.prototype.hasOwnProperty.call(C.beranda, q.get("data")) ? C.beranda[q.get("data")] : null;

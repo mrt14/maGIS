@@ -727,7 +727,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await np.route(/^https?:\/\/(?!localhost)/, route2);
   await np.goto(base); await np.waitForURL(/beranda\.html$/);
   ok(/Jelajahi Indonesia/.test(await np.locator("h1").textContent()), "alamat utama tanpa lokasi membuka beranda");
-  await np.locator("main a.cta").click(); await np.waitForSelector("#map.leaflet-container"); await np.waitForTimeout(600);
+  await np.locator("#h-buka").click(); await np.waitForSelector("#map.leaflet-container"); await np.waitForTimeout(600);
   ok(/index\.html#/.test(np.url()) && await np.locator("#disc-list").isVisible() && !(await np.locator("#disc-home").isVisible()), "kunjungan pertama ke peta: penafian saja");
   await np.keyboard.press("Escape");
   ok(await np.evaluate(() => document.getElementById("disclaimer").open), "kunjungan pertama: Escape tidak menutup");
@@ -753,6 +753,8 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok(/Geodata/.test(await np.locator("#panel-title").innerText()) && await np.inputValue("#gpt-preset") === "bencana" && !/tugas/.test(np.url()), "pintasan beranda menjalankan tugas lalu hilang dari alamat");
   await np.goto(base + "beranda.html"); await np.click("[data-p=longsor]"); await np.click("#h-buka"); await np.waitForFunction(() => window.App && App.geoportal && App.geoportal.activeLayers().length === 1);
   ok(/Geodata/.test(await np.locator("#panel-title").innerText()) && await np.evaluate(() => !App.region && App.map.getZoom() === 5), "Buka peta ini: layer yang sedang tampil langsung menyala");
+  await np.goto(base + "beranda.html"); await np.click(".h-aksi a:not(.cta)"); await np.waitForFunction(() => window.App && App.map); await np.waitForTimeout(300);
+  ok(await np.locator("#source-info").isVisible() && await np.locator("#source-info li").count() > 5, "tautan sumber data di beranda membuka tab Info dengan daftar sumber terbuka");
   await np.evaluate(() => localStorage.removeItem("magis.disclaimer"));
   await np.goto(base + "index.html?tugas=luas#-2.5/118/5/osm"); await np.waitForTimeout(400);
   ok(await np.evaluate(() => document.getElementById("disclaimer").open && document.getElementById("app").classList.contains("panel-closed")), "tugas menunggu penafian disetujui");
@@ -858,7 +860,12 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   const bp = await ctx.newPage(); const bext = []; bp.on("pageerror", e => jsErrors.push(e.message));
   bp.on("request", r => { if (!r.url().startsWith(base)) bext.push(r.url()); });
   await bp.setViewportSize({ width: 360, height: 740 }); await bp.goto(base + "beranda.html");
-  ok(bext.length === 0 && await bp.locator(".cards li").count() === 4, "beranda.html: tanpa permintaan luar, empat kegiatan");
+  ok(bext.length === 0 && await bp.locator("[data-p]").count() === 4, "beranda.html: tanpa permintaan luar, empat pilihan peta");
+  for (const [w, h] of [[1878, 895], [1366, 657], [1280, 600], [390, 664], [360, 740], [820, 1100]]) for (const l of ["id", "en"]) {
+    await bp.setViewportSize({ width: w, height: h }); await bp.click(".lang [data-lang=" + l + "]"); await bp.waitForFunction(l => document.documentElement.lang === l, l); await bp.waitForTimeout(80);
+    const g = await bp.evaluate(() => [document.documentElement.scrollHeight - innerHeight, document.documentElement.scrollWidth - innerWidth]); ok(g[0] <= 0 && g[1] <= 0, "beranda satu layar tanpa gulir " + w + "x" + h + " " + l + ": " + g);
+  }
+  await bp.click(".lang [data-lang=id]"); await bp.waitForFunction(() => document.documentElement.lang === "id"); await bp.setViewportSize({ width: 360, height: 740 });
   ok(await bp.evaluate(() => document.documentElement.scrollWidth <= 360), "beranda.html tanpa gulir horizontal di 360 px");
   const petaH = () => bp.evaluate(async () => { const i = document.getElementById("h-peta"); await i.decode(); return i.src.split("/").pop().split(".")[0] + " " + i.naturalWidth + " " + [...document.querySelectorAll("[data-l]")].filter(l => !l.hidden).map(l => l.dataset.l) + " " + document.getElementById("h-buka").getAttribute("href"); });
   ok(await bp.locator("form").count() === 0 && /^hutan 2400 hutan .*data=hutan#/.test(await petaH()), "beranda tanpa isian, peta kawasan hutan berlegenda");
@@ -866,7 +873,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
     await bp.click("[data-p=" + k + "]"); await bp.waitForFunction(k => document.getElementById("h-peta").src.includes("/" + k + "."), k); const h = await petaH();
     ok(h.startsWith(k + " 2400 " + k + " ") && h.includes(u) && await bp.locator("[data-p][aria-pressed=true]").count() === 1, "ganti data di peta: " + k);
   }
-  await bp.locator("main a.cta").click(); await bp.waitForSelector("#map.leaflet-container");
+  await bp.locator("#h-buka").click(); await bp.waitForSelector("#map.leaflet-container");
   ok(!(await bp.locator("#disc-home").isVisible()), "Buka peta langsung ke peta tanpa layar awal");
   await bp.close();
 

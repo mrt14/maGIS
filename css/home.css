@@ -1,13 +1,13 @@
 /* maGIS: halaman pengenal (beranda.html). Memakai token dari tokens.css. */
 * { box-sizing: border-box; }
 body { margin: 0; font: 16px/1.55 var(--font-sans); color: var(--ink); background: var(--bg); }
-.wrap { max-width: 760px; margin: 0 auto; padding: 0 var(--space-lg); }
-.sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-/* Bagian atas: peta Indonesia penuh layar yang datanya bisa diganti. Warna laut di gambar menjadi warna latar. */
-.hero { --laut: #0a3d39; position: relative; isolation: isolate; min-height: max(100vh, 35vw + 275px); min-height: max(100svh, 35vw + 275px); display: flex; flex-direction: column; justify-content: space-between; gap: 2rem; padding: 1.6rem clamp(1rem, 4vw, 3.5rem) 1.8rem; background: var(--laut); color: #fff; overflow: hidden; }
-#h-peta { position: absolute; z-index: -2; left: 0; top: -4vw; width: 100%; height: auto; transition: opacity 0.35s; }
+/* Satu halaman tanpa gulir: peta Indonesia penuh layar yang datanya bisa diganti. Warna laut di gambar menjadi warna latar.
+   --atas menggeser gambar supaya Jawa (38,7vw dari tepi atas gambar) berakhir di atas judul, seberapa pun tinggi layarnya. */
+.hero { --laut: #0a3d39; --atas: clamp(-7vw, 100vh - 250px - 38.7vw, 0px); --atas: clamp(-7vw, 100svh - 250px - 38.7vw, 0px); position: relative; isolation: isolate; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; padding: 1.2rem clamp(1rem, 4vw, 3.5rem) 1.4rem; background: var(--laut); color: #fff; overflow: hidden; }
+#h-peta { position: absolute; z-index: -2; left: 0; top: var(--atas); width: 100%; height: auto; transition: opacity 0.35s; }
 #h-peta.ganti { opacity: 0.25; }
-.hero::before { content: ""; position: absolute; z-index: -1; left: 0; top: -4vw; width: 100%; height: calc(49.6vw + 1px); background: linear-gradient(rgba(7, 48, 46, 0.85) 8%, rgba(7, 48, 46, 0) 22%, rgba(10, 61, 57, 0) 74%, var(--laut) 88%); pointer-events: none; }
+.hero::before { content: ""; position: absolute; z-index: -1; left: 0; top: var(--atas); width: 100%; height: calc(49.6vw + 1px); background: linear-gradient(rgba(10, 61, 57, 0) 74%, var(--laut) 88%); pointer-events: none; }
+.hero::after { content: ""; position: absolute; z-index: -1; left: 0; top: 0; width: 100%; height: 7rem; background: linear-gradient(rgba(7, 48, 46, 0.8), rgba(7, 48, 46, 0)); pointer-events: none; }
 .top { display: flex; justify-content: space-between; align-items: center; }
 .brand { display: flex; align-items: center; gap: var(--space-sm); margin: 0; font-size: 1.35rem; }
 .lang { display: flex; border: 1px solid #fff; border-radius: var(--radius); overflow: hidden; background: var(--laut); }
@@ -16,49 +16,36 @@ body { margin: 0; font: 16px/1.55 var(--font-sans); color: var(--ink); backgroun
 .lang button[aria-pressed=true] { background: #fff; color: var(--brand); }
 .lang button:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
 .isi { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 32.5rem); gap: 1.8rem clamp(1.5rem, 6vw, 7rem); align-items: end; }
-.hero h1 { font-size: clamp(2.1rem, 3.75vw, 3.9rem); font-weight: 800; letter-spacing: -0.025em; line-height: 1.04; margin: 0 0 0.9rem; text-wrap: balance; }
-.h-kiri p { font-size: clamp(1rem, 1.25vw, 1.2rem); line-height: 1.5; margin: 0 0 1.4rem; max-width: 42rem; color: #dcebe6; text-wrap: pretty; }
+.hero h1 { font-size: clamp(2.1rem, 3.75vw, 3.9rem); font-weight: 800; letter-spacing: -0.025em; line-height: 1.04; margin: 0 0 0.7rem; text-wrap: balance; }
+.h-kiri p { font-size: clamp(1rem, 1.25vw, 1.2rem); line-height: 1.45; margin: 0 0 1rem; max-width: 42rem; color: #dcebe6; text-wrap: pretty; }
+.h-kiri .h-aksi { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1.5rem; margin: 0; font-size: 1rem; }
+.h-aksi a:not(.cta) { color: #fff; font-weight: 600; text-underline-offset: 3px; padding: 0.6rem 0; }
+.h-aksi a:not(.cta):focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 .hero .cta { background: var(--accent); color: var(--on-accent); }
 .hero .cta:focus-visible { outline-color: #fff; }
-.h-kanan h2 { font-size: 1rem; font-weight: 600; margin: 0 0 0.75rem; }
+.h-kanan h2 { font-size: 1rem; font-weight: 600; margin: 0 0 0.5rem; }
 .pilih { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
-.pilih button { font: 600 1rem/1.3 var(--font-sans); text-align: left; color: #fff; background: rgba(7, 48, 46, 0.8); border: 1px solid rgba(255, 255, 255, 0.5); border-radius: 10px; padding: 0.8rem 1rem; min-height: 48px; cursor: pointer; }
+.pilih button { font: 600 1rem/1.3 var(--font-sans); text-align: left; color: #fff; background: rgba(7, 48, 46, 0.8); border: 1px solid rgba(255, 255, 255, 0.5); border-radius: 10px; padding: 0.6rem 1rem; min-height: 44px; cursor: pointer; }
 .pilih button:hover { border-color: #fff; }
 .pilih button[aria-pressed=true] { background: #fff; color: var(--brand); border-color: #fff; }
 .pilih button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-.leg { margin-top: 0.8rem; font-size: 0.85rem; color: #dcebe6; min-height: 4.7rem; }
-.leg ul { list-style: none; margin: 0 0 0.35rem; padding: 0; display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; }
+.leg { margin-top: 0.6rem; font-size: 0.82rem; line-height: 1.45; color: #dcebe6; min-height: 4rem; }
+.leg ul { list-style: none; margin: 0 0 0.2rem; padding: 0; display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; }
 .leg li { display: flex; align-items: center; gap: 0.4rem; }
 .leg i { width: 12px; height: 12px; border-radius: 3px; border: 1px solid rgba(255, 255, 255, 0.7); }
 .leg p { margin: 0; color: #c9ddd7; }
 @media (max-width: 860px) {
-  .hero { min-height: 0; }
-  .top { min-height: 0; }
-  #h-peta { top: 4.6rem; }
-  .hero::before { top: 4.6rem; height: calc(49.6vw + 1px); background: linear-gradient(var(--laut), rgba(10, 61, 57, 0) 14%, rgba(10, 61, 57, 0) 78%, var(--laut)); }
-  .isi { grid-template-columns: minmax(0, 1fr); margin-top: 47vw; }
+  .hero { --atas: 3.9rem; padding: 0.8rem 1rem 1rem; }
+  .hero::before { background: linear-gradient(var(--laut), rgba(10, 61, 57, 0) 14%, rgba(10, 61, 57, 0) 78%, var(--laut)); }
+  .hero::after { display: none; }
+  .isi { grid-template-columns: minmax(0, 1fr); gap: 1.1rem; margin-top: 43vw; }
+  .hero h1 { font-size: clamp(1.7rem, 7.4vw, 3rem); }
+  .hero .cta { padding: 0.75rem 1.1rem; font-size: 1rem; }
+  .h-kiri .h-aksi { gap: 0.2rem 1rem; font-size: 0.92rem; }
 }
+/* HP dengan layar pendek: kalimat pengantar dilepas supaya semua tombol tetap terlihat tanpa menggulir. */
+@media (max-width: 860px) and (max-height: 780px) { .h-kiri p:not(.h-aksi) { display: none; } }
 @media (prefers-reduced-motion: reduce) { #h-peta { transition: none; } }
 .cta { display: inline-block; background: var(--brand); color: var(--brand-ink); font: 700 1.05rem/1.3 var(--font-sans); letter-spacing: 0; text-decoration: none; border: 0; border-radius: 12px; padding: 0.95rem 1.5rem; cursor: pointer; }
 .cta:hover { filter: brightness(0.94); }
 .cta:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
-main .cta:focus-visible { outline-color: var(--accent); }
-.note { font-size: 0.85rem; }
-main { padding-bottom: 3rem; }
-.wrap h2 { font-size: 1.2rem; margin: 2rem 0 var(--space-md); }
-.cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--space-md); }
-.cards li { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: var(--space-lg); }
-.cards h3 { font-size: 1rem; margin: 0 0 var(--space-xs); }
-.cards p { margin: 0; font-size: 0.9rem; color: var(--muted); }
-.sources { margin: 0; }
-.sources dt { font-weight: 700; margin-top: var(--space-sm); }
-.sources dd { margin: 0; color: var(--muted); }
-
-/* Kartu tugas: seluruh kartu bisa diklik. */
-.cards li { position: relative; }
-.cards li:hover { border-color: var(--brand); }
-.cards a { color: var(--brand); text-decoration: none; }
-.cards a::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius-lg); }
-.cards a:focus-visible { outline: none; }
-.cards a:focus-visible::after { outline: 3px solid var(--brand); outline-offset: 2px; }
-.cards h3::after { content: "→"; margin-left: 0.4rem; color: var(--brand); }
