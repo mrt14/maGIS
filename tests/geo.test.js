@@ -546,3 +546,10 @@ test("Lembar Studi: kartu emisi, iklim, dan BPS", () => {
   const J = l => G.studiWarn(l).map(x => x.jenis).join(), luas = b => ({ jenis: "luas", tahun: "2003", skala: "20 km", bbox: b });
   assert.strictEqual(J([bp]), "", "BPS tanpa skala bukan kekurangan"); assert.strictEqual(J([ik, luas([105, -7, 107, -5])]), "", "titik di dalam area"); assert.strictEqual(J([ik, luas([1, 1, 2, 2])]), "titik");
 });
+test("Fokus area: arah cincin, lubang, dan titik di dalam", () => {
+  const k = (a, b, c, d) => [[a, b], [c, b], [c, d], [a, d], [a, b]], fc = (...g) => ({ features: g.map(c => ({ geometry: { type: "Polygon", coordinates: c } })) });
+  const lub = fc([k(0, 0, 10, 10), k(4, 4, 6, 6)]); assert.ok(G.inFocus(lub, 1, 1)); assert.ok(!G.inFocus(lub, 5, 5)); assert.ok(!G.inFocus(lub, 11, 5));
+  const tumpang = fc([k(0, 0, 6, 6)], [k(3, 3, 9, 9).reverse()]); assert.ok(G.inFocus(tumpang, 4, 4), "tumpang tindih tetap di dalam"); assert.ok(G.inFocus(tumpang, 8, 8));
+  const dasar = { app: "maGIS", v: 1, view: { lat: 0, lon: 0, z: 5 } }, P = x => G.projectClean(Object.assign({}, dasar, x)).fokus;
+  assert.strictEqual(P({ fokus: "" }), ""); assert.strictEqual(P({ fokus: "a.2" }), "a.2"); assert.strictEqual(P({}), undefined); assert.strictEqual(P({ fokus: "<b>" }), undefined);
+});

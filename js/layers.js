@@ -46,16 +46,57 @@
     l.forEach(function (x, i) { wanted[x.id] = { i: i, o: x.o, h: x.h }; });
     order.slice().forEach(claim); paint(); refresh();
   }
+  /* ---------- fokus area ---------- */
+  // Layer peta dipotong (clip-path pada pane) di batas area kajian, jadi di luar area hanya tampak peta dasar. "region" juga berarti
+  // batas yang dipilih nanti; "" berarti pemakai memilih tanpa fokus. Pantauan berupa titik, data impor, dan gambar tidak dipotong.
+  var fokus = "region", rings = null, ringsOf = null, clip = "";
+  function areaList() { return A.geoportal && A.geoportal.areas ? A.geoportal.areas() : []; }
+  function focusArea() { return fokus ? areaList().filter(function (a) { return a.id === fokus && a.fc; })[0] || null : null; }
+  function crops(id) { return /^(geo-|hasil-)/.test(id) || !!st[id].grid; }
+  function clipPath(zoom, center) {
+    var a = focusArea(); if (!a) { rings = ringsOf = null; return ""; }
+    if (ringsOf !== a.fc) { rings = G.focusRings(a.fc); ringsOf = a.fc; }
+    var m = A.map, d = "";
+    rings.forEach(function (r) {
+      var p = r.map(function (c) { return zoom == null ? m.latLngToLayerPoint([c[1], c[0]]) : m._latLngToNewLayerPoint(L.latLng(c[1], c[0]), zoom, center); });
+      if (p.length > 200) p = L.LineUtil.simplify(p, 0.5);
+      if (p.length > 2) d += "M" + p.map(function (q) { return Math.round(q.x * 10) / 10 + " " + Math.round(q.y * 10) / 10; }).join("L") + "Z";
+    });
+    return d ? "path(nonzero, \"" + d + "\")" : "";
+  }
+  function crop(zoom, center) {
+    clip = clipPath(zoom, center);
+    order.forEach(function (id) { var p = A.map.getPane(paneName(id)); if (p) p.style.clipPath = crops(id) ? clip : ""; });
+  }
+  // Batas area fokus cukup berupa garis: warna isian akan menggelapkan layer yang sedang dikaji.
+  function tint(l) {
+    var on = !!focusArea(), set = function (g, id, line) { g.eachLayer(function (x) { if (x instanceof L.Polygon) x.setStyle({ fillOpacity: line || (on && fokus === id) ? 0 : 0.2 }); }); };
+    (A.sources || []).forEach(function (s) { set(s.layer, "src:" + s.id, s.origin === "batas wilayah"); });
+    l.forEach(function (e) { if (e.id === "gambar") e.layer.eachLayer(function (g) { if (g.areaId) set(g, g.areaId); }); });
+  }
+  function focusUI() {
+    var all = areaList(), a = focusArea(), sel = $("#lp-fokus-sel");
+    var h = "<option value=''>Tanpa fokus</option>" + all.map(function (x) { return "<option value='" + esc(x.id) + "'>" + esc(x.label) + "</option>"; }).join("");
+    $("#lp-fokus").hidden = !all.length; if (sel._h !== h) { sel.innerHTML = h; sel._h = h; } sel.value = a ? fokus : "";
+    $("#lp-fokus-info").hidden = !a;
+  }
+  function setFocus(id) { fokus = id; crop(); refresh(); }
+  // Area yang sedang difokuskan dihapus: kembali ke aturan awal.
+  function areasChanged() { if (fokus && fokus !== "region" && !focusArea()) fokus = "region"; if (box) { crop(); refresh(); } }
+  // Untuk proyek: nomor urut area, karena id data dan gambar berganti saat dimuat ulang.
+  function saveFocus() { var l = areaList().filter(function (a) { return a.id !== "region"; }).map(function (a) { return a.id; }), i = l.indexOf(fokus); return i < 0 ? fokus : "a." + i; }
+  function restoreFocus(v) { var m = /^a\.(\d+)$/.exec(v || ""), a = m && areaList().filter(function (x) { return x.id !== "region"; })[+m[1]]; setFocus(v === "" ? "" : a ? a.id : "region"); }
+
   function paint() {
     order.forEach(function (id, i) {
       var p = A.map.getPane(paneName(id)); if (!p) return;
-      p.style.zIndex = Z_TOP - Math.min(i, 180); p.style.opacity = st[id].opacity; p.style.display = st[id].hidden ? "none" : "";
+      p.style.zIndex = Z_TOP - Math.min(i, 180); p.style.opacity = st[id].opacity; p.style.display = st[id].hidden ? "none" : ""; p.style.clipPath = crops(id) ? clip : "";
     });
   }
 
   function mount(id, layer, rank, opacity) {
     if (!A.map.getPane(paneName(id))) A.map.createPane(paneName(id));
-    var s = ensure(id, rank); // bisa sudah terdaftar sejak statusnya masih "Memuat"
+    var s = ensure(id, rank); s.grid = layer instanceof L.GridLayer; // bisa sudah terdaftar sejak statusnya masih "Memuat"
     if (!s.mounted) { s.mounted = true; if (opacity != null && s.w == null) s.opacity = opacity; if (s.el) s.el.querySelector("input[type=range]").value = s.opacity; }
     setPane(layer, paneName(id)); paint(); layer.addTo(A.map); refresh();
   }
@@ -105,6 +146,7 @@
   }
   function render() {
     var l = list(), n = l.length, legends = $("#lp-legends"); paint();
+    focusUI(); tint(l);
     btn.innerHTML = "Layer aktif" + (n ? "<span class='badge'>" + n + "</span>" : "");
     $("#lp-empty").hidden = n > 0; $("#lp-tabs").hidden = !n;
     panel.classList.toggle("lp-none", !n);
@@ -197,7 +239,7 @@
         c.innerHTML = "<button type='button' id='btn-layers' class='base-btn' aria-expanded='false' aria-controls='lp-panel'>Layer aktif</button>" +
           "<div id='lp-panel' class='lp-panel lp-none' role='region' aria-label='Layer aktif dan legenda' hidden><p id='lp-empty' class='hint'>Belum ada layer. Nyalakan layer di tab Geodata, impor data, atau gambar di peta.</p>" +
           "<div id='lp-tabs' class='lp-tabs' role='tablist' hidden><button type='button' id='lp-tab-layer' role='tab' aria-controls='lp-pane-layer' aria-selected='true'>Layer</button><button type='button' id='lp-tab-legenda' role='tab' aria-controls='lp-pane-legenda' aria-selected='false' tabindex='-1'>Legenda</button></div>" +
-          "<div id='lp-pane-layer' role='tabpanel' aria-labelledby='lp-tab-layer'><ul id='lp-list' class='lp-list'></ul></div>" +
+          "<div id='lp-pane-layer' role='tabpanel' aria-labelledby='lp-tab-layer'><div id='lp-fokus' class='lp-fokus' hidden><label for='lp-fokus-sel'>Fokus area</label><select id='lp-fokus-sel'></select><p id='lp-fokus-info' class='meta'>Layer peta hanya tampil di dalam area ini. Titik pantauan tetap tampil semua.</p></div><ul id='lp-list' class='lp-list'></ul></div>" +
           "<div id='lp-pane-legenda' role='tabpanel' aria-labelledby='lp-tab-legenda' hidden><div id='lp-legends'></div></div></div>";
         L.DomEvent.disableClickPropagation(c); L.DomEvent.disableScrollPropagation(c);
         return c;
@@ -214,11 +256,16 @@
       if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
       e.preventDefault(); var t = $("#lp-tab-layer").getAttribute("aria-selected") === "true" ? "legenda" : "layer"; tab(t); $("#lp-tab-" + t).focus();
     });
+    $("#lp-fokus-sel").addEventListener("change", function (e) { setFocus(e.target.value); });
+    A.map.on("zoomanim", function (e) { if (focusArea()) crop(e.zoom, e.center); });
+    A.map.on("zoom viewreset zoomend", function () { if (focusArea()) crop(); });
     refresh();
   }
 
   A.layers = {
     init: init, mount: mount, preset: preset, refresh: refresh, setHidden: setHidden,
+    areasChanged: areasChanged, saveFocus: saveFocus, restoreFocus: restoreFocus,
+    cropsAt: function (ll) { var a = focusArea(); return !!a && !G.inFocus(a.fc, ll.lng, ll.lat); },
     provide: function (f) { providers.push(f); },
     isHidden: function (id) { return !!(st[id] && st[id].hidden); },
     order: function () { return list().map(function (e) { return { id: e.id, name: e.name, hidden: st[e.id].hidden, opacity: st[e.id].opacity }; }); }

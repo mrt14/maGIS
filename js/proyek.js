@@ -24,7 +24,7 @@
     var c = A.map.getCenter(), l = A.context.last;
     return { app: "maGIS", v: 1, view: { lat: c.lat, lon: c.lng, z: A.map.getZoom() }, base: A.base, layers: layers(),
       sources: A.sources.map(function (s) { return { name: s.name, fc: s.fc, origin: s.origin, date: s.date, visible: s.visible }; }),
-      draw: A.tools.drawn(), region: A.region || null, studi: A.riset.capture(), hasil: A.dem.saveResult(), point: l ? { lat: l.lat, lon: l.lon, r: l.r } : null };
+      draw: A.tools.drawn(), region: A.region || null, fokus: A.layers.saveFocus(), studi: A.riset.capture(), hasil: A.dem.saveResult(), point: l ? { lat: l.lat, lon: l.lon, r: l.r } : null };
   }
   // Pasang layer saja. Mengembalikan jumlah layer yang tidak dikenal.
   function putLayers(list, srcIds) {
@@ -54,7 +54,7 @@
       var ids = (s.sources || []).map(function (d) { return A.tools.addSource(d.name, d.fc, d.origin, null, d).id; });
       A.dem.restoreResult(s.hasil || null);
       miss = putLayers(s.layers || [], ids);
-      A.peta.region(s.region || null);
+      A.peta.region(s.region || null); A.layers.restoreFocus(s.fokus);
       if (opt.view !== false && C.bases.some(function (b) { return b.id === s.base; })) A.setBase(s.base);
       A.map.setView([c.lat, c.lon], c.z, { animate: false });
       if (s.point) { var r = document.querySelector("input[name=radius][value='" + parseInt(s.point.r, 10) + "']"); if (r) r.checked = true; A.context.analyze(s.point); }

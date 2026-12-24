@@ -262,6 +262,7 @@
       if (A.tools && A.tools.isDrawing()) { A.tools.onMapClick(e.latlng); return; }
       // Tab Sekitar terbuka: titik dianalisis lengkap (layanan luar). Selain itu, hanya atribut layer geoportal yang tampil yang dibaca.
       if (A.sekitarOpen()) { A.context.analyze(e.latlng); return; }
+      if (A.geoportal.shownLayers().length && A.layers.cropsAt(e.latlng)) { A.status("Titik ini di luar area fokus. Pilih Tanpa fokus di Layer aktif untuk membaca layer di sini."); return; }
       if (A.geoportal.shownLayers().length) { A.context.inspect(e.latlng); return; }
       A.status("Nyalakan layer di tab Geodata lalu klik peta untuk membaca atributnya, atau buka tab Sekitar untuk informasi titik.");
     });
@@ -304,7 +305,7 @@
   function showBoundary(geo) {
     if (searchLayer) { A.map.removeLayer(searchLayer); searchLayer = null; }
     if (geo && /Polygon|LineString|FeatureCollection/.test(geo.type)) {
-      searchLayer = L.geoJSON(geo, { style: { color: "#0f5c4d", weight: 2.5, fillOpacity: 0.06, dashArray: "6 4" } }).addTo(A.map);
+      searchLayer = L.geoJSON(geo, { style: { color: "#0f5c4d", weight: 2.5, fillOpacity: 0, dashArray: "6 4" } }).addTo(A.map);
     }
   }
   function goResult(r) {

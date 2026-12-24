@@ -493,6 +493,7 @@
     }).join("") : "<option value=''>Belum ada area</option>";
     sel.disabled = !list.length;
     if (list.some(function (a) { return a.id === keep; })) sel.value = keep;
+    if (A.layers) A.layers.areasChanged();
     if (A.dem && A.tools.lines) { A.dem.refresh(); A.emisi.refresh(); }
   }
   function ovArea() { var sel = $("#ov-area"), id = sel && sel.value; return ovAreas().filter(function (a) { return a.id === id; })[0] || null; }

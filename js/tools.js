@@ -100,7 +100,7 @@
     if (drawn.length) A.layers.mount("gambar", drawGroup, 4);
     drawGroup.clearLayers(); A.layers.refresh();
     drawn.forEach(function (o) {
-      vecLayer({ type: "Feature", properties: {}, geometry: o.geom }, "#e8a317", function () { return esc(o.text); }).addTo(drawGroup);
+      var g = vecLayer({ type: "Feature", properties: {}, geometry: o.geom }, "#e8a317", function () { return esc(o.text); }); g.areaId = "draw:" + o.id; g.addTo(drawGroup);
     });
     var ul = $("#draw-list");
     ul.innerHTML = drawn.length ? "" : "<li class='empty-box'>Belum ada objek. Pilih alat di kiri atas peta, lalu klik peta.</li>";

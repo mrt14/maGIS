@@ -754,6 +754,23 @@
     if (lost) out.lost = lost;
     return out;
   };
+  // Cincin poligon untuk memotong layer: luar searah, lubang berlawanan, jadi aturan nonzero juga benar bila poligonnya saling tumpang.
+  G.focusRings = function (fc) {
+    var out = [], area = function (r) { for (var s = 0, i = 0, j = r.length - 1; i < r.length; j = i++) s += (r[j][0] - r[i][0]) * (r[j][1] + r[i][1]); return s; };
+    fc.features.forEach(function (f) {
+      var g = f.geometry; if (!g) return;
+      (g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : []).forEach(function (p) {
+        p.forEach(function (r, i) { if (r.length > 2) out.push((area(r) > 0) === (i === 0) ? r : r.slice().reverse()); });
+      });
+    });
+    return out;
+  };
+  G.inFocus = function (fc, x, y) {
+    var n = 0; G.focusRings(fc).forEach(function (r) {
+      for (var i = 0, j = r.length - 1; i < r.length; j = i++) { var a = r[j], b = r[i]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) n += b[1] > a[1] ? 1 : -1; }
+    });
+    return n !== 0;
+  };
   G.projectClean = function (j) {
     if (!j || j.app !== "maGIS" || !j.view) throw new Error("ini bukan berkas proyek maGIS");
     if (j.v !== 1) throw new Error("berkas ini dibuat versi maGIS yang lebih baru");
@@ -791,6 +808,7 @@
       point: p && num(p.lat, -90, 90) && num(p.lon, -180, 180) ? { lat: p.lat, lon: p.lon, r: num(p.r, 0, 100) ? p.r : 2 } : null
     };
     if (j.studi) { out.studi = G.studiClean(j.studi); lost += out.studi.lost || 0; delete out.studi.lost; } // tanpa kolom ini = proyek sebelum v0.5.8
+    if (typeof j.fokus === "string" && /^(region|a\.\d{1,4})?$/.test(j.fokus)) out.fokus = lost && j.fokus[0] === "a" ? "region" : j.fokus;
     out.lost = lost; // objek berbentuk rusak yang dilewati; diberitahukan ke pemakai
     return out;
   };

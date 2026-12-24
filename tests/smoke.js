@@ -640,6 +640,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok(/Hutan Produksi Terbatas/.test(hutan) && /Dibaca maGIS dari warna peta/.test(hutan) && !/Gagal dimuat/.test(hutan), "layanan tanpa identify (Kawasan hutan) dibaca dari warna peta");
   ok(await p.locator("#card-titik img").count() === 0, "atribut dari server di-escape");
   console.log("Klik peta: tabel atribut");
+  await p.evaluate(() => App.layers.restoreFocus("")); // titik uji di luar batas wilayah yang masih terpilih; fokus diuji di smoke-fokus.js
   const keluar = hits.length, tengah = () => p.evaluate(() => { const r = document.getElementById("map").getBoundingClientRect(); return [r.left + r.width * 0.3, r.top + r.height * 0.6]; });
   await p.evaluate(() => { App.showTab("geodata"); App.map.closePopup(); });
   const [kx, ky] = await tengah(); await p.mouse.click(kx, ky);
