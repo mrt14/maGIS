@@ -726,8 +726,8 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   const nc = await b.newContext({ viewport: { width: 1280, height: 800 } }); const np = await nc.newPage(); np.on("pageerror", e => jsErrors.push(e.message));
   await np.route(/^https?:\/\/(?!localhost)/, route2);
   await np.goto(base); await np.waitForURL(/beranda\.html$/);
-  ok(/Jelajahi Indonesia/.test(await np.locator("h1").innerText()), "alamat utama tanpa lokasi membuka beranda");
-  await np.locator(".hero .cta").first().click(); await np.waitForSelector("#map.leaflet-container"); await np.waitForTimeout(600);
+  ok(/Jelajahi Indonesia/.test(await np.locator("h1").textContent()), "alamat utama tanpa lokasi membuka beranda");
+  await np.locator(".kaki a").click(); await np.waitForSelector("#map.leaflet-container"); await np.waitForTimeout(600);
   ok(/index\.html#/.test(np.url()) && await np.locator("#disc-list").isVisible() && !(await np.locator("#disc-home").isVisible()), "kunjungan pertama ke peta: penafian saja");
   await np.keyboard.press("Escape");
   ok(await np.evaluate(() => document.getElementById("disclaimer").open), "kunjungan pertama: Escape tidak menutup");
@@ -751,6 +751,11 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok(/index\.html#/.test(np.url()) && await np.evaluate(() => !document.getElementById("disclaimer").open), "muat ulang peta tetap di peta, tanpa dialog");
   await np.goto(base + "index.html?tugas=bahaya#-2.5/118/5/osm"); await np.waitForTimeout(500);
   ok(/Geodata/.test(await np.locator("#panel-title").innerText()) && await np.inputValue("#gpt-preset") === "bencana" && !/tugas/.test(np.url()), "pintasan beranda menjalankan tugas lalu hilang dari alamat");
+  await np.goto(base + "beranda.html"); await np.selectOption("#t-data", "hutan"); await np.fill("#t-wil", "Kota Bandung"); await np.click("#tanya .cta");
+  await np.waitForFunction(() => window.App && App.region && /Selesai|Gagal/.test(document.querySelector("#ov-status").textContent), null, { timeout: 15000 }).catch(() => {});
+  ok(await np.evaluate(() => App.region && App.region.name === "Kota Bandung" && document.querySelector("#reg-kab").value === "Kota Bandung" && App.geoportal.activeLayers().length === 1 && /Kawasan hutan/.test(document.querySelector("#ov-result").textContent)) && /GeoTools/.test(await np.innerText("#panel-title")) && !/tugas/.test(np.url()), "kalimat beranda: layer, batas wilayah, dan luas per kelas langsung tampil: " + await np.innerText("#ov-status"));
+  await np.goto(base + "index.html?tugas=tanya&data=hutan&prov=Jawa%20Barat&kab=Tidak%20Ada#-6.9/107.6/9/osm"); await np.waitForFunction(() => /Batas wilayah gagal/.test(document.querySelector("#toast").textContent), null, { timeout: 8000 }).catch(() => {});
+  ok(/Batas wilayah gagal/.test(await np.innerText("#toast")) && await np.evaluate(() => App.geoportal.activeLayers().length === 1), "wilayah tak ditemukan: pesan, layer tetap tampil");
   await np.evaluate(() => localStorage.removeItem("magis.disclaimer"));
   await np.goto(base + "index.html?tugas=luas#-2.5/118/5/osm"); await np.waitForTimeout(400);
   ok(await np.evaluate(() => document.getElementById("disclaimer").open && document.getElementById("app").classList.contains("panel-closed")), "tugas menunggu penafian disetujui");
@@ -858,12 +863,16 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await bp.setViewportSize({ width: 360, height: 740 }); await bp.goto(base + "beranda.html");
   ok(bext.length === 0 && await bp.locator(".cards li").count() === 4, "beranda.html: tanpa permintaan luar, empat kegiatan");
   ok(await bp.evaluate(() => document.documentElement.scrollWidth <= 360), "beranda.html tanpa gulir horizontal di 360 px");
-  ok(await bp.locator(".slide img").count() === 3 && await bp.evaluate(() => document.querySelector(".slide img").naturalWidth === 1200), "tiga cuplikan layar, gambar pertama termuat");
-  await bp.click("#slide-next"); await bp.waitForTimeout(900);
-  const sl = await bp.evaluate(() => { const t = document.getElementById("track"); return t.scrollLeft / t.clientWidth; });
-  await bp.click("#slide-prev"); await bp.waitForTimeout(900);
-  ok(Math.abs(sl - 1) < 0.05 && await bp.evaluate(() => document.getElementById("track").scrollLeft < 5), "tombol geser cuplikan maju dan mundur");
-  await bp.locator(".hero .cta").first().click(); await bp.waitForSelector("#map.leaflet-container");
+  ok(await bp.evaluate(() => document.querySelector("#relief img").naturalWidth > 0) && await bp.locator("#titik").isVisible(), "peta garis ketinggian termuat dan wilayah terpilih ditandai");
+  const wil = bp.locator("#t-wil"), opsi = bp.locator("#t-list li");
+  await wil.fill("bandung"); ok(await opsi.count() === 3 && /^Kabupaten Bandung/.test(await opsi.first().innerText()), "ketik bandung: tiga wilayah, nama persis di atas");
+  await wil.press("ArrowDown"); await wil.press("ArrowDown"); await wil.press("ArrowDown");
+  ok(await bp.evaluate(() => { const i = document.getElementById("t-wil"), o = document.getElementById(i.getAttribute("aria-activedescendant")); return o && o.getAttribute("aria-selected") === "true" && i.getAttribute("aria-expanded") === "true"; }), "pilihan wilayah bisa dijelajah dengan panah");
+  await wil.press("Escape"); ok(!(await bp.locator("#t-list").isVisible()), "Escape menutup daftar wilayah");
+  await wil.fill("zzz"); await bp.click("#tanya .cta"); ok(/beranda/.test(bp.url()) && await wil.getAttribute("aria-invalid") === "true" && /Pilih kabupaten/.test(await bp.innerText("#t-st")), "wilayah tak dikenal: pesan, tidak pindah halaman");
+  await wil.fill("kota bandung"); await wil.press("Enter"); ok(await wil.inputValue() === "Kota Bandung" && await wil.getAttribute("aria-invalid") === null, "Enter mengambil wilayah yang cocok");
+  await bp.selectOption("#t-data", "karhutla"); ok(await bp.evaluate(() => document.documentElement.scrollWidth <= 360), "pilihan terpanjang tetap muat di 360 px");
+  await bp.locator(".kaki a").click(); await bp.waitForSelector("#map.leaflet-container");
   ok(!(await bp.locator("#disc-home").isVisible()), "Buka peta langsung ke peta tanpa layar awal");
   await bp.close();
 

@@ -517,6 +517,12 @@
       Raster: { rasterFunction: "Remap", rasterFunctionArguments: { InputRanges: r, OutputValues: pal.map(function (_, i) { return i; }), AllowUnmatched: false }, outputPixelType: "U8" } } };
   };
 
+  // Nama wilayah dari beranda dicocokkan dengan daftar server, yang ejaannya bisa sedikit berbeda (Kep., Adm., DKI, spasi).
+  function kunciNama(s) {
+    return String(s).toLowerCase().replace(/^\s*(provinsi|kabupaten|daerah istimewa|daerah khusus ibukota|dki|di)\s+/, "").replace(/\b(administrasi|adm)\b/g, "").replace(/\b(kepulauan|kep)\b/g, "kep").replace(/[^a-z]/g, "");
+  }
+  G.cariNama = function (list, nama) { var k = kunciNama(nama); return k ? list.filter(function (x) { return kunciNama(x) === k; })[0] || null : null; };
+
   // Kelas indeks 0 sampai 1 dari BNPB: 0 rendah, 1 sedang, 2 tinggi. Nilai tepat 1/3 dan 2/3 milik kelas di bawahnya.
   G.kelasIndeks = function (v) { return v <= 1 / 3 + 5e-4 ? 0 : v <= 2 / 3 + 5e-4 ? 1 : 2; };
   // Palet gradasi (stops berjarak sama dari 0 sampai maks) menjadi 97 warna berlabel kelas, untuk G.tallyPixels.

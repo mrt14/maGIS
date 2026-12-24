@@ -805,10 +805,13 @@
     var cb = row && row.querySelector("input"), fold = row && row.closest("details");
     if (fold) fold.open = true;
     if (cb && !cb.checked) cb.click();
+    return row ? row.querySelector("[id^=gl-st-]").id.slice(6) : null;
   }
+  // Dari kalimat di beranda: layer dan batas wilayah sudah dipilih, langsung hitung.
+  function hitung(k) { ovAreasFill("region"); useLayer(k); $("#ov-run").click(); }
 
   A.geoportal = {
-    openPreset: openPreset, activate: activate, shownLayers: shownLayers,
+    openPreset: openPreset, activate: activate, hitung: hitung, shownLayers: shownLayers,
     // Untuk ganti bahasa (core.js): layer aktif dari daftar tetap, dan apakah ada layer layanan sendiri yang tidak bisa dipasang ulang.
     resumeList: function () {
       var on = Object.keys(items).filter(function (k) { return items[k].on; });

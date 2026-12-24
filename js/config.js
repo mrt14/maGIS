@@ -5,7 +5,7 @@ App.DEM_CITE = { publisher: "Mapzen; U.S. Geological Survey; National Oceanic an
 // GEM-15 v1.1 (eksperimental, pracetak doi:10.31223/X55N75): dipakai profil garis dan statistik area. Atribusi wajib: "This dataset is produced by Google".
 App.GEM_CITE = { publisher: "Google Research", title: "GEM-15 v1.1: Near-Global Surface and Terrain Elevation Models (15 m). This dataset is produced by Google. CC BY 4.0", url: "https://doi.org/10.31223/X55N75" };
 App.config = {
-  version: "0.5.19",
+  version: "0.5.20",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -31,6 +31,18 @@ App.config = {
   gibs: "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/",
   rainviewer: "https://api.rainviewer.com/public/weather-maps.json",
   petabencana: "https://data.petabencana.id/reports?timeperiod=604800&geoformat=geojson", // 7 hari
+  // Pilihan data di kalimat beranda (beranda.html, #t-data): tema dan nama lengkap layer. Hanya layer yang bisa dihitung luasnya.
+  tanya: {
+    "longsor": ["bencana", "Bahaya tanah longsor"],
+    "banjir": ["bencana", "Bahaya banjir"],
+    "gempa": ["bencana", "Bahaya gempa bumi"],
+    "kering": ["bencana", "Bahaya kekeringan"],
+    "karhutla": ["bencana", "Bahaya kebakaran hutan dan lahan"],
+    "risiko-banjir": ["bencana", "Risiko banjir"],
+    "risiko-longsor": ["bencana", "Risiko tanah longsor"],
+    "hutan": ["hutan", "Kawasan hutan"],
+    "lahan": ["lahan", "Penutupan lahan 2025, 1:50.000"]
+  },
   // Cari wilayah (F-03): daftar dan batas dari server SIGI Kementerian PU (CORS memantulkan asal halaman). Diuji 20 Des 2026.
   // Pengganti api-wilayah-indonesia (emsifa.github.io), yang kini dialihkan ke alamat http sehingga diblokir peramban.
   wilayah: {
