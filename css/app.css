@@ -78,6 +78,7 @@ button.icon-btn { display: flex; align-items: center; justify-content: center; b
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--space-md); display: flex; flex-direction: column; gap: var(--space-xs); }
 .card-body p + p { margin-top: var(--space-xs); }
 .empty-box { border: 1px dashed var(--line); border-radius: var(--radius); padding: var(--space-md); color: var(--muted); font-size: 0.85rem; list-style: none; }
+#gpt-pilih { border: 1px solid var(--brand); } #gpt-pilih p { margin: 0 0 var(--space-xs); } #gpt-pilih p:empty { display: none; }
 .empty-box.over { border-color: var(--brand); background: var(--bg); }
 #import-drop { cursor: pointer; margin-bottom: var(--space-sm); }
 .drop { border: 1.5px dashed var(--muted); text-align: center; }

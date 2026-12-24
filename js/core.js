@@ -162,7 +162,7 @@
     if (box) box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top;
   };
   A.showTab = function (name, opt) {
-    activeTab = name;
+    activeTab = name; if (name !== "geodata" && A.geoportal) A.geoportal.cancelPick();
     $$(".tabpanel").forEach(function (p) { p.hidden = p.id !== "tab-" + name; });
     var btn = $("#t-" + name); $("#panel-title").textContent = btn ? btn.querySelector(".t-l").textContent : "";
     if (!opt || opt.open !== false) A.openPanel(true); else syncTabs();

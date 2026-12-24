@@ -1,4 +1,4 @@
-/* Uji asap fokus area (js/layers.js) dengan layanan tiruan. Dipisah supaya bisa dijalankan bersamaan. */
+/* Uji asap fokus area dan memilih layer untuk dihitung (js/layers.js, js/geoportal.js) dengan layanan tiruan. Dipisah supaya bisa dijalankan bersamaan. */
 "use strict";
 const { chromium } = require("playwright"), http = require("http"), fs = require("fs"), path = require("path"), root = path.join(__dirname, ".."), jsErrors = []; let fail = 0;
 const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fail++; };
@@ -34,10 +34,20 @@ const MERAH = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAEklEQ
   await p.evaluate(f => App.tools.addSource("Lain", f, "impor"), kotak(106.4, -6.3, 106.6, -6.1)); await p.evaluate(() => App.map.setView([-6.2, 106.7], 10, { animate: false })); ok(await isian() === "0,0.2" && await merah(p, T) === "10", "data impor tidak mengambil alih fokus");
   await sel.selectOption({ index: 3 }); ok(await isian() === "0,0" && await merah(p, T) === "01", "fokus bisa dipindah ke data impor, warnanya jadi garis");
 
+  console.log("Tambah layer dari Hitung luas per kelas");
+  const q = await buka("index.html?x#-6.2/106.8/10/osm"); await wil(q); await q.evaluate(() => { App.geoportal.activate("hutan", "Kawasan hutan"); App.geoportal.openCalc(); });
+  const tampil = s => q.locator(s).isVisible(), cari = async n => { await q.fill("#gpt-search", n); await q.waitForTimeout(700); await q.locator(".gl-row", { hasText: n }).locator("input[type=checkbox]").first().check(); await q.waitForTimeout(400); }, pilihan = () => q.evaluate(() => document.getElementById("ov-layer2").selectedOptions[0].textContent);
+  await q.click("#ov-pick-layer"); ok(await tampil("#gpt-pilih") && await tampil("#tab-geodata"), "Geodata terbuka dengan petunjuk memilih");
+  await cari("Emisi CO2 gambut, padang rumput"); ok(await tampil("#tab-geodata") && /tidak bisa dihitung/.test(await q.innerText("#gpt-pilih")), "layer yang tidak bisa dihitung: diberi tahu, tetap di Geodata"); if (process.env.SHOT_P) await q.screenshot({ path: process.env.SHOT_P });
+  await cari("Penutupan lahan 2025"); ok(await tampil("#tab-geotools") && /^Penutupan lahan 2025/.test(await pilihan()) && await q.inputValue("#ov-area") === "region" && await q.evaluate(() => document.activeElement.id) === "ov-run", "layer yang dicentang langsung terpilih di GeoTools, area tetap: " + await pilihan());
+  await q.evaluate(() => App.showTab("geodata")); ok(!await tampil("#gpt-pilih"), "petunjuk hilang setelah dipakai"); await cari("Penutupan lahan 2024"); ok(await tampil("#tab-geodata"), "menyalakan layer biasa tidak memindahkan tab");
+  await q.evaluate(() => App.geoportal.openCalc()); await q.click("#ov-pick-layer"); await q.click("#gpt-pilih-batal"); ok(await tampil("#tab-geotools"), "Batal kembali ke GeoTools"); await q.click("#ov-pick-layer"); await q.evaluate(() => { App.showTab("cari"); App.showTab("geodata"); }); ok(!await tampil("#gpt-pilih"), "pindah tab membatalkan"); await q.close();
+
   console.log("Proyek dan bahasa");
   await p.evaluate(() => App.showTab("cari")); await p.fill("#pj-name", "F"); await p.click("#pj-form button"); await p.waitForSelector("#pj-list .obj"); await p.evaluate(() => { App.tools.clearSources(); }); ok(await merah(p, T) === "10", "area fokus dihapus: kembali ke batas wilayah");
   await p.reload(); await p.waitForFunction(() => window.App && App.map && App.proyek); await p.evaluate(() => App.showTab("cari")); await p.click("#pj-list [data-a=open]"); await p.waitForFunction(() => App.sources.length === 2 && App.layers.order().length === 3); await p.waitForTimeout(500); ok(await merah(p, T) === "01" && /^src:/.test(await sel.inputValue()), "proyek memulihkan fokus");
   await p.click(".lang [data-lang=en]"); await p.waitForFunction(() => document.documentElement.lang === "en" && window.App && App.map && App.proyek && App.sources.length === 2); await p.waitForTimeout(600); const t = await p.innerText("#lp-fokus"); ok(/Focus area/.test(t) && /No focus/.test(t) && !/\b(Tanpa|Layer peta|Titik|poligon|kabupaten)\b/.test(t) && await merah(p, T) === "01", "Inggris: teks dan fokus bertahan " + JSON.stringify(t));
+  await p.evaluate(() => App.geoportal.openCalc()); await p.click("#ov-pick-layer"); ok(/^Tick one layer to calculate its area\. You return to GeoTools right away\.\s+Cancel$/.test((await p.innerText("#gpt-pilih")).trim()), "Inggris: petunjuk memilih layer"); await p.click("#gpt-pilih-batal");
   await p.evaluate(() => App.peta.region(null)); await p.evaluate(() => App.tools.clearSources()); ok(await merah(p, T) === "11" && !await p.locator("#lp-fokus").isVisible(), "semua area dihapus: layer penuh lagi");
   ok(!jsErrors.length, "tanpa galat JavaScript " + jsErrors.join(" | ").slice(0, 300));
   await b.close(); server.close(); console.log(fail ? fail + " pemeriksaan GAGAL" : "Semua pemeriksaan lulus"); process.exit(fail ? 1 : 0);

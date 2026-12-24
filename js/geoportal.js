@@ -161,6 +161,7 @@
     it.on = true; state(key, "Memuat… server bisa lambat.");
     A.layers.mount("geo-" + key, it.layer, 1, 0.8); if (ulang) it.layer.redraw(); A.updateBadges(); ovFill();
     A.log("layer", "Mengaktifkan " + label, { sumber: pub, layanan: url });
+    picked(key);
   }
 
   function renderList(j, filter) {
@@ -503,6 +504,14 @@
   function useArea(id) { ovAreasFill(id); openCalc(); }
   // Dipilih dari Layer aktif: layer langsung terisi di Hitung luas per kelas.
   function useLayer(k) { ovFill(); $("#ov-layer2").value = k; openCalc(); }
+  // Tambah layer di Hitung luas per kelas: layer pertama yang dinyalakan di Geodata langsung terpilih dan pemakai dibawa kembali.
+  var memilih = false;
+  function pickLayer(on) { memilih = on; $("#gpt-pilih").hidden = !on; $("#gpt-pilih-st").textContent = ""; }
+  function picked(k) {
+    if (!memilih) return; var it = items[k], n = it.label || it.name;
+    if (it.kind !== "map" && it.kind !== "image") { $("#gpt-pilih-st").textContent = A.t(n) + ": " + A.t("layer ini tidak bisa dihitung luas per kelasnya. Pilih layer lain."); return; }
+    pickLayer(false); useLayer(k); $("#ov-run").focus(); A.toast(A.t(n) + ": " + A.t("masuk ke Hitung luas per kelas."));
+  }
   function loadImg(src, ms) {
     return new Promise(function (ok, no) {
       var im = new Image(), t = setTimeout(function () { im.src = ""; no(new Error("server tidak menjawab dalam " + ms / 1000 + " detik")); }, ms);
@@ -755,7 +764,7 @@
     },
     activeLayers: activeLayers, pointQuery: pointQuery,
     areas: ovAreas, areaName: areaName, mask: maskOf, // dipakai juga oleh dem.js
-    areasChanged: ovAreasFill, useArea: useArea, openCalc: openCalc,
+    areasChanged: ovAreasFill, useArea: useArea, openCalc: openCalc, cancelPick: function () { if (memilih) pickLayer(false); },
     count: function () { return Object.keys(items).filter(function (k) { return items[k].on; }).length; },
     _ovRun: ovRun,
     activeCites: function () { return Object.keys(items).filter(function (k) { return items[k].on; }).map(function (k) { return G.cite(items[k].cite, new Date()); }); },
@@ -779,7 +788,8 @@
       $("#ov-pick-region").addEventListener("click", function () { A.showTab("cari"); var f = $("#fold-wilayah"); f.open = true; A.reveal(f); $("#reg-prov").focus(); });
       $("#ov-pick-draw").addEventListener("click", function () { A.tools.pickArea("draw"); });
       $("#ov-pick-file").addEventListener("click", function () { A.tools.pickArea("file"); });
-      $("#ov-pick-layer").addEventListener("click", function () { A.showTab("geodata"); $("#gpt-search").focus(); });
+      $("#ov-pick-layer").addEventListener("click", function () { A.showTab("geodata"); pickLayer(true); $("#gpt-search").focus(); });
+      $("#gpt-pilih-batal").addEventListener("click", function () { pickLayer(false); openCalc(); $("#ov-pick-layer").focus(); });
       ovFill(); ovAreasFill();
     }
   };
