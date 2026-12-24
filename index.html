@@ -12,8 +12,8 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/tokens.css?v=0.5.13">
-<link rel="stylesheet" href="css/app.css?v=0.5.13">
+<link rel="stylesheet" href="css/tokens.css?v=0.5.14">
+<link rel="stylesheet" href="css/app.css?v=0.5.14">
 </head>
 <body>
 <div id="app">
@@ -251,9 +251,11 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
               <div class="row"><button id="ov-pick-region" type="button" class="small">Pilih wilayah</button><button id="ov-pick-draw" type="button" class="small">Gambar poligon</button><button id="ov-pick-file" type="button" class="small">Impor berkas</button></div></li>
             <li><label class="field-label" for="ov-layer2">Layer yang dihitung</label>
               <select id="ov-layer2"></select>
-              <div class="row"><button id="ov-pick-layer" type="button" class="small">Tambah layer</button></div></li>
+              <div class="row"><button id="ov-pick-layer" type="button" class="small">Tambah layer</button></div>
+              <label id="ov-solo-row" class="check" hidden><input id="ov-solo" type="checkbox" checked> Tampilkan hanya layer ini di peta</label></li>
             <li><button id="ov-run" type="button" class="btn-primary">Hitung luas</button>
               <p id="ov-status" class="meta" aria-live="polite"></p>
+              <p id="ov-basi" class="meta" role="status" hidden>Pilihan ini belum dihitung. Tekan Hitung luas.</p>
               <div id="ov-result"></div></li>
           </ol>
         </div>
@@ -497,29 +499,29 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
 <script src="vendor/turf.min.js"></script>
 <script src="vendor/shp.min.js"></script>
 <script src="vendor/togeojson.umd.js"></script>
-<script src="js/config.js?v=0.5.13"></script>
-<script src="js/katalog.js?v=0.5.13"></script>
-<script src="js/en.js?v=0.5.13"></script>
-<script src="js/i18n.js?v=0.5.13"></script>
-<script src="js/geo.js?v=0.5.13"></script>
-<script src="js/core.js?v=0.5.13"></script>
-<script src="js/layers.js?v=0.5.13"></script>
-<script src="js/vektor.js?v=0.5.13"></script>
-<script src="js/raster.js?v=0.5.13"></script>
-<script src="js/geoportal.js?v=0.5.13"></script>
-<script src="js/context.js?v=0.5.13"></script>
-<script src="js/tiga.js?v=0.5.13"></script>
-<script src="js/tools.js?v=0.5.13"></script>
-<script src="js/bpswil.js?v=0.5.13"></script>
-<script src="js/bpsinti.js?v=0.5.13"></script>
-<script src="js/bps.js?v=0.5.13"></script>
-<script src="js/gem.js?v=0.5.13"></script>
-<script src="js/dem.js?v=0.5.13"></script>
-<script src="js/emisi.js?v=0.5.13"></script>
-<script src="js/iklim.js?v=0.5.13"></script>
-<script src="js/petastudi.js?v=0.5.13"></script>
-<script src="js/riset.js?v=0.5.13"></script>
-<script src="js/proyek.js?v=0.5.13"></script>
+<script src="js/config.js?v=0.5.14"></script>
+<script src="js/katalog.js?v=0.5.14"></script>
+<script src="js/en.js?v=0.5.14"></script>
+<script src="js/i18n.js?v=0.5.14"></script>
+<script src="js/geo.js?v=0.5.14"></script>
+<script src="js/core.js?v=0.5.14"></script>
+<script src="js/layers.js?v=0.5.14"></script>
+<script src="js/vektor.js?v=0.5.14"></script>
+<script src="js/raster.js?v=0.5.14"></script>
+<script src="js/geoportal.js?v=0.5.14"></script>
+<script src="js/context.js?v=0.5.14"></script>
+<script src="js/tiga.js?v=0.5.14"></script>
+<script src="js/tools.js?v=0.5.14"></script>
+<script src="js/bpswil.js?v=0.5.14"></script>
+<script src="js/bpsinti.js?v=0.5.14"></script>
+<script src="js/bps.js?v=0.5.14"></script>
+<script src="js/gem.js?v=0.5.14"></script>
+<script src="js/dem.js?v=0.5.14"></script>
+<script src="js/emisi.js?v=0.5.14"></script>
+<script src="js/iklim.js?v=0.5.14"></script>
+<script src="js/petastudi.js?v=0.5.14"></script>
+<script src="js/riset.js?v=0.5.14"></script>
+<script src="js/proyek.js?v=0.5.14"></script>
 <script>App.start();</script>
 </body>
 </html>

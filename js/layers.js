@@ -87,10 +87,22 @@
   function saveFocus() { var l = areaList().filter(function (a) { return a.id !== "region"; }).map(function (a) { return a.id; }), i = l.indexOf(fokus); return i < 0 ? fokus : "a." + i; }
   function restoreFocus(v) { var m = /^a\.(\d+)$/.exec(v || ""), a = m && areaList().filter(function (x) { return x.id !== "region"; })[+m[1]]; setFocus(v === "" ? "" : a ? a.id : "region"); }
 
+  /* ---------- tampilan GeoTools ---------- */
+  // Selama GeoTools dipakai hanya layer yang dihitung yang tampak; layer peta lain diredupkan sementara. st.hidden tidak disentuh,
+  // jadi proyek dan tab lain tetap memakai pilihan pemakai. Batas, titik pantauan, data impor, dan gambar tidak ikut.
+  var solo = null, urut = "";
+  function redup(id) { return !!solo && id !== solo && !!st[solo] && crops(id); }
+  function setSolo(id) { if (solo === id) return; solo = id; if (box) { paint(); refresh(); } }
+  // Ke atas semua layer peta, tetapi tetap di bawah batas, titik, dan gambar.
+  function toTop(id) {
+    list(); var i = order.indexOf(id), to = order.findIndex(crops); if (i < 0 || to < 0 || to >= i) return;
+    order.splice(i, 1); order.splice(to, 0, id); if (box) { paint(); refresh(); }
+  }
+
   function paint() {
     order.forEach(function (id, i) {
       var p = A.map.getPane(paneName(id)); if (!p) return;
-      p.style.zIndex = Z_TOP - Math.min(i, 180); p.style.opacity = st[id].opacity; p.style.display = st[id].hidden ? "none" : ""; p.style.clipPath = crops(id) ? clip : "";
+      p.style.zIndex = Z_TOP - Math.min(i, 180); p.style.opacity = st[id].opacity; p.style.display = st[id].hidden || redup(id) ? "none" : ""; p.style.clipPath = crops(id) ? clip : "";
     });
   }
 
@@ -126,7 +138,7 @@
     var range = li.querySelector("input[type=range]"); range.value = s.opacity;
     range.addEventListener("change", function () { if (A.proyek) A.proyek.changed(); });
     range.addEventListener("input", function () { s.opacity = parseFloat(range.value); li.querySelector("output").textContent = Math.round(s.opacity * 100) + "%"; paint(); });
-    li.querySelector(".lp-eye").addEventListener("change", function (e) { setHidden(id, !e.target.checked); });
+    li.querySelector(".lp-eye").addEventListener("change", function (e) { if (redup(id)) { s.hidden = false; A.geoportal.showAll(); refresh(); return; } setHidden(id, !e.target.checked); });
     li.querySelector(".lp-more").addEventListener("click", function () { s.open = !s.open; refresh(); });
     li.querySelector(".lp-off").addEventListener("click", function () { var e = cur(); if (e && e.off) e.off(); refresh(); });
     li.querySelector(".lp-zoom").addEventListener("click", function () { var e = cur(); if (e) zoomTo(e); });
@@ -145,7 +157,9 @@
     return d;
   }
   function render() {
-    var l = list(), n = l.length, legends = $("#lp-legends"); paint();
+    var l = list(), n = l.length, legends = $("#lp-legends"), u = order.join(" ");
+    if (u !== urut) { urut = u; if (A.geoportal && A.geoportal.selaras) { A.geoportal.selaras(); l = list(); } }
+    paint();
     focusUI(); tint(l);
     btn.innerHTML = "Layer aktif" + (n ? "<span class='badge'>" + n + "</span>" : "");
     $("#lp-empty").hidden = n > 0; $("#lp-tabs").hidden = !n;
@@ -159,13 +173,13 @@
       q(".lp-grip").setAttribute("aria-label", "Urutan " + e.name + ", posisi " + (i + 1) + " dari " + n + ". Panah atas atau bawah untuk memindahkan.");
       q(".lp-up").disabled = i === 0; q(".lp-down").disabled = i === n - 1;
       q(".lp-up").setAttribute("aria-label", "Naikkan " + e.name); q(".lp-down").setAttribute("aria-label", "Turunkan " + e.name);
-      q(".lp-eye").checked = !s.hidden; q(".lp-eye").setAttribute("aria-label", "Tampilkan " + e.name);
+      var off = s.hidden || redup(e.id); q(".lp-eye").checked = !off; q(".lp-eye").setAttribute("aria-label", "Tampilkan " + e.name);
       q(".lp-more").setAttribute("aria-label", "Rincian " + e.name); q(".lp-more").setAttribute("aria-expanded", String(s.open));
       q(".lp-off").hidden = !e.off; q(".lp-off").setAttribute("aria-label", "Matikan " + e.name);
       q("input[type=range]").setAttribute("aria-label", "Opasitas " + e.name);
       q("output").textContent = Math.round(s.opacity * 100) + "%";
-      li.classList.toggle("is-hidden", s.hidden); leg.classList.toggle("is-hidden", s.hidden);
-      q(".lp-status").textContent = e.status || ""; q(".lp-status").className = "meta lp-status" + (e.error ? " error" : "");
+      li.classList.toggle("is-hidden", off); leg.classList.toggle("is-hidden", off); li.classList.toggle("is-solo", solo === e.id);
+      q(".lp-status").textContent = redup(e.id) ? "Disembunyikan sementara di GeoTools." : e.status || ""; q(".lp-status").className = "meta lp-status" + (e.error && !redup(e.id) ? " error" : "");
       q(".lp-calc").hidden = !e.calc; q(".lp-calc").textContent = e.calcText || "Hitung luas";
       q(".lp-body").hidden = !s.open;
       leg.querySelector(".lp-title").textContent = e.label || e.name; leg.querySelector(".lp-title").title = e.name;
@@ -256,18 +270,18 @@
       if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
       e.preventDefault(); var t = $("#lp-tab-layer").getAttribute("aria-selected") === "true" ? "legenda" : "layer"; tab(t); $("#lp-tab-" + t).focus();
     });
-    $("#lp-fokus-sel").addEventListener("change", function (e) { setFocus(e.target.value); });
+    $("#lp-fokus-sel").addEventListener("change", function (e) { setFocus(e.target.value); if (e.target.value) A.geoportal.areaFocused(e.target.value); });
     A.map.on("zoomanim", function (e) { if (focusArea()) crop(e.zoom, e.center); });
     A.map.on("zoom viewreset zoomend", function () { if (focusArea()) crop(); });
     refresh();
   }
 
   A.layers = {
-    init: init, mount: mount, preset: preset, refresh: refresh, setHidden: setHidden,
+    init: init, mount: mount, preset: preset, refresh: refresh, setHidden: setHidden, focusOn: function (id) { if (fokus) setFocus(id); }, solo: setSolo, toTop: toTop,
     areasChanged: areasChanged, saveFocus: saveFocus, restoreFocus: restoreFocus,
     cropsAt: function (ll) { var a = focusArea(); return !!a && !G.inFocus(a.fc, ll.lng, ll.lat); },
     provide: function (f) { providers.push(f); },
     isHidden: function (id) { return !!(st[id] && st[id].hidden); },
-    order: function () { return list().map(function (e) { return { id: e.id, name: e.name, hidden: st[e.id].hidden, opacity: st[e.id].opacity }; }); }
+    order: function () { return list().map(function (e) { return { id: e.id, name: e.name, hidden: st[e.id].hidden, redup: redup(e.id), opacity: st[e.id].opacity }; }); }
   };
 })();

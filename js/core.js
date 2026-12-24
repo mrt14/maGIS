@@ -161,12 +161,14 @@
     var box = el.parentElement; while (box && !/auto|scroll/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
     if (box) box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top;
   };
+  A.activeTab = function () { return activeTab; };
   A.showTab = function (name, opt) {
     activeTab = name; if (name !== "geodata" && A.geoportal) A.geoportal.cancelPick();
     $$(".tabpanel").forEach(function (p) { p.hidden = p.id !== "tab-" + name; });
     var btn = $("#t-" + name); $("#panel-title").textContent = btn ? btn.querySelector(".t-l").textContent : "";
     if (!opt || opt.open !== false) A.openPanel(true); else syncTabs();
     if (name === "riset") renderCitePreview();
+    if (A.geoportal) A.geoportal.selaras();
   };
   function initTabs() {
     var tabs = $$("#nav [data-tab]");
@@ -979,7 +981,7 @@
     var fill = function () {
       var t = $("#print-title").value.trim() || A.t("Peta maGIS"), c = A.map.getCenter();
       $("#print-h1").textContent = t;
-      var layers = A.layers.order().filter(function (e) { return !e.hidden; }).map(function (e) { return A.t(e.name); });
+      var layers = A.layers.order().filter(function (e) { return !e.hidden && !e.redup; }).map(function (e) { return A.t(e.name); });
       $("#print-sub").textContent = "Pusat " + G.fmtDD(c.lat, c.lng) + " · zoom " + A.map.getZoom() + " · " + G.formatDateTimeID(new Date()) +
         " · Peta dasar: " + (C.bases.filter(function (b) { return b.id === A.base; })[0] || { name: A.base }).name + (layers.length ? " · Layer: " + layers.join(", ") : "");
       A.map.invalidateSize();
