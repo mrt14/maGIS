@@ -443,6 +443,7 @@ test("BPS: peringkat mendahulukan daerah dan periode yang cocok; tautan luar dit
 });
 test("BPS: isi tabel persis seperti dari BPS, nol dan kosong dibedakan, galat Dalam Angka dikenali", () => {
   const api = require("./bps.js")("k"), get = u => api.jawab("https://webapi.bps.go.id/v1" + u)[1];
+  { const p = B.plan("kependudukan Parongpong", ["3217"]), r = B.rank([{ id: "a", type: "simdasi", domain: "3217", title: "Jumlah Penduduk Menurut Kecamatan", body: "" }], p, 2026); assert.strictEqual(r.length, 1); assert.ok(p.variants.some(v => v.join(" ") === "penduduk")); }
   const t = B.dynTable(get("/api/list/model/data/domain/3200/var/83/th/125/key/k"), "125", []); assert.deepStrictEqual(t.columns, ["Maret"]); assert.deepStrictEqual(t.rows.map(r => r.values[0]), ["401.86", "252.56", "0"]); assert.strictEqual(t.note, "Sumber: Susenas");
   const s = B.simTable(get("/api/interoperabilitas/datasource/simdasi/id/25/wilayah/3205000/tahun/2025/id_tabel/x/key/k"), 2025, [2024, 2025]); assert.deepStrictEqual(s.rows[0].values, ["252,56", null]); assert.strictEqual(s.note, "Catatan"); assert.strictEqual(s.periods[0].id, "2025");
   assert.throws(() => B.simTable(["<html>SIMDASI - Error</html>"], 2025, [2025]), /sedang bermasalah/); assert.throws(() => B.dynTable({ "data-availability": "list-not-available" }, "1", []), /tidak memberi data/);

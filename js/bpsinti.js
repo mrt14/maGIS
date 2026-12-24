@@ -86,6 +86,7 @@
 
   /* ---------- padanan istilah: [kata pemakai, istilah di judul BPS, cara]. "tambah" = istilah kelompok, dicari terpisah ---------- */
   var ISTILAH = [
+    ["kependudukan|demografi|demography", "penduduk"], ["ketenagakerjaan", "tenaga kerja"],
     ["tpt|tingkat pengangguran|angka pengangguran|unemployment rate|unemployment|pengangguran|penganggur", "tingkat pengangguran terbuka"], ["tpak", "tingkat partisipasi angkatan kerja"], ["ipm|human development index|hdi", "indeks pembangunan manusia"],
     ["p0|angka kemiskinan|tingkat kemiskinan|kemiskinan|orang miskin|warga miskin|poverty rate|poverty", "penduduk miskin"], ["p1", "indeks kedalaman kemiskinan"], ["p2", "indeks keparahan kemiskinan"], ["ntp", "nilai tukar petani"],
     ["pdrb|grdp", "produk domestik regional bruto"], ["pdb|gdp", "produk domestik bruto"], ["adhb", "atas dasar harga berlaku"], ["adhk", "atas dasar harga konstan"], ["ihk|cpi", "indeks harga konsumen"], ["inflation", "inflasi"], ["economic growth", "pertumbuhan ekonomi"],
@@ -105,7 +106,7 @@
     ISTILAH.forEach(function (r) {
       r[0].lastIndex = 0; if (!r[0].test(base)) return;
       if (r[2]) { group.push(r[1]); return; }
-      if (std.indexOf(r[1]) >= 0) return; // istilah bakunya sudah ditulis pemakai
+      if ((" " + std + " ").indexOf(" " + r[1] + " ") >= 0) return; // istilah bakunya sudah ditulis pemakai
       r[0].lastIndex = 0; std = std.replace(r[0], r[1]);
     });
     var v = [], add = function (l) { l = l.filter(function (w, i) { return l.indexOf(w) === i; }); if (l.length && !v.some(function (x) { return x.join(" ") === l.join(" "); })) v.push(l); };

@@ -12,6 +12,7 @@ module.exports = function (KUNCI) {
     const key = (p.match(/\/key\/([^/]+)/) || [])[1];
     if (key !== KUNCI) return [401, { status: "Error", code: "KEY_MISSING", message: "Invalid API KEY" }];
     if (st.batas) return [429, {}];
+    if (st.tolak && u.indexOf("/domain/32") >= 0) return [st.tolak, {}];
     const kw = decodeURIComponent((url.search.match(/keyword=([^&]*)/) || [])[1] || "").replace(/\+/g, " "), d = (p.match(/domain\/(\d{4})/) || [])[1];
     if (/type\/prov/.test(p)) return [200, list([{ domain_id: "3200", domain_name: "Jawa Barat", domain_url: "https://jabar.bps.go.id" }])];
     if (/searching\/content/.test(p)) {

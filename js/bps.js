@@ -19,6 +19,7 @@
   }
 
   /* ---------- permintaan: BPS menolak lebih dari sekitar 20 per menit per kunci. Paling banyak 18 per menit dan tiga sekaligus ---------- */
+  var diterima = 0; // saat terakhir BPS menerima kunci ini
   var times = [], cache = new Map(), running = 0, wait = [], onWait = null, sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
   function BpsError(msg, code) { var e = new Error(msg); e.code = code; return e; }
   async function slot() {
@@ -39,10 +40,13 @@
       try { j = await A.getJSON(API + path.replace("{key}", encodeURIComponent(k || key)) + (params ? "?" + params : ""), { timeout: 40000 }); }
       catch (e) {
         var s = +(/status (\d+)$/.exec(e.message) || [])[1];
-        if (s === 401 || s === 403) throw BpsError("kunci API ditolak BPS. Periksa atau ganti kuncinya", "kunci");
+        // Kunci salah selalu 401 di semua situs. 403 berarti permintaannya yang ditolak, bukan kuncinya.
+        if (s === 401) throw BpsError("kunci API ditolak BPS. Periksa atau ganti kuncinya", "kunci");
+        if (s === 403) throw BpsError("BPS menolak permintaan ini (403). Coba lagi beberapa menit lagi", "tolak");
         if (s === 429) throw BpsError("BPS membatasi jumlah permintaan. Tunggu satu menit lalu coba lagi", "batas");
         if (s === 404) j = null; else throw e;
       }
+      if (!k) diterima = Date.now();
       var r = { t: Date.now(), j: j }; if (!k && j) { cache.set(id, r); if (cache.size > 120) cache.delete(cache.keys().next().value); } return r;
     } finally { running--; var n = wait.shift(); if (n) n(); }
   }
@@ -75,7 +79,7 @@
     if (!plan.variants.length) { setSt("Tambahkan topiknya, misalnya penduduk miskin atau produksi padi.", true); A.invalid("bps-q", "bps-status"); return; }
     try { sessionStorage.setItem(QKEY, q); } catch (e) { /* diblokir */ }
     var sites = Object.keys(plan.scope).sort(function (a, b) { return plan.scope[b] - plan.scope[a]; }).slice(0, 6), rows = [], bad = [], fatal = null;
-    setSt("Mencari di " + sites.length + " situs BPS…"); $("#bps-cari").disabled = true;
+    setSt("Mencari di " + sites.length + " situs BPS…"); $("#bps-cari").disabled = true; var mulai = Date.now();
     onWait = function (s) { if (my === seq) setSt("Menunggu giliran, sekitar " + s + " detik. BPS membatasi jumlah permintaan per menit."); };
     var jobs = sites.map(function (d) { return [d, function () { return candidates(d, plan, kind, plan.scope[d] === 1 ? 3 : d === "0000" ? 1 : 2); }]; });
     if (kind === "tabel") sites.forEach(function (d) { if (D[d].level === "kab" || D[d].level === "kota") jobs.push([d, function () { return simdasi(d); }]); });
@@ -83,13 +87,15 @@
       try { (await j[1]()).forEach(function (r) { rows.push(r); }); } catch (e) { if (e.code) fatal = fatal || e; bad.push([D[j[0]].name, e.message]); }
     }));
     onWait = null; $("#bps-cari").disabled = !key; if (my !== seq) return;
+    // Situs lain baru saja menerima kunci yang sama, jadi jangan menyuruh pemakai mengganti kuncinya.
+    if (diterima >= mulai) { bad.forEach(function (b) { if (/^kunci API ditolak/.test(b[1])) b[1] = "BPS menolak permintaan ke situs ini, padahal kunci yang sama diterima di situs lain. Kunci Anda tidak perlu diganti. Coba lagi beberapa menit lagi"; }); if (fatal && fatal.code !== "batas") fatal = null; }
     if (fatal && !rows.length) { setSt("Pencarian gagal: " + fatal.message + ".", true); if (fatal.code === "kunci") $("#fold-bps-kunci").open = true; return; }
     if (bad.length === jobs.length) { setSt("Pencarian gagal: " + bad[0][1] + ".", true); return; }
     var hits = B.rank(rows, plan, new Date().getFullYear()), where = plan.regions.length ? plan.regions.map(function (d) { return D[d].name; }).join(", ") : "Indonesia", cov = hits.length ? B.coverage(plan, hits[0]) : null;
-    setSt(hits.length ? hits.length + " hasil yang paling cocok" : "Tidak ada hasil. Coba kata yang lebih umum, atau ganti jenis datanya.");
+    setSt(hits.length ? hits.length + " hasil yang paling cocok" : bad.length ? "Tidak ada hasil dari situs yang berhasil dibaca." : "Tidak ada hasil. Coba kata yang lebih umum, atau ganti jenis datanya.");
     var gagal = bad.map(function (b) { return b[0]; }).filter(function (n, i, l) { return l.indexOf(n) === i; });
     box.innerHTML = "<p class='meta'><span>Wilayah:</span> <b translate='no'>" + esc(where) + "</b>" + (plan.terms ? " · <span>Istilah BPS yang ikut dicari:</span> <b translate='no'>" + esc(plan.terms) + "</b>" : "") + "</p>" +
-      (gagal.length ? "<p class='meta error'><span>Sebagian situs gagal dibaca, jadi hasil ini belum lengkap</span>" + ": <span translate='no'>" + esc(gagal.join(", ")) + "</span>. <span>Alasannya:</span> <span>" + esc(bad[0][1]) + "</span>.</p>" : "") +
+      (gagal.length ? "<p class='meta error'><span>Sebagian situs gagal dibaca, jadi hasil ini belum lengkap</span>" + ": <span translate='no'>" + esc(gagal.join(", ")) + "</span>. <span>Alasannya:</span> <span>" + esc(bad.map(function (b) { return b[1]; }).filter(function (m, i, l) { return l.indexOf(m) === i; }).slice(0, 2).join(". ")) + "</span>.</p>" : "") +
       (cov !== null && cov < 0.3 ? "<p class='empty-box'>Hasil ini hampir tidak memuat kata yang Anda cari. BPS mungkin tidak punya data tentang itu.</p>" : "") + "<div id='bps-list'></div>";
     var list = $("#bps-list"), n = 0, more = function () {
       var b = list.querySelector(".bps-more"); if (b) b.remove();
