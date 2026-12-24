@@ -5,7 +5,7 @@ App.DEM_CITE = { publisher: "Mapzen; U.S. Geological Survey; National Oceanic an
 // GEM-15 v1.1 (eksperimental, pracetak doi:10.31223/X55N75): dipakai profil garis dan statistik area. Atribusi wajib: "This dataset is produced by Google".
 App.GEM_CITE = { publisher: "Google Research", title: "GEM-15 v1.1: Near-Global Surface and Terrain Elevation Models (15 m). This dataset is produced by Google. CC BY 4.0", url: "https://doi.org/10.31223/X55N75" };
 App.config = {
-  version: "0.5.18",
+  version: "0.5.19",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -284,6 +284,26 @@ App.config = {
         { name: "Risiko likuefaksi", path: "layer_risiko_likuefaksi", pal: "s", fn: "layer_risiko_likuefaksi" },
         { name: "Risiko cuaca ekstrem", path: "layer_risiko_cuaca_ekstrim", pal: "r", fn: "layer_risiko_cuaca_ekstrim" },
         { name: "Risiko gelombang ekstrem dan abrasi", path: "layer_risiko_gelombang_ekstrim_dan_abrasi", pal: "r", fn: "layer_risiko_gelombang_ekstrim_dan_abrasi" }
+      ] },
+    // Kajian Jabodetabekpunjur: MapServer raster bergradasi, legendanya kosong di server. Warna palet j dari 0 sampai nilai maks tiap layer;
+    // maks diukur 24 Des 2026 dari pasangan warna piksel dan nilai identify. Versi layer_* berisi gambar yang sama, jadi tidak dipasang.
+    { id: "bnpb-jbtbpj", theme: "bencana", agency: "BNPB", name: "BNPB: Jabodetabekpunjur", short: "InaRISK", type: "map", publisher: "Badan Nasional Penanggulangan Bencana",
+      base: "https://gis.bnpb.go.id/server/rest/services/inarisk",
+      note: "Kajian Risiko Bencana Jabodetabekpunjur, BNPB 2021, skala minimal 1:25.000. Bukan peta zona resmi untuk perizinan.",
+      palettes: { j: ["#147218", "#147e19", "#1e891c", "#3b951b", "#50a015", "#67ac0d", "#7db815", "#90c31e", "#a4cf22", "#b8dc1e", "#cbe719", "#dff325", "#f3fd2a", "#f6f226", "#fae418", "#fbd718", "#fdc820", "#feb91f", "#ffac18", "#fe9c0e", "#ff8e0c", "#fe7d17", "#ff6a1c", "#fe571c", "#fe3c19"] },
+      items: [
+        { name: "Bahaya banjir 25 tahunan, Jabodetabekpunjur (kajian 2021)", path: "INDEKS_BAHAYA_BANJIR_JBTBPJ", maks: 0.987, indeks: "bahaya", note: "Kajian Risiko Bencana Jabodetabekpunjur, BNPB 2021, skala minimal 1:25.000. Banjir periode ulang 25 tahun (Q25) di dataran banjir sungai yang dimodelkan; kosong bukan berarti aman. Bukan peta zona resmi untuk perizinan." },
+        { name: "Bahaya banjir 100 tahunan, Jabodetabekpunjur (kajian 2021)", path: "INDEKS_BAHAYA_BANJIR_PROYEKSI_JBTBPJ", maks: 0.986, indeks: "bahaya", note: "Kajian Risiko Bencana Jabodetabekpunjur, BNPB 2021, skala minimal 1:25.000. Skenario banjir 100 tahunan (Q100), bukan ramalan tahun tertentu. Hanya dataran banjir sungai yang dimodelkan; kosong bukan berarti aman. Bukan peta zona resmi untuk perizinan." },
+        { name: "Risiko banjir, eksisting, Jabodetabekpunjur (kajian 2021)", path: "INDEKS_RISIKO_BANJIR_JBTBPJ", maks: 0.93, indeks: "risiko", note: "Kajian Risiko Bencana Jabodetabekpunjur, BNPB 2021, skala minimal 1:25.000. Hanya dataran banjir sungai yang dimodelkan; kosong bukan berarti aman. Bukan peta zona resmi untuk perizinan." },
+        { name: "Risiko banjir, skenario 100 tahunan, Jabodetabekpunjur (kajian 2021)", path: "INDEKS_RISIKO_BANJIR_PROYEKSI_JBTBPJ", maks: 0.93, indeks: "risiko", note: "Kajian Risiko Bencana Jabodetabekpunjur, BNPB 2021, skala minimal 1:25.000. Skenario banjir 100 tahunan (Q100), bukan ramalan tahun tertentu. Penduduk dan tutupan lahan diproyeksikan sampai 2024. Bukan peta zona resmi untuk perizinan." },
+        { name: "Bahaya banjir bandang, eksisting, Jabodetabekpunjur (kajian 2021)", path: "INDEKS_BAHAYA_BANJIRBANDANG_JBTBPJ", maks: 1, indeks: "bahaya" },
+        { name: "Bahaya banjir bandang, skenario 100 tahunan, Jabodetabekpunjur (kajian 2021)", path: "INDEKS_BAHAYA_BANJIRBANDANG_PROYEKSI_JBTBPJ", maks: 1, indeks: "bahaya", note: "Kajian Risiko Bencana Jabodetabekpunjur, BNPB 2021, skala minimal 1:25.000. Skenario hujan 100 tahunan, bukan ramalan tahun tertentu. Bukan peta zona resmi untuk perizinan." },
+        { name: "Risiko banjir bandang, eksisting, Jabodetabekpunjur (kajian 2021)", path: "INDEKS_RISIKO_BANJIRBANDANG_JBTBPJ", maks: 0.938, indeks: "risiko" },
+        { name: "Risiko banjir bandang, skenario 100 tahunan, Jabodetabekpunjur (kajian 2021)", path: "INDEKS_RISIKO_BANJIRBANDANG_PROYEKSI_JBTBPJ", maks: 0.925, indeks: "risiko", note: "Kajian Risiko Bencana Jabodetabekpunjur, BNPB 2021, skala minimal 1:25.000. Skenario hujan 100 tahunan, bukan ramalan tahun tertentu. Penduduk dan tutupan lahan diproyeksikan sampai 2024. Bukan peta zona resmi untuk perizinan." },
+        { name: "Bahaya tanah longsor, eksisting, Jabodetabekpunjur (kajian 2021)", path: "INDEKS_BAHAYA_TANAHLONGSOR_JBTBPJ", maks: 1, indeks: "bahaya" },
+        { name: "Bahaya tanah longsor, skenario hujan 100 tahunan, Jabodetabekpunjur (kajian 2021)", path: "INDEKS_BAHAYA_TANAHLONGSOR_PROYEKSI_JBTBPJ", maks: 1, indeks: "bahaya", note: "Kajian Risiko Bencana Jabodetabekpunjur, BNPB 2021, skala minimal 1:25.000. Skenario hujan 100 tahunan, bukan ramalan tahun tertentu. Bukan peta zona resmi untuk perizinan." },
+        { name: "Risiko tanah longsor, eksisting, Jabodetabekpunjur (kajian 2021)", path: "INDEKS_RISIKO_TANAHLONGSOR_JBTBPJ", maks: 0.909, indeks: "risiko" },
+        { name: "Risiko tanah longsor, skenario hujan 100 tahunan, Jabodetabekpunjur (kajian 2021)", path: "INDEKS_RISIKO_TANAHLONGSOR_PROYEKSI_JBTBPJ", maks: 0.911, indeks: "risiko", note: "Kajian Risiko Bencana Jabodetabekpunjur, BNPB 2021, skala minimal 1:25.000. Skenario hujan 100 tahunan, bukan ramalan tahun tertentu. Penduduk dan tutupan lahan diproyeksikan sampai 2024. Bukan peta zona resmi untuk perizinan." }
       ] },
     // Eks-KLHK: sejak 2024 data kehutanan dikelola Kementerian Kehutanan. Domain menlhk.go.id tidak lagi
     // terdaftar di DNS (20 Des 2026). Tiap layer satu MapServer; legenda dibaca dari /legend server.

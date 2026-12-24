@@ -362,8 +362,8 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   const ireqs = []; p.on("request", r => { if (/exportImage\?/.test(r.url())) ireqs.push(r.url()); });
   await p.selectOption("#gpt-preset", "bencana");
   await bukaSemua();
-  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 38 && !(await p.locator("#gpt-manual").isVisible()), "tema Kebencanaan: 38 layer (4 InaRISK peta, 12 bahaya dan 6 risiko InaRISK, 4 karhutla, 9 geologi, erosi, banjir, gempa) tampil tanpa membaca daftar dari server");
-  await p.locator('#gpt-list label[title*="Bahaya banjir bandang"]').locator("input").check();
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 50 && !(await p.locator("#gpt-manual").isVisible()), "tema Kebencanaan: 50 layer (4 InaRISK peta, 12 Jabodetabekpunjur, 12 bahaya dan 6 risiko InaRISK, 4 karhutla, 9 geologi, erosi, banjir, gempa) tampil tanpa membaca daftar dari server");
+  await p.locator('#gpt-list label[title="Bahaya banjir bandang"]').locator("input").check();
   await p.waitForFunction(() => /Aktif|Tidak ada gambar/.test(document.getElementById("gpt-list").innerText), null, { timeout: 8000 }).catch(() => {});
   const iu = ireqs[0] ? decodeURIComponent(ireqs[0]) : "";
   ok(/inarisk\/layer_bahaya_banjir_bandang\/ImageServer\/exportImage/.test(iu) && /"rasterFunction":"layer indeks bahaya banjir"/.test(iu) && /bboxSR=3857/.test(iu), "ubin /exportImage memakai fungsi raster dan bbox EPSG:3857");
@@ -519,7 +519,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   const found = await p.locator("#gpt-list").innerText();
   ok(/Bahaya banjir/.test(found) && /pengendali banjir/.test(found) && /BNPB/.test(found) && /PU\b/.test(found) && /dari 3 sumber/.test(await p.locator("#gpt-status").innerText()), "cari 'banjir': hasil lintas sumber dengan nama sumber");
   ok(await p.locator("#gpt-preset").isHidden(), "pilihan sumber disembunyikan selama mencari");
-  const row = p.locator("#gpt-list .gl-row", { hasText: "Bahaya banjir bandang" });
+  const row = p.locator('#gpt-list .gl-row:has(label[title="Bahaya banjir bandang"])');
   if (await row.locator("input").isChecked()) await row.locator("input").uncheck();
   ok(await row.locator(".gl-caveat").isHidden(), "catatan sumber tersembunyi sebelum layer dinyalakan");
   await row.locator("input").check();

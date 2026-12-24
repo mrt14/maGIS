@@ -493,6 +493,13 @@ test("G.colormapRule: sepuluh kelas menutup 0 sampai 1 tanpa celah, nilai 0 tida
   assert.deepStrictEqual([a.Colormap.length, a.Colormap[0], a.Colormap[9]], [10, [0, 71, 177, 0], [9, 255, 0, 0]]); assert.ok(q[0] > 0 && q[19] > 1); for (let i = 1; i < 10; i++) assert.strictEqual(q[2 * i], q[2 * i - 1]);
   p.items.forEach(l => { assert.strictEqual(p.palettes[l.pal].length, 10); assert.ok(l.fn || l.warna, l.name); });
 });
+test("Jabodetabekpunjur: warna gradasi kembali ke kelas indeks yang benar menurut nilai maks tiap layer", () => {
+  const p = muatI18n().C.geoportals.find(x => x.id === "bnpb-jbtbpj"), N = ["R", "S", "T"]; assert.strictEqual(p.items.length, 12);
+  assert.deepStrictEqual([0, 0.333333, 0.34, 0.666667, 0.67, 1].map(G.kelasIndeks), [0, 0, 1, 1, 2, 2]);
+  const kelas = (hex, maks) => { const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)), r = G.tallyPixels([...c, 255], [0, 0, 0, 255], 1, 1, G.paletIndeks(p.palettes.j, maks, N), [1]); return r.classes.filter(k => k.n).map(k => k.label).join(); };
+  // Pasangan warna dan nilai dari server: 1/3, 2/3, dan 1 di layer bahaya longsor; 0,659 dan 0,676 di risiko banjir; 0,713 di risiko longsor.
+  assert.deepStrictEqual([["#147218", 1], ["#a4cf22", 1], ["#fdc820", 1], ["#fe3c19", 1], ["#feb91f", 0.93], ["#feb31c", 0.93], ["#ff9f10", 0.909]].map(x => kelas(...x)), ["R", "R", "S", "T", "S", "T", "T"]);
+});
 test("kelas indeks InaRISK di klik titik sama dengan kelas di hitung luas", () => {
   const b = [0, 1 / 3, 2 / 3]; assert.deepStrictEqual([0, 0.2, 0.33, 0.34, 0.5, 0.66, 0.67, 1, -1].map(v => G.classOf(v, b)), [0, 0, 0, 1, 1, 1, 2, 2, -1]);
 });

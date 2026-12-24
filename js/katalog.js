@@ -168,6 +168,20 @@ App.config.katalog = {
       ["Risiko cuaca ekstrem", "Risiko cuaca ekstrem", ""],
       ["Risiko gelombang ekstrem dan abrasi", "Risiko gelombang ekstrem dan abrasi", ""]
     ]],
+    ["Bahaya dan risiko Jabodetabekpunjur", [
+      ["Bahaya banjir 25 tahunan, Jabodetabekpunjur (kajian 2021)", "Bahaya banjir 25 tahunan", "Jabodetabekpunjur · kajian 2021"],
+      ["Bahaya banjir 100 tahunan, Jabodetabekpunjur (kajian 2021)", "Bahaya banjir 100 tahunan", "Jabodetabekpunjur · kajian 2021"],
+      ["Risiko banjir, eksisting, Jabodetabekpunjur (kajian 2021)", "Risiko banjir, eksisting", "Jabodetabekpunjur · kajian 2021"],
+      ["Risiko banjir, skenario 100 tahunan, Jabodetabekpunjur (kajian 2021)", "Risiko banjir, skenario 100 tahunan", "Jabodetabekpunjur · kajian 2021"],
+      ["Bahaya banjir bandang, eksisting, Jabodetabekpunjur (kajian 2021)", "Bahaya banjir bandang, eksisting", "Jabodetabekpunjur · kajian 2021"],
+      ["Bahaya banjir bandang, skenario 100 tahunan, Jabodetabekpunjur (kajian 2021)", "Bahaya banjir bandang, skenario 100 tahunan", "Jabodetabekpunjur · kajian 2021"],
+      ["Risiko banjir bandang, eksisting, Jabodetabekpunjur (kajian 2021)", "Risiko banjir bandang, eksisting", "Jabodetabekpunjur · kajian 2021"],
+      ["Risiko banjir bandang, skenario 100 tahunan, Jabodetabekpunjur (kajian 2021)", "Risiko banjir bandang, skenario 100 tahunan", "Jabodetabekpunjur · kajian 2021"],
+      ["Bahaya tanah longsor, eksisting, Jabodetabekpunjur (kajian 2021)", "Bahaya tanah longsor, eksisting", "Jabodetabekpunjur · kajian 2021"],
+      ["Bahaya tanah longsor, skenario hujan 100 tahunan, Jabodetabekpunjur (kajian 2021)", "Bahaya tanah longsor, skenario hujan 100 tahunan", "Jabodetabekpunjur · kajian 2021"],
+      ["Risiko tanah longsor, eksisting, Jabodetabekpunjur (kajian 2021)", "Risiko tanah longsor, eksisting", "Jabodetabekpunjur · kajian 2021"],
+      ["Risiko tanah longsor, skenario hujan 100 tahunan, Jabodetabekpunjur (kajian 2021)", "Risiko tanah longsor, skenario hujan 100 tahunan", "Jabodetabekpunjur · kajian 2021"]
+    ]],
     ["Gempa, patahan, dan tsunami", [
       ["Kawasan rawan bencana gempa bumi", "Kawasan rawan gempa bumi", "kawasan rawan bencana"],
       ["Kawasan rawan bencana tsunami", "Kawasan rawan tsunami", "kawasan rawan bencana"],
