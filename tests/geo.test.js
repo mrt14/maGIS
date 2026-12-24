@@ -506,11 +506,6 @@ test("kalimat beranda: pilihan data menunjuk layer yang ada dan bisa dihitung, d
   assert.deepStrictEqual(["Bandung", "Kota Bandung", "Kota Jakarta Pusat", "Kepulauan Seribu", "Kepulauan Siau Tagulandang Biaro", "Kota Baru", "Tolitoli", "Cimahi", ""].map(x => G.cariNama(kab, x)), kab.concat([null, null]));
   assert.deepStrictEqual(["DKI Jakarta", "DI Yogyakarta", "Papua Barat"].map(x => G.cariNama(["", "Daerah Khusus Ibukota Jakarta", "Daerah Istimewa Yogyakarta", "Papua", "Papua Barat Daya", "Papua Barat"], x)), ["Daerah Khusus Ibukota Jakarta", "Daerah Istimewa Yogyakarta", "Papua Barat"]);
 });
-test("peta titik beranda: kisi utuh dan luasnya mendekati luas daratan Indonesia", () => {
-  const T = require("../js/titik.js"), d = T.D.split(",").map(Number); assert.strictEqual(d.reduce((a, b) => a + b, 0), T.w * T.h); assert.strictEqual(d.filter((x, i) => i % 2).reduce((a, b) => a + b, 0), T.K.length);
-  for (const c of T.K) { const v = c.charCodeAt(0) - 35; assert.ok(v >= 0 && v >> 4 <= 4); }
-  assert.ok(Math.abs(T.K.length * 24685 / 1.9e8 - 1) < 0.05);
-});
 test("Jabodetabekpunjur: warna gradasi kembali ke kelas indeks yang benar menurut nilai maks tiap layer", () => {
   const p = muatI18n().C.geoportals.find(x => x.id === "bnpb-jbtbpj"), N = ["R", "S", "T"]; assert.strictEqual(p.items.length, 12);
   assert.deepStrictEqual([0, 0.333333, 0.34, 0.666667, 0.67, 1].map(G.kelasIndeks), [0, 0, 1, 1, 2, 2]);

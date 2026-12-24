@@ -383,8 +383,10 @@
     // Kalimat di beranda: nyalakan layer, tampilkan batas wilayah, lalu hitung luas per kelasnya.
     tanya: async function (q) {
       var d = Object.prototype.hasOwnProperty.call(C.tanya, q.get("data")) ? C.tanya[q.get("data")] : null, prov = q.get("prov"), kab = q.get("kab");
-      if (!d || !prov) return;
-      var k = A.geoportal.activate(d[0], d[1]); A.showTab("cari");
+      if (!d) return;
+      var k = A.geoportal.activate(d[0], d[1]);
+      if (!prov) { A.showTab("geodata"); return; } // tombol "Buka peta ini" di beranda: layernya saja, seluruh Indonesia
+      A.showTab("cari");
       try { if (await A.bukaWilayah(prov, kab) && k) A.geoportal.hitung(k); }
       catch (e) { A.toast("Batas wilayah gagal dimuat, jadi luasnya belum bisa dihitung. Layer tetap tampil. Coba lagi lewat Pilih wilayah.", 9000); }
     }

@@ -1,5 +1,5 @@
 /* maGIS: kalimat yang bisa diisi di beranda.html. Pilihan data dan wilayah dikirim ke peta lewat index.html?tugas=tanya (TASKS di js/core.js).
- * Di bawahnya peta titik (js/titik.js) yang bisa disusun menjadi grafik luas.
+ * Di bagian atas ada peta yang datanya bisa diganti (assets/beranda/).
  * Tidak ada permintaan ke server luar dari halaman ini: daftar wilayah ada di js/wilayah.js. */
 (function () {
   "use strict";
@@ -71,81 +71,19 @@
   rapikan();
 })();
 
-/* Peta titik: tiap titik tetap titik yang sama saat datanya diganti atau disusun menjadi grafik. */
+/* Peta di bagian atas: gambar di assets/beranda/ yang dirakit sebelumnya, diganti saat tombol datanya ditekan. */
 (function () {
   "use strict";
-  var T = App.titik, cv = document.getElementById("tt-kanvas"), cx = cv.getContext("2d"), ul = document.getElementById("tt-kelas"), ubah = document.getElementById("tt-ubah");
-  var DATA = {
-    lahan: { geser: 4, n: ["Pohon", "Pertanian", "Semak", "Terbangun", "Air dan lainnya"], c: ["#1f6e2e", "#dba92a", "#c58ad0", "#c8203a", "#2a6fc8"] },
-    longsor: { geser: 2, n: ["Tinggi", "Sedang", "Rendah", "Tidak terpetakan"], c: ["#9c1010", "#db6214", "#dbad3a", "#a9b6b1"] },
-    hutan: { geser: 0, n: ["Kawasan konservasi", "Hutan lindung", "Hutan produksi", "Luar kawasan hutan"], c: ["#8d35d6", "#0a8f1a", "#d0ae00", "#a9b6b1"] }
-  };
-  var N = T.K.length, gx = [], gy = [], luas = [], darat = false, sel = 0;
-  T.D.split(",").forEach(function (d) {
-    for (var i = 0; i < +d; i++, sel++) if (darat) {
-      var y = Math.floor(sel / T.w), m = 720000 - (y + 0.5) * 6 * 2020000 / 770, lat = 2 * Math.atan(Math.exp(m / 6378137)) - Math.PI / 2, s = 6 * 2625 * Math.cos(lat);
-      gx.push(sel % T.w); gy.push(y); luas.push(s * s / 1e4);
-    }
-    darat = !darat;
-  });
-  Object.keys(DATA).forEach(function (k) {
-    var d = DATA[k]; d.k = []; d.ha = d.n.map(function () { return 0; }); d.jml = d.ha.slice();
-    for (var i = 0; i < N; i++) { var v = (T.K.charCodeAt(i) - 35 >> d.geser) & (d.geser === 4 ? 7 : 3); d.k.push(v); d.ha[v] += luas[i]; d.jml[v]++; }
-    d.urut = d.n.map(function (x, i) { return i; }).sort(function (a, b) { return d.jml[b] - d.jml[a]; });
-  });
-  var data = "lahan", grafik = false, X, Y, R, dari, ke, mulai = 0, w = 0, h = 0, raf = 0;
-  var diam = window.matchMedia("(prefers-reduced-motion: reduce)");
-  function acak(i) { return (i * 7919 % 97) / 97; }
-  function susun() {
-    var x = new Float32Array(N), y = new Float32Array(N), r = new Float32Array(N), d = DATA[data], i;
-    if (!grafik) {
-      var p = Math.min(w / T.w, h / T.h), ox = (w - p * T.w) / 2, oy = (h - p * T.h) / 2;
-      for (i = 0; i < N; i++) { x[i] = ox + (gx[i] + 0.5) * p; y[i] = oy + (gy[i] + 0.5) * p; r[i] = p * 0.43; }
-    } else {
-      // Lebar kolom sama dan jarak titik sama, jadi tinggi kolom sebanding dengan jumlah titik.
-      var m = d.n.length, sela = w * 0.025, lk = (w - sela * (m - 1)) / m, q = Math.sqrt(lk * h / d.jml[d.urut[0]]), n = Math.ceil(lk / q), isi = d.n.map(function () { return 0; });
-      q = Math.min(lk / n, h / Math.ceil(d.jml[d.urut[0]] / n));
-      for (i = N - 1; i >= 0; i--) { var v = d.k[i], s = isi[v]++; x[i] = d.urut.indexOf(v) * (lk + sela) + (s % n + 0.5) * q; y[i] = h - (Math.floor(s / n) + 0.5) * q; r[i] = q * 0.43; }
-    }
-    return [x, y, r];
+  var peta = document.getElementById("h-peta"), buka = document.getElementById("h-buka"), tombol = Array.prototype.slice.call(document.querySelectorAll("[data-p]")), seq = 0;
+  function alamat(k) { return peta.getAttribute("src").replace(/[^/]+\.webp/, k + ".webp"); }
+  function pilih(b) {
+    var k = b.getAttribute("data-p"), my = ++seq, g = new Image();
+    tombol.forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-l]"), function (l) { l.hidden = l.getAttribute("data-l") !== k; });
+    buka.setAttribute("href", b.getAttribute("data-href")); peta.classList.add("ganti");
+    // Gambar baru dipasang setelah selesai diunduh, supaya peta tidak berkedip kosong.
+    g.onload = g.onerror = function () { if (my !== seq) return; peta.src = g.src; peta.alt = App.t(b.getAttribute("data-alt")); peta.classList.remove("ganti"); };
+    g.src = alamat(k);
   }
-  function gambar(t) {
-    raf = 0; var e = (t - mulai) / 1000, d = DATA[data], kel = d.n.map(function () { return []; }), jalan = false, i, dpr = cv.width / w;
-    for (i = 0; i < N; i++) {
-      var u = (e - (grafik ? (1 - gy[i] / T.h) * 0.8 + acak(i) * 0.35 : acak(i) * 0.5)) / 0.85;
-      if (u < 1) jalan = true; u = u < 0 ? 0 : u > 1 ? 1 : u;
-      var a = 1 - (1 - u) * (1 - u), b = grafik ? u * u : a;
-      X[i] = dari[0][i] + (ke[0][i] - dari[0][i]) * a; Y[i] = dari[1][i] + (ke[1][i] - dari[1][i]) * b; R[i] = dari[2][i] + (ke[2][i] - dari[2][i]) * u; kel[d.k[i]].push(i);
-    }
-    cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, w, h);
-    kel.forEach(function (l, j) {
-      cx.fillStyle = d.c[j]; cx.beginPath();
-      l.forEach(function (i) { if (R[i] < 1) cx.rect(X[i] - R[i], Y[i] - R[i], 2 * R[i], 2 * R[i]); else { cx.moveTo(X[i] + R[i], Y[i]); cx.arc(X[i], Y[i], R[i], 0, 6.2832); } });
-      cx.fill();
-    });
-    if (jalan) raf = requestAnimationFrame(gambar);
-  }
-  function jalankan(langsung) {
-    ke = susun(); if (!X || langsung) { X = ke[0].slice(); Y = ke[1].slice(); R = ke[2].slice(); }
-    dari = [X.slice(), Y.slice(), R.slice()]; mulai = performance.now() - (langsung || diam.matches ? 1e4 : 0); if (!raf) raf = requestAnimationFrame(gambar);
-  }
-  // Nama kelas berjajar sama dengan kolom grafik, jadi berfungsi sebagai legenda peta sekaligus label sumbu.
-  function kelas() {
-    var d = DATA[data]; ul.textContent = ""; ul.style.gridTemplateColumns = "repeat(" + d.n.length + ", minmax(0, 1fr))";
-    d.urut.forEach(function (i) {
-      var li = document.createElement("li"), a = document.createElement("i"), s = document.createElement("span"), b = document.createElement("small");
-      a.style.background = d.c[i]; s.textContent = App.t(d.n[i]); b.setAttribute("translate", "no"); b.textContent = Math.round(d.ha[i] / 1e6) + (App.lang === "en" ? " million ha" : " juta ha");
-      li.appendChild(a); li.appendChild(s); li.appendChild(b); ul.appendChild(li);
-    });
-    Array.prototype.forEach.call(document.querySelectorAll("[data-t]"), function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-t") === data ? "true" : "false"); });
-    ubah.textContent = App.t(grafik ? "Kembalikan jadi peta" : "Susun jadi grafik");
-  }
-  function ukur() {
-    var a = cv.clientWidth, b = cv.clientHeight; if (!a || a === w && b === h) return;
-    w = a; h = b; var dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); jalankan(true);
-  }
-  Array.prototype.forEach.call(document.querySelectorAll("[data-t]"), function (b) { b.addEventListener("click", function () { data = b.getAttribute("data-t"); kelas(); jalankan(); }); });
-  ubah.addEventListener("click", function () { grafik = !grafik; kelas(); jalankan(); });
-  window.addEventListener("resize", ukur);
-  kelas(); ukur();
+  tombol.forEach(function (b) { b.addEventListener("click", function () { pilih(b); }); });
 })();
