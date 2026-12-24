@@ -577,20 +577,57 @@
     } catch (e) { throw new Error(e.name === "AbortError" ? "server tidak menjawab dalam " + ms / 1000 + " detik" : e.message); }
     finally { clearTimeout(t); }
   }
-  async function ovRunImage(it, r, st, box, sw, y0, x1, ne, px, w, h) {
-    var kl = it.classes; // layer berkelas (tutupan lahan): kode kelas dibaca apa adanya
-    note(st, (kl ? "Membaca kelas " : "Membaca nilai indeks ") + w + "×" + h + " piksel dari server… bisa sampai satu menit.");
+  // Kisi piksel Mercator yang menutup kotak area.
+  function ovKisi(fc) {
+    var P = L.CRS.EPSG3857, bb = turf.bbox(fc), sw = P.project(L.latLng(bb[1], bb[0])), ne = P.project(L.latLng(bb[3], bb[2]));
+    var W = ne.x - sw.x, H = ne.y - sw.y, px = Math.max(W, H) / OV_MAX, w = Math.max(1, Math.ceil(W / px)), h = Math.max(1, Math.ceil(H / px));
+    return { sw: sw, ne: ne, px: px, w: w, h: h, x1: sw.x + w * px, y0: ne.y - h * px };
+  }
+  var IMG_WARNA = ["#fee08b", "#f98e52", "#b2182b"];
+  // Nilai mentah ImageServer: hitungan per kelas dan kanvas berwarna dari piksel yang sama.
+  async function bacaCitra(it, fc, k) {
+    var kl = it.classes, sw = k.sw, ne = k.ne, px = k.px, w = k.w, h = k.h, x1 = k.x1, y0 = k.y0;
     var q = { bbox: [sw.x, y0, x1, ne.y].join(","), bboxSR: 3857, imageSR: 3857, size: w + "," + h, format: "tiff", pixelType: "F32", noData: -1, interpolation: "RSP_NearestNeighbor", compression: "None", f: "image" };
     if (kl) { q.renderingRule = JSON.stringify({ rasterFunction: "None" }); q.time = it.time; }
     var tif = G.parseTiffF32(await fetchBuf(it.url.replace(/\/+$/, "") + "/exportImage?" + A.qs(q), 90000));
     if (tif.w !== w || tif.h !== h) throw new Error("ukuran gambar dari server (" + tif.w + "×" + tif.h + ") tidak sama dengan permintaan");
-    var res = G.tallyValues(tif.data, maskOf(r.fc, sw.x, ne.y, px, w, h), w, h, kl ? [0].concat(kl.map(function (x) { return x[2]; })) : IMG_BREAKS, kl ? [""].concat(kl.map(function (x) { return x[1]; })) : IMG_LABELS, G.mercRowAreas(y0, ne.y, h, px));
+    var res = G.tallyValues(tif.data, maskOf(fc, sw.x, ne.y, px, w, h), w, h, kl ? [0].concat(kl.map(function (x) { return x[2]; })) : IMG_BREAKS, kl ? [""].concat(kl.map(function (x) { return x[1]; })) : IMG_LABELS, G.mercRowAreas(y0, ne.y, h, px));
     if (!res.n) throw new Error("batas wilayah terlalu kecil untuk resolusi gambar");
-    var geo = turf.area(r.fc), mpx = Math.sqrt(res.total / res.n), pct = function (m2) { return G.fmtNum(100 * m2 / res.total, 1); };
     if (kl) { res.none += res.classes[0].m2; res.classes.shift(); res.mean = null; }
-    var rows = res.classes.map(function (c, i) { return [c.label, c.m2, kl ? kl[i][0] : ""]; }).filter(function (c) { return c[1] > 0; });
+    var rows = res.classes.map(function (c, i) { return [c.label, c.m2, kl ? kl[i][0] : IMG_WARNA[i]]; }).filter(function (c) { return c[1] > 0; });
     if (res.none > 0) rows.push(["Tanpa nilai (di luar cakupan data layer)", res.none, ""]);
-    ovLast = { region: r, it: it, periode: it.ref && it.ref[2], layer: it.name, url: it.url, rows: rows, total: res.total, geo: geo, mpx: mpx, date: new Date(), metode: kl ? "kode kelas mentah ImageServer (tidak resmi)" : "nilai indeks mentah ImageServer (tidak resmi)" };
+    var cv = document.createElement("canvas"), warna = kl ? [null].concat(kl.map(function (x) { return x[0]; })) : IMG_WARNA, br = kl ? [0].concat(kl.map(function (x) { return x[2]; })) : IMG_BREAKS;
+    cv.width = w; cv.height = h; var cx = cv.getContext("2d"), im = cx.createImageData(w, h), rgb = warna.map(function (c) { return c && [1, 3, 5].map(function (i) { return parseInt(c.slice(i, i + 2), 16); }); });
+    for (var p = 0; p < w * h; p++) { var v = tif.data[p], c = 0; if (!(v >= 0) || !isFinite(v)) continue; while (c + 1 < br.length && v >= br[c + 1]) c++; if (rgb[c]) { im.data[4 * p] = rgb[c][0]; im.data[4 * p + 1] = rgb[c][1]; im.data[4 * p + 2] = rgb[c][2]; im.data[4 * p + 3] = 255; } }
+    cx.putImageData(im, 0, 0);
+    return { res: res, rows: rows, cv: cv, k: k };
+  }
+  async function bacaPeta(it, fc, k) {
+    var pal = await ovPalette(it), q = { bbox: [k.sw.x, k.y0, k.x1, k.ne.y].join(","), bboxSR: 3857, imageSR: 3857, size: k.w + "," + k.h, dpi: 96, format: "png32", transparent: "true", f: "image" };
+    if (it.ids) q.layers = "show:" + it.ids.join(",");
+    var im = await loadImg(it.url + "/export?" + A.qs(q), 90000), res = G.tallyPixels(pixels(im, k.w, k.h), maskOf(fc, k.sw.x, k.ne.y, k.px, k.w, k.h), k.w, k.h, pal, G.mercRowAreas(k.y0, k.ne.y, k.h, k.px));
+    if (!res.n) throw new Error("batas wilayah terlalu kecil untuk resolusi gambar");
+    var rows = res.classes.filter(function (c) { return c.m2 > 0; }).map(function (c) { return [c.label, c.m2, "rgb(" + c.rgb.join(",") + ")"]; }), cv = document.createElement("canvas");
+    if (res.none > 0) rows.push(["Tanpa simbol (di luar cakupan data layer)", res.none, ""]);
+    if (res.other > 0) rows.push(["Tak terkelaskan (tepi antarkelas atau garis)", res.other, ""]);
+    cv.width = k.w; cv.height = k.h; cv.getContext("2d").drawImage(im, 0, 0, k.w, k.h);
+    return { res: res, rows: rows, cv: cv, k: k };
+  }
+  // Bahan peta kartu Riset dari hasil hitungan.
+  function bahan(b, it, fc) { return { fc: fc, kredit: it.cite.publisher, legNote: "", leg: b.rows.filter(function (r) { return r[2]; }).map(function (r) { return [r[2], r[0]]; }), lapis: async function () { return { cv: b.cv, x0: b.k.sw.x, y1: b.k.ne.y, px: b.k.px }; } }; }
+  // Kartu lama tanpa gambar: layernya dinyalakan lalu dibaca lagi dari server.
+  async function lukis(key, periode, fc) {
+    A.geoportal.turnOn(key, periode);
+    for (var i = 0; i < 100 && !(items[key] && items[key].on); i++) await new Promise(function (ok) { setTimeout(ok, 200); });
+    var it = items[key]; if (!it || !it.on) throw new Error("layernya tidak bisa dinyalakan");
+    if (periode && it.ref && it.ref[2] !== periode) throw new Error("periode yang sama tidak tersedia lagi");
+    return bahan(await (it.kind === "image" ? bacaCitra : bacaPeta)(it, fc, ovKisi(fc)), it, fc);
+  }
+  async function ovRunImage(it, r, st, box, k) {
+    var kl = it.classes; // layer berkelas (tutupan lahan): kode kelas dibaca apa adanya
+    note(st, (kl ? "Membaca kelas " : "Membaca nilai indeks ") + k.w + "×" + k.h + " piksel dari server… bisa sampai satu menit.");
+    var b = await bacaCitra(it, r.fc, k), res = b.res, rows = b.rows, geo = turf.area(r.fc), mpx = Math.sqrt(res.total / res.n), pct = function (m2) { return G.fmtNum(100 * m2 / res.total, 1); };
+    ovLast = { region: r, it: it, periode: it.ref && it.ref[2], layer: it.name, url: it.url, rows: rows, total: res.total, geo: geo, mpx: mpx, date: new Date(), bahan: bahan(b, it, r.fc), metode: kl ? "kode kelas mentah ImageServer (tidak resmi)" : "nilai indeks mentah ImageServer (tidak resmi)" };
     box.innerHTML = "<table class='ov-table'><thead><tr><th>" + (kl ? "Kelas" : "Kelas indeks") + "</th><th>Luas (ha)</th><th>%</th></tr></thead><tbody>" +
       rows.map(function (x) { return "<tr><td>" + (x[2] ? "<span class='ov-sw' style='background:" + x[2] + "'></span>" : "") + esc(x[0]) + "</td><td>" + ha(x[1]) + "</td><td>" + pct(x[1]) + "</td></tr>"; }).join("") +
       "</tbody></table><p class='meta'>" + esc(it.name) + " di dalam " + esc(r.desc) + "." +
@@ -599,7 +636,7 @@
       OV_AKSI;
     $("#ov-csv").addEventListener("click", ovCsv); $("#ov-riset").addEventListener("click", ovRiset);
     note(st, "Selesai. Diakses " + G.formatDateTimeID(ovLast.date) + ".");
-    A.log("analisis", "Tumpang susun " + it.name + " di " + r.name, { layanan: it.url, batas: r.src, piksel: w + "x" + h, kelas: rows.length });
+    A.log("analisis", "Tumpang susun " + it.name + " di " + r.name, { layanan: it.url, batas: r.src, piksel: k.w + "x" + k.h, kelas: rows.length });
   }
   async function ovRun() {
     var st = "ov-status", box = $("#ov-result"), r = ovArea(), it = items[$("#ov-layer2").value];
@@ -608,22 +645,11 @@
     if (!it || !it.on) { note(st, "Nyalakan satu layer geoportal (peta atau citra) di tab Geodata dahulu.", true); A.invalid("ov-layer2", st); return; }
     var btn = $("#ov-run"); btn.disabled = true;
     try {
-      var P = L.CRS.EPSG3857, bb = turf.bbox(r.fc), sw = P.project(L.latLng(bb[1], bb[0])), ne = P.project(L.latLng(bb[3], bb[2]));
-      var W = ne.x - sw.x, H = ne.y - sw.y, px = Math.max(W, H) / OV_MAX, w = Math.max(1, Math.ceil(W / px)), h = Math.max(1, Math.ceil(H / px));
-      var x1 = sw.x + w * px, y0 = ne.y - h * px;
-      if (it.kind === "image") { await ovRunImage(it, r, st, box, sw, y0, x1, ne, px, w, h); return; }
+      var k = ovKisi(r.fc), w = k.w, h = k.h;
+      if (it.kind === "image") { await ovRunImage(it, r, st, box, k); return; }
       note(st, "Membaca legenda dan gambar " + w + "×" + h + " piksel dari server… bisa sampai satu menit.");
-      var pal = await ovPalette(it);
-      var q = { bbox: [sw.x, y0, x1, ne.y].join(","), bboxSR: 3857, imageSR: 3857, size: w + "," + h, dpi: 96, format: "png32", transparent: "true", f: "image" };
-      if (it.ids) q.layers = "show:" + it.ids.join(",");
-      var im = await loadImg(it.url + "/export?" + A.qs(q), 90000);
-      var res = G.tallyPixels(pixels(im, w, h), maskOf(r.fc, sw.x, ne.y, px, w, h), w, h, pal, G.mercRowAreas(y0, ne.y, h, px));
-      if (!res.n) throw new Error("batas wilayah terlalu kecil untuk resolusi gambar");
-      var geo = turf.area(r.fc), mpx = Math.sqrt(res.total / res.n), pct = function (m2) { return G.fmtNum(100 * m2 / res.total, 1); };
-      var rows = res.classes.filter(function (c) { return c.m2 > 0; }).map(function (c) { return [c.label, c.m2, "rgb(" + c.rgb.join(",") + ")"]; });
-      if (res.none > 0) rows.push(["Tanpa simbol (di luar cakupan data layer)", res.none, ""]);
-      if (res.other > 0) rows.push(["Tak terkelaskan (tepi antarkelas atau garis)", res.other, ""]);
-      ovLast = { region: r, it: it, periode: it.ref && it.ref[2], layer: it.name, url: it.url, rows: rows, total: res.total, geo: geo, mpx: mpx, date: new Date() };
+      var b = await bacaPeta(it, r.fc, k), res = b.res, rows = b.rows, geo = turf.area(r.fc), mpx = Math.sqrt(res.total / res.n), pct = function (m2) { return G.fmtNum(100 * m2 / res.total, 1); };
+      ovLast = { region: r, it: it, periode: it.ref && it.ref[2], layer: it.name, url: it.url, rows: rows, total: res.total, geo: geo, mpx: mpx, date: new Date(), bahan: bahan(b, it, r.fc) };
       box.innerHTML = "<table class='ov-table'><thead><tr><th>Kelas</th><th>Luas (ha)</th><th>%</th></tr></thead><tbody>" +
         rows.map(function (x) { return "<tr><td>" + (x[2] ? "<span class='ov-sw' style='background:" + x[2] + "'></span>" : "") + esc(x[0]) + "</td><td>" + ha(x[1]) + "</td><td>" + pct(x[1]) + "</td></tr>"; }).join("") +
         "</tbody></table><p class='meta'>" + esc(it.name) + " di dalam " + esc(r.desc) + ". Luas batas " + ha(res.total) + " ha dari piksel, " + ha(geo) +
@@ -641,7 +667,7 @@
   function ovRiset() {
     var o = ovLast; if (!o) return; var it = o.it, img = it.kind === "image", k = Object.keys(items).filter(function (x) { return items[x] === it; })[0];
     A.riset.add({ jenis: "luas", judul: o.layer, area: areaName(o.region), areaSrc: o.region.src, gambar: !img, sumber: it.cite, tahun: String(o.periode || "").slice(0, 4) || G.yearOf(o.layer), skala: G.scaleOf(o.layer) || (img ? (it.classes ? "10 m" : "100 m") : ""),
-      res: o.mpx, date: o.date.toISOString(), total: o.total, baris: o.rows.map(function (r) { return [r[0], r[1]]; }), ringkas: [], bbox: turf.bbox(o.region.fc).slice(0, 4), layer: byKey(k) ? k : "", periode: o.periode || null, catatan: "" });
+      res: o.mpx, date: o.date.toISOString(), total: o.total, baris: o.rows.map(function (r) { return [r[0], r[1]]; }), ringkas: [], bbox: turf.bbox(o.region.fc).slice(0, 4), layer: byKey(k) ? k : "", periode: o.periode || null, catatan: "" }, o.bahan);
   }
   function ovCsv() {
     var o = ovLast; if (!o) return;
@@ -763,7 +789,7 @@
       Object.keys(items).forEach(function (k) { if (items[k].on) switchOff(k); });
     },
     activeLayers: activeLayers, pointQuery: pointQuery,
-    areas: ovAreas, areaName: areaName, mask: maskOf, // dipakai juga oleh dem.js
+    areas: ovAreas, areaName: areaName, lukis: lukis, mask: maskOf, // dipakai juga oleh dem.js
     areasChanged: ovAreasFill, useArea: useArea, openCalc: openCalc, cancelPick: function () { if (memilih) pickLayer(false); },
     count: function () { return Object.keys(items).filter(function (k) { return items[k].on; }).length; },
     _ovRun: ovRun,

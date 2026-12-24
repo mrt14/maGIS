@@ -20,7 +20,60 @@
       rows: k.baris.map(function (r) { return [t(r[0]), ha(r[1]), G.fmtNum(100 * r[1] / k.total, 1)]; }), kv: k.ringkas.map(function (r) { return [t(r[0]), G.fmtNum(r[1], r[2] === "%" ? 1 : 0) + (r[2] === "%" ? "%" : " " + r[2])]; }) };
   }
   function hari(k) { return G.formatDateID(new Date(k.date)); }
-  function keep() { A.store.set(KEY, S); }
+  // Gambar peta terlalu besar untuk localStorage, jadi disimpan terpisah di IndexedDB dengan kunci pid kartu.
+  function ringkas() { return { tanya: S.tanya, kartu: S.kartu.map(function (k) { return Object.assign({}, k, { peta: "" }); }) }; }
+  function keep() { return A.store.set(KEY, ringkas()); }
+  function db(mode, run) {
+    return new Promise(function (ok, no) {
+      var q; try { q = indexedDB.open("magis-studi", 1); } catch (e) { no(e); return; }
+      q.onupgradeneeded = function () { q.result.createObjectStore("peta"); }; q.onerror = q.onblocked = function () { no(new Error("diblokir")); };
+      q.onsuccess = function () { var d = q.result, r, x; try { x = d.transaction("peta", mode); r = run(x.objectStore("peta")); } catch (e) { d.close(); no(e); return; } x.oncomplete = function () { d.close(); ok(r && r.result); }; x.onabort = x.onerror = function () { d.close(); no(new Error("penuh")); }; };
+    });
+  }
+  function simpanPeta(k) { return db("readwrite", function (s) { return s.put(k.peta, k.pid); }).catch(function () { A.toast("Gambar peta tidak bisa disimpan di peramban ini dan hilang setelah muat ulang. Unduh laporannya sekarang.", 7000); }); }
+  // Gambar tanpa kartu dibuang; gambar kartu yang ada dipasang.
+  async function muatPeta() {
+    var l = S.kartu; if (!window.indexedDB) return;
+    try {
+      var ids = await db("readonly", function (s) { return s.getAllKeys(); }), buang = ids.filter(function (id) { return !l.some(function (k) { return k.pid === id; }); });
+      if (l !== S.kartu) return; if (buang.length) await db("readwrite", function (s) { buang.forEach(function (id) { s.delete(id); }); });
+      for (var i = 0; i < l.length; i++) if (!l[i].peta && ids.indexOf(l[i].pid) >= 0) { var u = await db("readonly", function (s) { return s.get(l[i].pid); }), c = G.studiClean({ kartu: [Object.assign({}, l[i], { peta: u })] }).kartu[0]; if (c && c.peta) { l[i].peta = c.peta; pasang(l[i]); } }
+    } catch (e) { /* diblokir: kartu tetap tampil tanpa gambar */ }
+  }
+
+  /* ---------- peta kartu ---------- */
+  var kerja = {}; // pid -> { bahan, status, salah }
+  function legenda(k) { return k.leg.length ? (k.legNote ? "<p class='meta'>" + esc(t(k.legNote)) + "</p>" : "") + "<ul class='rs-leg'>" + k.leg.map(function (l) { return "<li><span class='ov-sw' style='background:" + esc(l[0]) + "'></span>" + esc(t(l[1])) + "</li>"; }).join("") + "</ul>" : ""; }
+  function namaPeta(k) { return t("Peta {j}, {a}", { j: t(k.judul), a: t(k.area) }); }
+  function tglPeta(k) { var d = k.petaAt && G.formatDateID(new Date(k.petaAt)); return d && d !== hari(k) ? t("Peta dibuat {d}, angkanya {h}.", { d: d, h: hari(k) }) : ""; }
+  function petaHtml(k) {
+    var w = kerja[k.pid] || {}; if (!k.bbox) return "";
+    if (k.peta) return "<img src='" + k.peta + "' width='960' height='600' alt='" + esc(namaPeta(k)) + "'>" + legenda(k) + (tglPeta(k) ? "<p class='meta'>" + esc(tglPeta(k)) + "</p>" : "") + "<a class='meta' href='" + k.peta + "' download='magis-peta-" + esc(k.pid) + ".jpg'>" + esc(t("Unduh peta")) + "</a>";
+    if (w.status) return "<p class='meta' role='status'>" + esc(t("Membuat peta…")) + "</p>";
+    return (w.salah ? "<p class='meta error' role='status'>" + esc(t("Peta belum jadi: {e}.", { e: t(w.salah) })) + "</p>" : "") + "<button type='button' class='small' data-a='gambar'>" + esc(t("Tambahkan peta")) + "</button>";
+  }
+  function pasang(k) { var li = A.$$(".rs-card").filter(function (x) { return x.getAttribute("data-id") === k.id; })[0]; if (li) li.querySelector(".rs-peta").innerHTML = petaHtml(k); }
+  // Kartu tanpa bahan di memori (dibuat sebelum v0.5.13, atau petanya gagal lalu halaman dimuat ulang).
+  async function bahanUlang(k) {
+    if (k.jenis === "iklim") return {};
+    var a = A.geoportal.areas().filter(function (x) { return x.fc && x.fc.features.length && window.turf.bbox(x.fc).slice(0, 4).every(function (v, i) { return Math.abs(v - k.bbox[i]) < 0.0005; }); })[0], fc = a && a.fc;
+    if (k.jenis === "lereng") { var q = A.dem.lukis(k, fc); if (!q) throw new Error("hitung ulang lerengnya di GeoTools, lalu simpan lagi"); return q; }
+    if (!fc) throw new Error("pilih lagi batas area ini di tab Cari, lalu tekan Tambahkan peta");
+    if (k.jenis === "emisi") return A.emisi.lukis(fc);
+    if (!k.layer || !A.geoportal.has(k.layer)) throw new Error("layer ini bukan dari daftar maGIS; hitung ulang lalu simpan lagi");
+    return A.geoportal.lukis(k.layer, k.periode, fc);
+  }
+  async function gambar(k) {
+    var w = kerja[k.pid] = kerja[k.pid] || {}; if (w.status) return; w.status = true; w.salah = ""; pasang(k);
+    try {
+      var b = w.bahan || await bahanUlang(k), r = await A.petaStudi({ bbox: k.bbox, fc: b.fc, lapis: b.lapis, kredit: b.kredit });
+      var c = G.studiClean({ kartu: [Object.assign({}, k, { peta: r.url, petaAt: new Date().toISOString(), leg: b.leg || [], legNote: b.legNote || "" })] }).kartu[0];
+      k = S.kartu.filter(function (x) { return x.pid === k.pid; })[0]; if (!k) return; // kartunya sudah dihapus
+      k.peta = c.peta; k.petaAt = c.petaAt; k.leg = c.leg; k.legNote = c.legNote; delete w.bahan; keep(); simpanPeta(k);
+      if (!r.dasar) A.toast("Peta dasar tidak bisa dimuat, jadi gambar petanya tanpa latar.");
+    } catch (e) { w.salah = e.message; }
+    finally { w.status = false; if (k) pasang(k); }
+  }
   // Batas pakai per jenis hitungan. Ini pembatas dari caranya dihitung; pembatas dari data ada di tahun dan skala.
   function batas(k) {
     if (k.jenis === "emisi") return (k.kecil ? ["Area ini kurang dari 100 piksel data. Pakai sebagai gambaran kasar saja."] : []).concat("Hasil model FAO, bukan pengukuran.", "Kebakaran gambut dan hutan tanaman tidak dihitung.", "Tidak cukup untuk laporan inventarisasi emisi atau klaim karbon.");
@@ -50,6 +103,7 @@
     var top = isi(k).top;
     return "<div class='rs-h'><h3 class='card-title'>" + esc(teksK(k, k.judul)) + "</h3><p class='meta'>" + esc((k.area ? teksK(k, k.area) + " · " : "") + hari(k)) + "</p></div>" +
       (top.length ? "<ul class='rs-top'>" + top.map(function (r) { return "<li><b>" + esc(r[0]) + "</b> " + esc(r[1]) + "</li>"; }).join("") + "</ul>" : "") +
+      "<div class='rs-peta'>" + petaHtml(k) + "</div>" +
       "<details" + (top.length ? "" : " open") + "><summary>" + esc(t("Semua angka")) + "</summary>" + tabel(k) + "</details>" +
       "<dl class='kv rs-kv'>" + isian(k, "tahun", "Tahun data") + (k.jenis === "bps" ? "" : isian(k, "skala", "Skala atau resolusi")) + "<dt>" + esc(t("Sumber")) + "</dt><dd>" + esc(t(k.sumber.publisher)) + "</dd></dl>" +
       "<div class='rs-batas'><b>" + esc(t("Batas pakai")) + "</b><ul>" + batas(k).map(function (b) { return "<li>" + esc(t(b)) + "</li>"; }).join("") + "</ul></div>" +
@@ -84,6 +138,7 @@
     S.kartu.forEach(function (k, i) {
       var m = isi(k), c = G.cite(k.sumber, new Date(k.date)); if (cite.indexOf(c) < 0) cite.push(c);
       b.push(["h3", (i + 1) + ". " + teksK(k, k.judul) + (k.area ? ", " + teksK(k, k.area) : "")], ["table", [m.head].concat(m.rows)]);
+      if (k.peta) b.push(["img", k]);
       if (m.kv.length) b.push(["p", m.kv.map(function (r) { return r[0] + ": " + r[1].replace(/\.$/, ""); }).join("; ") + "."]);
       var diisi = function (f) { return k[f] ? k[f] + (k[f + "Isi"] ? " (" + t("diisi penyusun") + ")" : "") : tak; };
       b.push(["p", t("Tahun data") + ": " + diisi("tahun") + "." + (k.jenis === "bps" ? "" : " " + t("Skala atau resolusi") + ": " + diisi("skala") + ".")], ["p", t("Batas pakai") + ": " + batas(k).map(function (x) { return t(x); }).join(" ")]);
@@ -101,26 +156,28 @@
     return b;
   }
   function teks(b) {
-    return b.map(function (x) {
+    return b.filter(function (x) { return x[0] !== "img"; }).map(function (x) {
       return x[0] === "table" ? x[1].map(function (r) { return r.join("\t"); }).join("\n") : x[0] === "ul" ? x[1].map(function (r) { return "- " + r; }).join("\n") : x[0] === "ol" ? x[1].map(function (r, i) { return (i + 1) + ". " + r; }).join("\n") : x[1];
     }).join("\n\n") + "\n";
   }
   function html(b) {
     var isi = b.map(function (x) {
+      if (x[0] === "img") return "<figure><img src=\"" + x[1].peta + "\" alt=\"" + esc(namaPeta(x[1])) + "\"><figcaption>" + esc(namaPeta(x[1])) + ". " + esc(tglPeta(x[1])) + legenda(x[1]) + "</figcaption></figure>";
       if (x[0] === "table") return "<table>" + x[1].map(function (r, i) { var c = i ? "td" : "th"; return "<tr>" + r.map(function (v) { return "<" + c + ">" + esc(v) + "</" + c + ">"; }).join("") + "</tr>"; }).join("") + "</table>";
       if (x[0] === "ul" || x[0] === "ol") return "<" + x[0] + ">" + x[1].map(function (v) { return "<li>" + esc(v) + "</li>"; }).join("") + "</" + x[0] + ">";
       return "<" + x[0] + ">" + esc(x[1]) + "</" + x[0] + ">";
     }).join("\n");
-    return "<!doctype html>\n<html lang=\"" + A.lang + "\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><title>" + esc(b[0][1]) + "</title><style>body{font:11pt/1.5 Georgia,serif;max-width:46rem;margin:2rem auto;padding:0 1rem;color:#16221f}h1,h2,h3{line-height:1.25}table{border-collapse:collapse;margin:.5rem 0}th,td{border-bottom:1px solid #ccc;padding:.2rem .8rem .2rem 0;text-align:left}td+td,th+th{text-align:right}li{overflow-wrap:anywhere}</style></head><body>\n" + isi + "\n</body></html>\n";
+    return "<!doctype html>\n<html lang=\"" + A.lang + "\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><title>" + esc(b[0][1]) + "</title><style>body{font:11pt/1.5 Georgia,serif;max-width:46rem;margin:2rem auto;padding:0 1rem;color:#16221f}h1,h2,h3{line-height:1.25}table{border-collapse:collapse;margin:.5rem 0}th,td{border-bottom:1px solid #ccc;padding:.2rem .8rem .2rem 0;text-align:left}td+td,th+th{text-align:right}li{overflow-wrap:anywhere}figure{margin:1rem 0;break-inside:avoid}figure img{width:100%;height:auto;border:1px solid #ccc}figcaption{font-size:.85em}.rs-leg{list-style:none;padding:0;margin:.3rem 0;columns:2}.ov-sw{display:inline-block;width:.8em;height:.8em;margin-right:.4em;border:1px solid #888;print-color-adjust:exact;-webkit-print-color-adjust:exact}</style></head><body>\n" + isi + "\n</body></html>\n";
   }
 
   /* ---------- isi ---------- */
-  function add(k) {
+  function add(k, bahan) {
     if (S.kartu.some(function (x) { return x.jenis === k.jenis && x.judul === k.judul && x.area === k.area && x.date === k.date; })) { A.toast("Hasil ini sudah ada di tab Riset."); return; }
     if (S.kartu.length >= MAX) { A.toast("Lembar Studi sudah penuh (" + MAX + " kartu). Simpan sebagai proyek, lalu kosongkan."); return; }
     var c = G.studiClean({ kartu: [k] }).kartu[0]; if (!c) { A.toast("Hasil ini tidak bisa disimpan."); return; }
     S.kartu.push(c); render();
-    if (A.store.set(KEY, S)) A.toast("Tersimpan di tab Riset.");
+    if (keep()) A.toast("Tersimpan di tab Riset.");
+    if (bahan) { kerja[c.pid] = { bahan: bahan }; gambar(c); }
   }
   function buka(k) {
     var b = k.bbox; if (!b) return; if (k.layer && A.geoportal.has(k.layer)) A.geoportal.turnOn(k.layer, k.periode);
@@ -130,10 +187,10 @@
   A.riset = {
     add: add,
     capture: function () { return JSON.parse(JSON.stringify(S)); },
-    restore: function (s) { S = G.studiClean(s); keep(); render(); },
+    restore: function (s) { S = G.studiClean(s); keep(); render(); S.kartu.forEach(function (k) { if (k.peta) simpanPeta(k); }); muatPeta(); },
     filled: function () { return !!(S.kartu.length || S.tanya.trim()); },
     init: function () {
-      S = G.studiClean(A.store.get(KEY, null)); render();
+      S = G.studiClean(A.store.get(KEY, null)); if (S.kartu.length) keep(); render(); muatPeta();
       $("#rs-tanya").addEventListener("input", function (e) { S.tanya = e.target.value; keep(); });
       $("#rs-list").addEventListener("input", function (e) {
         var f = e.target.getAttribute("data-f"), li = e.target.closest(".rs-card"), k = f && S.kartu.filter(function (x) { return x.id === li.getAttribute("data-id"); })[0]; if (!k) return;
@@ -143,13 +200,14 @@
         var a = e.target.getAttribute("data-a"), li = a && e.target.closest(".rs-card"); if (!li) return;
         var k = S.kartu.filter(function (x) { return x.id === li.getAttribute("data-id"); })[0];
         if (a === "peta") buka(k);
-        else if (confirm(t("Hapus kartu ini dan catatannya?"))) { S.kartu.splice(S.kartu.indexOf(k), 1); keep(); render(); $("#rs-tanya").focus(); }
+        else if (a === "gambar") gambar(k);
+        else if (confirm(t("Hapus kartu ini dan catatannya?"))) { S.kartu.splice(S.kartu.indexOf(k), 1); keep(); render(); muatPeta(); $("#rs-tanya").focus(); }
       });
       $("#rs-geotools").addEventListener("click", function () { A.showTab("geotools"); });
       $("#rs-salin").addEventListener("click", function () { A.copy(teks(laporan()), "Laporan tersalin."); });
       $("#rs-unduh").addEventListener("click", function () { A.download("magis-lembar-studi-" + G.isoDate(new Date()) + ".html", html(laporan()), "text/html;charset=utf-8"); });
       $("#rs-baru").addEventListener("click", function () {
-        if (confirm(t("Kosongkan Lembar Studi? Kartu dan catatan yang belum disimpan sebagai proyek akan hilang."))) { S = { tanya: "", kartu: [] }; keep(); render(); $("#rs-tanya").focus(); }
+        if (confirm(t("Kosongkan Lembar Studi? Kartu dan catatan yang belum disimpan sebagai proyek akan hilang."))) { S = { tanya: "", kartu: [] }; keep(); render(); muatPeta(); $("#rs-tanya").focus(); }
       });
     }
   };

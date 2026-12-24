@@ -106,8 +106,24 @@
     }));
     return { sums: sums, m2: m2, pixels: pixels };
   }
+  // Gambar jumlah beberapa berkas sekisi untuk kotak Mercator v (js/petastudi.js). color menerima nilai jumlahnya.
+  async function gabung(urls, v, color) {
+    var hs = await Promise.all(urls.map(head)), h = hs[0], want = v.res / 111319.49, l = 0; while (l + 1 < h.levels.length && h.res * h.levels[0].w / h.levels[l + 1].w <= want * 1.01) l++;
+    var lv = h.levels[l], t = lv.tile, cols = Math.ceil(lv.w / t), R = 6378137, xs = [], ys = [], i, j, need = {};
+    for (i = 0; i < v.w; i++) xs.push(cell(h, l, 0, (v.x0 + (i + 0.5) * v.res) / R / D)[0]);
+    for (j = 0; j < v.h; j++) ys.push(cell(h, l, Math.atan(Math.sinh((v.y1 - (j + 0.5) * v.res) / R)) / D, 0)[1]);
+    for (j = Math.floor(Math.max(0, ys[0]) / t); j <= Math.floor(Math.min(lv.h - 1, ys[v.h - 1]) / t); j++) for (i = Math.floor(Math.max(0, xs[0]) / t); i <= Math.floor(Math.min(lv.w - 1, xs[v.w - 1]) / t); i++) need[j * cols + i] = 1;
+    await Promise.all(Object.keys(need).map(async function (k) { need[k] = await Promise.all(urls.map(function (u, n) { return block(u, hs[n], l, +k); })); }));
+    var cv = document.createElement("canvas"); cv.width = v.w; cv.height = v.h; var cx = cv.getContext("2d"), im = cx.createImageData(v.w, v.h);
+    for (j = 0; j < v.h; j++) for (i = 0; i < v.w; i++) {
+      var x = xs[i], y = ys[j]; if (x < 0 || y < 0 || x >= lv.w || y >= lv.h) continue;
+      var s = 0, b = need[Math.floor(y / t) * cols + Math.floor(x / t)], a = (y % t) * t + x % t; for (var n = 0; n < b.length; n++) if (b[n][a] > 0) s += b[n][a];
+      if (s > 0) { var q = color(s), u = 4 * (j * v.w + i); im.data[u] = q[0]; im.data[u + 1] = q[1]; im.data[u + 2] = q[2]; im.data[u + 3] = 255; }
+    }
+    cx.putImageData(im, 0, 0); return { cv: cv, x0: v.x0, y1: v.y1, px: v.res };
+  }
   A.raster = {
-    totals: totals,
+    totals: totals, gabung: gabung,
     layer: function (o, opt) { return new RLayer(Object.assign({ raster: o, noWrap: true }, opt)); },
     // Nilai di titik: null bila tanpa data.
     at: async function (o, lat, lon) {

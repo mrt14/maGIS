@@ -110,7 +110,7 @@
     if (s >= 0 && th[s] != null) utama.push([th[s], "°C, suhu rata-rata", 1]); if (h >= 0 && th[h] != null) utama.push([th[h], "mm hujan per tahun", 0]);
     A.riset.add({ jenis: "iklim", judul: "Rata-rata iklim", area: "titik " + G.fmtNum(d.p.lat, 2) + ", " + G.fmtNum(d.p.lon, 2), areaSrc: "", sumber: d.src.sumber, tahun: a === b ? a : a + "-" + b, skala: d.src.skala, date: d.date.toISOString(),
       kol: [["Bulan", ""]].concat(vs.map(function (v) { return [v[1], v[2], v[3]]; })), isi: G.BULAN.map(function (m, i) { return [m].concat(bulan.map(function (x) { return x[i]; })); }).concat([["Setahun"].concat(th)]),
-      utama: utama, ket: [["Tahun yang datanya lengkap", String(n)], ["Ukuran kotak data", d.src.cell]], bbox: [d.p.lon, d.p.lat, d.p.lon, d.p.lat], catatan: "" });
+      utama: utama, ket: [["Tahun yang datanya lengkap", String(n)], ["Ukuran kotak data", d.src.cell]], bbox: [d.p.lon, d.p.lat, d.p.lon, d.p.lat], catatan: "" }, {});
   }
   function csv() {
     var en = A.lang === "en", q = function (s) { return '"' + String(s).replace(/"/g, '""') + '"'; };

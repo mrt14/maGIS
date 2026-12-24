@@ -1002,7 +1002,7 @@
   /* ---------- ganti bahasa: halaman dimuat ulang, jadi layer, data impor, tab, dan titik dititipkan ke sessionStorage ---------- */
   var RESUME = "magis.resume";
   A.beforeLang = function () {
-    var geo = A.geoportal.resumeList(), full = A.proyek.capture(); full.tab = $("#app").classList.contains("panel-closed") ? null : activeTab; delete full.draw; // gambar sudah tersimpan sendiri
+    var geo = A.geoportal.resumeList(), full = A.proyek.capture(); full.tab = $("#app").classList.contains("panel-closed") ? null : activeTab; delete full.draw; delete full.studi; // Lembar Studi dan gambar sudah tersimpan sendiri
     var kept = false, lereng = !!full.hasil;
     try { sessionStorage.setItem(RESUME, JSON.stringify(full)); kept = true; }
     catch (e) { full.hasil = null; try { sessionStorage.setItem(RESUME, JSON.stringify(full)); kept = true; } catch (y) { /* masih terlalu besar */ } }

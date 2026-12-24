@@ -535,6 +535,11 @@ test("Lembar Studi: tahun dan skala dari nama layer, peringatan, dan penyaring",
   assert.strictEqual(q.tanya, ""); assert.strictEqual(q.kartu.length, 1); assert.ok(!("jahat" in q.kartu[0]) && q.lost === undefined);
   for (const x of [{ baris: [] }, { baris: [["a", "1"]] }, { total: 0 }, { bbox: [1] }, { date: "x" }, { jenis: "lain" }, { sumber: null }]) { const r = G.studiClean({ kartu: [Object.assign({}, c, x)] }); assert.strictEqual(r.kartu.length, 0); assert.strictEqual(r.lost, 1); }
   assert.deepStrictEqual(G.studiClean(null), { tanya: "", kartu: [] });
+  { // gambar peta: kunci dibuat bila belum ada, tetap bila ada, dan hanya JPEG tertanam yang diterima
+    const u = "data:image/jpeg;base64,AAAA", f = o => G.studiClean({ kartu: [Object.assign({}, c, o)] }).kartu[0], a = f({ peta: u, leg: [["#ff0000", "A"], ["red;x", "B"], ["rgb(1,2,3)", "C"]] });
+    assert.match(a.pid, /^[a-z0-9]{8,24}$/); assert.strictEqual(f({ pid: a.pid }).pid, a.pid); assert.strictEqual(a.peta, u); assert.strictEqual(a.leg.length, 2);
+    for (const x of ["https://contoh.id/a.jpg", "data:image/svg+xml;base64,AAAA", u + "' onload='x", 5]) assert.strictEqual(f({ peta: x }).peta, "");
+  }
 });
 test("Lembar Studi: kartu emisi, iklim, dan BPS", () => {
   const src = { publisher: "P", title: "T", url: "U" }, d = "2026-12-24T00:00:00Z";

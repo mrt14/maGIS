@@ -89,6 +89,8 @@ button.icon-btn { display: flex; align-items: center; justify-content: center; b
 .rs-warn, .rs-batas { border-left: 3px solid var(--accent, #e8a317); padding: var(--space-xs) var(--space-sm); font-size: 12px; background: var(--bg); }
 .rs-warn { margin: var(--space-sm) 0; font-size: 0.85rem; }
 .rs-warn ul, .rs-batas ul { margin: 2px 0 0; padding-left: 1.1rem; }
+.rs-peta { margin: var(--space-sm) 0; } .rs-peta:empty { display: none; } .rs-peta img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--radius); }
+.rs-leg { list-style: none; margin: var(--space-xs) 0; padding: 0; font-size: 0.75rem; }
 .rs-top { list-style: none; padding: 0; } .rs-top b { display: inline-block; min-width: 3.6rem; font-variant-numeric: tabular-nums; }
 #tab-riset textarea { width: 100%; font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--muted); border-radius: var(--radius); padding: var(--space-xs) var(--space-sm); resize: vertical; }
 #tab-riset > .field-label { margin-top: var(--space-sm); }

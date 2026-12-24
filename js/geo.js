@@ -725,6 +725,12 @@
     var out = { tanya: "", kartu: [] }, lost = 0; s = s && typeof s === "object" ? s : {};
     var str = function (v, n) { return typeof v === "string" ? v.slice(0, n) : ""; }, num = function (v, a, b) { return typeof v === "number" && v >= a && v <= b; };
     out.tanya = str(s.tanya, 300);
+    // Gambar peta dan legendanya. pid menamai gambar di IndexedDB, jadi harus tetap sama selama kartunya ada.
+    var peta = function (k) {
+      var p = typeof k.peta === "string" && k.peta.length < 3e6 && /^data:image\/jpeg;base64,[A-Za-z0-9+\/]+={0,2}$/.test(k.peta) ? k.peta : "";
+      return { pid: typeof k.pid === "string" && /^[a-z0-9]{8,24}$/.test(k.pid) ? k.pid : Date.now().toString(36) + Math.random().toString(36).slice(2, 10), peta: p, petaAt: isFinite(Date.parse(k.petaAt)) ? new Date(k.petaAt).toISOString() : "",
+        leg: (Array.isArray(k.leg) ? k.leg : []).slice(0, 60).filter(function (l) { return Array.isArray(l) && /^(#[0-9a-f]{6}|rgb\(\d{1,3},\d{1,3},\d{1,3}\))$/i.test(l[0]) && typeof l[1] === "string"; }).map(function (l) { return [l[0], l[1].slice(0, 200)]; }), legNote: str(k.legNote, 200) };
+    };
     (Array.isArray(s.kartu) ? s.kartu : []).slice(0, 50).forEach(function (k, i) {
       var b = k && k.bbox, q = k && k.sumber;
       var tab = k && /^(emisi|iklim|bps)$/.test(k.jenis), list = function (v, n) { return (Array.isArray(v) ? v : []).slice(0, n); };
@@ -734,22 +740,22 @@
           Array.isArray(k.isi) && k.isi.length > 0 && k.isi.length <= 60 && k.isi.every(function (b) { return Array.isArray(b) && b.length === k.kol.length && typeof b[0] === "string" && b.every(sel); }) &&
           (k.jenis === "bps" ? k.bbox == null : Array.isArray(b) && b.length === 4 && num(b[0], -540, 540) && num(b[1], -90, 90) && num(b[2], -540, 540) && num(b[3], -90, 90));
         if (!okT) { lost++; return; }
-        out.kartu.push({ id: Date.now().toString(36) + i + Math.random().toString(36).slice(2, 6), jenis: k.jenis, judul: str(k.judul, 300), area: str(k.area, 200), areaSrc: str(k.areaSrc, 300), kecil: k.kecil === true,
+        out.kartu.push(Object.assign(peta(k), { id: Date.now().toString(36) + i + Math.random().toString(36).slice(2, 6), jenis: k.jenis, judul: str(k.judul, 300), area: str(k.area, 200), areaSrc: str(k.areaSrc, 300), kecil: k.kecil === true,
           sumber: { publisher: str(q.publisher, 300), title: str(q.title, 400), url: str(q.url, 500) }, tahun: str(k.tahun, 40), tahunIsi: k.tahunIsi === true, skala: str(k.skala, 40), skalaIsi: k.skalaIsi === true, date: new Date(k.date).toISOString(),
           kol: k.kol.map(function (c) { return [c[0].slice(0, 120), str(c[1], 40), num(c[2], 0, 4) ? Math.round(c[2]) : null]; }), isi: k.isi.map(function (b) { return b.map(function (v) { return pot(v, 160); }); }),
           utama: list(k.utama, 3).filter(function (u) { return Array.isArray(u) && u[0] !== null && sel(u[0]) && typeof u[1] === "string"; }).map(function (u) { return [pot(u[0], 80), u[1].slice(0, 160), num(u[2], 0, 4) ? Math.round(u[2]) : null]; }),
           ket: list(k.ket, 8).filter(function (u) { return Array.isArray(u) && typeof u[0] === "string" && typeof u[1] === "string"; }).map(function (u) { return [u[0].slice(0, 80), u[1].slice(0, 1200)]; }),
-          potong: list(k.potong, 2).length === 2 && k.potong.every(function (v) { return num(v, 0, 1e6); }) ? k.potong.slice(0, 2) : null, bbox: k.jenis === "bps" ? null : b.slice(), layer: "", periode: null, catatan: str(k.catatan, 2000) });
+          potong: list(k.potong, 2).length === 2 && k.potong.every(function (v) { return num(v, 0, 1e6); }) ? k.potong.slice(0, 2) : null, bbox: k.jenis === "bps" ? null : b.slice(), layer: "", periode: null, catatan: str(k.catatan, 2000) }));
         return;
       }
       var ok = q && /^(lereng|luas)$/.test(k.jenis) && str(k.judul, 1) && Array.isArray(k.baris) && k.baris.length > 0 && k.baris.length <= 100 && k.baris.every(function (r) { return Array.isArray(r) && typeof r[0] === "string" && num(r[1], 0, 1e15); }) &&
         num(k.total, 1e-9, 1e15) && num(k.res, 0, 1e6) && isFinite(Date.parse(k.date)) && Array.isArray(b) && b.length === 4 && num(b[0], -540, 540) && num(b[1], -90, 90) && num(b[2], -540, 540) && num(b[3], -90, 90);
       if (!ok) { lost++; return; }
-      out.kartu.push({ id: Date.now().toString(36) + i + Math.random().toString(36).slice(2, 6), jenis: k.jenis, judul: str(k.judul, 200), area: str(k.area, 200), areaSrc: str(k.areaSrc, 300), gem: k.gem === true, gambar: k.gambar === true,
+      out.kartu.push(Object.assign(peta(k), { id: Date.now().toString(36) + i + Math.random().toString(36).slice(2, 6), jenis: k.jenis, judul: str(k.judul, 200), area: str(k.area, 200), areaSrc: str(k.areaSrc, 300), gem: k.gem === true, gambar: k.gambar === true,
         sumber: { publisher: str(q.publisher, 300), title: str(q.title, 300), url: str(q.url, 500) }, tahun: str(k.tahun, 40), tahunIsi: k.tahunIsi === true, skala: str(k.skala, 40), skalaIsi: k.skalaIsi === true,
         res: k.res, date: new Date(k.date).toISOString(), total: k.total, baris: k.baris.map(function (r) { return [r[0].slice(0, 200), r[1]]; }),
         ringkas: (Array.isArray(k.ringkas) ? k.ringkas : []).slice(0, 10).filter(function (r) { return Array.isArray(r) && typeof r[0] === "string" && num(r[1], -1e15, 1e15); }).map(function (r) { return [r[0].slice(0, 80), r[1], r[2] === "%" ? "%" : r[2] === "m" ? "m" : ""]; }),
-        bbox: b.slice(), layer: str(k.layer, 200), periode: typeof k.periode === "string" && LT.test(k.periode) ? k.periode : null, catatan: str(k.catatan, 2000) });
+        bbox: b.slice(), layer: str(k.layer, 200), periode: typeof k.periode === "string" && LT.test(k.periode) ? k.periode : null, catatan: str(k.catatan, 2000) }));
     });
     if (lost) out.lost = lost;
     return out;

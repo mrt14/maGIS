@@ -30,6 +30,13 @@
     } catch (e) { note("Gagal dihitung: " + e.message + ". Layer dan alat lain tidak terpengaruh.", true); }
     finally { b.disabled = false; }
   }
+  // Peta kartu Riset: emisi CO2 kedua lahan dijumlahkan, warna sama dengan layernya di Geodata.
+  function lukis(fc) {
+    var it = C.geoportals.filter(function (p) { return p.id === "fao-gambut"; })[0].items.filter(function (l) { return /_co2$/.test(l.path); });
+    var hex = function (s) { return [1, 3, 5].map(function (i) { return parseInt(s.slice(i, i + 2), 16); }); }, keys = it[0].keys;
+    return { fc: fc, kredit: "FAO, CC BY 4.0", legNote: "Ton CO2 per hektare per tahun", leg: keys.map(function (k) { return [k[0], k[1]]; }),
+      lapis: function (v) { return A.raster.gabung(it.map(function (l) { return l.url; }), v, function (n) { return hex(keys.filter(function (k) { return k[2] == null || n < k[2]; })[0][0]); }); } };
+  }
   function show(box, a, t, rows) {
     var now = new Date(), sum = { name: "Total" }, small = t.pixels < 100;
     ["ha", "co2", "n2o", "eq"].forEach(function (k) { sum[k] = rows[0][k] + rows[1][k]; });
@@ -50,7 +57,7 @@
       var fao = C.geoportals.filter(function (p) { return p.id === "fao-gambut"; })[0];
       A.riset.add({ jenis: "emisi", judul: "Emisi gambut berdrainase", area: A.geoportal.areaName(a), areaSrc: a.src, kecil: small, sumber: { publisher: fao.publisher, title: "FAOSTAT Drained Organic Soils (DRAINED-GHG, 2025), CC BY 4.0", url: fao.items[0].url }, tahun: "2025", skala: "1 km", date: now.toISOString(),
         kol: [["Lahan", ""], ["Gambut kering", "ha"], ["CO2", "ton per tahun"], ["N2O", "ton per tahun"], ["CO2e", "ton per tahun"]], isi: all.map(function (r) { return [r.name, r.ha, r.co2, r.n2o, r.eq]; }),
-        utama: [[sum.eq, "ton CO2e per tahun"], [sum.ha, "ha gambut kering menurut FAO"]], ket: [], bbox: window.turf.bbox(a.fc).slice(0, 4), catatan: "" });
+        utama: [[sum.eq, "ton CO2e per tahun"], [sum.ha, "ha gambut kering menurut FAO"]], ket: [], bbox: window.turf.bbox(a.fc).slice(0, 4), catatan: "" }, lukis(a.fc));
     });
     $("#em-csv").addEventListener("click", function () {
       var out = [A.lang === "en" ? "land,drained_peat_ha,co2_t_per_year,n2o_t_per_year,co2e_t_per_year,area,area_source,data_pixels,gwp_n2o,source,accessed" : "lahan,gambut_kering_ha,co2_ton_per_tahun,n2o_ton_per_tahun,co2e_ton_per_tahun,area,sumber_batas,piksel_data,gwp_n2o,sumber,diakses"];
@@ -59,7 +66,7 @@
     });
   }
   A.emisi = {
-    refresh: refresh, open: open,
+    refresh: refresh, open: open, lukis: lukis,
     init: function () {
       $("#em-run").addEventListener("click", run);
       $("#em-region").addEventListener("click", function () { $("#ov-pick-region").click(); });

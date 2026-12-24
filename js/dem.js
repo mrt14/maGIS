@@ -248,6 +248,12 @@
     A.map.getPane("lyr-" + HID).style.pointerEvents = "none"; // objek di bawahnya tetap bisa diklik
     if (!pulih && !A.map.getBounds().intersects(kotak)) A.map.fitBounds(kotak, { padding: [30, 30] });
   }
+  // Peta kartu Riset dari piksel kelas yang sama dengan tabel. fc boleh kosong (hasil dari proyek): piksel di luar area memang kosong.
+  function lukis(q, fc) {
+    var g = q.simpan, cv = document.createElement("canvas"); cv.width = g.w; cv.height = g.h; var cx = cv.getContext("2d"), im = cx.createImageData(g.w, g.h);
+    for (var i = 0; i < q.kelas.length; i++) if (q.kelas[i]) { var c = WARNA[q.kelas[i] - 1]; im.data[4 * i] = c[0]; im.data[4 * i + 1] = c[1]; im.data[4 * i + 2] = c[2]; im.data[4 * i + 3] = 255; }
+    cx.putImageData(im, 0, 0); return { fc: fc || null, kredit: q.cite.publisher, legNote: "", leg: G.SLOPE.map(function (s) { return [s.color, slopeName(s)]; }), lapis: async function () { return { cv: cv, x0: g.x0, y1: g.y1, px: g.px }; } };
+  }
   function simpanHasil() { if (!hasil) return null; if (!hasil.simpan.data) hasil.simpan.data = G.rle(hasil.kelas); return hasil.simpan; }
   // Peta dan tabelnya kembali dari simpanan, tanpa mengunduh data ketinggian lagi.
   function pulihkanHasil(q) {
@@ -312,7 +318,7 @@
     var kotak = hasil && hasil.simpan.kotak;
     if ($("#ds-riset")) $("#ds-riset").addEventListener("click", function () {
       A.riset.add({ jenis: "lereng", judul: "Kelas lereng", area: A.geoportal.areaName(a), areaSrc: a.src, gem: gem, sumber: gem ? C.gemCite : C.demCite, tahun: gem ? "" : "2000", skala: gem ? "15 m" : "30 m", res: cell, date: now.toISOString(), total: res.total,
-        baris: rows.filter(function (r) { return r[1] > 0; }).map(function (r) { return [r[0], r[1]]; }), ringkas: [["Terendah", res.min, "m"], ["Tertinggi", res.max, "m"], ["Rata-rata", res.mean, "m"], ["Lereng rata-rata", res.slope, "%"]], bbox: kotak, catatan: "" });
+        baris: rows.filter(function (r) { return r[1] > 0; }).map(function (r) { return [r[0], r[1]]; }), ringkas: [["Terendah", res.min, "m"], ["Tertinggi", res.max, "m"], ["Rata-rata", res.mean, "m"], ["Lereng rata-rata", res.slope, "%"]], bbox: kotak, catatan: "" }, lukis(hasil, a.fc));
     });
     var qq = function (s) { s = String(s); return /[",\n;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     $("#ds-csv").addEventListener("click", function () {
@@ -335,7 +341,7 @@
     runProfile().then(function () { A.reveal(window.innerWidth > 820 ? f : $("#dp-status")); }); // di ponsel grafik berada di bawah lipatan layar
   }
   A.dem = {
-    clearResult: hapusHasil, saveResult: simpanHasil, restoreResult: pulihkanHasil, activeCites: function () { return hasil ? [G.cite(hasil.cite, new Date())] : []; },
+    clearResult: hapusHasil, lukis: function (k, fc) { return hasil && Math.abs(Date.parse(hasil.simpan.date) - Date.parse(k.date)) < 10000 ? lukis(hasil, fc) : null; }, saveResult: simpanHasil, restoreResult: pulihkanHasil, activeCites: function () { return hasil ? [G.cite(hasil.cite, new Date())] : []; },
     layer: layer, legend: legend, bounds: bounds, refresh: refresh, useLine: useLine,
     init: function () {
       A.layers.provide(entries);

@@ -39,6 +39,7 @@ Unggah isi folder ini (bukan folder pembungkusnya, dan sertakan `.nojekyll`) ke 
 | `js/raster.js` | Layer dari berkas COG global (emisi gambut FAO) |
 | `js/emisi.js` | Total emisi gambut di dalam satu area (GeoTools) |
 | `js/iklim.js` | Deret waktu iklim di satu titik (NASA POWER, ERA5 lewat Open-Meteo) |
+| `js/petastudi.js` | Gambar peta untuk kartu Lembar Studi |
 | `js/riset.js` | Lembar Studi: kumpulan hasil hitungan dan laporannya |
 | `js/proyek.js` | Simpan dan buka proyek (peramban atau berkas), tautan yang membawa layer |
 | `tools/no2.py`, `.github/workflows/no2.yml` | Peta bulanan NO2 Sentinel-5P dari Earth Engine; cara menyiapkannya di `docs/NO2_SENTINEL5P.md` |
