@@ -9,8 +9,8 @@
 <title>maGIS</title>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<link rel="stylesheet" href="css/tokens.css?v=0.5.20">
-<link rel="stylesheet" href="css/home.css?v=0.5.20">
+<link rel="stylesheet" href="css/tokens.css?v=0.5.21">
+<link rel="stylesheet" href="css/home.css?v=0.5.21">
 </head>
 <body>
 <header class="hero">
@@ -34,13 +34,28 @@
           <option value="lahan">penutupan lahan</option>
         </select></span>
       <span class="frasa"><label for="t-wil">di</label>
-        <span class="wil"><input id="t-wil" type="text" value="Kabupaten Bandung Barat" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="t-list" aria-describedby="t-st" autocomplete="off" autocapitalize="words" spellcheck="false" translate="no"><ul id="t-list" role="listbox" aria-label="Pilihan wilayah" translate="no" hidden></ul></span></span>
+        <span class="wil"><input id="t-wil" type="text" placeholder="kabupaten atau kota" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="t-list" aria-describedby="t-st" autocomplete="off" autocapitalize="words" spellcheck="false" translate="no"><ul id="t-list" role="listbox" aria-label="Pilihan wilayah" translate="no" hidden></ul></span></span>
       <button type="submit" class="cta">Tampilkan di peta</button>
     </div>
     <p id="t-st" class="t-st" role="status"></p>
   </form>
-  <div class="relief"><div class="relief-in" id="relief"><img src="assets/relief.svg?v=0.5.20" width="2000" height="770" alt="Peta Indonesia dari garis-garis ketinggian"><span id="titik" class="titik" hidden></span></div></div>
-  <div class="kaki"><p>Tiap garis adalah irisan ketinggian daratan dari barat ke timur; tingginya dilebihkan. Data: Terrain Tiles (Mapzen, USGS, NOAA).</p><p>Tanpa akun dan tanpa pemasangan. <a href="index.html#-2.50000/118.00000/5/osm">Buka peta kosong</a></p></div>
+  <section class="titik" aria-labelledby="tt-h">
+    <div class="tt-kiri">
+      <h2 id="tt-h">Peta ini bisa dihitung</h2>
+      <p>Tiap titik mewakili sekitar 25.000 hektare daratan. Titik yang sama menjawab tiga pertanyaan.</p>
+      <div class="tt-tanya" role="group" aria-label="Pertanyaan untuk peta titik">
+        <button type="button" data-t="lahan" aria-pressed="true">Tutupannya apa?</button>
+        <button type="button" data-t="longsor" aria-pressed="false">Seberapa rawan longsor?</button>
+        <button type="button" data-t="hutan" aria-pressed="false">Masuk kawasan hutan?</button>
+      </div>
+      <button type="button" class="cta" id="tt-ubah">Susun jadi grafik</button>
+    </div>
+    <div class="tt-kanan">
+      <canvas id="tt-kanvas" role="img" aria-label="Peta Indonesia dari titik-titik yang bisa disusun menjadi grafik luas"></canvas>
+      <ul id="tt-kelas"></ul>
+    </div>
+  </section>
+  <div class="kaki"><p>Luas perkiraan dari titik contoh, bukan angka resmi. Pohon mencakup sawit dan hutan tanaman. Data: Impact Observatory dan Esri; BNPB InaRISK; Kementerian Kehutanan.</p><p>Tanpa akun dan tanpa pemasangan. <a href="index.html#-2.50000/118.00000/5/osm">Buka peta kosong</a></p></div>
 </header>
 
 <main class="wrap">
@@ -78,9 +93,10 @@
   </ul>
   <p><a class="cta" href="index.html#-2.50000/118.00000/5/osm">Buka peta</a></p>
 </main>
-<script src="js/en.js?v=0.5.20"></script>
-<script src="js/i18n.js?v=0.5.20"></script>
-<script src="js/wilayah.js?v=0.5.20"></script>
-<script src="js/home.js?v=0.5.20"></script>
+<script src="js/en.js?v=0.5.21"></script>
+<script src="js/i18n.js?v=0.5.21"></script>
+<script src="js/wilayah.js?v=0.5.21"></script>
+<script src="js/titik.js?v=0.5.21"></script>
+<script src="js/home.js?v=0.5.21"></script>
 </body>
 </html>

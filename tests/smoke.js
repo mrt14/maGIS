@@ -863,7 +863,11 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await bp.setViewportSize({ width: 360, height: 740 }); await bp.goto(base + "beranda.html");
   ok(bext.length === 0 && await bp.locator(".cards li").count() === 4, "beranda.html: tanpa permintaan luar, empat kegiatan");
   ok(await bp.evaluate(() => document.documentElement.scrollWidth <= 360), "beranda.html tanpa gulir horizontal di 360 px");
-  ok(await bp.evaluate(() => document.querySelector("#relief img").naturalWidth > 0) && await bp.locator("#titik").isVisible(), "peta garis ketinggian termuat dan wilayah terpilih ditandai");
+  ok(await bp.inputValue("#t-wil") === "" && await bp.locator("#tt-kelas li").count() === 5, "beranda tanpa nama daerah bawaan, peta titik berlegenda");
+  const isiKanvas = () => bp.evaluate(() => { const c = document.getElementById("tt-kanvas"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data, o = [0, 0]; for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 99) o[x < c.width / 5 ? 0 : 1]++; return o; });
+  const kv0 = await isiKanvas(); await bp.click("#tt-ubah"); await bp.waitForTimeout(2600); const kv1 = await isiKanvas();
+  ok(kv0[0] + kv0[1] > 1000 && kv1[0] > kv1[1] && /peta/i.test(await bp.innerText("#tt-ubah")), "titik tersusun menjadi grafik, kolom pertama paling besar: " + kv0 + " -> " + kv1);
+  await bp.click("[data-t=hutan]"); ok(await bp.locator("#tt-kelas li").count() === 4 && /Luar kawasan hutan\s*\d+ juta ha/.test(await bp.locator("#tt-kelas li").first().innerText()) && await bp.getAttribute("[data-t=hutan]", "aria-pressed") === "true", "ganti pertanyaan: kelas dan luas ikut berganti"); await bp.click("#tt-ubah");
   const wil = bp.locator("#t-wil"), opsi = bp.locator("#t-list li");
   await wil.fill("bandung"); ok(await opsi.count() === 3 && /^Kabupaten Bandung/.test(await opsi.first().innerText()), "ketik bandung: tiga wilayah, nama persis di atas");
   await wil.press("ArrowDown"); await wil.press("ArrowDown"); await wil.press("ArrowDown");
