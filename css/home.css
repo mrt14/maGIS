@@ -1,43 +1,38 @@
 /* maGIS: halaman pengenal (beranda.html). Memakai token dari tokens.css. */
 * { box-sizing: border-box; }
 body { margin: 0; font: 16px/1.55 var(--font-sans); color: var(--ink); background: var(--bg); }
-/* Satu halaman tanpa gulir: peta Indonesia penuh layar yang datanya bisa diganti. Warna laut di gambar menjadi warna latar.
-   --atas menggeser gambar supaya Jawa (38,7vw dari tepi atas gambar) berakhir di atas judul, seberapa pun tinggi layarnya. */
-.hero { --laut: #0a3d39; --atas: clamp(-7vw, 100vh - 250px - 38.7vw, 0px); --atas: clamp(-7vw, 100svh - 250px - 38.7vw, 0px); position: relative; isolation: isolate; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; padding: 1.2rem clamp(1rem, 4vw, 3.5rem) 1.4rem; background: var(--laut); color: #fff; overflow: hidden; }
-#h-peta { position: absolute; z-index: -2; left: 0; top: var(--atas); width: 100%; height: auto; transition: opacity 0.35s; }
-#h-peta.ganti { opacity: 0.25; }
-.hero::before { content: ""; position: absolute; z-index: -1; left: 0; top: var(--atas); width: 100%; height: calc(49.6vw + 1px); background: linear-gradient(rgba(10, 61, 57, 0) 74%, var(--laut) 88%); pointer-events: none; }
-.hero::after { content: ""; position: absolute; z-index: -1; left: 0; top: 0; width: 100%; height: 7rem; background: linear-gradient(rgba(7, 48, 46, 0.8), rgba(7, 48, 46, 0)); pointer-events: none; }
+/* Satu halaman tanpa gulir: peta Indonesia dari titik-titik yang datanya bisa diganti.
+   --w: lebar peta. Jawa berakhir 32,5% lebar dari tepi atas peta, jadi lebarnya dibatasi supaya Jawa selalu di atas judul. */
+.hero { --w: min(100vw, (100vh - 310px) / 0.325); --w: min(100vw, (100svh - 310px) / 0.325); position: relative; isolation: isolate; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; padding: 1.2rem clamp(1rem, 4vw, 3.5rem) 1.4rem; overflow: hidden; }
+#h-peta { position: absolute; z-index: -1; left: calc(50% - var(--w) / 2); top: 4rem; width: var(--w); height: calc(var(--w) * 128 / 333); }
 .top { display: flex; justify-content: space-between; align-items: center; }
-.brand { display: flex; align-items: center; gap: var(--space-sm); margin: 0; font-size: 1.35rem; }
-.lang { display: flex; border: 1px solid #fff; border-radius: var(--radius); overflow: hidden; background: var(--laut); }
-.lang button { background: transparent; color: #fff; border: 0; min-height: 42px; min-width: 44px; font: 600 0.85rem var(--font-sans); cursor: pointer; }
-.lang button:hover { background: rgba(255, 255, 255, 0.16); }
-.lang button[aria-pressed=true] { background: #fff; color: var(--brand); }
+.brand { display: flex; align-items: center; gap: var(--space-sm); margin: 0; font-size: 1.35rem; color: var(--brand); }
+.lang { display: flex; border: 1px solid var(--brand); border-radius: var(--radius); overflow: hidden; background: var(--bg); }
+.lang button { background: transparent; color: var(--brand); border: 0; min-height: 42px; min-width: 44px; font: 600 0.85rem var(--font-sans); cursor: pointer; }
+.lang button:hover { background: var(--line); }
+.lang button[aria-pressed=true] { background: var(--brand); color: var(--brand-ink); }
 .lang button:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
-.isi { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 32.5rem); gap: 1.8rem clamp(1.5rem, 6vw, 7rem); align-items: end; }
+.isi { display: grid; grid-template-columns: minmax(0, 1fr) clamp(24rem, 28vw, 32.5rem); gap: 1.8rem clamp(1.5rem, 6vw, 7rem); align-items: end; }
 .hero h1 { font-size: clamp(2.1rem, 3.75vw, 3.9rem); font-weight: 800; letter-spacing: -0.025em; line-height: 1.04; margin: 0 0 0.7rem; text-wrap: balance; }
-.h-kiri p { font-size: clamp(1rem, 1.25vw, 1.2rem); line-height: 1.45; margin: 0 0 1rem; max-width: 42rem; color: #dcebe6; text-wrap: pretty; }
+.h-kiri p { font-size: clamp(1rem, 1.25vw, 1.2rem); line-height: 1.45; margin: 0 0 1rem; max-width: 42rem; color: var(--muted); text-wrap: pretty; }
 .h-kiri .h-aksi { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1.5rem; margin: 0; font-size: 1rem; }
-.h-aksi a:not(.cta) { color: #fff; font-weight: 600; text-underline-offset: 3px; padding: 0.6rem 0; }
-.h-aksi a:not(.cta):focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.h-aksi a:not(.cta) { color: var(--brand); font-weight: 600; text-underline-offset: 3px; padding: 0.6rem 0; }
+.h-aksi a:not(.cta):focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
 .hero .cta { background: var(--accent); color: var(--on-accent); }
-.hero .cta:focus-visible { outline-color: #fff; }
 .h-kanan h2 { font-size: 1rem; font-weight: 600; margin: 0 0 0.5rem; }
 .pilih { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
-.pilih button { font: 600 1rem/1.3 var(--font-sans); text-align: left; color: #fff; background: rgba(7, 48, 46, 0.8); border: 1px solid rgba(255, 255, 255, 0.5); border-radius: 10px; padding: 0.6rem 1rem; min-height: 44px; cursor: pointer; }
-.pilih button:hover { border-color: #fff; }
-.pilih button[aria-pressed=true] { background: #fff; color: var(--brand); border-color: #fff; }
+.pilih button { font: 600 1rem/1.3 var(--font-sans); text-align: left; color: var(--brand); background: var(--panel); border: 1px solid var(--muted); border-radius: 10px; padding: 0.6rem 1rem; min-height: 44px; cursor: pointer; }
+.pilih button:hover { border-color: var(--brand); background: var(--bg); }
+.pilih button[aria-pressed=true] { background: var(--brand); color: var(--brand-ink); border-color: var(--brand); }
 .pilih button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-.leg { margin-top: 0.6rem; font-size: 0.82rem; line-height: 1.45; color: #dcebe6; min-height: 4rem; }
+.leg { margin-top: 0.6rem; font-size: 0.82rem; line-height: 1.45; color: var(--muted); min-height: 4rem; }
 .leg ul { list-style: none; margin: 0 0 0.2rem; padding: 0; display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; }
 .leg li { display: flex; align-items: center; gap: 0.4rem; }
-.leg i { width: 12px; height: 12px; border-radius: 3px; border: 1px solid rgba(255, 255, 255, 0.7); }
-.leg p { margin: 0; color: #c9ddd7; }
+.leg i { width: 12px; height: 12px; border-radius: 50%; }
+.leg p { margin: 0; color: var(--muted); }
 @media (max-width: 860px) {
-  .hero { --atas: 3.9rem; padding: 0.8rem 1rem 1rem; }
-  .hero::before { background: linear-gradient(var(--laut), rgba(10, 61, 57, 0) 14%, rgba(10, 61, 57, 0) 78%, var(--laut)); }
-  .hero::after { display: none; }
+  .hero { --w: 100vw; padding: 0.8rem 1rem 1rem; }
+  #h-peta { top: calc(4.4rem + max(0px, (100vh - 640px) / 4)); top: calc(4.4rem + max(0px, (100svh - 640px) / 4)); }
   .isi { grid-template-columns: minmax(0, 1fr); gap: 1.1rem; margin-top: 43vw; }
   .hero h1 { font-size: clamp(1.7rem, 7.4vw, 3rem); }
   .hero .cta { padding: 0.75rem 1.1rem; font-size: 1rem; }
@@ -45,7 +40,6 @@ body { margin: 0; font: 16px/1.55 var(--font-sans); color: var(--ink); backgroun
 }
 /* HP dengan layar pendek: kalimat pengantar dilepas supaya semua tombol tetap terlihat tanpa menggulir. */
 @media (max-width: 860px) and (max-height: 780px) { .h-kiri p:not(.h-aksi) { display: none; } }
-@media (prefers-reduced-motion: reduce) { #h-peta { transition: none; } }
 .cta { display: inline-block; background: var(--brand); color: var(--brand-ink); font: 700 1.05rem/1.3 var(--font-sans); letter-spacing: 0; text-decoration: none; border: 0; border-radius: 12px; padding: 0.95rem 1.5rem; cursor: pointer; }
 .cta:hover { filter: brightness(0.94); }
 .cta:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }

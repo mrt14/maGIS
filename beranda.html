@@ -5,44 +5,45 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="description" content="Pengenalan maGIS: peta pribadi untuk menelusuri data lahan, hutan, dan kebencanaan di Indonesia. Informatif dan tidak resmi.">
-<meta name="theme-color" content="#0a3d39">
+<meta name="theme-color" content="#f6f8f7">
 <title>maGIS</title>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<link rel="stylesheet" href="css/tokens.css?v=0.5.24">
-<link rel="stylesheet" href="css/home.css?v=0.5.24">
+<link rel="stylesheet" href="css/tokens.css?v=0.5.25">
+<link rel="stylesheet" href="css/home.css?v=0.5.25">
 </head>
 <body>
 <main class="hero">
-  <img id="h-peta" src="assets/beranda/hutan.webp?v=0.5.24" width="2400" height="1189" alt="Peta kawasan hutan di Indonesia" fetchpriority="high">
+  <canvas id="h-peta" role="img" aria-label="Peta tutupan lahan Indonesia dari titik-titik"></canvas>
   <div class="top">
-    <p class="brand"><img src="assets/mark.svg" width="38" height="38" alt=""><span translate="no">ma<b>GIS</b></span></p>
+    <p class="brand"><img src="assets/favicon.svg" width="34" height="34" alt=""><span translate="no">ma<b>GIS</b></span></p>
     <div class="lang" role="group" aria-label="Bahasa" translate="no"><button type="button" data-lang="id" lang="id" aria-label="Bahasa Indonesia">ID</button><button type="button" data-lang="en" lang="en" aria-label="English">EN</button></div>
   </div>
   <div class="isi">
     <div class="h-kiri">
       <h1>Jelajahi Indonesia dengan data</h1>
       <p>Data spasial dari sumber terbuka, langsung di peramban. Tanpa akun dan tanpa pemasangan.</p>
-      <p class="h-aksi"><a class="cta" id="h-buka" href="index.html?tugas=layer&amp;data=hutan#-2.50000/118.00000/5/osm">Buka peta ini</a> <a href="index.html?tugas=info#-2.50000/118.00000/5/osm">Sumber data dan penafian</a></p>
+      <p class="h-aksi"><a class="cta" id="h-buka" href="index.html?tugas=layer&amp;data=lahan#-2.50000/118.00000/5/osm">Buka peta ini</a> <a href="index.html?tugas=info#-2.50000/118.00000/5/osm">Sumber data dan penafian</a></p>
     </div>
     <div class="h-kanan">
       <h2 id="h-ganti">Ganti data di peta</h2>
       <div class="pilih" role="group" aria-labelledby="h-ganti">
-        <button type="button" data-p="hutan" data-alt="Peta kawasan hutan di Indonesia" data-href="index.html?tugas=layer&amp;data=hutan#-2.50000/118.00000/5/osm" aria-pressed="true">Kawasan hutan</button>
-        <button type="button" data-p="longsor" data-alt="Peta bahaya longsor di Indonesia" data-href="index.html?tugas=layer&amp;data=longsor#-2.50000/118.00000/5/osm" aria-pressed="false">Bahaya longsor</button>
-        <button type="button" data-p="banjir" data-alt="Peta risiko banjir di Indonesia" data-href="index.html?tugas=layer&amp;data=banjir#-2.50000/118.00000/5/osm" aria-pressed="false">Risiko banjir</button>
-        <button type="button" data-p="relief" data-alt="Peta relief darat dan dasar laut Indonesia" data-href="index.html#-2.50000/118.00000/5/topo" aria-pressed="false">Relief dan laut</button>
+        <button type="button" data-p="lahan" data-alt="Peta tutupan lahan Indonesia dari titik-titik" data-href="index.html?tugas=layer&amp;data=lahan#-2.50000/118.00000/5/osm" aria-pressed="true">Tutupan lahan</button>
+        <button type="button" data-p="hutan" data-alt="Peta kawasan hutan Indonesia dari titik-titik" data-href="index.html?tugas=layer&amp;data=hutan#-2.50000/118.00000/5/osm" aria-pressed="false">Kawasan hutan</button>
+        <button type="button" data-p="longsor" data-alt="Peta bahaya longsor Indonesia dari titik-titik" data-href="index.html?tugas=layer&amp;data=longsor#-2.50000/118.00000/5/osm" aria-pressed="false">Bahaya longsor</button>
+        <button type="button" data-p="banjir" data-alt="Peta risiko banjir Indonesia dari titik-titik" data-href="index.html?tugas=layer&amp;data=banjir#-2.50000/118.00000/5/osm" aria-pressed="false">Risiko banjir</button>
       </div>
-      <div class="leg" data-l="hutan"><ul><li><i style="background:#ad3fff"></i>Konservasi</li><li><i style="background:#02ad00"></i>Lindung</li><li><i style="background:#ffff00"></i>Produksi tetap</li><li><i style="background:#8af200"></i>Produksi terbatas</li><li><i style="background:#ff5eff"></i>Produksi konversi</li><li><i style="background:#ffffff"></i>Luar kawasan</li></ul><p>Kementerian Kehutanan. Relief: Mapzen, USGS, NOAA.</p></div>
-      <div class="leg" data-l="longsor" hidden><ul><li><i style="background:#69c300"></i>Rendah</li><li><i style="background:#ffe600"></i>Sedang</li><li><i style="background:#ff3a00"></i>Tinggi</li><li><i style="background:#e8ece2"></i>Tidak terpetakan</li></ul><p>BNPB InaRISK. Relief: Mapzen, USGS, NOAA.</p></div>
-      <div class="leg" data-l="banjir" hidden><ul><li><i style="background:#74c900"></i>Rendah</li><li><i style="background:#f9f900"></i>Sedang</li><li><i style="background:#ff3a00"></i>Tinggi</li><li><i style="background:#e8ece2"></i>Tidak terpetakan</li></ul><p>BNPB InaRISK. Relief: Mapzen, USGS, NOAA.</p></div>
-      <div class="leg" data-l="relief" hidden><ul><li><i style="background:#c4d6be"></i>Dataran rendah</li><li><i style="background:#96684a"></i>Pegunungan</li><li><i style="background:#1a7a68"></i>Laut dangkal</li><li><i style="background:#07302e"></i>Laut dalam</li></ul><p>Relief: Mapzen, USGS, NOAA.</p></div>
+      <div class="leg" data-l="lahan"><ul><li><i data-k="0" style="background:#1f6e2e"></i>Pohon</li><li><i data-k="1" style="background:#dba92a"></i>Pertanian</li><li><i data-k="3" style="background:#c8203a"></i>Terbangun</li><li><i data-k="2" style="background:#c58ad0"></i>Semak</li><li><i data-k="4" style="background:#2a6fc8"></i>Air dan lainnya</li></ul><p>Sentinel-2 Land Cover: Impact Observatory, Esri. <span>Tiap titik sekitar 25.000 hektare.</span></p></div>
+      <div class="leg" data-l="hutan" hidden><ul><li><i data-k="0" style="background:#8d35d6"></i>Konservasi</li><li><i data-k="1" style="background:#0a8f1a"></i>Lindung</li><li><i data-k="2" style="background:#d0ae00"></i>Produksi</li><li><i data-k="3" style="background:#a9b6b1"></i>Luar kawasan</li></ul><p>Kementerian Kehutanan. <span>Tiap titik sekitar 25.000 hektare.</span></p></div>
+      <div class="leg" data-l="longsor" hidden><ul><li><i data-k="2" style="background:#dbad3a"></i>Rendah</li><li><i data-k="1" style="background:#db6214"></i>Sedang</li><li><i data-k="0" style="background:#9c1010"></i>Tinggi</li><li><i data-k="3" style="background:#a9b6b1"></i>Tidak terpetakan</li></ul><p>BNPB InaRISK. <span>Tiap titik sekitar 25.000 hektare.</span></p></div>
+      <div class="leg" data-l="banjir" hidden><ul><li><i data-k="2" style="background:#dbad3a"></i>Rendah</li><li><i data-k="1" style="background:#db6214"></i>Sedang</li><li><i data-k="0" style="background:#9c1010"></i>Tinggi</li><li><i data-k="3" style="background:#a9b6b1"></i>Tidak terpetakan</li></ul><p>BNPB InaRISK. <span>Tiap titik sekitar 25.000 hektare.</span></p></div>
     </div>
   </div>
 </main>
 
-<script src="js/en.js?v=0.5.24"></script>
-<script src="js/i18n.js?v=0.5.24"></script>
-<script src="js/home.js?v=0.5.24"></script>
+<script src="js/en.js?v=0.5.25"></script>
+<script src="js/i18n.js?v=0.5.25"></script>
+<script src="js/titik.js?v=0.5.25"></script>
+<script src="js/home.js?v=0.5.25"></script>
 </body>
 </html>

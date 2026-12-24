@@ -493,10 +493,12 @@ test("G.colormapRule: sepuluh kelas menutup 0 sampai 1 tanpa celah, nilai 0 tida
   assert.deepStrictEqual([a.Colormap.length, a.Colormap[0], a.Colormap[9]], [10, [0, 71, 177, 0], [9, 255, 0, 0]]); assert.ok(q[0] > 0 && q[19] > 1); for (let i = 1; i < 10; i++) assert.strictEqual(q[2 * i], q[2 * i - 1]);
   p.items.forEach(l => { assert.strictEqual(p.palettes[l.pal].length, 10); assert.ok(l.fn || l.warna, l.name); });
 });
-test("beranda: tiap pilihan peta punya gambar, dan tautannya menunjuk layer yang ada", () => {
+test("beranda: titik peta utuh, dan tautannya menunjuk layer yang ada", () => {
   const fs = require("fs"), path = require("path"), C = muatI18n().C, html = fs.readFileSync(path.join(__dirname, "../beranda.html"), "utf8");
   const p = [...html.matchAll(/data-p="(\w+)"/g)].map(m => m[1]); assert.strictEqual(p.length, 4);
-  p.forEach(k => assert.ok(fs.existsSync(path.join(__dirname, "../assets/beranda/" + k + ".webp")), k));
+  const T = require("../js/titik.js"), d = T.D.split(",").map(Number); assert.strictEqual(d.reduce((a, b) => a + b, 0), T.w * T.h); assert.strictEqual(d.filter((x, i) => i % 2).reduce((a, b) => a + b, 0), T.K.length); assert.strictEqual(T.B.length, T.K.length);
+  for (let i = 0; i < T.K.length; i++) { const v = T.K.charCodeAt(i) - 35; assert.ok(v >= 0 && v >> 4 <= 4 && +T.B[i] <= 3); }
+  assert.ok(Math.abs(T.K.length * 24685 / 1.9e8 - 1) < 0.05); // mendekati luas daratan Indonesia
   assert.deepStrictEqual([...html.matchAll(/data-href="[^"]*data=([\w-]+)/g)].map(m => m[1]), Object.keys(C.beranda));
   for (const [tema, nama] of Object.values(C.beranda)) assert.ok(C.geoportals.some(g => (g.items || []).some(l => l.name === nama && (l.theme || g.theme) === tema)), nama);
 });

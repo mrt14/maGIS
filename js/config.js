@@ -5,7 +5,7 @@ App.DEM_CITE = { publisher: "Mapzen; U.S. Geological Survey; National Oceanic an
 // GEM-15 v1.1 (eksperimental, pracetak doi:10.31223/X55N75): dipakai profil garis dan statistik area. Atribusi wajib: "This dataset is produced by Google".
 App.GEM_CITE = { publisher: "Google Research", title: "GEM-15 v1.1: Near-Global Surface and Terrain Elevation Models (15 m). This dataset is produced by Google. CC BY 4.0", url: "https://doi.org/10.31223/X55N75" };
 App.config = {
-  version: "0.5.24",
+  version: "0.5.25",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -33,6 +33,7 @@ App.config = {
   petabencana: "https://data.petabencana.id/reports?timeperiod=604800&geoformat=geojson", // 7 hari
   // Peta di beranda (beranda.html, tombol [data-p]): tema dan nama lengkap layer yang dibuka "Buka peta ini".
   beranda: {
+    "lahan": ["tutupan", "Tutupan lahan Sentinel-2 tahunan, 10 m"],
     "hutan": ["hutan", "Kawasan hutan"],
     "longsor": ["bencana", "Bahaya tanah longsor"],
     "banjir": ["bencana", "Risiko banjir"]

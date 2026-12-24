@@ -800,11 +800,13 @@
     var sel = $("#gpt-preset"); sel.value = id; sel.dispatchEvent(new Event("change"));
   }
   function activate(id, name) {
-    openPreset(id);
-    var row = A.$$("#gpt-list .gl-row").filter(function (r) { return r.querySelector("label").title === name; })[0];
+    var kat = document.getElementById("kat-" + id); // tema Katalog data global (iklim, tutupan) punya daftar sendiri, di luar pilihan tema
+    if (!kat) openPreset(id);
+    var row = A.$$((kat ? "#kat-" + id : "#gpt-list") + " .gl-row").filter(function (r) { return r.querySelector("label").title === name; })[0];
     var cb = row && row.querySelector("input"), fold = row && row.closest("details");
     if (fold) fold.open = true;
     if (cb && !cb.checked) cb.click();
+    if (kat && row) setTimeout(function () { row.scrollIntoView({ block: "center" }); }, 0);
   }
 
   A.geoportal = {
