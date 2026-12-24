@@ -92,6 +92,8 @@ button.icon-btn { display: flex; align-items: center; justify-content: center; b
 #tab-riset textarea { width: 100%; font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--muted); border-radius: var(--radius); padding: var(--space-xs) var(--space-sm); resize: vertical; }
 #tab-riset > .field-label { margin-top: var(--space-sm); }
 #rs-list { margin-top: var(--space-sm); } .rs-kv dd { min-width: 0; }
+.rs-card .bps-tbl th { white-space: normal; min-width: 0; vertical-align: bottom; }
+.rs-card .bps-tbl td:first-child { text-align: left; white-space: normal; min-width: 6.5rem; }
 .plain-list.log li { border-bottom: 1px solid var(--line); padding-bottom: var(--space-xs); }
 .obj { border: 1px solid var(--line); border-radius: var(--radius); padding: var(--space-sm); display: flex; flex-direction: column; gap: var(--space-xs); }
 .file-btn { display: inline-flex; align-items: center; min-height: 28px; padding: 2px var(--space-sm); border: 1px solid var(--muted); border-radius: var(--radius); font-size: 0.8rem; cursor: pointer; }

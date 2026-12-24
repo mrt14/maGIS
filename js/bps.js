@@ -168,9 +168,16 @@
       (t.note ? "<p class='meta'><span>Catatan BPS:</span> <span translate='no'>" + esc(t.note.slice(0, 1200)) + "</span></p>" : "") + (t.source ? "<p class='meta'><span>Sumber data:</span> <span translate='no'>" + esc(t.source) + "</span></p>" : "") +
       "<p class='meta'>" + (t.updated ? "<span>Diperbarui BPS:</span> <span translate='no'>" + esc(String(t.updated).slice(0, 10)) + "</span> · " : "") + "<span>Diambil:</span> <span translate='no'>" + esc(at) + "</span></p>" +
       "<p class='meta'>Angka ditampilkan persis seperti dari BPS; tanda titik dan koma mengikuti tabel asalnya.</p>" +
-      "<p class='row'><button type='button' class='small' data-a='csv'>Unduh CSV</button><button type='button' class='small' data-a='cite'>Salin sitasi</button> " + link(r) + "</p>";
+      "<p class='row'><button type='button' class='small btn-primary' data-a='riset'>Simpan ke Riset</button><button type='button' class='small' data-a='csv'>Unduh CSV</button><button type='button' class='small' data-a='cite'>Salin sitasi</button> " + link(r) + "</p>";
     var s = box.querySelector("select"); if (s) s.addEventListener("change", function () { load(r, plan, box, s.value, el); });
     var url = r.url || D[r.domain].site, pub = "Badan Pusat Statistik" + (r.domain === "0000" ? "" : " " + (D[r.domain].level === "prov" ? "Provinsi " : "") + D[r.domain].name), full = title + (cur && title.indexOf(cur) < 0 ? ", " + cur : "");
+    box.querySelector("[data-a=riset]").addEventListener("click", function () {
+      var KOL = 12, BRS = 30, urut = hi.concat(rest).slice(0, BRS), kol = t.columns.slice(0, KOL), ket = [];
+      if (t.unit) ket.push(["Satuan", t.unit]); if (t.note) ket.push(["Catatan BPS", t.note]); if (t.source) ket.push(["Sumber data", t.source]); if (t.updated) ket.push(["Diperbarui BPS", String(t.updated).slice(0, 10)]);
+      A.riset.add({ jenis: "bps", judul: full, area: "", areaSrc: "", sumber: { publisher: pub, title: full, url: /\/key\//i.test(url) ? D[r.domain].site : url }, tahun: G.yearOf(cur) || G.yearOf(full), skala: "", date: new Date(res.at).toISOString(),
+        kol: [["", ""]].concat(kol.map(function (c) { return [String(c), ""]; })), isi: urut.map(function (w) { return [String(w.label)].concat(kol.map(function (c, i) { var v = w.values[i]; return v == null ? null : String(v); })); }),
+        utama: hi.length ? hi[0].values.slice(0, 3).map(function (v, i) { return [v == null ? null : String(v), hi[0].label + ", " + t.columns[i]]; }) : [], ket: ket, potong: t.rows.length > BRS || t.columns.length > KOL ? [urut.length, t.rows.length] : null, bbox: null, catatan: "" });
+    });
     box.querySelector("[data-a=csv]").addEventListener("click", function () {
       var T = A.t, m = [[T("Judul"), full], [T("Sumber"), pub], [T("Tautan"), url], [T("Diambil"), at]]; if (t.unit) m.push([T("Satuan"), t.unit]); if (t.updated) m.push([T("Diperbarui BPS"), t.updated]); if (t.note) m.push([T("Catatan BPS"), t.note]);
       m.push([T("Keterangan"), "Layanan ini menggunakan API Badan Pusat Statistik (BPS)."]); A.download("magis-bps-" + B.slug(full).slice(0, 60) + ".csv", "\ufeff" + B.toCSV(t, m), "text/csv;charset=utf-8");

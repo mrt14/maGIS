@@ -9,10 +9,23 @@
   function t(s, v) { return A.t(s).replace(/\{(\w+)\}/g, function (m, k) { return v && k in v ? v[k] : m; }); }
   function ha(m2) { return G.fmtNum(m2 / 1e4, m2 < 1e6 ? 2 : m2 < 1e9 ? 1 : 0); }
   function pct(k, r) { return G.fmtNum(100 * r[1] / k.total, 1) + "%"; }
+  function sel(v, d) { return v === null ? "…" : typeof v === "string" ? v : G.fmtNum(v, d != null ? d : v === 0 || Math.abs(v) >= 100 ? 0 : Math.abs(v) >= 1 ? 1 : 3); }
+  // Teks BPS ditampilkan persis seperti aslinya, tidak diterjemahkan.
+  function teksK(k, s) { return k.jenis === "bps" ? s : t(s); }
+  // Bentuk tampil yang sama untuk semua jenis: angka utama, tabel, dan keterangan di bawahnya. Dipakai kartu dan laporan.
+  function isi(k) {
+    if (k.kol) return { top: k.utama.map(function (u) { return [sel(u[0], u[2]), teksK(k, u[1])]; }), head: k.kol.map(function (c) { return teksK(k, c[0]) + (c[1] ? " (" + t(c[1]) + ")" : ""); }),
+      rows: k.isi.map(function (b) { return b.map(function (v, i) { return i ? sel(v, k.kol[i][2]) : teksK(k, v); }); }), kv: k.ket.map(function (u) { return [t(u[0]), teksK(k, u[1])]; }) };
+    return { top: k.baris.slice().sort(function (a, b) { return b[1] - a[1]; }).slice(0, 3).map(function (r) { return [pct(k, r), t(r[0])]; }), head: [t("Kelas"), t("Luas (ha)"), "%"],
+      rows: k.baris.map(function (r) { return [t(r[0]), ha(r[1]), G.fmtNum(100 * r[1] / k.total, 1)]; }), kv: k.ringkas.map(function (r) { return [t(r[0]), G.fmtNum(r[1], r[2] === "%" ? 1 : 0) + (r[2] === "%" ? "%" : " " + r[2])]; }) };
+  }
   function hari(k) { return G.formatDateID(new Date(k.date)); }
   function keep() { A.store.set(KEY, S); }
   // Batas pakai per jenis hitungan. Ini pembatas dari caranya dihitung; pembatas dari data ada di tahun dan skala.
   function batas(k) {
+    if (k.jenis === "emisi") return (k.kecil ? ["Area ini kurang dari 100 piksel data. Pakai sebagai gambaran kasar saja."] : []).concat("Hasil model FAO, bukan pengukuran.", "Kebakaran gambut dan hutan tanaman tidak dihitung.", "Tidak cukup untuk laporan inventarisasi emisi atau klaim karbon.");
+    if (k.jenis === "iklim") return ["Hasil model yang digabung dengan pengamatan (reanalisis), bukan catatan stasiun.", "Satu nilai mewakili satu kotak data yang luas, jadi hujan setempat dan suhu di pegunungan bisa meleset jauh.", "Tidak cukup untuk menyimpulkan perubahan iklim di satu tempat."];
+    if (k.jenis === "bps") return (k.potong ? ["Kartu ini hanya memuat sebagian tabel BPS. Buka tabel aslinya untuk selebihnya."] : []).concat("Angka ditampilkan persis seperti dari BPS; tanda titik dan koma mengikuti tabel asalnya.", "Angka berlaku untuk seluruh wilayah administrasinya, bukan untuk titik atau area di dalamnya.");
     if (k.jenis === "lereng") return (k.gem ? ["Tinggi tanah di hutan lebat adalah dugaan model."] : ["Tajuk pohon dan bangunan ikut terukur."]).concat("Lereng dihitung dari data sekitar 30 m, jadi tebing sempit terbaca lebih landai.", "Tidak cukup untuk desain teknis atau menilai bahaya longsor di satu tapak.");
     return [k.gambar ? "Luasnya perkiraan dari warna gambar server, bukan dari data vektor." : "Luasnya dihitung dari piksel, bukan dari data vektor.", "Tidak cukup untuk menentukan status atau batas satu bidang tanah."];
   }
@@ -21,7 +34,8 @@
     return w.map(function (x) {
       return x.jenis === "tahun" ? t("Tahun data berselisih {n} tahun ({a} sampai {b}). Perubahan di lapangan di antaranya tidak terlihat.", { n: x.n, a: x.a, b: x.b })
         : x.jenis === "skala" ? t("Ketelitian data berbeda jauh ({a} dan {b}). Pakai yang paling kasar sebagai patokan.", { a: x.a, b: x.b })
-        : x.jenis === "area" ? t("Kartu memuat wilayah berbeda, jadi luasnya tidak bisa langsung dibandingkan.")
+        : x.jenis === "titik" ? t("Titik iklim berada di luar area kartu lain, jadi belum tentu mewakilinya.")
+        : x.jenis === "area" ? t("Kartu memuat wilayah berbeda, jadi angkanya tidak bisa langsung dibandingkan.")
         : t("Tahun atau skala belum diketahui di {n} kartu, jadi kecocokannya belum bisa diperiksa.", { n: x.n });
     });
   }
@@ -33,19 +47,19 @@
     return "<dt><label for='" + id + "'>" + esc(t(label)) + "</label></dt><dd><input type='text' id='" + id + "' data-f='" + f + "' maxlength='40' value='" + esc(v) + "' placeholder='" + esc(t("Tidak diketahui")) + "'></dd>";
   }
   function kartuHtml(k) {
-    var top = k.baris.slice().sort(function (a, b) { return b[1] - a[1]; }).slice(0, 3);
-    return "<div class='rs-h'><h3 class='card-title'>" + esc(t(k.judul)) + "</h3><p class='meta'>" + esc(t(k.area)) + " · " + esc(hari(k)) + "</p></div>" +
-      "<ul class='rs-top'>" + top.map(function (r) { return "<li><b>" + esc(pct(k, r)) + "</b> " + esc(t(r[0])) + "</li>"; }).join("") + "</ul>" +
-      "<details><summary>" + esc(t("Semua angka")) + "</summary>" + tabel(k) + "</details>" +
-      "<dl class='kv rs-kv'>" + isian(k, "tahun", "Tahun data") + isian(k, "skala", "Skala atau resolusi") + "<dt>" + esc(t("Sumber")) + "</dt><dd>" + esc(t(k.sumber.publisher)) + "</dd></dl>" +
+    var top = isi(k).top;
+    return "<div class='rs-h'><h3 class='card-title'>" + esc(teksK(k, k.judul)) + "</h3><p class='meta'>" + esc((k.area ? teksK(k, k.area) + " · " : "") + hari(k)) + "</p></div>" +
+      (top.length ? "<ul class='rs-top'>" + top.map(function (r) { return "<li><b>" + esc(r[0]) + "</b> " + esc(r[1]) + "</li>"; }).join("") + "</ul>" : "") +
+      "<details" + (top.length ? "" : " open") + "><summary>" + esc(t("Semua angka")) + "</summary>" + tabel(k) + "</details>" +
+      "<dl class='kv rs-kv'>" + isian(k, "tahun", "Tahun data") + (k.jenis === "bps" ? "" : isian(k, "skala", "Skala atau resolusi")) + "<dt>" + esc(t("Sumber")) + "</dt><dd>" + esc(t(k.sumber.publisher)) + "</dd></dl>" +
       "<div class='rs-batas'><b>" + esc(t("Batas pakai")) + "</b><ul>" + batas(k).map(function (b) { return "<li>" + esc(t(b)) + "</li>"; }).join("") + "</ul></div>" +
       "<label class='field-label' for='rs-c-" + k.id + "'>" + esc(t("Catatan Anda")) + "</label><textarea id='rs-c-" + k.id + "' data-f='catatan' rows='2' maxlength='2000'>" + esc(k.catatan) + "</textarea>" +
-      "<div class='row tight'><button type='button' class='small' data-a='peta'>" + esc(t("Buka di peta")) + "</button><button type='button' class='small danger' data-a='hapus' aria-label='" + esc(t("Hapus kartu") + ": " + t(k.judul)) + "'>" + esc(t("Hapus")) + "</button></div>";
+      "<div class='row tight'>" + (k.bbox ? "<button type='button' class='small' data-a='peta'>" + esc(t("Buka di peta")) + "</button>" : "") + "<button type='button' class='small danger' data-a='hapus' aria-label='" + esc(t("Hapus kartu") + ": " + teksK(k, k.judul)) + "'>" + esc(t("Hapus")) + "</button></div>";
   }
-  function barisKv(k) { return (k.ringkas || []).map(function (r) { return [t(r[0]), G.fmtNum(r[1], r[2] === "%" ? 1 : 0) + (r[2] === "%" ? "%" : " " + r[2])]; }); }
   function tabel(k) {
-    return "<table class='ov-table'><thead><tr><th>" + esc(t("Kelas")) + "</th><th>" + esc(t("Luas (ha)")) + "</th><th>%</th></tr></thead><tbody>" + k.baris.map(function (r) { return "<tr><td>" + esc(t(r[0])) + "</td><td>" + ha(r[1]) + "</td><td>" + G.fmtNum(100 * r[1] / k.total, 1) + "</td></tr>"; }).join("") + "</tbody></table>" +
-      (barisKv(k).length ? "<p class='meta'>" + barisKv(k).map(function (r) { return esc(r[0] + ": " + r[1]); }).join(" · ") + "</p>" : "");
+    var m = isi(k);
+    return "<div class='bps-tbl'" + (k.kol ? " tabindex='0' role='region' aria-label='" + esc(t("Isi tabel, bisa digeser")) + "'" : "") + "><table class='ov-table'><thead><tr>" + m.head.map(function (h) { return "<th scope='col'>" + esc(h) + "</th>"; }).join("") + "</tr></thead><tbody>" + m.rows.map(function (r) { return "<tr>" + r.map(function (v) { return "<td>" + esc(v) + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div>" +
+      m.kv.map(function (r) { return "<p class='meta'>" + esc(r[0] + ": " + r[1]) + "</p>"; }).join("");
   }
   function warn() {
     var w = peringatan(), b = $("#rs-warn"); b.hidden = !w.length;
@@ -59,23 +73,31 @@
 
   /* ---------- laporan ---------- */
   // Satu susunan blok untuk teks dan HTML, supaya isinya selalu sama.
+  var METODE = {
+    emisi: "Emisi gambut berdrainase di {a} dijumlahkan dari raster {s}, {d}. CO2e memakai GWP 100 tahun AR5 (N2O = 265). Batas area: {b}.",
+    iklim: "Rata-rata iklim di {a} dihitung dari data bulanan {s}, periode {p}, {d}.",
+    bps: "Tabel \"{j}\" diambil dari {s} lewat WebAPI BPS, {d}."
+  };
   function laporan() {
     var b = [["h1", S.tanya || t("Lembar Studi")], ["p", t("Disusun dengan maGIS {v}, {d}.", { v: C.version, d: G.formatDateID(new Date()) })]], w = peringatan(), cite = [], tak = t("tidak diketahui");
     b.push(["h2", t("Hasil")]);
     S.kartu.forEach(function (k, i) {
-      var c = G.cite(k.sumber, new Date(k.date)); if (cite.indexOf(c) < 0) cite.push(c);
-      b.push(["h3", (i + 1) + ". " + t(k.judul) + ", " + t(k.area)], ["table", [[t("Kelas"), t("Luas (ha)"), "%"]].concat(k.baris.map(function (r) { return [t(r[0]), ha(r[1]), G.fmtNum(100 * r[1] / k.total, 1)]; }))]);
-      if (barisKv(k).length) b.push(["p", barisKv(k).map(function (r) { return r[0] + ": " + r[1]; }).join("; ") + "."]);
+      var m = isi(k), c = G.cite(k.sumber, new Date(k.date)); if (cite.indexOf(c) < 0) cite.push(c);
+      b.push(["h3", (i + 1) + ". " + teksK(k, k.judul) + (k.area ? ", " + teksK(k, k.area) : "")], ["table", [m.head].concat(m.rows)]);
+      if (m.kv.length) b.push(["p", m.kv.map(function (r) { return r[0] + ": " + r[1].replace(/\.$/, ""); }).join("; ") + "."]);
       var diisi = function (f) { return k[f] ? k[f] + (k[f + "Isi"] ? " (" + t("diisi penyusun") + ")" : "") : tak; };
-      b.push(["p", t("Tahun data") + ": " + diisi("tahun") + ". " + t("Skala atau resolusi") + ": " + diisi("skala") + "."], ["p", t("Batas pakai") + ": " + batas(k).map(function (x) { return t(x); }).join(" ")]);
+      b.push(["p", t("Tahun data") + ": " + diisi("tahun") + "." + (k.jenis === "bps" ? "" : " " + t("Skala atau resolusi") + ": " + diisi("skala") + ".")], ["p", t("Batas pakai") + ": " + batas(k).map(function (x) { return t(x); }).join(" ")]);
       if (k.catatan.trim()) b.push(["p", t("Catatan") + ": " + k.catatan.trim()]);
     });
     if (w.length) b.push(["h2", t("Periksa sebelum menyimpulkan")], ["ul", w]);
     b.push(["h2", t("Metode")], ["ol", S.kartu.map(function (k) {
+      if (METODE[k.jenis]) return t(METODE[k.jenis], { a: t(k.area), j: k.judul, s: k.jenis === "bps" ? k.sumber.publisher : k.sumber.title, d: hari(k), b: t(k.areaSrc) || tak, p: k.tahun || tak });
       return t(k.jenis === "lereng" ? "Kelas lereng di {a} dihitung dari {s} pada resolusi sekitar {r} m, {d}. Batas area: {b}." : "Luas per kelas {j} di {a} dihitung dari layanan {s} pada resolusi sekitar {r} m per piksel, {d}. Batas area: {b}.",
         { a: t(k.area), s: k.jenis === "lereng" ? k.sumber.title.split(". ")[0] : t(k.sumber.publisher), r: G.fmtNum(k.res, k.res < 10 ? 1 : 0), d: hari(k), b: t(k.areaSrc) || tak, j: t(k.judul) });
     })]);
-    b.push(["h2", t("Daftar pustaka")], ["ul", cite.sort()], ["p", t("Informatif dan tidak resmi; bukan dasar keputusan hukum, perizinan, atau batas tanah.")]);
+    b.push(["h2", t("Daftar pustaka")], ["ul", cite.sort()]);
+    if (S.kartu.some(function (k) { return k.jenis === "bps"; })) b.push(["p", "Layanan ini menggunakan API Badan Pusat Statistik (BPS)."]);
+    b.push(["p", t("Informatif dan tidak resmi; bukan dasar keputusan hukum, perizinan, atau batas tanah.")]);
     return b;
   }
   function teks(b) {
@@ -101,9 +123,9 @@
     if (A.store.set(KEY, S)) A.toast("Tersimpan di tab Riset.");
   }
   function buka(k) {
-    var b = k.bbox; if (k.layer && A.geoportal.has(k.layer)) A.geoportal.turnOn(k.layer, k.periode);
+    var b = k.bbox; if (!b) return; if (k.layer && A.geoportal.has(k.layer)) A.geoportal.turnOn(k.layer, k.periode);
     if (window.innerWidth <= 820) A.closePanel();
-    A.map.fitBounds([[b[1], b[0]], [b[3], b[2]]], { padding: [30, 30] });
+    A.map.fitBounds([[b[1], b[0]], [b[3], b[2]]], { padding: [30, 30], maxZoom: k.jenis === "iklim" ? 11 : 18 });
   }
   A.riset = {
     add: add,

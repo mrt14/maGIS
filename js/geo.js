@@ -706,15 +706,17 @@
     m = /^\s*(\d+(?:[.,]\d+)?)\s*(m|km)\s*$/i.exec(s || ""); return m ? parseFloat(m[1].replace(",", ".")) * (/km/i.test(m[2]) ? 1000 : 1) || NaN : NaN;
   };
   // Hal yang perlu diperiksa antar kartu. Ambang 5 tahun dan 4 kali ketelitian adalah pilihan maGIS, bukan baku.
+  // Rentang tahun yang bertumpang tindih tidak berselisih. Data BPS tidak punya skala dan letak; iklim berupa titik, diperiksa terhadap area kartu lain.
   G.studiWarn = function (kartu) {
-    var out = [], y = [], q = [], kosong = 0;
+    var out = [], y = [], q = [], kosong = 0, area = kartu.filter(function (k) { return k.bbox && k.jenis !== "iklim"; }), titik = kartu.filter(function (k) { return k.bbox && k.jenis === "iklim"; });
     kartu.forEach(function (k) {
       var a = (String(k.tahun).match(/\b(?:19|20)\d\d\b/g) || []).map(Number), m = G.scaleMeters(k.skala);
-      if (a.length) y.push(Math.max.apply(null, a)); if (isFinite(m)) q.push([m, k.skala]); if (!a.length || !isFinite(m)) kosong++;
+      if (a.length) y.push([Math.min.apply(null, a), Math.max.apply(null, a)]); if (isFinite(m)) q.push([m, k.skala]); if (!a.length || (!isFinite(m) && k.jenis !== "bps")) kosong++;
     });
-    var lo = Math.min.apply(null, y), hi = Math.max.apply(null, y); if (y.length > 1 && hi - lo >= 5) out.push({ jenis: "tahun", n: hi - lo, a: lo, b: hi });
+    var lo = Math.min.apply(null, y.map(function (r) { return r[1]; })), hi = Math.max.apply(null, y.map(function (r) { return r[0]; })); if (y.length > 1 && hi - lo >= 5) out.push({ jenis: "tahun", n: hi - lo, a: lo, b: hi });
     q.sort(function (a, b) { return a[0] - b[0]; }); if (q.length > 1 && q[q.length - 1][0] >= 4 * q[0][0]) out.push({ jenis: "skala", a: q[0][1], b: q[q.length - 1][1] });
-    if (kartu.some(function (k) { return k.bbox.some(function (v, i) { return Math.abs(v - kartu[0].bbox[i]) > 0.001; }); })) out.push({ jenis: "area" });
+    if (area.some(function (k) { return k.bbox.some(function (v, i) { return Math.abs(v - area[0].bbox[i]) > 0.001; }); })) out.push({ jenis: "area" });
+    if (titik.some(function (p) { return area.some(function (k) { return p.bbox[0] < k.bbox[0] || p.bbox[0] > k.bbox[2] || p.bbox[1] < k.bbox[1] || p.bbox[1] > k.bbox[3]; }); })) out.push({ jenis: "titik" });
     if (kosong) out.push({ jenis: "kosong", n: kosong });
     return out;
   };
@@ -725,6 +727,21 @@
     out.tanya = str(s.tanya, 300);
     (Array.isArray(s.kartu) ? s.kartu : []).slice(0, 50).forEach(function (k, i) {
       var b = k && k.bbox, q = k && k.sumber;
+      var tab = k && /^(emisi|iklim|bps)$/.test(k.jenis), list = function (v, n) { return (Array.isArray(v) ? v : []).slice(0, n); };
+      var sel = function (v) { return v === null || num(v, -1e15, 1e15) || typeof v === "string"; }, pot = function (v, n) { return typeof v === "string" ? v.slice(0, n) : v; };
+      if (tab) { // lereng dan luas berupa luas per kelas; jenis lain membawa tabelnya sendiri
+        var okT = q && str(k.judul, 1) && isFinite(Date.parse(k.date)) && Array.isArray(k.kol) && k.kol.length > 1 && k.kol.length <= 21 && k.kol.every(function (c) { return Array.isArray(c) && typeof c[0] === "string"; }) &&
+          Array.isArray(k.isi) && k.isi.length > 0 && k.isi.length <= 60 && k.isi.every(function (b) { return Array.isArray(b) && b.length === k.kol.length && typeof b[0] === "string" && b.every(sel); }) &&
+          (k.jenis === "bps" ? k.bbox == null : Array.isArray(b) && b.length === 4 && num(b[0], -540, 540) && num(b[1], -90, 90) && num(b[2], -540, 540) && num(b[3], -90, 90));
+        if (!okT) { lost++; return; }
+        out.kartu.push({ id: Date.now().toString(36) + i + Math.random().toString(36).slice(2, 6), jenis: k.jenis, judul: str(k.judul, 300), area: str(k.area, 200), areaSrc: str(k.areaSrc, 300), kecil: k.kecil === true,
+          sumber: { publisher: str(q.publisher, 300), title: str(q.title, 400), url: str(q.url, 500) }, tahun: str(k.tahun, 40), tahunIsi: k.tahunIsi === true, skala: str(k.skala, 40), skalaIsi: k.skalaIsi === true, date: new Date(k.date).toISOString(),
+          kol: k.kol.map(function (c) { return [c[0].slice(0, 120), str(c[1], 40), num(c[2], 0, 4) ? Math.round(c[2]) : null]; }), isi: k.isi.map(function (b) { return b.map(function (v) { return pot(v, 160); }); }),
+          utama: list(k.utama, 3).filter(function (u) { return Array.isArray(u) && u[0] !== null && sel(u[0]) && typeof u[1] === "string"; }).map(function (u) { return [pot(u[0], 80), u[1].slice(0, 160), num(u[2], 0, 4) ? Math.round(u[2]) : null]; }),
+          ket: list(k.ket, 8).filter(function (u) { return Array.isArray(u) && typeof u[0] === "string" && typeof u[1] === "string"; }).map(function (u) { return [u[0].slice(0, 80), u[1].slice(0, 1200)]; }),
+          potong: list(k.potong, 2).length === 2 && k.potong.every(function (v) { return num(v, 0, 1e6); }) ? k.potong.slice(0, 2) : null, bbox: k.jenis === "bps" ? null : b.slice(), layer: "", periode: null, catatan: str(k.catatan, 2000) });
+        return;
+      }
       var ok = q && /^(lereng|luas)$/.test(k.jenis) && str(k.judul, 1) && Array.isArray(k.baris) && k.baris.length > 0 && k.baris.length <= 100 && k.baris.every(function (r) { return Array.isArray(r) && typeof r[0] === "string" && num(r[1], 0, 1e15); }) &&
         num(k.total, 1e-9, 1e15) && num(k.res, 0, 1e6) && isFinite(Date.parse(k.date)) && Array.isArray(b) && b.length === 4 && num(b[0], -540, 540) && num(b[1], -90, 90) && num(b[2], -540, 540) && num(b[3], -90, 90);
       if (!ok) { lost++; return; }

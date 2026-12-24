@@ -44,8 +44,14 @@
       all.map(function (r) { return "<tr><td>" + esc(r.name) + "</td><td>" + num(r.co2) + "</td><td>" + num(r.n2o) + "</td><td>" + num(r.eq) + "</td></tr>"; }).join("") + "</tbody></table>" +
       (small ? "<p class='meta error'>Area ini hanya sekitar " + G.fmtNum(t.pixels, t.pixels < 10 ? 1 : 0) + " piksel data. Pakai sebagai gambaran kasar saja.</p>" : "") +
       "<p class='meta'>" + esc(a.name) + " · per tahun, data 2025. Hasil model FAO, bukan pengukuran. Kebakaran gambut dan hutan tanaman tidak dihitung. Piksel di tepi batas dihitung sebanding dengan bagian yang masuk area. Sekitar 2% gambut kering di Indonesia, kebanyakan di pesisir, tidak diberi nilai emisi oleh FAO dan tidak ikut terhitung. CO2e memakai GWP 100 tahun AR5 (N2O = 265). Informatif dan tidak resmi; bukan dasar keputusan hukum, perizinan, atau batas tanah.</p>" +
-      "<p class='meta'>Sumber: <span translate='no'>" + esc(src) + "</span></p><div class='row'><button id='em-csv' type='button' class='small'>Unduh CSV</button></div>";
+      "<p class='meta'>Sumber: <span translate='no'>" + esc(src) + "</span></p><div class='row'><button id='em-riset' type='button' class='small btn-primary'>Simpan ke Riset</button><button id='em-csv' type='button' class='small'>Unduh CSV</button></div>";
     var q = function (s) { s = String(s); return /[",\n;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    $("#em-riset").addEventListener("click", function () {
+      var fao = C.geoportals.filter(function (p) { return p.id === "fao-gambut"; })[0];
+      A.riset.add({ jenis: "emisi", judul: "Emisi gambut berdrainase", area: A.geoportal.areaName(a), areaSrc: a.src, kecil: small, sumber: { publisher: fao.publisher, title: "FAOSTAT Drained Organic Soils (DRAINED-GHG, 2025), CC BY 4.0", url: fao.items[0].url }, tahun: "2025", skala: "1 km", date: now.toISOString(),
+        kol: [["Lahan", ""], ["Gambut kering", "ha"], ["CO2", "ton per tahun"], ["N2O", "ton per tahun"], ["CO2e", "ton per tahun"]], isi: all.map(function (r) { return [r.name, r.ha, r.co2, r.n2o, r.eq]; }),
+        utama: [[sum.eq, "ton CO2e per tahun"], [sum.ha, "ha gambut kering menurut FAO"]], ket: [], bbox: window.turf.bbox(a.fc).slice(0, 4), catatan: "" });
+    });
     $("#em-csv").addEventListener("click", function () {
       var out = [A.lang === "en" ? "land,drained_peat_ha,co2_t_per_year,n2o_t_per_year,co2e_t_per_year,area,area_source,data_pixels,gwp_n2o,source,accessed" : "lahan,gambut_kering_ha,co2_ton_per_tahun,n2o_ton_per_tahun,co2e_ton_per_tahun,area,sumber_batas,piksel_data,gwp_n2o,sumber,diakses"];
       all.forEach(function (r) { out.push([q(A.t(r.name)), r.ha.toFixed(2), r.co2.toFixed(2), r.n2o.toFixed(4), r.eq.toFixed(2), q(A.t(a.desc)), q(A.t(a.src)), t.pixels.toFixed(1), GWP, q(src), G.isoDate(now)].join(",")); });

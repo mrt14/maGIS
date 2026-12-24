@@ -26,6 +26,9 @@ const server = http.createServer((q, r) => fs.readFile(path.join(root, decodeURI
   await baris("(Ribu Jiwa)").locator("select").selectOption("124"); await dp.waitForFunction(() => /257\.4/.test(document.getElementById("bps-list").textContent)); ok(true, "ganti periode memuat ulang tabel");
   const [bd] = await Promise.all([dp.waitForEvent("download"), baris("(Ribu Jiwa)").locator("[data-a=csv]").click()]), bcsv = fs.readFileSync(await bd.path(), "utf8");
   ok(/Garut,257\.4/.test(bcsv) && /Satuan,Ribu Jiwa/.test(bcsv) && /Badan Pusat Statistik Provinsi Jawa Barat/.test(bcsv) && !bcsv.includes(KUNCI), "CSV memuat angka, satuan, dan sumber, tanpa kunci");
+  await baris("(Ribu Jiwa)").locator("[data-a=riset]").click(); const kb = await dp.evaluate(() => { const r = App.riset.capture(); return [r.kartu[0], JSON.stringify(r) + localStorage.getItem("magis.studi")]; });
+  ok(kb[0].jenis === "bps" && kb[0].utama[0][0] === "257.4" && /^Garut/.test(kb[0].utama[0][1]) && kb[0].isi[0][0] === "Garut" && /^20\d\d$/.test(kb[0].tahun) && kb[0].bbox === null && !kb[1].includes(KUNCI), "tabel BPS tersimpan ke Riset dengan angka asli dan tanpa kunci: " + JSON.stringify([kb[0].judul, kb[0].tahun, kb[0].utama]));
+  await dp.evaluate(() => App.riset.restore(null));
   await baris("2002-2016").locator("summary").click(); await baris("2002-2016").locator("table").waitFor();
   const bs = await baris("2002-2016").innerText(); ok(/data lama/.test(bs) && /5\. Garut\s+325,67\s+298,52/.test(bs) && !/\[1\]/.test(bs) && await dp.locator("#tab-bps img").count() === 0, "tabel arsip dibaca sebagai teks, HTML dari BPS tidak dijalankan");
   bps.simdasiRusak = true; await baris("Garis Kemiskinan").locator("summary").click(); await baris("Garis Kemiskinan").locator(".error").waitFor();

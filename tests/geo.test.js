@@ -536,3 +536,13 @@ test("Lembar Studi: tahun dan skala dari nama layer, peringatan, dan penyaring",
   for (const x of [{ baris: [] }, { baris: [["a", "1"]] }, { total: 0 }, { bbox: [1] }, { date: "x" }, { jenis: "lain" }, { sumber: null }]) { const r = G.studiClean({ kartu: [Object.assign({}, c, x)] }); assert.strictEqual(r.kartu.length, 0); assert.strictEqual(r.lost, 1); }
   assert.deepStrictEqual(G.studiClean(null), { tanya: "", kartu: [] });
 });
+test("Lembar Studi: kartu emisi, iklim, dan BPS", () => {
+  const src = { publisher: "P", title: "T", url: "U" }, d = "2026-12-24T00:00:00Z";
+  const ik = { jenis: "iklim", judul: "R", area: "titik", sumber: src, tahun: "2001-2004", skala: "50 km", date: d, kol: [["Bulan", ""], ["Suhu", "°C", 1]], isi: [["Januari", 26.1], ["Februari", null]], utama: [[26.1, "x", 1], [null, "y"]], ket: [["a", "b"], [1]], bbox: [106, -6, 106, -6] };
+  const bp = { jenis: "bps", judul: "B", sumber: src, tahun: "2025", skala: "", date: d, kol: [["", ""], ["J", ""]], isi: [["Garut", "257.4"]], utama: [], ket: [], potong: [30, 99], bbox: null };
+  const r = G.studiClean({ kartu: [ik, bp] }); assert.strictEqual(r.kartu.length, 2); assert.deepStrictEqual(r.kartu[0].utama, [[26.1, "x", 1]]); assert.strictEqual(r.kartu[0].ket.length, 1); assert.deepStrictEqual(r.kartu[1].potong, [30, 99]);
+  assert.deepStrictEqual(G.studiClean(JSON.parse(JSON.stringify(r))).kartu.map(k => k.isi), r.kartu.map(k => k.isi));
+  for (const x of [Object.assign({}, ik, { bbox: null }), Object.assign({}, ik, { isi: [["a", {}]] }), Object.assign({}, ik, { isi: [["a"]] }), Object.assign({}, bp, { kol: "x" }), Object.assign({}, bp, { bbox: [1, 2, 3, 4] }), Object.assign({}, bp, { isi: Array(61).fill(["a", "1"]) })]) assert.strictEqual(G.studiClean({ kartu: [x] }).lost, 1);
+  const J = l => G.studiWarn(l).map(x => x.jenis).join(), luas = b => ({ jenis: "luas", tahun: "2003", skala: "20 km", bbox: b });
+  assert.strictEqual(J([bp]), "", "BPS tanpa skala bukan kekurangan"); assert.strictEqual(J([ik, luas([105, -7, 107, -5])]), "", "titik di dalam area"); assert.strictEqual(J([ik, luas([1, 1, 2, 2])]), "titik");
+});

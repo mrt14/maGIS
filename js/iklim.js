@@ -6,10 +6,11 @@
   "use strict";
   var A = window.App, G = A.geo, esc = A.esc, $ = function (s) { return document.querySelector(s); };
   var VARS = [["suhu", "Suhu udara", "°C", 1], ["hujan", "Curah hujan", "mm", 0], ["rh", "Kelembapan relatif", "%", 0], ["angin", "Kecepatan angin 10 m", "m/s", 1], ["surya", "Radiasi matahari", "MJ/m²/hari", 1]];
+  var ERA = "https://open-meteo.com/en/docs/historical-weather-api";
   var SRC = {
-    power: { from: 1981, max: 99, cell: "sekitar 50 sampai 60 km; radiasi sekitar 110 km", cite: "NASA POWER (MERRA-2, SRB, SYN1deg)", get: power },
-    era5: { from: 1940, max: 30, cell: "sekitar 25 km", cite: "ERA5, Copernicus Climate Change Service (ECMWF), melalui Open-Meteo, CC BY 4.0", get: meteo },
-    era5_land: { from: 1950, max: 30, cell: "sekitar 11 km, hanya darat", cite: "ERA5-Land, Copernicus Climate Change Service (ECMWF), melalui Open-Meteo, CC BY 4.0", get: meteo }
+    power: { skala: "50 km", sumber: { publisher: "NASA Langley Research Center, POWER Project", title: "NASA POWER (MERRA-2, SRB, SYN1deg)", url: "https://power.larc.nasa.gov/" }, from: 1981, max: 99, cell: "sekitar 50 sampai 60 km; radiasi sekitar 110 km", cite: "NASA POWER (MERRA-2, SRB, SYN1deg)", get: power },
+    era5: { skala: "25 km", sumber: { publisher: "Copernicus Climate Change Service (ECMWF)", title: "ERA5, via Open-Meteo, CC BY 4.0", url: ERA }, from: 1940, max: 30, cell: "sekitar 25 km", cite: "ERA5, Copernicus Climate Change Service (ECMWF), melalui Open-Meteo, CC BY 4.0", get: meteo },
+    era5_land: { skala: "11 km", sumber: { publisher: "Copernicus Climate Change Service (ECMWF)", title: "ERA5-Land, via Open-Meteo, CC BY 4.0", url: ERA }, from: 1950, max: 30, cell: "sekitar 11 km, hanya darat", cite: "ERA5-Land, Copernicus Climate Change Service (ECMWF), melalui Open-Meteo, CC BY 4.0", get: meteo }
   };
   var data = null;
 
@@ -56,8 +57,8 @@
     box.innerHTML = "<div class='row'><select id='ik-var' aria-label='Peubah iklim'>" + vs.map(function (v) { return "<option value='" + v[0] + "'>" + esc(v[1]) + "</option>"; }).join("") + "</select>" +
       "<select id='ik-mode' aria-label='Cara menampilkan'><option value='bulan'>Per bulan</option><option value='tahun'>Per tahun</option><option value='musim'>Pola musiman</option></select></div>" +
       "<div id='ik-chart'></div><p class='meta'>" + (p.pick ? "Titik terpilih" : "Pusat peta") + " " + esc(G.fmtDD(p.lat, p.lon)) + " · satu kotak data, " + esc(data.src.cell) + ". Hasil model yang digabung dengan pengamatan (reanalisis), bukan catatan stasiun; hujan setempat dan suhu di pegunungan bisa meleset jauh. Perubahan alat pengamatan dari masa ke masa bisa tampak seperti tren iklim. Bulan yang belum lengkap tidak dihitung. Informatif dan tidak resmi.</p>" +
-      "<p class='meta'>Sumber: <span translate='no'>" + esc(data.src.cite) + "</span></p><div class='row'><button id='ik-csv' type='button' class='small'>Unduh CSV</button></div>";
-    $("#ik-var").addEventListener("change", chart); $("#ik-mode").addEventListener("change", chart); $("#ik-csv").addEventListener("click", csv); chart();
+      "<p class='meta'>Sumber: <span translate='no'>" + esc(data.src.cite) + "</span></p><div class='row'><button id='ik-riset' type='button' class='small btn-primary'>Simpan ke Riset</button><button id='ik-csv' type='button' class='small'>Unduh CSV</button></div>";
+    $("#ik-var").addEventListener("change", chart); $("#ik-mode").addEventListener("change", chart); $("#ik-csv").addEventListener("click", csv); $("#ik-riset").addEventListener("click", riset); chart();
   }
   function chart() {
     var v = VARS.filter(function (x) { return x[0] === $("#ik-var").value; })[0], mode = $("#ik-mode").value, k = v[0], unit = k === "hujan" ? (mode === "tahun" ? "mm/tahun" : "mm/bulan") : v[2], dec = v[3];
@@ -100,6 +101,16 @@
     if (hi - lo < 0.5) { lo -= 0.25; hi += 0.25; }
     var raw = (hi - lo) / 4, e = Math.pow(10, Math.floor(Math.log10(raw))), s = [1, 2, 5, 10].filter(function (m) { return m * e >= raw; })[0] * e, out = [];
     for (var i = Math.floor(lo / s); ; i++) { out.push(i * s); if (i * s >= hi) return out; }
+  }
+  // Kartu memuat rata-rata tiap bulan kalender untuk semua peubah, bukan deret lengkapnya (itu ada di CSV).
+  function riset() {
+    var d = data; if (!d) return; var r = d.rows, a = r[0].m.slice(0, 4), b = r[r.length - 1].m.slice(0, 4), vs = VARS.filter(function (v) { return r.some(function (q) { return q[v[0]] != null; }); });
+    var bulan = vs.map(function (v) { return G.climMonths(r, v[0]); }), th = vs.map(function (v) { var y = G.climYears(r, v[0]); return y.length ? y.reduce(function (s, q) { return s + q[1]; }, 0) / y.length : null; });
+    var at = function (k) { return vs.map(function (v) { return v[0]; }).indexOf(k); }, s = at("suhu"), h = at("hujan"), utama = [], n = h < 0 ? G.climYears(r, "suhu").length : G.climYears(r, "hujan").length;
+    if (s >= 0 && th[s] != null) utama.push([th[s], "°C, suhu rata-rata", 1]); if (h >= 0 && th[h] != null) utama.push([th[h], "mm hujan per tahun", 0]);
+    A.riset.add({ jenis: "iklim", judul: "Rata-rata iklim", area: "titik " + G.fmtNum(d.p.lat, 2) + ", " + G.fmtNum(d.p.lon, 2), areaSrc: "", sumber: d.src.sumber, tahun: a === b ? a : a + "-" + b, skala: d.src.skala, date: d.date.toISOString(),
+      kol: [["Bulan", ""]].concat(vs.map(function (v) { return [v[1], v[2], v[3]]; })), isi: G.BULAN.map(function (m, i) { return [m].concat(bulan.map(function (x) { return x[i]; })); }).concat([["Setahun"].concat(th)]),
+      utama: utama, ket: [["Tahun yang datanya lengkap", String(n)], ["Ukuran kotak data", d.src.cell]], bbox: [d.p.lon, d.p.lat, d.p.lon, d.p.lat], catatan: "" });
   }
   function csv() {
     var en = A.lang === "en", q = function (s) { return '"' + String(s).replace(/"/g, '""') + '"'; };
