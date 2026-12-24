@@ -24,7 +24,7 @@
     var c = A.map.getCenter(), l = A.context.last;
     return { app: "maGIS", v: 1, view: { lat: c.lat, lon: c.lng, z: A.map.getZoom() }, base: A.base, layers: layers(),
       sources: A.sources.map(function (s) { return { name: s.name, fc: s.fc, origin: s.origin, date: s.date, visible: s.visible }; }),
-      draw: A.tools.drawn(), region: A.region || null, hasil: A.dem.saveResult(), point: l ? { lat: l.lat, lon: l.lon, r: l.r } : null };
+      draw: A.tools.drawn(), region: A.region || null, studi: A.riset.capture(), hasil: A.dem.saveResult(), point: l ? { lat: l.lat, lon: l.lon, r: l.r } : null };
   }
   // Pasang layer saja. Mengembalikan jumlah layer yang tidak dikenal.
   function putLayers(list, srcIds) {
@@ -50,7 +50,7 @@
     opt = opt || {}; var miss = 0, c = opt.view === false ? { lat: A.map.getCenter().lat, lon: A.map.getCenter().lng, z: A.map.getZoom() } : s.view;
     A.peta.quiet(true);
     try {
-      A.tools.clearSources(); if (opt.draw !== false) A.tools.setDrawn(s.draw || []);
+      A.tools.clearSources(); if (opt.draw !== false) { A.tools.setDrawn(s.draw || []); if (s.studi) A.riset.restore(s.studi); }
       var ids = (s.sources || []).map(function (d) { return A.tools.addSource(d.name, d.fc, d.origin, null, d).id; });
       A.dem.restoreResult(s.hasil || null);
       miss = putLayers(s.layers || [], ids);
@@ -68,6 +68,7 @@
   function copyLink(s) {
     var tinggal = [];
     if ((s.draw || []).length) tinggal.push("gambar"); if ((s.sources || []).length) tinggal.push("data impor"); if (s.region) tinggal.push("batas wilayah"); if (s.point) tinggal.push("titik terpilih"); if (s.hasil) tinggal.push("hasil kelas lereng");
+    if (s.studi && s.studi.kartu.length) tinggal.push("Lembar Studi");
     if (s.custom) tinggal.push("layer dari layanan buatan sendiri");
     A.copy(linkOf(s), "Tautan tersalin." + (tinggal.length ? " " + A.t("Tidak ikut di tautan:") + " " + tinggal.map(A.t).join(", ") + "." : ""));
   }
@@ -98,14 +99,14 @@
 
   /* ---------- antarmuka ---------- */
   function st(text, err) { var e = $("#pj-status"); e.textContent = text; e.className = "meta" + (err ? " error" : ""); }
-  function sig() { return JSON.stringify([A.tools.drawn(), A.sources.map(function (s) { return s.id; })]); }
+  function sig() { return JSON.stringify([A.tools.drawn(), A.sources.map(function (s) { return s.id; }), A.riset.capture()]); }
   function current(name) { var s = capture(); s.name = name; s.custom = A.geoportal.resumeList().custom; return s; }
   function newName() {
     var d = A.t(G.formatDateID(new Date())); return $("#pj-name").value.trim().slice(0, 80) || (A.region ? A.region.name + ", " + d : A.t("Proyek") + " " + d);
   }
   // Gambar atau data impor yang belum tersimpan akan hilang bila proyek lain dibuka.
   function safe() {
-    return !(A.tools.drawn().length || A.sources.length) || sig() === saved || confirm(A.t("Membuka proyek mengganti gambar dan data impor yang ada sekarang, dan yang sekarang belum disimpan. Lanjutkan?"));
+    return !(A.tools.drawn().length || A.sources.length || A.riset.filled()) || sig() === saved || confirm(A.t("Membuka proyek mengganti gambar, data impor, dan Lembar Studi yang ada sekarang, dan yang sekarang belum disimpan. Lanjutkan?"));
   }
   function open(p) {
     if (p.viewOnly) { A.map.setView([p.view.lat, p.view.lon], p.view.z); if (C.bases.some(function (b) { return b.id === p.base; })) A.setBase(p.base); st("Tampilan dibuka."); return; }
@@ -131,7 +132,7 @@
   }
   function count(p) {
     var n = p.layers.filter(function (x) { return /^[gp]/.test(x.id); }).length, o = [n + " layer"];
-    if (p.draw.length) o.push(p.draw.length + " gambar"); if (p.sources.length) o.push(p.sources.length + " data impor"); if (p.region) o.push("batas wilayah"); if (p.hasil) o.push("hasil kelas lereng");
+    if (p.draw.length) o.push(p.draw.length + " gambar"); if (p.sources.length) o.push(p.sources.length + " data impor"); if (p.region) o.push("batas wilayah"); if (p.hasil) o.push("hasil kelas lereng"); if (p.studi && p.studi.kartu.length) o.push(p.studi.kartu.length + " kartu studi");
     return o.join(" · ");
   }
   async function render() {
@@ -167,7 +168,7 @@
     init: function () {
       $("#pj-form").addEventListener("submit", function (e) { e.preventDefault(); saveNew(); });
       $("#pj-link").addEventListener("click", function () { copyLink(current("")); });
-      $("#pj-file").addEventListener("click", function () { toFile(current(newName())); saved = sig(); st("Berkas proyek diunduh. Isinya termasuk gambar, data impor, dan titik terpilih."); });
+      $("#pj-file").addEventListener("click", function () { toFile(current(newName())); saved = sig(); st("Berkas proyek diunduh. Isinya termasuk gambar, data impor, Lembar Studi, dan titik terpilih."); });
       $("#pj-open").addEventListener("change", function (e) { var f = e.target.files[0]; e.target.value = ""; if (f) fromFile(f); });
       migrate().then(render);
     },

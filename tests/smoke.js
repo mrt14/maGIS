@@ -463,6 +463,8 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   const ovm = ovTxt.match(/Luas batas ([\d.,]+) ha dari piksel, ([\d.,]+) ha geodesik/), num = s => parseFloat(s.replace(/\./g, "").replace(",", "."));
   ok(ovm && Math.abs(num(ovm[1]) / num(ovm[2]) - 1) < 0.02, "luas dari piksel cocok dengan luas geodesik (" + (ovm ? ovm[1] + " vs " + ovm[2] : "-") + ")");
   ok(!/<b>x/.test(await p.locator("#ov-result").innerHTML()), "label kelas dari server di-escape");
+  await p.click("#ov-riset"); const kartuOv = await p.evaluate(() => App.riset.capture().kartu[0]);
+  ok(kartuOv.jenis === "luas" && /Sukajadi/.test(kartuOv.area) && kartuOv.gambar && kartuOv.layer && kartuOv.baris.length > 1 && Math.abs(kartuOv.baris.reduce((a, r) => a + r[1], 0) / kartuOv.total - 1) < 0.01, "luas per kelas tersimpan ke Riset: " + JSON.stringify([kartuOv.area, kartuOv.tahun, kartuOv.skala, kartuOv.layer]));
   const [dOv] = await Promise.all([p.waitForEvent("download"), p.click("#ov-csv")]);
   ok(/^kelas,luas_ha,persen,metode/.test(fs.readFileSync(await dOv.path(), "utf8")) && /perkiraan piksel/.test(fs.readFileSync(await dOv.path(), "utf8")), "hasil tumpang susun bisa diunduh sebagai CSV bermetadata");
   // ImageServer: nilai indeks mentah (TIFF float32), bukan warna gambar
@@ -834,6 +836,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
 
   console.log("F-23 riwayat, F-27 noindex");
   await p.click("#t-riset");
+  await p.evaluate(() => { document.getElementById("fold-jejak").open = true; });
   ok(await p.locator("#log-list li").count() >= 10, "riwayat mencatat langkah");
   const [d3] = await Promise.all([p.waitForEvent("download"), p.click("#btn-log-json")]);
   const lj = JSON.parse(fs.readFileSync(await d3.path(), "utf8")); ok(Array.isArray(lj.log) && lj.app.startsWith("maGIS"), "riwayat diekspor sebagai JSON");

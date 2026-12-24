@@ -523,3 +523,16 @@ test("bangunan 3D: dihitung per poligon dalam radius, 5 m berarti tidak diketahu
   const k = (x, y) => [[[x, y], [x + 1e-4, y], [x + 1e-4, y + 1e-4], [x, y + 1e-4], [x, y]]], f = (h, c, o) => ({ properties: Object.assign({ render_height: h }, o), geometry: { type: "MultiPolygon", coordinates: c } });
   assert.deepStrictEqual(G.buildingStats([f(5, [k(107, -6), k(107.001, -6)]), f(80, [k(107, -6.001), k(107.1, -6)]), f(200, [k(107, -6)], { hide_3d: true }), { properties: {}, geometry: { type: "Polygon", coordinates: k(107, -6) } }], -6, 107, 500), { n: 4, known: 1, max: 80 });
 });
+test("Lembar Studi: tahun dan skala dari nama layer, peringatan, dan penyaring", () => {
+  const Y = s => G.yearOf(s, 2026);
+  assert.deepStrictEqual(["Penutupan lahan 2025, 1:50.000", "Deforestasi 2020-2021, 1:250.000", "Renja FOLU 2030, 1:250.000 (05/12/2024)", "Lahan sawah", "Luas 1:2000", "Titik gempa 2010 sampai September 2022", "Kode 120234"].map(Y), ["2025", "2020-2021", "2024", "", "", "2010-2022", ""]);
+  assert.strictEqual(G.scaleOf("KPHK, 1:250.000"), "1:250.000"); assert.strictEqual(G.scaleOf("KPHK"), "");
+  assert.deepStrictEqual(["1:50.000", "30 m", "0,5 km", "1 : 25,000"].map(G.scaleMeters), [25, 30, 500, 12.5]); assert.ok(isNaN(G.scaleMeters("kira-kira")));
+  const k = (tahun, skala, area) => ({ tahun, skala, bbox: area ? [1, 1, 2, 2] : [1, 1, 2, 3] }), J = l => G.studiWarn(l).map(x => x.jenis).join();
+  assert.strictEqual(J([]), ""); assert.strictEqual(J([k("2020", "1:50.000")]), ""); assert.strictEqual(J([k("2020-2021", "30 m"), k("2025", "1:50.000")]), "");
+  assert.strictEqual(J([k("2000", "10 m"), k("2025", "1:250.000", "B")]), "tahun,skala,area"); assert.strictEqual(J([k("", "30 m")]), "kosong");
+  const c = { jenis: "luas", judul: "X", area: "A", sumber: { publisher: "P", title: "T", url: "U" }, res: 5, date: "2026-12-24T00:00:00Z", total: 3, baris: [["a", 1], ["b", 2]], bbox: [1, 2, 3, 4], jahat: 1 }, q = G.studiClean({ tanya: 5, kartu: [c] });
+  assert.strictEqual(q.tanya, ""); assert.strictEqual(q.kartu.length, 1); assert.ok(!("jahat" in q.kartu[0]) && q.lost === undefined);
+  for (const x of [{ baris: [] }, { baris: [["a", "1"]] }, { total: 0 }, { bbox: [1] }, { date: "x" }, { jenis: "lain" }, { sumber: null }]) { const r = G.studiClean({ kartu: [Object.assign({}, c, x)] }); assert.strictEqual(r.kartu.length, 0); assert.strictEqual(r.lost, 1); }
+  assert.deepStrictEqual(G.studiClean(null), { tanya: "", kartu: [] });
+});

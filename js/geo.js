@@ -694,6 +694,49 @@
     }).filter(function (x) { if (!/^[gp]\./.test(x.id) || !LID.test(x.id) || seen[x.id]) return false; seen[x.id] = 1; return true; });
   };
   // Berkas proyek dari luar: hanya bagian yang dikenal yang diambil, sisanya dibuang. Melempar galat bila bukan proyek maGIS.
+  // Tahun yang tertulis di nama layer: "2023" atau "2020-2021". Tahun yang belum tiba (sasaran, mis. FOLU 2030) dan angka skala dilewati; tidak ada = "".
+  G.yearOf = function (s, now) {
+    var y = (String(s).replace(/1:[\d.]+/g, " ").match(/(?:^|[^\d.])((?:19|20)\d\d)(?![\d.]*\d)/g) || []).map(function (x) { return +x.slice(-4); }).filter(function (v) { return v >= 1950 && v <= (now || new Date().getFullYear()); });
+    if (!y.length) return ""; var a = Math.min.apply(null, y), b = Math.max.apply(null, y); return a === b ? String(a) : a + "-" + b;
+  };
+  G.scaleOf = function (s) { var m = /1:\d{1,3}(?:\.\d{3})+/.exec(String(s)); return m ? m[0] : ""; };
+  // Ukuran terkecil yang wajar dibaca (m): 0,5 mm di peta untuk skala, ukuran piksel untuk resolusi. NaN bila tidak dikenali.
+  G.scaleMeters = function (s) {
+    var m = /^\s*1\s*:\s*([\d., ]+)$/.exec(s || ""); if (m) return +m[1].replace(/\D/g, "") * 0.0005 || NaN;
+    m = /^\s*(\d+(?:[.,]\d+)?)\s*(m|km)\s*$/i.exec(s || ""); return m ? parseFloat(m[1].replace(",", ".")) * (/km/i.test(m[2]) ? 1000 : 1) || NaN : NaN;
+  };
+  // Hal yang perlu diperiksa antar kartu. Ambang 5 tahun dan 4 kali ketelitian adalah pilihan maGIS, bukan baku.
+  G.studiWarn = function (kartu) {
+    var out = [], y = [], q = [], kosong = 0;
+    kartu.forEach(function (k) {
+      var a = (String(k.tahun).match(/\b(?:19|20)\d\d\b/g) || []).map(Number), m = G.scaleMeters(k.skala);
+      if (a.length) y.push(Math.max.apply(null, a)); if (isFinite(m)) q.push([m, k.skala]); if (!a.length || !isFinite(m)) kosong++;
+    });
+    var lo = Math.min.apply(null, y), hi = Math.max.apply(null, y); if (y.length > 1 && hi - lo >= 5) out.push({ jenis: "tahun", n: hi - lo, a: lo, b: hi });
+    q.sort(function (a, b) { return a[0] - b[0]; }); if (q.length > 1 && q[q.length - 1][0] >= 4 * q[0][0]) out.push({ jenis: "skala", a: q[0][1], b: q[q.length - 1][1] });
+    if (kartu.some(function (k) { return k.bbox.some(function (v, i) { return Math.abs(v - kartu[0].bbox[i]) > 0.001; }); })) out.push({ jenis: "area" });
+    if (kosong) out.push({ jenis: "kosong", n: kosong });
+    return out;
+  };
+  // Lembar Studi dari simpanan atau berkas: tidak tepercaya. Kartu yang rusak dilewati dan dihitung di lost.
+  G.studiClean = function (s) {
+    var out = { tanya: "", kartu: [] }, lost = 0; s = s && typeof s === "object" ? s : {};
+    var str = function (v, n) { return typeof v === "string" ? v.slice(0, n) : ""; }, num = function (v, a, b) { return typeof v === "number" && v >= a && v <= b; };
+    out.tanya = str(s.tanya, 300);
+    (Array.isArray(s.kartu) ? s.kartu : []).slice(0, 50).forEach(function (k, i) {
+      var b = k && k.bbox, q = k && k.sumber;
+      var ok = q && /^(lereng|luas)$/.test(k.jenis) && str(k.judul, 1) && Array.isArray(k.baris) && k.baris.length > 0 && k.baris.length <= 100 && k.baris.every(function (r) { return Array.isArray(r) && typeof r[0] === "string" && num(r[1], 0, 1e15); }) &&
+        num(k.total, 1e-9, 1e15) && num(k.res, 0, 1e6) && isFinite(Date.parse(k.date)) && Array.isArray(b) && b.length === 4 && num(b[0], -540, 540) && num(b[1], -90, 90) && num(b[2], -540, 540) && num(b[3], -90, 90);
+      if (!ok) { lost++; return; }
+      out.kartu.push({ id: Date.now().toString(36) + i + Math.random().toString(36).slice(2, 6), jenis: k.jenis, judul: str(k.judul, 200), area: str(k.area, 200), areaSrc: str(k.areaSrc, 300), gem: k.gem === true, gambar: k.gambar === true,
+        sumber: { publisher: str(q.publisher, 300), title: str(q.title, 300), url: str(q.url, 500) }, tahun: str(k.tahun, 40), tahunIsi: k.tahunIsi === true, skala: str(k.skala, 40), skalaIsi: k.skalaIsi === true,
+        res: k.res, date: new Date(k.date).toISOString(), total: k.total, baris: k.baris.map(function (r) { return [r[0].slice(0, 200), r[1]]; }),
+        ringkas: (Array.isArray(k.ringkas) ? k.ringkas : []).slice(0, 10).filter(function (r) { return Array.isArray(r) && typeof r[0] === "string" && num(r[1], -1e15, 1e15); }).map(function (r) { return [r[0].slice(0, 80), r[1], r[2] === "%" ? "%" : r[2] === "m" ? "m" : ""]; }),
+        bbox: b.slice(), layer: str(k.layer, 200), periode: typeof k.periode === "string" && LT.test(k.periode) ? k.periode : null, catatan: str(k.catatan, 2000) });
+    });
+    if (lost) out.lost = lost;
+    return out;
+  };
   G.projectClean = function (j) {
     if (!j || j.app !== "maGIS" || !j.view) throw new Error("ini bukan berkas proyek maGIS");
     if (j.v !== 1) throw new Error("berkas ini dibuat versi maGIS yang lebih baru");
@@ -730,6 +773,7 @@
       hasil: j.hasil ? lereng(j.hasil) : null,
       point: p && num(p.lat, -90, 90) && num(p.lon, -180, 180) ? { lat: p.lat, lon: p.lon, r: num(p.r, 0, 100) ? p.r : 2 } : null
     };
+    if (j.studi) { out.studi = G.studiClean(j.studi); lost += out.studi.lost || 0; delete out.studi.lost; } // tanpa kolom ini = proyek sebelum v0.5.8
     out.lost = lost; // objek berbentuk rusak yang dilewati; diberitahukan ke pemakai
     return out;
   };

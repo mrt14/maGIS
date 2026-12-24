@@ -149,6 +149,7 @@
       b.setAttribute("aria-expanded", on);
     });
   }
+  A.closePanel = function () { $("#app").classList.add("panel-closed"); syncTabs(); setTimeout(function () { A.map.invalidateSize(); }, 0); };
   A.sekitarOpen = function () { return activeTab === "sekitar" && !$("#app").classList.contains("panel-closed"); };
   A.openPanel = function (open) {
     $("#app").classList.toggle("panel-closed", !open); syncTabs();
@@ -1024,7 +1025,7 @@
     G.setProj(window.proj4);
     initTabs(); initMap(); initLocate(); initSearch(); initRegions();
     buildBaseUI(); A.layers.init(); A.layers.provide(monitorEntries); buildLayerUI(); buildInfo(); initResearch(); initPrint();
-    A.context.init(); A.tiga.init(); A.tools.init(); A.geoportal.init(); A.dem.init(); A.emisi.init(); A.iklim.init(); A.bps.init(); A.proyek.init();
+    A.context.init(); A.tiga.init(); A.tools.init(); A.geoportal.init(); A.dem.init(); A.emisi.init(); A.iklim.init(); A.riset.init(); A.bps.init(); A.proyek.init();
     initHome();
     A.showTab("cari", { open: false });
     if (!resume() && linkLayers) A.proyek.openHash(linkLayers);

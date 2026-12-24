@@ -308,7 +308,12 @@
         return "<tr><td>" + (r[2] ? "<span class='ov-sw' style='background:" + r[2] + "'></span>" : "") + esc(r[0]) + "</td><td>" + ha(r[1]) + "</td><td>" + G.fmtNum(100 * r[1] / res.total, 1) + "</td></tr>"; }).join("") + "</tbody></table>" : "") +
       (slope ? "" : "<p class='meta'>Kelas lereng tidak dihitung karena area terlalu luas; pilih area yang lebih kecil, misalnya satu kabupaten atau kecamatan.</p>") +
       "<p class='meta'>" + esc(a.name) + " · resolusi data sekitar " + G.fmtNum(cell, 0) + " m. " + (gem ? "Tinggi tanah di hutan lebat adalah dugaan model." + (slope ? " Lereng dihitung pada 30 m, jadi tebing sempit terbaca lebih landai." : "") : slope ? "Lereng dari data 30 m cenderung lebih landai daripada di lapangan, dan tajuk pohon ikut terukur." : "Tajuk pohon dan bangunan ikut terukur.") + " Bukan untuk kajian genangan banjir atau desain teknis. Informatif dan tidak resmi; bukan dasar keputusan hukum, perizinan, atau batas tanah.</p>" + credit(gem) +
-      "<div class='row'><button id='ds-csv' type='button' class='small'>Unduh CSV</button></div>";
+      "<div class='row'>" + (slope && res.land ? "<button id='ds-riset' type='button' class='small btn-primary'>Simpan ke Riset</button>" : "") + "<button id='ds-csv' type='button' class='small'>Unduh CSV</button></div>";
+    var kotak = hasil && hasil.simpan.kotak;
+    if ($("#ds-riset")) $("#ds-riset").addEventListener("click", function () {
+      A.riset.add({ jenis: "lereng", judul: "Kelas lereng", area: A.geoportal.areaName(a), areaSrc: a.src, gem: gem, sumber: gem ? C.gemCite : C.demCite, tahun: gem ? "" : "2000", skala: gem ? "15 m" : "30 m", res: cell, date: now.toISOString(), total: res.total,
+        baris: rows.filter(function (r) { return r[1] > 0; }).map(function (r) { return [r[0], r[1]]; }), ringkas: [["Terendah", res.min, "m"], ["Tertinggi", res.max, "m"], ["Rata-rata", res.mean, "m"], ["Lereng rata-rata", res.slope, "%"]], bbox: kotak, catatan: "" });
+    });
     var qq = function (s) { s = String(s); return /[",\n;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     $("#ds-csv").addEventListener("click", function () {
       var en = A.lang === "en", out = [en ? "item,value,unit,percent" : "butir,nilai,satuan,persen", [en ? "area" : "area", qq(a.name), "", ""].join(",")];

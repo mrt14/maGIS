@@ -479,7 +479,7 @@
   // Area hitung: batas wilayah dari tab Cari, data impor atau hasil geoproses yang berisi poligon, dan objek gambar poligon atau lingkaran.
   function ovAreas() {
     var out = [], r = A.region;
-    if (r) out.push({ id: "region", group: "Dari tab Cari", label: (LVL[r.level] || "") + " " + r.name, name: r.name, desc: "batas " + (LVL[r.level] || "") + " " + r.name, src: r.src, fc: r.fc });
+    if (r) out.push({ id: "region", group: "Dari tab Cari", label: (LVL[r.level] || "") + " " + r.name, name: r.name, desc: "batas " + (LVL[r.level] || "") + " " + r.name, src: r.src, level: r.level, fc: r.fc });
     var t = A.tools && A.tools.areas ? A.tools.areas() : [];
     t.forEach(function (a) { out.push(a); });
     return out;
@@ -580,14 +580,14 @@
     if (kl) { res.none += res.classes[0].m2; res.classes.shift(); res.mean = null; }
     var rows = res.classes.map(function (c, i) { return [c.label, c.m2, kl ? kl[i][0] : ""]; }).filter(function (c) { return c[1] > 0; });
     if (res.none > 0) rows.push(["Tanpa nilai (di luar cakupan data layer)", res.none, ""]);
-    ovLast = { region: r, layer: it.name, url: it.url, rows: rows, total: res.total, geo: geo, mpx: mpx, date: new Date(), metode: kl ? "kode kelas mentah ImageServer (tidak resmi)" : "nilai indeks mentah ImageServer (tidak resmi)" };
+    ovLast = { region: r, it: it, periode: it.ref && it.ref[2], layer: it.name, url: it.url, rows: rows, total: res.total, geo: geo, mpx: mpx, date: new Date(), metode: kl ? "kode kelas mentah ImageServer (tidak resmi)" : "nilai indeks mentah ImageServer (tidak resmi)" };
     box.innerHTML = "<table class='ov-table'><thead><tr><th>" + (kl ? "Kelas" : "Kelas indeks") + "</th><th>Luas (ha)</th><th>%</th></tr></thead><tbody>" +
       rows.map(function (x) { return "<tr><td>" + (x[2] ? "<span class='ov-sw' style='background:" + x[2] + "'></span>" : "") + esc(x[0]) + "</td><td>" + ha(x[1]) + "</td><td>" + pct(x[1]) + "</td></tr>"; }).join("") +
       "</tbody></table><p class='meta'>" + esc(it.name) + " di dalam " + esc(r.desc) + "." +
       (res.mean != null ? " Rata-rata indeks di piksel bernilai: " + G.fmtNum(res.mean, 2) + "." : "") + " Luas batas " + ha(res.total) + " ha dari piksel, " + ha(geo) +
       " ha geodesik. Resolusi sekitar " + G.fmtNum(mpx, mpx < 10 ? 1 : 0) + " m per piksel" + (kl ? ". Data aslinya 10 m; area luas dihitung dari cuplikan piksel. Klasifikasi otomatis: pohon mencakup sawit dan hutan tanaman." : " (data sumber 100 m). Dihitung dari nilai indeks mentah server, dikelompokkan dengan batas 1/3 dan 2/3 yang maGIS pakai sendiri, bukan kelas resmi BNPB.") + " Informatif dan tidak resmi; bukan dasar keputusan hukum, perizinan, atau batas tanah.</p>" +
-      "<div class='row'><button id='ov-csv' type='button' class='small'>Unduh CSV</button></div>";
-    $("#ov-csv").addEventListener("click", ovCsv);
+      OV_AKSI;
+    $("#ov-csv").addEventListener("click", ovCsv); $("#ov-riset").addEventListener("click", ovRiset);
     note(st, "Selesai. Diakses " + G.formatDateTimeID(ovLast.date) + ".");
     A.log("analisis", "Tumpang susun " + it.name + " di " + r.name, { layanan: it.url, batas: r.src, piksel: w + "x" + h, kelas: rows.length });
   }
@@ -613,18 +613,25 @@
       var rows = res.classes.filter(function (c) { return c.m2 > 0; }).map(function (c) { return [c.label, c.m2, "rgb(" + c.rgb.join(",") + ")"]; });
       if (res.none > 0) rows.push(["Tanpa simbol (di luar cakupan data layer)", res.none, ""]);
       if (res.other > 0) rows.push(["Tak terkelaskan (tepi antarkelas atau garis)", res.other, ""]);
-      ovLast = { region: r, layer: it.name, url: it.url, rows: rows, total: res.total, geo: geo, mpx: mpx, date: new Date() };
+      ovLast = { region: r, it: it, periode: it.ref && it.ref[2], layer: it.name, url: it.url, rows: rows, total: res.total, geo: geo, mpx: mpx, date: new Date() };
       box.innerHTML = "<table class='ov-table'><thead><tr><th>Kelas</th><th>Luas (ha)</th><th>%</th></tr></thead><tbody>" +
         rows.map(function (x) { return "<tr><td>" + (x[2] ? "<span class='ov-sw' style='background:" + x[2] + "'></span>" : "") + esc(x[0]) + "</td><td>" + ha(x[1]) + "</td><td>" + pct(x[1]) + "</td></tr>"; }).join("") +
         "</tbody></table><p class='meta'>" + esc(it.name) + " di dalam " + esc(r.desc) + ". Luas batas " + ha(res.total) + " ha dari piksel, " + ha(geo) +
         " ha geodesik. Resolusi sekitar " + G.fmtNum(mpx, mpx < 10 ? 1 : 0) + " m per piksel. Perkiraan dari warna gambar server, bukan data vektor; ketelitian dibatasi skala data sumber. Informatif dan tidak resmi; bukan dasar keputusan hukum, perizinan, atau batas tanah.</p>" +
-        "<div class='row'><button id='ov-csv' type='button' class='small'>Unduh CSV</button></div>";
-      $("#ov-csv").addEventListener("click", ovCsv);
+        OV_AKSI;
+      $("#ov-csv").addEventListener("click", ovCsv); $("#ov-riset").addEventListener("click", ovRiset);
       note(st, "Selesai. Diakses " + G.formatDateTimeID(ovLast.date) + ".");
       A.log("analisis", "Tumpang susun " + it.name + " di " + r.name, { layanan: it.url, batas: r.src, piksel: w + "x" + h, kelas: rows.length });
     } catch (e) {
       note(st, "Gagal dihitung: " + e.message + ". Layer dan alat lain tidak terpengaruh.", true);
     } finally { btn.disabled = false; }
+  }
+  var OV_AKSI = "<div class='row'><button id='ov-riset' type='button' class='small btn-primary'>Simpan ke Riset</button><button id='ov-csv' type='button' class='small'>Unduh CSV</button></div>";
+  function areaName(r) { return r.level === "kab" && /^(Kota|Kab)/i.test(r.name) ? r.name : ((LVL[r.level] || "") + " " + r.name).trim(); }
+  function ovRiset() {
+    var o = ovLast; if (!o) return; var it = o.it, img = it.kind === "image", k = Object.keys(items).filter(function (x) { return items[x] === it; })[0];
+    A.riset.add({ jenis: "luas", judul: o.layer, area: areaName(o.region), areaSrc: o.region.src, gambar: !img, sumber: it.cite, tahun: String(o.periode || "").slice(0, 4) || G.yearOf(o.layer), skala: G.scaleOf(o.layer) || (img ? (it.classes ? "10 m" : "100 m") : ""),
+      res: o.mpx, date: o.date.toISOString(), total: o.total, baris: o.rows.map(function (r) { return [r[0], r[1]]; }), ringkas: [], bbox: turf.bbox(o.region.fc).slice(0, 4), layer: byKey(k) ? k : "", periode: o.periode || null, catatan: "" });
   }
   function ovCsv() {
     var o = ovLast; if (!o) return;
@@ -746,7 +753,7 @@
       Object.keys(items).forEach(function (k) { if (items[k].on) switchOff(k); });
     },
     activeLayers: activeLayers, pointQuery: pointQuery,
-    areas: ovAreas, mask: maskOf, // dipakai juga oleh dem.js
+    areas: ovAreas, areaName: areaName, mask: maskOf, // dipakai juga oleh dem.js
     areasChanged: ovAreasFill, useArea: useArea, openCalc: openCalc,
     count: function () { return Object.keys(items).filter(function (k) { return items[k].on; }).length; },
     _ovRun: ovRun,

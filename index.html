@@ -12,8 +12,8 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/tokens.css?v=0.5.7">
-<link rel="stylesheet" href="css/app.css?v=0.5.7">
+<link rel="stylesheet" href="css/tokens.css?v=0.5.8">
+<link rel="stylesheet" href="css/app.css?v=0.5.8">
 </head>
 <body>
 <div id="app">
@@ -361,18 +361,34 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
 
     <!-- RISET -->
     <section class="tabpanel" id="tab-riset" role="group" aria-labelledby="t-riset" hidden>
-      <h2 class="section-label">Riwayat analisis</h2>
-      <p class="hint">Impor, olah data, dan kartu titik dicatat dengan sumber, waktu, dan parameter. Disimpan di peramban ini.</p>
-      <div class="row">
-        <button id="btn-log-json" type="button">Unduh JSON</button>
-        <button id="btn-log-text" type="button">Salin teks metode</button>
-        <button id="btn-log-clear" type="button" class="danger">Hapus riwayat</button>
+      <h2 class="section-label">Lembar Studi</h2>
+      <p class="hint">Kumpulkan hasil hitungan dari GeoTools di sini, lalu jadikan laporan lengkap dengan sumber dan batas pakainya.</p>
+      <label class="field-label" for="rs-tanya">Pertanyaan studi</label>
+      <input type="text" id="rs-tanya" maxlength="300" placeholder="Mis. seberapa luas lereng curam di wilayah ini?">
+      <div id="rs-warn" class="rs-warn" role="status" translate="no" hidden></div>
+      <div id="rs-kosong" class="empty-box">Belum ada hasil. Hitung lereng atau luas per kelas, lalu tekan Simpan ke Riset di bawah tabelnya. <button id="rs-geotools" type="button" class="small">Buka GeoTools</button></div>
+      <ul id="rs-list" class="plain-list stack" translate="no"></ul>
+      <div id="rs-aksi" class="row" hidden>
+        <button id="rs-unduh" type="button" class="btn-primary">Unduh laporan</button>
+        <button id="rs-salin" type="button">Salin teks laporan</button>
+        <button id="rs-baru" type="button" class="danger">Kosongkan</button>
       </div>
-      <ol id="log-list" class="plain-list log"></ol>
-      <h2 class="section-label">Kutip sumber</h2>
-      <p class="hint">Sitasi APA 7 versi bahasa Indonesia untuk peta dasar dan layer yang sedang aktif.</p>
-      <div class="row"><button id="cite-all" type="button">Salin semua sitasi aktif</button></div>
-      <pre id="cite-preview" translate="no" class="meta cite-preview"></pre>
+      <details class="fold" id="fold-jejak">
+        <summary>Jejak langkah</summary><div class="fold-body">
+        <p class="hint">Semua langkah dicatat otomatis dengan sumber, waktu, dan parameter, termasuk percobaan. Disimpan di peramban ini.</p>
+        <div class="row">
+          <button id="btn-log-text" type="button">Salin teks metode</button>
+          <button id="btn-log-json" type="button">Unduh JSON</button>
+          <button id="btn-log-clear" type="button" class="danger">Hapus riwayat</button>
+        </div>
+        <ol id="log-list" class="plain-list log"></ol>
+      </div></details>
+      <details class="fold" id="fold-sitasi">
+        <summary>Sitasi layer yang sedang menyala</summary><div class="fold-body">
+        <p class="hint">Format APA 7 untuk peta dasar dan layer aktif.</p>
+        <div class="row"><button id="cite-all" type="button">Salin semua sitasi aktif</button></div>
+        <pre id="cite-preview" translate="no" class="meta cite-preview"></pre>
+      </div></details>
     </section>
 
     <!-- INFO -->
@@ -480,27 +496,28 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
 <script src="vendor/turf.min.js"></script>
 <script src="vendor/shp.min.js"></script>
 <script src="vendor/togeojson.umd.js"></script>
-<script src="js/config.js?v=0.5.7"></script>
-<script src="js/katalog.js?v=0.5.7"></script>
-<script src="js/en.js?v=0.5.7"></script>
-<script src="js/i18n.js?v=0.5.7"></script>
-<script src="js/geo.js?v=0.5.7"></script>
-<script src="js/core.js?v=0.5.7"></script>
-<script src="js/layers.js?v=0.5.7"></script>
-<script src="js/vektor.js?v=0.5.7"></script>
-<script src="js/raster.js?v=0.5.7"></script>
-<script src="js/geoportal.js?v=0.5.7"></script>
-<script src="js/context.js?v=0.5.7"></script>
-<script src="js/tiga.js?v=0.5.7"></script>
-<script src="js/tools.js?v=0.5.7"></script>
-<script src="js/bpswil.js?v=0.5.7"></script>
-<script src="js/bpsinti.js?v=0.5.7"></script>
-<script src="js/bps.js?v=0.5.7"></script>
-<script src="js/gem.js?v=0.5.7"></script>
-<script src="js/dem.js?v=0.5.7"></script>
-<script src="js/emisi.js?v=0.5.7"></script>
-<script src="js/iklim.js?v=0.5.7"></script>
-<script src="js/proyek.js?v=0.5.7"></script>
+<script src="js/config.js?v=0.5.8"></script>
+<script src="js/katalog.js?v=0.5.8"></script>
+<script src="js/en.js?v=0.5.8"></script>
+<script src="js/i18n.js?v=0.5.8"></script>
+<script src="js/geo.js?v=0.5.8"></script>
+<script src="js/core.js?v=0.5.8"></script>
+<script src="js/layers.js?v=0.5.8"></script>
+<script src="js/vektor.js?v=0.5.8"></script>
+<script src="js/raster.js?v=0.5.8"></script>
+<script src="js/geoportal.js?v=0.5.8"></script>
+<script src="js/context.js?v=0.5.8"></script>
+<script src="js/tiga.js?v=0.5.8"></script>
+<script src="js/tools.js?v=0.5.8"></script>
+<script src="js/bpswil.js?v=0.5.8"></script>
+<script src="js/bpsinti.js?v=0.5.8"></script>
+<script src="js/bps.js?v=0.5.8"></script>
+<script src="js/gem.js?v=0.5.8"></script>
+<script src="js/dem.js?v=0.5.8"></script>
+<script src="js/emisi.js?v=0.5.8"></script>
+<script src="js/iklim.js?v=0.5.8"></script>
+<script src="js/riset.js?v=0.5.8"></script>
+<script src="js/proyek.js?v=0.5.8"></script>
 <script>App.start();</script>
 </body>
 </html>
