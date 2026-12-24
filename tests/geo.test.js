@@ -493,18 +493,12 @@ test("G.colormapRule: sepuluh kelas menutup 0 sampai 1 tanpa celah, nilai 0 tida
   assert.deepStrictEqual([a.Colormap.length, a.Colormap[0], a.Colormap[9]], [10, [0, 71, 177, 0], [9, 255, 0, 0]]); assert.ok(q[0] > 0 && q[19] > 1); for (let i = 1; i < 10; i++) assert.strictEqual(q[2 * i], q[2 * i - 1]);
   p.items.forEach(l => { assert.strictEqual(p.palettes[l.pal].length, 10); assert.ok(l.fn || l.warna, l.name); });
 });
-test("kalimat beranda: pilihan data menunjuk layer yang ada dan bisa dihitung, daftar wilayah utuh, nama cocok dengan ejaan server", () => {
-  const fs = require("fs"), path = require("path"), C = muatI18n().C, W = require("../js/wilayah.js"), html = fs.readFileSync(path.join(__dirname, "../beranda.html"), "utf8");
-  assert.deepStrictEqual([...html.matchAll(/<option value="([\w-]+)"/g)].map(m => m[1]), Object.keys(C.tanya));
-  for (const [tema, nama] of Object.values(C.tanya)) {
-    const ada = C.geoportals.some(p => (p.items || []).some(l => l.name === nama && (l.theme || p.theme) === tema && [undefined, "map", "image"].includes(p.type)));
-    assert.ok(ada, tema + ": " + nama);
-  }
-  assert.strictEqual(W.filter(w => !w.kab).length, 38); assert.strictEqual(W.filter(w => w.kab).length, 514); assert.strictEqual(new Set(W.map(w => w.label)).size, 552);
-  W.forEach(w => assert.ok(w.lat > -11.1 && w.lat < 6.1 && w.lon > 94.9 && w.lon < 141.1, w.label));
-  const kab = ["Bandung", "Kota Bandung", "Kota Adm. Jakarta Pusat", "Adm. Kep. Seribu", "Kep. Siau Tagulandang Biaro", "Kotabaru", "Toli-Toli"];
-  assert.deepStrictEqual(["Bandung", "Kota Bandung", "Kota Jakarta Pusat", "Kepulauan Seribu", "Kepulauan Siau Tagulandang Biaro", "Kota Baru", "Tolitoli", "Cimahi", ""].map(x => G.cariNama(kab, x)), kab.concat([null, null]));
-  assert.deepStrictEqual(["DKI Jakarta", "DI Yogyakarta", "Papua Barat"].map(x => G.cariNama(["", "Daerah Khusus Ibukota Jakarta", "Daerah Istimewa Yogyakarta", "Papua", "Papua Barat Daya", "Papua Barat"], x)), ["Daerah Khusus Ibukota Jakarta", "Daerah Istimewa Yogyakarta", "Papua Barat"]);
+test("beranda: tiap pilihan peta punya gambar, dan tautannya menunjuk layer yang ada", () => {
+  const fs = require("fs"), path = require("path"), C = muatI18n().C, html = fs.readFileSync(path.join(__dirname, "../beranda.html"), "utf8");
+  const p = [...html.matchAll(/data-p="(\w+)"/g)].map(m => m[1]); assert.strictEqual(p.length, 4);
+  p.forEach(k => assert.ok(fs.existsSync(path.join(__dirname, "../assets/beranda/" + k + ".webp")), k));
+  assert.deepStrictEqual([...html.matchAll(/data-href="[^"]*data=([\w-]+)/g)].map(m => m[1]), Object.keys(C.beranda));
+  for (const [tema, nama] of Object.values(C.beranda)) assert.ok(C.geoportals.some(g => (g.items || []).some(l => l.name === nama && (l.theme || g.theme) === tema)), nama);
 });
 test("Jabodetabekpunjur: warna gradasi kembali ke kelas indeks yang benar menurut nilai maks tiap layer", () => {
   const p = muatI18n().C.geoportals.find(x => x.id === "bnpb-jbtbpj"), N = ["R", "S", "T"]; assert.strictEqual(p.items.length, 12);

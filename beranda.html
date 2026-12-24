@@ -9,12 +9,12 @@
 <title>maGIS</title>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<link rel="stylesheet" href="css/tokens.css?v=0.5.22">
-<link rel="stylesheet" href="css/home.css?v=0.5.22">
+<link rel="stylesheet" href="css/tokens.css?v=0.5.23">
+<link rel="stylesheet" href="css/home.css?v=0.5.23">
 </head>
 <body>
 <header class="hero">
-  <img id="h-peta" src="assets/beranda/hutan.webp?v=0.5.22" width="2400" height="1189" alt="Peta kawasan hutan di Indonesia" fetchpriority="high">
+  <img id="h-peta" src="assets/beranda/hutan.webp?v=0.5.23" width="2400" height="1189" alt="Peta kawasan hutan di Indonesia" fetchpriority="high">
   <div class="top">
     <p class="brand"><img src="assets/mark.svg" width="38" height="38" alt=""><span translate="no">ma<b>GIS</b></span></p>
     <div class="lang" role="group" aria-label="Bahasa" translate="no"><button type="button" data-lang="id" lang="id" aria-label="Bahasa Indonesia">ID</button><button type="button" data-lang="en" lang="en" aria-label="English">EN</button></div>
@@ -23,14 +23,14 @@
     <div class="h-kiri">
       <h1>Jelajahi Indonesia dengan data</h1>
       <p>Data spasial dari sumber terbuka, langsung di peramban. Tanpa akun dan tanpa pemasangan.</p>
-      <a class="cta" id="h-buka" href="index.html?tugas=tanya&amp;data=hutan#-2.50000/118.00000/5/osm">Buka peta ini</a>
+      <a class="cta" id="h-buka" href="index.html?tugas=layer&amp;data=hutan#-2.50000/118.00000/5/osm">Buka peta ini</a>
     </div>
     <div class="h-kanan">
       <h2 id="h-ganti">Ganti data di peta</h2>
       <div class="pilih" role="group" aria-labelledby="h-ganti">
-        <button type="button" data-p="hutan" data-alt="Peta kawasan hutan di Indonesia" data-href="index.html?tugas=tanya&amp;data=hutan#-2.50000/118.00000/5/osm" aria-pressed="true">Kawasan hutan</button>
-        <button type="button" data-p="longsor" data-alt="Peta bahaya longsor di Indonesia" data-href="index.html?tugas=tanya&amp;data=longsor#-2.50000/118.00000/5/osm" aria-pressed="false">Bahaya longsor</button>
-        <button type="button" data-p="banjir" data-alt="Peta risiko banjir di Indonesia" data-href="index.html?tugas=tanya&amp;data=risiko-banjir#-2.50000/118.00000/5/osm" aria-pressed="false">Risiko banjir</button>
+        <button type="button" data-p="hutan" data-alt="Peta kawasan hutan di Indonesia" data-href="index.html?tugas=layer&amp;data=hutan#-2.50000/118.00000/5/osm" aria-pressed="true">Kawasan hutan</button>
+        <button type="button" data-p="longsor" data-alt="Peta bahaya longsor di Indonesia" data-href="index.html?tugas=layer&amp;data=longsor#-2.50000/118.00000/5/osm" aria-pressed="false">Bahaya longsor</button>
+        <button type="button" data-p="banjir" data-alt="Peta risiko banjir di Indonesia" data-href="index.html?tugas=layer&amp;data=banjir#-2.50000/118.00000/5/osm" aria-pressed="false">Risiko banjir</button>
         <button type="button" data-p="relief" data-alt="Peta relief darat dan dasar laut Indonesia" data-href="index.html#-2.50000/118.00000/5/topo" aria-pressed="false">Relief dan laut</button>
       </div>
       <div class="leg" data-l="hutan"><ul><li><i style="background:#ad3fff"></i>Konservasi</li><li><i style="background:#02ad00"></i>Lindung</li><li><i style="background:#ffff00"></i>Produksi tetap</li><li><i style="background:#8af200"></i>Produksi terbatas</li><li><i style="background:#ff5eff"></i>Produksi konversi</li><li><i style="background:#ffffff"></i>Luar kawasan</li></ul><p>Kementerian Kehutanan. Relief: Mapzen, USGS, NOAA.</p></div>
@@ -42,29 +42,6 @@
 </header>
 
 <main>
-<section class="cek" aria-labelledby="cek-h">
-  <h2 id="cek-h">Cek satu wilayah</h2>
-  <form id="tanya" class="tanya" action="index.html" novalidate>
-    <div class="kalimat">
-      <span class="frasa"><label for="t-data">Saya ingin tahu</label>
-        <select id="t-data" name="data">
-          <option value="longsor" selected>bahaya longsor</option>
-          <option value="banjir">bahaya banjir</option>
-          <option value="gempa">bahaya gempa</option>
-          <option value="kering">bahaya kekeringan</option>
-          <option value="karhutla">bahaya karhutla</option>
-          <option value="risiko-banjir">risiko banjir</option>
-          <option value="risiko-longsor">risiko longsor</option>
-          <option value="hutan">kawasan hutan</option>
-          <option value="lahan">penutupan lahan</option>
-        </select></span>
-      <span class="frasa"><label for="t-wil">di</label>
-        <span class="wil"><input id="t-wil" type="text" placeholder="kabupaten atau kota" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="t-list" aria-describedby="t-st" autocomplete="off" autocapitalize="words" spellcheck="false" translate="no"><ul id="t-list" role="listbox" aria-label="Pilihan wilayah" translate="no" hidden></ul></span></span>
-      <button type="submit" class="cta">Tampilkan di peta</button>
-    </div>
-    <p id="t-st" class="t-st" role="status"></p>
-  </form>
-</section>
 <div class="wrap">
   <h2>Mulai dari tugas</h2>
   <ul class="cards">
@@ -101,9 +78,8 @@
   <p><a class="cta" href="index.html#-2.50000/118.00000/5/osm">Buka peta</a></p>
 </div>
 </main>
-<script src="js/en.js?v=0.5.22"></script>
-<script src="js/i18n.js?v=0.5.22"></script>
-<script src="js/wilayah.js?v=0.5.22"></script>
-<script src="js/home.js?v=0.5.22"></script>
+<script src="js/en.js?v=0.5.23"></script>
+<script src="js/i18n.js?v=0.5.23"></script>
+<script src="js/home.js?v=0.5.23"></script>
 </body>
 </html>

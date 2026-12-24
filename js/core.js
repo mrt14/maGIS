@@ -380,15 +380,10 @@
     lokasi: function () { A.showTab("sekitar"); A.geoportal.activate("hutan", "Kawasan hutan"); $("#sk-locate").click(); },
     bahaya: function () { $("#home-bahaya").click(); }, luas: function () { $("#home-luas").click(); },
     gambar: function () { A.showTab("gambar"); A.toast("Pilih alat gambar di kiri atas peta.", 5000); },
-    // Kalimat di beranda: nyalakan layer, tampilkan batas wilayah, lalu hitung luas per kelasnya.
-    tanya: async function (q) {
-      var d = Object.prototype.hasOwnProperty.call(C.tanya, q.get("data")) ? C.tanya[q.get("data")] : null, prov = q.get("prov"), kab = q.get("kab");
-      if (!d) return;
-      var k = A.geoportal.activate(d[0], d[1]);
-      if (!prov) { A.showTab("geodata"); return; } // tombol "Buka peta ini" di beranda: layernya saja, seluruh Indonesia
-      A.showTab("cari");
-      try { if (await A.bukaWilayah(prov, kab) && k) A.geoportal.hitung(k); }
-      catch (e) { A.toast("Batas wilayah gagal dimuat, jadi luasnya belum bisa dihitung. Layer tetap tampil. Coba lagi lewat Pilih wilayah.", 9000); }
+    // Tombol "Buka peta ini" di beranda: menyalakan layer yang sedang tampil di sana.
+    layer: function (q) {
+      var d = Object.prototype.hasOwnProperty.call(C.beranda, q.get("data")) ? C.beranda[q.get("data")] : null;
+      if (d) { A.geoportal.activate(d[0], d[1]); A.showTab("geodata"); }
     }
   };
   function runTask() {
@@ -471,7 +466,7 @@
     var reset = { kab: "Pilih provinsi dahulu", kec: "Pilih kabupaten atau kota dahulu", desa: "Pilih kecamatan dahulu" };
     var nextPh = { kab: "Pilih kabupaten atau kota", kec: "Pilih kecamatan", desa: "Pilih desa atau kelurahan" };
     var setSt = function (t, err) { st.textContent = t; st.className = "meta" + (err ? " error" : ""); };
-    var awal = regNames("prov", C.wilayah.prov, "1=1", REG_FIELD.prov).then(function (l) { fillSel(sel.prov, l, "Pilih provinsi"); setSt("Pilih wilayah untuk menampilkan batasnya. Sumber: SIGI Kementerian PU (data BIG), tidak resmi untuk penetapan batas."); })
+    regNames("prov", C.wilayah.prov, "1=1", REG_FIELD.prov).then(function (l) { fillSel(sel.prov, l, "Pilih provinsi"); setSt("Pilih wilayah untuk menampilkan batasnya. Sumber: SIGI Kementerian PU (data BIG), tidak resmi untuk penetapan batas."); })
       .catch(function (e) { sel.prov.innerHTML = "<option value=''>Gagal dimuat</option>"; setSt("Gagal dimuat: " + e.message + ". Pencarian tempat tetap bisa dipakai.", true); });
     var LVL = { prov: "provinsi", kab: "kabupaten/kota", kec: "kecamatan", desa: "desa/kelurahan" }, btnA = $("#reg-analyze");
     var setRegion = function (r) { A.region = r; btnA.disabled = !r; $("#reg-luas").disabled = !r; if (A.geoportal && A.geoportal.areasChanged) A.geoportal.areasChanged(r ? "region" : null); };
@@ -488,9 +483,7 @@
       A.toast("Batas " + r.name + " masuk GeoTools. Pilih sebagai Data A atau B di Olah data.");
     });
     order.forEach(function (lvl, i) {
-      sel[lvl].addEventListener("change", function () { pilih(lvl, i); });
-    });
-    async function pilih(lvl, i) {
+      sel[lvl].addEventListener("change", async function () {
         var my = ++regSeq; setRegion(null);
         for (var j = i + 1; j < order.length; j++) { var k = order[j]; sel[k].innerHTML = "<option value=''>" + esc(reset[k]) + "</option>"; sel[k].disabled = true; }
         var v = { prov: sel.prov.value, kab: sel.kab.value, kec: sel.kec.value, desa: sel.desa.value };
@@ -518,22 +511,8 @@
             else setSt(label + ": batas gagal dimuat (" + e.message + ") dan tidak ditemukan di OpenStreetMap.", true);
           } catch (e2) { if (!e2.stale) setSt("Gagal menampilkan " + label + ": " + e.message, true); }
         }
-    }
-    // Dari beranda: pilih provinsi (dan kabupaten/kota) menurut nama, tanpa memuat batas provinsinya dulu. true bila batasnya tampil.
-    A.bukaWilayah = async function (prov, kab) {
-      await awal; var my = ++regSeq;
-      var p = G.cariNama(Array.prototype.map.call(sel.prov.options, function (o) { return o.value; }), prov); if (!p) throw new Error("provinsi tidak ditemukan");
-      sel.prov.value = p;
-      if (!kab) { await pilih("prov", 0); }
-      else {
-        var w = regWhere("prov", { prov: p }), l = await regNames("kab|" + w, C.wilayah.kab, w, REG_FIELD.kab), k = G.cariNama(l, kab);
-        if (my !== regSeq) return false; // pemakai sudah memilih wilayah lain
-        if (!k) throw new Error("kabupaten atau kota tidak ditemukan");
-        fillSel(sel.kab, l, nextPh.kab); sel.kab.value = k; await pilih("kab", 1);
-      }
-      if (!A.region) throw new Error("batas tidak dimuat");
-      return true;
-    };
+      });
+    });
   }
 
   /* ---------- sitasi (F-24) ---------- */
