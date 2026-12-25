@@ -377,6 +377,15 @@ App.config.katalog = {
       ["Jembatan gantung menurut tahun bangun, 2015-2026 (titik)", "Jembatan gantung", "Bina Marga · menurut tahun bangun, 2015-2026 · titik"],
       ["Lereng jalan nasional yang diinventarisasi, 2018-2026", "Lereng jalan nasional", "Bina Marga · yang diinventarisasi, 2018-2026"]
     ]],
+    ["Listrik", [
+      ["Pembangkit listrik, 2018 (titik)", "Pembangkit listrik", "2018 · titik"],
+      ["Jaringan kabel listrik, 2021 (OpenStreetMap)", "Jaringan kabel listrik", "OpenStreetMap · 2021"]
+    ]],
+    ["Kereta api, bandara, dan pelabuhan", [
+      ["Jalur kereta api, 2021 (OpenStreetMap)", "Jalur kereta api", "OpenStreetMap · 2021"],
+      ["Bandara dan landasan terbang, 2022 (titik)", "Bandara dan landasan terbang", "2022 · titik"],
+      ["Pelabuhan laut utama (World Port Index, titik)", "Pelabuhan laut utama", "World Port Index · titik"]
+    ]],
     ["Tata ruang nasional", [
       ["RTRWN: rencana pola ruang nasional (data ATR/BPN)", "Rencana pola ruang nasional (RTRWN)", "data ATR/BPN"],
       ["Kawasan andalan (RTRWN)", "Kawasan andalan (RTRWN)", ""]

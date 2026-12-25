@@ -238,10 +238,10 @@
   // Pilihan untuk js/fitur.js. kelas: [nilai, warna, label]; tanpa kelas, satu warna (l.color).
   function fiturOf(l, url) {
     var w = {}; if (l.kelas) l.kelas.nilai.forEach(function (v) { w[v[0]] = v[1]; });
-    return { url: url, berkas: l.berkas, where: l.where, toleransi: l.toleransi, fields: l.fields, color: function (a) { return l.kelas ? w[a[l.kelas.field]] || "#8a9994" : l.color; } };
+    return { url: url, berkas: l.berkas, where: l.where, toleransi: l.toleransi, besar: l.besar, fields: l.fields, color: function (a) { return l.kelas ? w[a[l.kelas.field]] || "#8a9994" : l.color; } };
   }
-  async function pointFitur(it, lat, lon) {
-    var r = await A.fitur.at(it.fitur, lat, lon); if (!r.length) return { status: "none", text: "Tidak ada objek di titik ini." };
+  async function pointFitur(it, lat, lon, klik) {
+    var r = await A.fitur.at(it.fitur, lat, lon, klik ? A.map.getZoom() : null); if (!r.length) return { status: "none", text: "Tidak ada objek di titik ini." };
     return { status: "ok", records: r.slice(0, 3).map(function (a) { return { head: null, rows: G.kolomAttrs(a, it.kolom).map(function (x) { return [x[0], x[2] === true ? A.t(x[1]) : x[1]]; }) }; }), more: Math.max(0, r.length - 3), dekat: false, note: "" };
   }
   async function pointRaster(it, lat, lon) {
@@ -309,7 +309,7 @@
     if (l.ramp) return "<div class='gl-legend'><div class='gl-ramp' style='background:linear-gradient(to right," + l.ramp.join(",") + ")'></div><div class='gl-ticks'>" + l.ticks.map(function (t) { return "<span>" + esc(G.fmtNum(t, t % 1 ? (t * 10 % 1 ? 2 : 1) : 0)) + "</span>"; }).join("") + "</div><p class='meta'>" + esc(l.unit) + "</p></div>";
     if (l.keys && l.step && p.type !== "raster") return "<div class='gl-legend'>" + l.keys.map(function (k) { return "<div class='gl-sym'><span class='gl-nosym' style='background:" + esc(k[0]) + "'></span><span>" + esc(k[1]) + "</span></div>"; }).join("") + "</div>";
     if (p.type === "raster") return "<div class='gl-legend'>" + l.keys.map(function (k) { return "<div class='gl-sym'><span class='gl-nosym' style='background:" + esc(k[0]) + "'></span><span>" + esc(k[1]) + "</span></div>"; }).join("") + "<p class='meta'>" + esc(l.legend) + "</p></div>";
-    if (p.type === "fitur") return "<div class='gl-legend'>" + (l.kelas ? l.kelas.nilai : [[0, l.color, l.legend]]).map(function (v) { return "<div class='gl-sym'><span class='gl-nosym' style='background:" + esc(v[1]) + "'></span><span>" + esc(v[2]) + "</span></div>"; }).join("") + "<p class='meta'>" + (l.berkas ? "Rekap, kelas, dan warna dari maGIS." : "Kelas dari pemilik data, warna dari maGIS.") + "</p></div>";
+    if (p.type === "fitur") return "<div class='gl-legend'>" + (l.kelas ? l.kelas.nilai : [[0, l.color, l.legend]]).map(function (v) { return "<div class='gl-sym'><span class='gl-nosym' style='background:" + esc(v[1]) + (l.titik ? ";border-radius:50%" : "") + "'></span><span>" + esc(v[2]) + "</span></div>"; }).join("") + "<p class='meta'>" + (l.berkas ? "Rekap, kelas, dan warna dari maGIS." : "Kelas dari pemilik data, warna dari maGIS.") + "</p></div>";
     if (p.type === "view" || p.type === "vektor") return "<div class='gl-legend'>" + l.keys.map(function (k) { return "<div class='gl-sym'><span class='gl-nosym' style='background:" + esc(k[0]) + "'></span><span>" + esc(k[1]) + "</span></div>"; }).join("") + "</div>";
     if (p.type === "xyz") return "<div class='gl-legend'><div class='gl-sym'><span class='gl-nosym' style='background:" + esc(l.color) + "'></span><span>" + esc(l.legend) + "</span></div></div>";
     if (p.type === "map" && !l.maks) return "<div class='gl-legend'></div>";
@@ -330,7 +330,7 @@
     row.className = "gl-row";
     row.innerHTML = "<label title='" + esc(l.name) + "'><input type='checkbox' aria-describedby='gl-in-" + k + " gl-st-" + k + "' " + (items[k] && items[k].on ? "checked" : "") + "> " + esc(x.label) + "</label><span class='meta gl-info' id='gl-in-" + k + "' title='" + esc(x.from) + "'>" + esc(x.info) + "</span><span class='meta' id='gl-st-" + k + "'></span>";
     var cb = row.querySelector("input");
-    var url = l.berkas ? new URL(l.berkas, location.href).href : l.index ? new URL(l.index, location.href).href : p.type === "gibs" ? C.gibs : p.type === "wms" ? p.url.replace("{m}", l.path.split("_")[0]) : p.type === "xyz" || p.type === "vektor" || p.type === "raster" ? l.url : (l.base || p.base) + "/" + l.path + (p.type === "fitur" ? "/FeatureServer/" + l.layers[0] : p.type === "map" || p.type === "view" ? "/MapServer" : "/ImageServer");
+    var url = l.berkas ? new URL(l.berkas, location.href).href : l.index ? new URL(l.index, location.href).href : p.type === "gibs" ? C.gibs : p.type === "wms" ? p.url.replace("{m}", l.path.split("_")[0]) : p.type === "xyz" || p.type === "vektor" || p.type === "raster" ? l.url : (l.base || p.base) + "/" + l.path + (p.type === "fitur" ? "/" + (p.server || "FeatureServer") + "/" + l.layers[0] : p.type === "map" || p.type === "view" ? "/MapServer" : "/ImageServer");
     var nama = {}; // token pilihan -> nama satwa, terisi setelah daftar dari server terbaca
     // Legenda tampil di Layer aktif, di samping petanya, bukan di daftar ini.
     var fillLegend = function (box) { box.innerHTML = legendHTML(p, l, nama[chosen[k]]); if (p.type === "map" && !l.maks && !l.pilih) fillServerLegend(box.firstChild, url, l.name, l.legend || l.layers, l.kelas); };
@@ -906,7 +906,7 @@
     var it = items[key];
     if (!it || !it.on) return Promise.reject(new Error("layer sudah dimatikan"));
     if (it.kind === "vektor") return pointVektor(it, lat, lon);
-    if (it.kind === "fitur") return pointFitur(it, lat, lon);
+    if (it.kind === "fitur") return pointFitur(it, lat, lon, klik);
     if (it.kind === "raster") return pointRaster(it, lat, lon);
     if (it.kind === "wms") return pointWms(it, lat, lon);
     return it.kind === "image" ? pointImage(it.url.replace(/\/+$/, ""), lat, lon, it) : pointMap(it, lat, lon, klik);

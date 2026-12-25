@@ -5,7 +5,7 @@ App.DEM_CITE = { publisher: "Mapzen; U.S. Geological Survey; National Oceanic an
 // GEM-15 v1.1 (eksperimental, pracetak doi:10.31223/X55N75): dipakai profil garis dan statistik area. Atribusi wajib: "This dataset is produced by Google".
 App.GEM_CITE = { publisher: "Google Research", title: "GEM-15 v1.1: Near-Global Surface and Terrain Elevation Models (15 m). This dataset is produced by Google. CC BY 4.0", url: "https://doi.org/10.31223/X55N75" };
 App.config = {
-  version: "0.5.39",
+  version: "0.5.40",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -218,6 +218,10 @@ App.config = {
     ["danau", "waduk", "situ", "lake", "hydrolakes"],
     ["ekoregion air tawar", "ikan air tawar", "feow", "freshwater"],
     ["lanskap", "landscape", "koridor", "wwf"],
+    ["listrik", "pembangkit", "pltu", "plta", "pltp", "power plant", "sutet", "transmisi"],
+    ["kereta", "rel kereta", "railway", "krl", "mrt", "lrt"],
+    ["bandara", "bandar udara", "airport", "lapangan terbang", "landasan"],
+    ["pelabuhan", "seaport", "dermaga"],
     ["konflik satwa", "konflik gajah", "konflik harimau"],
     ["perburuan", "patroli", "jerat", "poaching"],
     ["klaim lahan", "sengketa lahan", "tenurial", "penguasaan tanah", "hutan adat", "perhutanan sosial"],
@@ -817,7 +821,16 @@ App.config = {
         { theme: "air", name: "Danau dan waduk (HydroLAKES)", path: "Global/Hydrology", layers: [0], where: { 0: "Country='Indonesia'" }, publisher: "HydroLAKES, Messager dkk. (2016), lewat WWF SIGHT",
           kelas: { field: "Lake_type", id: 0, nilai: [["1", "#3b82c4", "Danau"], ["2", "#0f5c4d", "Waduk"]] },
           kolom: [["lake_name", "Nama"], ["lake_type", "Jenis", { "1": "Danau", "2": "Waduk" }], ["lake_area", "Luas", "km2"], ["depth_avg", "Kedalaman rata-rata", "m"], ["vol_total", "Volume", "juta m3"], ["vol_src", "Asal angka volume", { "1": "Laporan atau literatur", "2": "Laporan atau literatur", "3": "Perkiraan model" }], ["elevation", "Ketinggian", "m"], ["wshd_area", "Luas daerah tangkapan air", "km2"]],
-          note: "Batas danau dari citra sekitar tahun 2000, jadi waduk baru seperti Jatigede belum ada. Hanya 17 yang tercatat sebagai waduk; sebagian waduk kecil mungkin tertulis danau. Kebanyakan danau tidak bernama. Lisensi CC BY 4.0." }
+          note: "Batas danau dari citra sekitar tahun 2000, jadi waduk baru seperti Jatigede belum ada. Hanya 17 yang tercatat sebagai waduk; sebagian waduk kecil mungkin tertulis danau. Kebanyakan danau tidak bernama. Lisensi CC BY 4.0." },
+        // Listrik dan transportasi (25 Des 2026).
+        { theme: "prasarana", name: "Jalur kereta api, 2021 (OpenStreetMap)", path: "Global/Global_Railways", layers: [0], where: { 0: "railway IN ('rail','light_rail','subway','monorail','construction','disused','abandoned')" }, publisher: "Kontributor OpenStreetMap, lewat WWF SIGHT", credit: "WWF SIGHT", cakupan: [[-11, 95], [6, 119]],
+          kelas: { field: "railway", id: 0, bentuk: "garis", nilai: [["rail", "#16221f", "Kereta api"], ["light_rail", "#3b82c4", "LRT"], ["subway", "#8f1d3f", "MRT"], ["monorail", "#7a4a8c", "Monorel"], ["construction", "#d98e12", "Dalam pembangunan"], ["disused", "#8a9994", "Tidak dipakai"], ["abandoned", "#c2ccc8", "Terbengkalai"]] },
+          kolom: [["name", "Nama jalur"], ["railway", "Jenis", { "rail": "Kereta api", "light_rail": "LRT", "subway": "MRT", "monorail": "Monorel", "construction": "Dalam pembangunan", "disused": "Tidak dipakai", "abandoned": "Terbengkalai" }], ["operator", "Operator"]],
+          note: "Peta urun-daya OpenStreetMap yang disalin WWF pada 2021, jadi jalur yang dibuka sesudahnya, seperti kereta cepat Jakarta-Bandung dan LRT Jabodebek, belum ada atau tertulis masih dibangun. Banyak jalur tidak bernama. Lisensi menurut WWF CC BY-NC 4.0; data asal ODbL." },
+        { theme: "prasarana", name: "Jaringan kabel listrik, 2021 (OpenStreetMap)", path: "Global/Global_Powerlines", layers: [0], publisher: "Kontributor OpenStreetMap, lewat WWF SIGHT", credit: "WWF SIGHT", cakupan: [[-11, 95], [6, 141]],
+          kelas: { id: 0, bentuk: "garis", nilai: [["", "#d98e12", "Kabel listrik"]] },
+          kolom: [["length_km_powerlines", "Panjang potongan", "km"], ["voltage", "Tegangan"]],
+          note: "Peta urun-daya OpenStreetMap yang disalin WWF pada 2021, jadi kabel baru belum ada dan tempat kosong belum tentu tanpa listrik. Tegangan di Indonesia tidak terisi. Bukan data PLN; jangan dipakai untuk jarak aman atau pekerjaan galian. Lisensi menurut WWF CC BY-NC 4.0; data asal ODbL." }
       ] },
     // WWF di ArcGIS Online (25 Des 2026), FeatureServer tanpa gambar peta, digambar js/fitur.js. Diambil langsung dari server, tidak disalin ke repo.
     // Sengaja tidak dipasang: konflik satwa (nama, telepon, korban), patroli dan jerat (nama petugas, jalur), titik orangutan (lokasi persis), bidang lahan (nama pengklaim).
@@ -856,6 +869,28 @@ App.config = {
           kelas: { field: "MHT_TXT", nilai: [["tropical and subtropical floodplain rivers and wetland complexes", "#3b82c4", "Sungai dataran banjir dan lahan basah"], ["tropical and subtropical coastal rivers", "#4f9d69", "Sungai pesisir"], ["tropical and subtropical upland rivers", "#d98e12", "Sungai dataran tinggi"], ["montane freshwaters", "#7a4a8c", "Perairan tawar pegunungan"], ["oceanic islands", "#e9cf8f", "Pulau samudra"]] },
           kolom: [["ecoregion", "Nama ekoregion"], ["mht_txt", "Tipe habitat"], ["eco_id", "Kode FEOW"]],
           note: "Pembagian sungai dan danau menurut kelompok ikan air tawar. Skala global. Hak cipta WWF dan TNC: hanya untuk pemakaian non-komersial, pendidikan, atau ilmiah, dan datanya tidak boleh diubah. Garis di layar disederhanakan sekitar 500 m." }
+      ] },
+    // Bandara dan pelabuhan: MapServer WWF SIGHT yang digambar js/fitur.js, karena servernya mencampur warna titik yang bertumpuk.
+    { id: "wwf-titik", theme: "prasarana", agency: "WWF", name: "WWF SIGHT: bandara dan pelabuhan", short: "WWF", type: "fitur", server: "MapServer", publisher: "World Wildlife Fund (WWF), WWF SIGHT",
+      base: "https://wwf-sight-maps.org/arcgis/rest/services",
+      items: [
+        { name: "Bandara dan landasan terbang, 2022 (titik)", path: "Global/Airports", layers: [0], where: "iso_country='ID' AND type IN ('large_airport','medium_airport','small_airport')", titik: true, fields: ["name", "type", "municipality", "iata_code", "scheduled_service", "elevation_ft"], publisher: "Daftar bandara dunia, lewat WWF SIGHT",
+          kelas: { field: "type", nilai: [["large_airport", "#8f1d3f", "Bandara besar"], ["medium_airport", "#d98e12", "Bandara menengah"], ["small_airport", "#5b8f7f", "Bandara kecil atau landasan"]] },
+          kolom: [["name", "Nama"], ["type", "Ukuran", { "large_airport": "Bandara besar", "medium_airport": "Bandara menengah", "small_airport": "Bandara kecil atau landasan" }], ["municipality", "Kota"], ["iata_code", "Kode IATA"], ["scheduled_service", "Penerbangan berjadwal", { "yes": "Ada", "no": "Tidak ada" }], ["elevation_ft", "Ketinggian", "kaki"]],
+          note: "Ukuran bandara menurut daftar internasional, bukan kelas bandara Kementerian Perhubungan. Penerbangan berjadwal menurut keadaan 2022. WWF menulis sumbernya OpenFlights dengan ketentuan ODbL dan tanpa perubahan data. Bukan untuk navigasi." },
+        { name: "Pelabuhan laut utama (World Port Index, titik)", path: "Global/Ports", layers: [0], where: "COUNTRY='ID'", titik: true, fields: ["PORT_NAME", "HARBORSIZE", "HARBORTYPE"], publisher: "World Port Index, National Geospatial-Intelligence Agency (NGA), lewat WWF SIGHT",
+          kelas: { field: "HARBORSIZE", nilai: [["L", "#8f1d3f", "Besar"], ["M", "#d98e12", "Menengah"], ["S", "#3b82c4", "Kecil"], ["V", "#9cc3ea", "Sangat kecil"]] },
+          kolom: [["port_name", "Nama pelabuhan"], ["harborsize", "Ukuran", { "L": "Besar", "M": "Menengah", "S": "Kecil", "V": "Sangat kecil" }], ["harbortype", "Jenis", { "CN": "Pesisir alami", "CB": "Pesisir dengan pemecah gelombang", "CT": "Pesisir dengan pintu pasang", "RN": "Sungai alami", "RB": "Sungai dengan dermaga kolam", "RT": "Sungai dengan pintu pasang", "LC": "Danau atau kanal", "OR": "Tempat labuh terbuka", "TH": "Tempat berlindung dari topan" }]],
+          note: "Hanya 123 pelabuhan yang tercatat di World Port Index, jadi sebagian besar pelabuhan rakyat dan penyeberangan tidak ada. Letaknya bisa meleset beberapa ratus meter. Tahun data tidak disebut. NGA tidak mendukung atau mengesahkan peta ini. Bukan untuk navigasi." }
+      ] },
+    // Pembangkit listrik dunia (WRI), FeatureServer titik. Kolom pemilik sengaja tidak diminta.
+    { id: "wri-listrik", theme: "prasarana", agency: "World Resources Institute", name: "WRI: pembangkit listrik", short: "WRI", type: "fitur", publisher: "World Resources Institute (WRI), Global Power Plant Database 1.1 (2018)", credit: "WRI, Global Power Plant Database",
+      base: "https://services.arcgis.com/AgwDJMQH12AGieWa/arcgis/rest/services",
+      items: [
+        { name: "Pembangkit listrik, 2018 (titik)", path: "global_power_plant_database_June_2018", layers: [1], where: "country='IDN'", titik: true, fields: ["name", "capacity_mw", "fuel1"], besar: "capacity_mw",
+          kelas: { field: "fuel1", nilai: [["Coal", "#4a5250", "Batubara"], ["Gas", "#d98e12", "Gas"], ["Oil", "#7a4a8c", "Minyak"], ["Hydro", "#3b82c4", "Tenaga air"], ["Geothermal", "#8f1d3f", "Panas bumi"]] },
+          kolom: [["name", "Nama pembangkit"], ["fuel1", "Sumber energi", { "Coal": "Batubara", "Gas": "Gas", "Oil": "Minyak", "Hydro": "Tenaga air", "Geothermal": "Panas bumi" }], ["capacity_mw", "Kapasitas", "MW"]],
+          note: "Makin besar lingkarannya, makin besar kapasitasnya. Hanya 158 pembangkit dan datanya terbit 2018, jadi pembangkit baru, surya, dan angin tidak ada. Kapasitas beberapa pembangkit bisa berisi angka gabungan satu kompleks, seperti Paiton. Letak titik adalah perkiraan. Bukan data PLN atau ESDM." }
       ] }
   ],
 

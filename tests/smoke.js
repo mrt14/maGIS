@@ -403,6 +403,11 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
     ok(/outFields=zonasi,Luas_ha&/.test(url) && /f=json/.test(url), "layer fitur: hanya kolom yang ditampilkan yang diminta");
     const dua = await tanya(-1.5, 113.5), lubang = await tanya(-0.5, 114.5); ok(dua.records.length === 2 && dua.records[0].rows[0][1] === "Zona Inti" && lubang.status === "none", "layer fitur: area kecil lebih dulu, lubang poligon kosong");
     ok(!(await p.locator("#ov-layer2 option").allInnerTexts()).some(t => /Katingan/.test(t)), "layer fitur tidak ditawarkan untuk hitung luas");
+    { // titik: warna, jangkauan klik 10 piksel, dan yang terdekat lebih dulu
+      await p.route(/global_power_plant_database/, r => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ features: [{ attributes: { name: "Uji A", capacity_mw: 5000, fuel1: "Coal" }, geometry: { x: 113, y: -1 } }, { attributes: { name: "Uji B", capacity_mw: 10, fuel1: "Hydro" }, geometry: { x: 113.1, y: -1 } }] }) }));
+      const T = await p.evaluate(async () => { const l = App.config.geoportals.find(g => g.id === "wri-listrik").items[0], o = { url: "https://services.arcgis.com/x/global_power_plant_database/FeatureServer/1", fields: l.fields, besar: "capacity_mw", color: () => "#f00" }, n = async (a, b, z) => (await App.fitur.at(o, a, b, z)).map(x => x.name).join(); return [await n(-1, 113.09, 7), await n(-1, 114, 7), await n(-1, 113, null), await n(-1, 113.05, null)]; });
+      ok(T.join("|") === "Uji B,Uji A||Uji A|", "layer titik: terdekat lebih dulu dan jangkauan klik terbatas (" + T.join("|") + ")"); await p.unroute(/global_power_plant_database/);
+    }
     await tik(); await p.evaluate(v => App.map.setView(v[0], v[1], { animate: false }), semula); await p.unroute(/New_Katingan_Corridor_04012018\/FeatureServer/, jawab);
   }
   {
@@ -643,7 +648,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok(await p.locator("#gpt-list input[type=checkbox]").count() === 20 && /Cekungan air tanah[\s\S]*Sungai ordo 1/.test(await p.locator("#gpt-list").innerText()), "tema Air: 20 layer dari ESDM, Satu Peta, PU, DKI, DIY, dan WWF");
   await p.selectOption("#gpt-preset", "prasarana");
   await bukaSemua();
-  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 24, "tema Prasarana dan tata ruang: 24 layer");
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 29, "tema Prasarana dan tata ruang: 29 layer");
   ok(!/pegawai|swadaya|stunting|miskin|vehicle/i.test(await p.locator("#gpt-list").innerText()), "tidak ada layanan data pribadi atau internal di preset PU");
   await p.locator('#gpt-list label[title*="RTRWN: rencana pola ruang"]').locator("input").check();
   await p.waitForTimeout(500);

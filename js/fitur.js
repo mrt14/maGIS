@@ -1,4 +1,4 @@
-/* maGIS — layer poligon dari ArcGIS FeatureServer, digambar di peramban. Dipakai data WWF di ArcGIS Online, yang tidak menyediakan gambar peta.
+/* maGIS — layer poligon atau titik dari ArcGIS FeatureServer, digambar di peramban. Dipakai data WWF di ArcGIS Online, yang tidak menyediakan gambar peta.
  * Satu permintaan per layer; hanya kolom yang ditampilkan yang diminta. Data tidak disimpan di repo.
  * berkas: rekap statik di data/ dengan bentuk jawaban yang sama, untuk data yang aslinya tidak boleh dibuka di peta publik.
  * f=json, bukan f=geojson: server itu mengubah lubang poligon menjadi area penuh bila garisnya disederhanakan. Lubang digambar dengan aturan evenodd. */
@@ -14,7 +14,11 @@
       if (j.error) throw new Error("server menolak: " + (j.error.message || j.error.code));
       if (!Array.isArray(j.features) || j.exceededTransferLimit) throw new Error("respons server tidak lengkap");
       // Koordinat piksel dunia pada zoom 0, supaya tiap ubin cukup mengalikan dan menggeser. Area besar digambar lebih dulu, jadi yang kecil tetap terlihat.
-      return j.features.filter(function (f) { return f.geometry && f.geometry.rings; }).map(function (f) {
+      return j.features.filter(function (f) { return f.geometry && (f.geometry.rings || isFinite(f.geometry.x)); }).map(function (f) {
+        if (!f.geometry.rings) { // titik: jari-jari dalam piksel layar mengikuti akar nilai kolom o.besar
+          var t = L.CRS.EPSG3857.latLngToPoint(L.latLng(f.geometry.y, f.geometry.x), 0), n = o.besar ? Math.max(0, +f.attributes[o.besar] || 0) : 0;
+          return { a: f.attributes, rings: [{ q: [], b: [t.x, t.y, t.x, t.y] }], titik: t, r: o.besar ? Math.min(12, 3.5 + Math.sqrt(n) / 8) : 5, luas: n };
+        }
         var luas = 0, rings = f.geometry.rings.map(function (r) {
           var b = [Infinity, Infinity, -Infinity, -Infinity], s = 0, q = r.map(function (c) { var p = L.CRS.EPSG3857.latLngToPoint(L.latLng(c[1], c[0]), 0); b = [Math.min(b[0], p.x), Math.min(b[1], p.y), Math.max(b[2], p.x), Math.max(b[3], p.y)]; return [p.x, p.y]; });
           for (var i = 1; i < q.length; i++) s += q[i - 1][0] * q[i][1] - q[i][0] * q[i - 1][1];
@@ -38,6 +42,10 @@
     var cx = cv.getContext("2d"), k = Math.pow(2, c.z), x0 = c.x * 256, y0 = c.y * 256, tepi = 2 / k, b = [x0 / k - tepi, y0 / k - tepi, (x0 + 256) / k + tepi, (y0 + 256) / k + tepi], ada = false;
     cx.lineWidth = 0.8; cx.strokeStyle = TINTA; cx.lineJoin = "round";
     fs.forEach(function (f) {
+      if (f.titik) {
+        var px = f.titik.x * k - x0, py = f.titik.y * k - y0, m = f.r + 1; if (px < -m || py < -m || px > 256 + m || py > 256 + m) return;
+        cx.beginPath(); cx.arc(px, py, f.r, 0, 2 * Math.PI); cx.fillStyle = o.color(f.a); cx.fill(); cx.save(); cx.strokeStyle = "#fff"; cx.lineWidth = 1; cx.stroke(); cx.restore(); ada = true; return;
+      }
       var rs = f.rings.filter(function (r) { return r.b[0] < b[2] && r.b[2] > b[0] && r.b[1] < b[3] && r.b[3] > b[1]; }); if (!rs.length) return;
       cx.beginPath();
       rs.forEach(function (r) { r.q.forEach(function (p, i) { cx[i ? "lineTo" : "moveTo"](p[0] * k - x0, p[1] * k - y0); }); cx.closePath(); });
@@ -54,10 +62,12 @@
   });
   A.fitur = {
     layer: function (o, opt) { return new FLayer(Object.assign({ fitur: o, noWrap: true }, opt)); },
-    // Atribut semua poligon di satu titik, yang terkecil lebih dulu.
-    at: async function (o, lat, lon) {
+    // Atribut semua poligon di satu titik, yang terkecil lebih dulu. Untuk layer titik: yang terdekat lebih dulu, dalam 10 piksel layar bila zoom diberikan.
+    at: async function (o, lat, lon, zoom) {
       var p = L.CRS.EPSG3857.latLngToPoint(L.latLng(lat, lon), 0);
-      return (await muat(o)).filter(function (f) { return dalam(f, p.x, p.y); }).map(function (f) { return f.a; }).reverse();
+      var fs = await muat(o), jauh = function (f) { return Math.hypot(f.titik.x - p.x, f.titik.y - p.y); };
+      if (fs.length && fs[0].titik) return fs.filter(function (f) { return jauh(f) <= (zoom == null ? 0.0005 : Math.max(10, f.r) / Math.pow(2, zoom)); }).sort(function (a, b) { return jauh(a) - jauh(b); }).map(function (f) { return f.a; });
+      return fs.filter(function (f) { return dalam(f, p.x, p.y); }).map(function (f) { return f.a; }).reverse();
     },
     bounds: async function (o) {
       var b = L.latLngBounds([]); (await muat(o)).forEach(function (f) { f.rings.forEach(function (r) { [[r.b[0], r.b[1]], [r.b[2], r.b[3]]].forEach(function (p) { b.extend(L.CRS.EPSG3857.pointToLatLng(L.point(p), 0)); }); }); });
