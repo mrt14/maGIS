@@ -83,8 +83,8 @@
       "<label class='field-label' for='bd-kelas'>Kelas yang dibandingkan</label><select id='bd-kelas'>" + o.kelas.map(function (k) { return "<option value='" + esc(k) + "'" + (k === kelasPilih ? " selected" : "") + ">" + esc(A.geoportal.kelasTeks(k)) + "</option>"; }).join("") + "</select><div id='bd-tabel'></div>" +
       (kecil ? "<p class='meta'>* Area ini hanya beberapa ratus piksel. Pakai sebagai gambaran kasar saja.</p>" : "") +
       (kosong.length ? "<p class='meta error'><span>Terlalu kecil untuk dihitung:</span> " + esc(kosong.map(function (a) { return a.nama; }).join(", ")) + "</p>" : "") +
-      A.geoportal.rawanHtml(rawan()) +
-      "<p class='meta'>Tak terkelaskan paling besar " + pct(ragu) + " di satu area. Selisih antar area yang lebih kecil dari itu belum tentu nyata.</p>" +
+      A.geoportal.rawanHtml(rawan()) + A.geoportal.tepiHtml(x.tepi) +
+      "<p class='meta'>Tak terkelaskan paling besar " + pct(ragu) + " di satu area. Selisih antar area di bawah " + pct(ragu + x.tepi) + " belum tentu nyata.</p>" +
       "<p class='meta'>Resolusi sekitar " + G.fmtNum(x.res, x.res < 10 ? 1 : 0) + " m per piksel." + (x.terpisah ? " Areanya berjauhan, jadi tiap area dibaca sendiri dan resolusinya berbeda." : "") + (o.d.tumpang ? " Area pilihan bisa saling tumpang, jadi jangan dijumlahkan." : "") + "</p>" +
       "<p class='meta'>Perkiraan dari gambar server, bukan data vektor. Informatif dan tidak resmi; bukan dasar keputusan hukum, perizinan, atau batas tanah.</p>" +
       "<div class='row'><button id='bd-riset' type='button' class='small btn-primary'>Simpan ke Riset</button><button id='bd-csv' type='button' class='small'>Unduh CSV</button></div>";
@@ -98,7 +98,7 @@
       kol: [["Area", ""], ["Luas area", "ha"]].concat(kl.map(function (k) { return [k, "%", 1]; }), sisa.length ? [["Kelas lain", "%", 1]] : []),
       isi: l.map(function (a) { return [a.nama, a.total / 1e4].concat(kl.map(function (k) { return 100 * bagian(a, k); }), sisa.length ? [100 * sisa.reduce(function (s, k) { return s + bagian(a, k); }, 0)] : []); }),
       utama: l.slice(0, 3).map(function (a) { return [100 * bagian(a, kelasPilih), "% " + a.nama, 1]; }),
-      ket: [["Kelas yang dibandingkan", kelasPilih], ["Area", String(l.length)], ["Tak terkelaskan paling besar", pct(raguMaks())], ["Resolusi", G.fmtNum(x.res, x.res < 10 ? 1 : 0) + " m"]],
+      ket: [["Kelas yang dibandingkan", kelasPilih], ["Area", String(l.length)], ["Tak terkelaskan paling besar", pct(raguMaks())], ["Piksel tepi dibagikan", A.geoportal.tepiTeks(x.tepi)], ["Resolusi", G.fmtNum(x.res, x.res < 10 ? 1 : 0) + " m"]],
       bbox: window.turf.bbox(fc).slice(0, 4), rawan: rawan(), catatan: "" }, x.bahan);
   }
   function csv() {

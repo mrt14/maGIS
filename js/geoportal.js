@@ -594,6 +594,8 @@
   // Peringatan kelas dipakai Hitung luas, Tabel silang, dan CSV keduanya. Kelas gabungan ("A / B") diterjemahkan per bagian.
   function kelasHtml(n) { return n.split(" / ").map(function (s) { return "<span>" + esc(s) + "</span>"; }).join(" / "); }
   function kelasTeks(n) { return n.split(" / ").map(function (s) { return A.t(s); }).join(" / "); }
+  function tepiTeks(v) { return v < 0.001 ? "<" + G.fmtNum(0.1, 1) + "%" : G.fmtNum(100 * v, 1) + "%"; }
+  function tepiHtml(v) { return v > 0 ? "<p class='meta'>Piksel tepi: " + tepiTeks(v) + " luas dibagikan ke kelas dengan warna terdekat.</p>" : ""; }
   function rawanHtml(v) {
     var ul = function (j, l) { return l.length ? "<p class='meta'>" + j + "</p><ul class='meta kelas-rawan'>" + l.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>" : ""; };
     return ul("Kelas ini digabung karena warnanya sama di gambar server:", v.gabung.map(kelasHtml)) + ul("Warna kelas ini hampir sama, jadi bisa tertukar:", v.mirip.map(function (m) { return kelasHtml(m[0]) + " <span>dan</span> " + kelasHtml(m[1]); }));
@@ -764,7 +766,7 @@
     try { b = await baca(k); } catch (e) { k = ovKisi(fc); kurang = true; b = await baca(k); }
     return { w: k.w, h: k.h, baris: G.mercRowAreas(k.y0, k.ne.y, k.h, k.px), kurang: kurang, l: b.map(function (x, i) {
       var t = it[i], warna = {}, img = t.kind === "image"; x.rows.forEach(function (r) { if (r[2]) warna[r[0]] = r[2]; });
-      return { key: keys[i], nama: t.label || t.name, url: t.url, periode: periode(keys[i]), cite: t.cite, akhir: x.res.akhir, kelas: x.res.nama, gabung: t.skala ? [] : x.res.gabung, mirip: t.skala ? [] : x.res.mirip || [], warna: warna, bahan: bahan(x, t, fc),
+      return { key: keys[i], nama: t.label || t.name, url: t.url, periode: periode(keys[i]), cite: t.cite, akhir: x.res.akhir, tepi: t.skala ? 0 : (x.res.tepi || 0) / x.res.total, kelas: x.res.nama, gabung: t.skala ? [] : x.res.gabung, mirip: t.skala ? [] : x.res.mirip || [], warna: warna, bahan: bahan(x, t, fc),
         tahun: (/^\d{4}/.exec(periode(keys[i]) || "") || [""])[0] || G.yearOf(t.name), skala: G.scaleOf(t.name) || (img ? (t.classes ? "10 m" : "100 m") : "") };
     }) };
   }
@@ -774,7 +776,7 @@
     var baca = t.kind === "image" ? bacaCitra : bacaPeta, P = L.CRS.EPSG3857, semua = { type: "FeatureCollection", features: daftar.reduce(function (s, a) { return s.concat(a.fc.features); }, []) };
     var kotak = function (fc) { var b = turf.bbox(fc), p = P.project(L.latLng(b[1], b[0])), q = P.project(L.latLng(b[3], b[2])); return { x0: p.x, y0: p.y, x1: q.x, y1: q.y, m2: (q.x - p.x) * (q.y - p.y) }; };
     var kb = daftar.map(function (a) { return kotak(a.fc); }), u = kotak(semua), k = ovKisi(semua, 2 * OV_MAX), kurang = false, area = [], res = { gabung: [], mirip: [] }, leg = {}, b, terpisah = k.px > 30 && kb.reduce(function (s, x) { return s + x.m2; }, 0) < 0.2 * u.m2;
-    var catat = function (b) { b.rows.forEach(function (r) { if (r[2]) leg[r[0]] = r[2]; }); if (!t.skala) ["gabung", "mirip"].forEach(function (n) { (b.res[n] || []).forEach(function (v) { if (!res[n].some(function (w) { return String(w) === String(v); })) res[n].push(v); }); }); };
+    var tepi = 0, luas = 0, catat = function (b) { tepi += b.res.tepi || 0; luas += b.res.total; b.rows.forEach(function (r) { if (r[2]) leg[r[0]] = r[2]; }); if (!t.skala) ["gabung", "mirip"].forEach(function (n) { (b.res[n] || []).forEach(function (v) { if (!res[n].some(function (w) { return String(w) === String(v); })) res[n].push(v); }); }); };
     daftar.forEach(function (a) { area.push({ nama: a.nama, total: 0, n: 0, m: {}, res: 0 }); });
     var satu = function (b, k, i) { // jendela area di gambar, dibulatkan ke piksel supaya kisinya tetap sama
       var q = kb[i], a = area[i], x = Math.max(0, Math.floor((q.x0 - k.sw.x) / k.px)), y = Math.max(0, Math.floor((k.ne.y - q.y1) / k.px)), j = { x: x, y: y, w: Math.min(k.w, Math.ceil((q.x1 - k.sw.x) / k.px)) - x, h: Math.min(k.h, Math.ceil((k.ne.y - q.y0) / k.px)) - y };
@@ -797,12 +799,12 @@
       for (var i = 0; i < daftar.length; i++) { var ki = ovKisi(daftar[i].fc), bi = await baca(t, daftar[i].fc, ki); catat(bi); satu(bi, ki, i); }
     } else {
       try { if (k.px > 30) b = await ubin(); else { b = await baca(t, semua, k); await semuaArea(b, k); } }
-      catch (e) { area.forEach(function (a) { a.total = a.n = 0; a.m = {}; }); k = ovKisi(semua); kurang = true; b = await baca(t, semua, k); await semuaArea(b, k); }
+      catch (e) { area.forEach(function (a) { a.total = a.n = 0; a.m = {}; }); tepi = luas = 0; k = ovKisi(semua); kurang = true; b = await baca(t, semua, k); await semuaArea(b, k); }
     }
     area.forEach(function (a) { a.res = a.n ? Math.sqrt(a.total / a.n) : 0; });
     var img = t.kind === "image", isi = area.filter(function (a) { return a.n; }), bh = { fc: semua, kredit: t.cite.publisher, legNote: "", leg: Object.keys(leg).map(function (n) { return [leg[n], n]; }), lapis: async function () { var c = b, kc = k; if (!c) { kc = ovKisi(semua); c = await baca(t, semua, kc); } return { cv: c.cv, x0: kc.sw.x, y1: kc.ne.y, px: kc.px }; } };
     if (!isi.length) throw new Error("semua area terlalu kecil untuk resolusi gambar");
-    return { area: area, gabung: res.gabung, mirip: res.mirip, terpisah: terpisah, kurang: kurang, res: Math.max.apply(null, isi.map(function (a) { return a.res; })), nama: t.label || t.name, url: t.url, cite: t.cite, bahan: bh,
+    return { area: area, tepi: t.skala || !luas ? 0 : tepi / luas, gabung: res.gabung, mirip: res.mirip, terpisah: terpisah, kurang: kurang, res: Math.max.apply(null, isi.map(function (a) { return a.res; })), nama: t.label || t.name, url: t.url, cite: t.cite, bahan: bh,
       tahun: (/^\d{4}/.exec(periode(key) || "") || [""])[0] || G.yearOf(t.name), skala: G.scaleOf(t.name) || (img ? (t.classes ? "10 m" : "100 m") : "") };
   }
   function periode(k) { var t = items[k]; return (t && t.ref && t.ref[2]) || null; }
@@ -850,7 +852,7 @@
       ovLast = { region: r, it: it, periode: it.ref && it.ref[2], layer: it.name, url: it.url, rows: rows, total: res.total, geo: geo, mpx: mpx, date: new Date(), bahan: bahan(b, it, r.fc), rawan: G.kelasRawan(it.skala ? {} : res, rows.map(function (x) { return x[0]; })) };
       box.innerHTML = judulHasil() + "<table class='ov-table'><thead><tr><th>Kelas</th><th>Luas (ha)</th><th>%</th></tr></thead><tbody>" +
         rows.map(function (x) { return "<tr><td>" + (x[2] ? "<span class='ov-sw' style='background:" + x[2] + "'></span>" : "") + kelasHtml(x[0]) + "</td><td>" + ha(x[1]) + "</td><td>" + pct(x[1]) + "</td></tr>"; }).join("") +
-        "</tbody></table>" + rawanHtml(ovLast.rawan) + "<p class='meta'>" + esc(it.name) + " di dalam " + esc(r.desc) + ". Luas batas " + ha(res.total) + " ha dari piksel, " + ha(geo) +
+        "</tbody></table>" + rawanHtml(ovLast.rawan) + tepiHtml(it.skala ? 0 : res.tepi / res.total) + "<p class='meta'>" + esc(it.name) + " di dalam " + esc(r.desc) + ". Luas batas " + ha(res.total) + " ha dari piksel, " + ha(geo) +
         " ha geodesik. Resolusi sekitar " + G.fmtNum(mpx, mpx < 10 ? 1 : 0) + " m per piksel. Perkiraan dari warna gambar server, bukan data vektor; ketelitian dibatasi skala data sumber." + (it.skala ? " Warna gradasi diubah ke nilai indeks, lalu dikelompokkan dengan batas 1/3 dan 2/3." : "") + " Informatif dan tidak resmi; bukan dasar keputusan hukum, perizinan, atau batas tanah.</p>" +
         OV_AKSI;
       $("#ov-csv").addEventListener("click", ovCsv); $("#ov-riset").addEventListener("click", ovRiset);
@@ -1042,7 +1044,7 @@
     count: function () { return Object.keys(items).filter(function (k) { return items[k].on; }).length; },
     _ovRun: ovRun,
     silang: { pilihan: function () { return terhitung().map(function (k) { return { id: k, label: namaPilihan(k) }; }); }, baca: bacaDua, nyala: nyala, periode: periode },
-    bacaArea: bacaArea, kelasHtml: kelasHtml, kelasTeks: kelasTeks, rawanHtml: rawanHtml, rawanCsv: rawanCsv,
+    bacaArea: bacaArea, tepiHtml: tepiHtml, tepiTeks: tepiTeks, kelasHtml: kelasHtml, kelasTeks: kelasTeks, rawanHtml: rawanHtml, rawanCsv: rawanCsv,
     activeCites: function () { return Object.keys(items).filter(function (k) { return items[k].on; }).map(function (k) { return G.cite(items[k].cite, new Date()); }); },
     init: function () {
       A.layers.provide(entries);

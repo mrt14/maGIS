@@ -119,8 +119,8 @@ test("tumpang susun: hitung kelas, gabung warna sama, transparan dan tak terkela
   const r = G.tallyPixels(img, mask, 4, 2, pal, [1, 1]);
   assert.strictEqual(r.total, 7);
   assert.strictEqual(r.none, 1);
-  assert.strictEqual(r.other, 2, "HPT pudar di tepi dan garis hitam tak terkelaskan");
-  assert.deepStrictEqual(r.classes.map(c => [c.label, c.m2]), [["HPT", 2], ["APL / APL2", 2]]);
+  assert.strictEqual(r.other, 1, "garis hitam tetap tak terkelaskan"); assert.strictEqual(r.tepi, 1, "HPT pudar di tepi dibagikan");
+  assert.deepStrictEqual(r.classes.map(c => [c.label, c.m2]), [["HPT", 3], ["APL / APL2", 2]]);
 });
 
 test("tumpang susun: kelas berpola (sawah) dihitung utuh, celah di luar pola tetap tanpa simbol", () => {
@@ -697,4 +697,12 @@ test("luas dan jarak di elipsoid WGS84, dicocokkan dengan GeographicLib", () => 
   const k = (x, s) => [[x, 0], [x + s, 0], [x + s, s], [x, s], [x, 0]], A1 = G.luas({ type: "Polygon", coordinates: [k(110, 0.2)] }), A2 = G.luas({ type: "Polygon", coordinates: [k(110.05, 0.1)] });
   assert.ok(Math.abs(G.luas({ type: "Feature", geometry: { type: "Polygon", coordinates: [k(110, 0.2), k(110.05, 0.1).reverse()] } }) - (A1 - A2)) < 1);
   assert.strictEqual(G.luas(null), 0); assert.strictEqual(G.luas({ type: "Point", coordinates: [1, 1] }), 0); assert.strictEqual(G.jarak({ lat: 1, lon: 1 }, { lat: 1, lon: 1 }), 0);
+});
+
+test("piksel tepi campuran dibagi ke kelas terdekat, luasnya mendekati sebenarnya", () => {
+  // Cakram merah di atas putih, tepinya dihaluskan seperti gambar server.
+  const n = 60, R0 = 20.3, img = [], mask = []; let benar = 0;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let c = 0; for (let i = 0; i < 25; i++) if (Math.hypot(x + (i % 5 + .5) / 5 - 30, y + (Math.floor(i / 5) + .5) / 5 - 30) < R0) c++; c /= 25; benar += c; img.push(200 * c + 255 * (1 - c), 255 * (1 - c), 60 * c + 255 * (1 - c), 255); mask.push(0, 0, 0, 255); }
+  const r = G.tallyPixels(img, mask, n, n, [{ label: "M", rgb: [200, 0, 60] }, { label: "P", rgb: [255, 255, 255] }], new Array(n).fill(1)), m = r.classes.find(c => c.label === "M").m2;
+  assert.ok(Math.abs(m / benar - 1) < 0.01, m + " " + benar); assert.strictEqual(r.other, 0); assert.ok(r.tepi > 80);
 });

@@ -538,8 +538,23 @@
       for (var z0 = 0; z0 < isi.length; z0 += 2) lab[isi[z0]] = isi[z0 + 1];
       ant = sisa;
     }
+    // Piksel tepi berwarna campuran dua kelas di sekitarnya (sampai 2 piksel): diberi kelas yang warnanya lebih dekat. Bila dibuang, kelas yang terpecah kecil-kecil
+    // menjadi terlalu kecil (Riau 2024: hutan 5% di bawah angka Kemenhut, 1,4% setelah dibagikan). Warna yang bukan campuran, seperti garis, tetap sisa.
+    var tepi = new Uint8Array(w * h), bagi = [], near = [];
+    for (var o = 0; o < w * h; o++) {
+      if (lab[o] !== OTHER || mask[4 * o + 3] < 128) continue;
+      var ox = o % w, oy = (o - ox) / w, best = 30 * 30, pick = -1; near.length = 0;
+      for (var ny = Math.max(0, oy - 2); ny <= Math.min(h - 1, oy + 2); ny++) for (var nx = Math.max(0, ox - 2); nx <= Math.min(w - 1, ox + 2); nx++) { var nl = lab[ny * w + nx]; if (nl >= 0 && near.indexOf(nl) < 0) near.push(nl); }
+      for (var n1 = 0; n1 < near.length; n1++) for (var n2 = n1 + 1; n2 < near.length; n2++) {
+        var A1 = cls[near[n1]].rgb, B1 = cls[near[n2]].rgb, r0 = img[4 * o] - A1[0], g0 = img[4 * o + 1] - A1[1], b0 = img[4 * o + 2] - A1[2], r1 = B1[0] - A1[0], g1 = B1[1] - A1[1], b1 = B1[2] - A1[2];
+        var T = Math.max(0, Math.min(1, (r0 * r1 + g0 * g1 + b0 * b1) / (r1 * r1 + g1 * g1 + b1 * b1))), D = Math.pow(r0 - T * r1, 2) + Math.pow(g0 - T * g1, 2) + Math.pow(b0 - T * b1, 2);
+        if (D < best) { best = D; pick = T < 0.5 ? near[n1] : near[n2]; }
+      }
+      if (pick >= 0) bagi.push(o, pick);
+    }
+    for (var bi2 = 0; bi2 < bagi.length; bi2 += 2) { lab[bagi[bi2]] = bagi[bi2 + 1]; tepi[bagi[bi2]] = 1; }
     // akhir: kelas tiap piksel (urutan nama), -1 tanpa simbol, -2 tak terkelaskan, -9 di luar area. Dipakai tabel silang.
-    var akhir = new Int16Array(w * h).fill(-9), res = { akhir: akhir, nama: cls.map(function (c) { return c.labels.join(" / "); }), gabung: cls.filter(function (c) { return c.labels.length > 1; }).map(function (c) { return c.labels.join(" / "); }), total: 0, none: 0, other: 0, n: 0, filled: 0 }, cnt = new Int16Array(cls.length);
+    var akhir = new Int16Array(w * h).fill(-9), res = { akhir: akhir, nama: cls.map(function (c) { return c.labels.join(" / "); }), gabung: cls.filter(function (c) { return c.labels.length > 1; }).map(function (c) { return c.labels.join(" / "); }), total: 0, none: 0, other: 0, tepi: 0, n: 0, filled: 0 }, cnt = new Int16Array(cls.length);
     for (var y = 0; y < h; y++) {
       var a = rowArea[y];
       for (var x = 0; x < w; x++) {
@@ -556,6 +571,7 @@
           if (bn >= 4) { L0 = bc; res.filled += a; } else { akhir[p0] = -1; res.none += a; continue; }
         }
         akhir[p0] = L0; if (L0 === OTHER) { res.other += a; continue; }
+        if (tepi[p0]) res.tepi += a;
         cls[L0].m2 += a; cls[L0].n++;
       }
     }

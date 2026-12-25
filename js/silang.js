@@ -69,7 +69,7 @@
           besar.map(function (r) { return "<tr><td>" + sw(o.a, r.nama) + kelas(r.nama) + "</td><td>" + ha(r.m2) + "</td><td>" + pct(r.m2 / g.m2) + "</td></tr>"; }).join("") +
           (sisa.length ? "<tr><td>Kelas lain di bawah 0,5%</td><td>" + ha(s) + "</td><td>" + pct(s / g.m2) + "</td></tr>" : "") + "</tbody></table></details>";
       }).join("") +
-      A.geoportal.rawanHtml(gabungRawan(rawan(o.a, "a"), rawan(o.b, "b"))) +
+      A.geoportal.rawanHtml(gabungRawan(rawan(o.a, "a"), rawan(o.b, "b"))) + A.geoportal.tepiHtml(Math.max(o.a.tepi, o.b.tepi)) +
       "<p class='meta'>Tak terkelaskan " + pct(ragu) + " (tepi antarkelas atau garis). Resolusi sekitar " + G.fmtNum(o.res, o.res < 10 ? 1 : 0) + " m per piksel" + (o.kurang ? ", lebih kasar dari biasanya karena server menolak gambar besar" : "") + ". Luas batas " + ha(x.total) + " ha dari piksel, " + ha(o.geo) + " ha geodesik.</p>" +
       "<p class='meta'>Perkiraan dari gambar server, bukan data vektor. Kelas yang hanya digambar garis tepinya tidak ikut terhitung. Skala kedua data bisa berbeda, jadi irisan tipis di sepanjang batas belum tentu ada di lapangan. Informatif dan tidak resmi; bukan dasar keputusan hukum, perizinan, atau batas tanah.</p>" +
       "<div class='row'><button id='ts-riset' type='button' class='small btn-primary'>Simpan ke Riset</button><button id='ts-csv' type='button' class='small'>Unduh CSV</button></div>";
@@ -92,7 +92,7 @@
       sumber: { publisher: o.a.cite.publisher === o.b.cite.publisher ? o.a.cite.publisher : o.a.cite.publisher + "; " + o.b.cite.publisher, title: o.a.cite.title + "; " + o.b.cite.title, url: o.a.cite.url },
       kol: [["Kelompok", ""], ["Kelas", ""], ["Luas", "ha"], ["Bagian kelompok", "%", 1]], isi: isi,
       utama: kel.slice(0, 3).map(function (g) { return [100 * g.m2 / x.total, "% " + g.nama, 1]; }),
-      ket: [ket(o.a), ket(o.b), ["Tak terkelaskan", pct(x.ragu / x.total)], ["Resolusi", G.fmtNum(o.res, o.res < 10 ? 1 : 0) + " m"]], bbox: window.turf.bbox(o.area.fc).slice(0, 4), rawan: gabungRawan(rawan(o.a, "a"), rawan(o.b, "b")), catatan: "" },
+      ket: [ket(o.a), ket(o.b), ["Tak terkelaskan", pct(x.ragu / x.total)], ["Piksel tepi dibagikan", A.geoportal.tepiTeks(Math.max(o.a.tepi, o.b.tepi))], ["Resolusi", G.fmtNum(o.res, o.res < 10 ? 1 : 0) + " m"]], bbox: window.turf.bbox(o.area.fc).slice(0, 4), rawan: gabungRawan(rawan(o.a, "a"), rawan(o.b, "b")), catatan: "" },
     Object.assign({}, o.a.bahan, { legNote: o.a.nama }));
   }
   function csv() {
