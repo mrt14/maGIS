@@ -597,7 +597,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   const ereqs = []; p.on("request", r => { if (/geoportal\.esdm\.go\.id.*\/export\?/.test(r.url())) ereqs.push(r.url()); });
   await p.selectOption("#gpt-preset", "geologi");
   await bukaSemua();
-  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 24, "tema Geologi dan energi: 24 layer");
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 23, "tema Geologi dan energi: 23 layer");
   await p.selectOption("#gpt-preset", "bencana");
   await bukaSemua();
   await p.locator('#gpt-list label[title*="Patahan aktif, skala besar"]').locator("input").check();
@@ -612,7 +612,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok(await p.locator("#gpt-list input[type=checkbox]").count() === 18 && /Cekungan air tanah[\s\S]*Sungai ordo 1/.test(await p.locator("#gpt-list").innerText()), "tema Air: 18 layer dari ESDM, Satu Peta, PU, DKI, dan DIY");
   await p.selectOption("#gpt-preset", "prasarana");
   await bukaSemua();
-  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 24, "tema Prasarana dan tata ruang: 24 layer");
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 23, "tema Prasarana dan tata ruang: 23 layer");
   ok(!/pegawai|swadaya|stunting|miskin|vehicle/i.test(await p.locator("#gpt-list").innerText()), "tidak ada layanan data pribadi atau internal di preset PU");
   await p.locator('#gpt-list label[title*="RTRWN: rencana pola ruang"]').locator("input").check();
   await p.waitForTimeout(500);

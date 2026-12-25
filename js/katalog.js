@@ -254,7 +254,6 @@ App.config.katalog = {
       ["Sumber daya mineral non logam (titik)", "Mineral non logam", "sumber daya · titik"]
     ]],
     ["Minyak dan gas", [
-      ["Wilayah kerja migas, konvensional dan non konvensional", "Wilayah kerja migas", "konvensional dan non konvensional"],
       ["Wilayah kerja migas konvensional menurut tahap, 2026", "Wilayah kerja migas konvensional", "Data Migas · menurut tahap, 2026"],
       ["Wilayah kerja migas nonkonvensional, 2026 (8 wilayah)", "Wilayah kerja migas nonkonvensional", "Data Migas · 2026 · 8 wilayah"],
       ["Wilayah kerja migas yang ditawarkan, 2026 tahap I (13 wilayah)", "Wilayah kerja migas yang ditawarkan, tahap I", "Data Migas · 2026 · 13 wilayah"],
@@ -336,7 +335,6 @@ App.config.katalog = {
   prasarana: [
     ["Jalan", [
       ["Jalan nasional (segmen survei Bina Marga)", "Jalan nasional", "segmen survei Bina Marga"],
-      ["Jalan tol beroperasi (2019)", "Jalan tol", "2019 · beroperasi"],
       ["Ruas jalan nasional, SK 2022 (Bina Marga)", "Ruas jalan nasional", "Bina Marga · SK 2022"],
       ["Kondisi permukaan jalan nasional, PCI 2026 (mulai zoom 9)", "Kondisi permukaan jalan nasional", "Bina Marga · PCI 2026 · mulai zoom 9"],
       ["Jalan daerah (cakupan terbatas, 10 provinsi)", "Jalan daerah", "Bina Marga · cakupan terbatas, 10 provinsi"],

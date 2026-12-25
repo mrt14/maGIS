@@ -5,7 +5,7 @@ App.DEM_CITE = { publisher: "Mapzen; U.S. Geological Survey; National Oceanic an
 // GEM-15 v1.1 (eksperimental, pracetak doi:10.31223/X55N75): dipakai profil garis dan statistik area. Atribusi wajib: "This dataset is produced by Google".
 App.GEM_CITE = { publisher: "Google Research", title: "GEM-15 v1.1: Near-Global Surface and Terrain Elevation Models (15 m). This dataset is produced by Google. CC BY 4.0", url: "https://doi.org/10.31223/X55N75" };
 App.config = {
-  version: "0.5.31",
+  version: "0.5.32",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -530,7 +530,6 @@ App.config = {
       note: "IGT dari Kebijakan Satu Peta. Cakupan dan tahun data tidak lengkap; area kosong tidak berarti tanpa izin atau tanpa hak. Bukan dasar perizinan, jual beli, atau batas tanah.",
       items: [
         { theme: "geologi", name: "Wilayah izin usaha pertambangan (WIUP)", path: "PERIZINAN_DAN_PERTANAHAN", layers: [4] },
-        { theme: "geologi", name: "Wilayah kerja migas, konvensional dan non konvensional", path: "PERIZINAN_DAN_PERTANAHAN", layers: [6, 7] },
         { theme: "hutan", name: "Perhutanan sosial di Jawa (IPHPS)", path: "PERIZINAN_DAN_PERTANAHAN", layers: [9] },
         { name: "Izin lokasi sawit (sebagian kabupaten)", path: "PERIZINAN_DAN_PERTANAHAN", layers: [28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49], legend: [28] },
         { name: "Izin usaha sawit (7 kabupaten di Papua)", path: "PERIZINAN_DAN_PERTANAHAN", layers: [51, 52, 53, 54, 55, 56, 57], legend: [51] },
@@ -641,7 +640,6 @@ App.config = {
       note: "Data prasarana dari SIGI PU. Beberapa lapisan berstatus 2019. RTRWN adalah data Ditjen Tata Ruang ATR/BPN yang diterbitkan ulang di server PU. Bukan dasar perizinan atau penetapan.",
       items: [
         { name: "Jalan nasional (segmen survei Bina Marga)", path: "sigi_postgis/ast_bm_jalan_kondisi" },
-        { name: "Jalan tol beroperasi (2019)", path: "IGT_2019/JALAN_TOL_2019" },
         { theme: "air", name: "Bendungan eksisting (2019)", path: "IGT_2019/BENDUNGAN_EKSISTING_2019" },
         { theme: "air", name: "Sungai ordo 1", path: "sigi_postgis/ast_sungai_ordo1" },
         { theme: "air", name: "Sungai ordo 2", path: "sigi_postgis/ast_sungai_ordo2" },
