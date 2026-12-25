@@ -85,3 +85,18 @@ ESDM lain yang ditelusuri (20 Des 2026): MAGMA Indonesia (magma.esdm.go.id), API
 ATR/BPN (20 Des 2026): gistaru.atrbpn.go.id (GISTARU, alamat REST yang beredar: /arcgis/rest/services) dan bhumi.atrbpn.go.id memutus sambungan TLS dari server uji di luar Indonesia, juga lewat layanan pengambil halaman. Kemungkinan blokir IP luar negeri (belum terbukti). Dibuka pemilik dari peramban di Indonesia: /arcgis/rest/services?f=json menjawab `{"currentVersion":10.91,"folders":[],"services":[]}`, jadi blokirnya memang menurut lokasi, tetapi tidak ada layanan yang terbuka untuk publik (layanan yang diamankan tidak didaftar untuk pengguna anonim). Tidak diintegrasikan. Endpoint internal aplikasi GISTARU/RDTR Interaktif sengaja tidak dipakai (tidak terdokumentasi, sama seperti alasan penghapusan satelit BMKG). Lapisan persil BHUMI sengaja tidak ditargetkan: bertentangan dengan penafian "bukan dasar batas tanah" dan larangan pencarian persil.
 
 Pembacaan titik (kartu "Isi layer di titik ini", v0.2.36, diuji ke server asli 23 Des 2026): koordinat yang dipilih dikirim ke server pemilik tiap layer geoportal aktif. ImageServer InaRISK dan sebagian besar MapServer mendukung `identify` dengan CORS. Kemenhut KWSHUTAN (kawasan hutan), PLSKWSHUTAN, PPKH 01/2026, deforestasi 2023-2024, rawan erosi, dan hotspot 2025 menolak `identify`; layanan itu dibaca dari warna gambar `/export` dan legenda, sehingga hasilnya perkiraan, bukan atribut data. Sejak v0.2.89 klik peta memakai jalur yang sama. 23 Des 2026 sore: server Satu Peta BIG menjawab 499 "Token Required" atau tidak menjawab karena portal izinnya tidak terjangkau, dan sigi.pu.go.id menjawab 403 dari lingkungan uji; kolom kedua sumber diperiksa dari metadata yang tersimpan.
+
+## Catatan data WWF Indonesia (25 Des 2026)
+
+Belum selesai:
+
+- [ ] Minta izin tertulis WWF Indonesia sebelum maGIS disebarkan lebih luas. Berlaku untuk empat layer langsung (ekosistem kerja, lanskap prioritas, koridor Katingan, blok metapopulasi orangutan) dan dua rekap di `data/`. Server tidak mencantumkan ketentuan.
+- Bila izin ditolak: hapus itemnya di `js/config.js` dan `js/katalog.js`, lalu berkas `data/konflik-satwa-kab.json` dan `data/patroli-tnbbs.json`. Salinan kedua berkas tetap ada di riwayat git, kecuali riwayatnya ikut dibersihkan.
+- [ ] Beri tahu WWF Indonesia bahwa sebagian layanannya terbuka untuk umum padahal memuat data pribadi dan lokasi rawan perburuan.
+
+Cara membaca:
+
+- Konflik satwa: 398 kejadian (163 gajah, 235 harimau) di 58 kabupaten/kota, 1998-2018, hanya Sumatera dan Nunukan. Dua kejadian tanpa kabupaten tidak masuk. Pesisir Barat digabung ke Lampung Barat. Jumlah catatan bukan tingkat kerawanan dan tidak boleh dipakai untuk peringkat; angka Riau yang tinggi mungkin karena pencatatannya lebih aktif (dugaan, belum diperiksa).
+- Patroli: satu angka untuk seluruh TN Bukit Barisan Selatan, Januari 2018 sampai Maret 2020, 151 temuan perburuan satwa. Bukan gambaran tekanan perburuan di Indonesia.
+- Klaim lahan: memakai layer yang sudah ada (PPTPKH, hutan adat, PIAPS, perhutanan sosial di Jawa). Isinya penguasaan tanah dan hutan adat menurut pemerintah, bukan sengketa yang sedang berjalan.
+- Orangutan: blok metapopulasi adalah kawasan luas, bukan titik temuan. Batang Toru masih tertulis Pongo abelii.
