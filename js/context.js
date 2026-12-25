@@ -59,7 +59,7 @@
     return recs.map(function (r) {
       var first = r.rows.slice(0, 5), rest = r.rows.slice(5);
       return (r.head ? "<p class='pt-head'>" + esc(r.head) + "</p>" : "") + (first.length ? table(first) : "") +
-        (rest.length ? "<details><summary class='meta'>" + rest.length + " kolom lain</summary>" + table(rest) + "</details>" : "") +
+        (rest.length ? "<details><summary class='meta'>" + rest.length + (res.lain ? " satwa lain" : " kolom lain") + "</summary>" + table(rest) + "</details>" : "") +
         (!r.head && !first.length ? "<p class='hint'>Ada objek di titik ini tanpa atribut yang bisa ditampilkan.</p>" : "");
     }).join("") + (res.more > 0 ? "<p class='meta'>" + res.more + " objek lain di titik ini tidak ditampilkan.</p>" : "") + (res.note ? "<p class='meta'>" + esc(res.note) + "</p>" : "");
   }

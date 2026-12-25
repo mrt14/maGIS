@@ -334,6 +334,14 @@
     }));
     return JSON.stringify([{ id: id, source: src, drawingInfo: { renderer: { type: "uniqueValue", field1: kelas.field, uniqueValueInfos: kelas.nilai.map(function (v) { return { value: v[0], label: v[2] || v[0], symbol: sym(v[1]) }; }) } } }]);
   };
+  // Layer berpilihan: satu nilai kolom berwarna penuh, atau (nilai kosong) semua area tembus pandang supaya tumpukannya terlihat.
+  G.dynPilih = function (p, nilai, label) {
+    var rgb = [1, 3, 5].map(function (i) { return parseInt(p.warna.substr(i, 2), 16); }), o = { id: p.id, source: { type: "mapLayer", mapLayerId: p.id } };
+    if (nilai) o.definitionExpression = G.wherePilih(p, nilai);
+    o.drawingInfo = { renderer: { type: "simple", label: label || "", symbol: { type: "esriSFS", style: "esriSFSSolid", color: rgb.concat(nilai ? 255 : 45), outline: { type: "esriSLS", style: "esriSLSNull", color: [0, 0, 0, 0], width: 0 } } } };
+    return JSON.stringify([o]);
+  };
+  G.wherePilih = function (p, nilai) { return p.field + "='" + String(nilai).replace(/'/g, "''") + "'"; };
   G.dominantColor = function (data) {
     var n = {}, amax = {}, best = null, bn = 0;
     for (var i = 0; i + 3 < data.length; i += 4) {
@@ -738,8 +746,10 @@
     for (var i = 0; i < s.length; i++) { var c = s.charCodeAt(i), e = p + (c >> 3) + 1; if ((c & 7) > max || e > n) return null; out.fill(c & 7, p, e); p = e; }
     return p === n ? out : null;
   };
-  // Layer di tautan peta: "/L=" lalu token dipisah koma, teratas dulu. Token: id, lalu ~periode, ~o80 (opasitas %), ~h (disembunyikan).
-  var LID = /^(g\.[\w-]{1,160}|p\.[\w-]{1,40}|s\.\d{1,3}|d|h)$/, LT = /^\d{4}(-\d\d)?$/;
+  // Layer di tautan peta: "/L=" lalu token dipisah koma, teratas dulu. Token: id, lalu ~periode atau ~s-nilai pilihan, ~o80 (opasitas %), ~h (disembunyikan).
+  var LID = /^(g\.[\w-]{1,160}|p\.[\w-]{1,40}|s\.\d{1,3}|d|h)$/, LT = /^(\d{4}(-\d\d)?|s-[a-z0-9-]{1,40})$/;
+  // Pilihan satu nilai kolom (nama satwa) sebagai token tautan dan proyek: "Harimau Sumatera" -> "s-harimau-sumatera".
+  G.tokenPilih = function (s) { return "s-" + String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40); };
   G.layersToHash = function (list) {
     var t = (list || []).filter(function (x) { return /^[gp]\./.test(x.id); }).map(function (x) { return x.id + (x.t ? "~" + x.t : "") + "~o" + Math.round(x.o * 100) + (x.h ? "~h" : ""); });
     return t.length ? "/L=" + t.join(",") : "";

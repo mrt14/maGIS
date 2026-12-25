@@ -765,6 +765,24 @@
       st.note = j.features.length + " hotspot: " + j.features.map(function (f) { return f.properties.name; }).join(" dan ") + ".";
       return g;
     },
+    ekoregion: async function (def, st) {
+      var j = await A.getJSON(def.url, { timeout: 30000 });
+      if (!j || !Array.isArray(j.features)) throw new Error("data ekoregion tidak berbentuk GeoJSON");
+      var tipe = function (f) { return def.keys[f.properties.tipe] || ["#888888", ""]; };
+      // Poligonnya menutup seluruh daratan, jadi klik diteruskan ke peta selama peta punya tugas lain (menggambar, Sekitar, membaca layer).
+      var g = L.geoJSON(j, { bubblingMouseEvents: true, attribution: "RESOLVE Ecoregions 2017, CC BY 4.0",
+        style: function (f) { return { color: "#16221f", weight: 0.6, fillColor: tipe(f)[0], fillOpacity: 0.55 }; },
+        onEachFeature: function (f, layer) {
+          layer.on("click", function (e) {
+            if (A.tools.isDrawing() || A.sekitarOpen() || A.geoportal.shownLayers().length) return;
+            L.DomEvent.stopPropagation(e);
+            var en = A.lang === "en", lp = $("#lp-panel"), kanan = window.innerWidth > 820 && lp && !lp.hidden ? lp.offsetWidth + 20 : 10;
+            L.popup({ autoPanPaddingTopLeft: [10, 10], autoPanPaddingBottomRight: [kanan, 10] }).setLatLng(e.latlng).setContent("<b translate='no'>" + esc(en ? f.properties.en : f.properties.id) + "</b><br>" + (en ? "" : "<span class='meta' translate='no'>" + esc(f.properties.en) + "</span><br>") + esc(tipe(f)[1]) + "<br><span class='meta'>RESOLVE 2017, skala global.</span>").openOn(A.map);
+          });
+        } });
+      st.note = j.features.length + " ekoregion di Indonesia dan sekitarnya.";
+      return g;
+    },
     kabel: async function (def, st) {
       var r = await Promise.all([A.getJSON(def.base + "cable-geo.json", { timeout: 30000 }), A.getJSON(def.base + "landing-point-geo.json", { timeout: 30000 })]);
       if (!r[0] || !Array.isArray(r[0].features) || !r[1] || !Array.isArray(r[1].features)) throw new Error("data kabel tidak berbentuk GeoJSON");
@@ -952,7 +970,7 @@
       var s = A.layerState[k], def = s.def, dem = def.kind === "dem", raster = dem || def.kind === "gibs" || def.kind === "rainviewer";
       return { id: "pantau-" + k, name: def.name, label: def.label, info: def.info, rank: raster ? 0 : 2, layer: raster ? null : s.layer, source: def.cite.publisher, status: s.status, error: s.error,
         bounds: dem ? async function () { return A.dem.bounds(def); } : null,
-        legend: function (box) { if (dem) A.dem.legend(def, box); else box.innerHTML = "<p class='meta'>" + esc(def.legend) + "</p>"; },
+        legend: function (box) { if (dem) A.dem.legend(def, box); else box.innerHTML = (def.keys ? "<div class='gl-legend'>" + def.keys.map(function (k) { return "<div class='gl-sym'><span class='gl-nosym' style='background:" + esc(k[0]) + "'></span><span>" + esc(k[1]) + "</span></div>"; }).join("") + "</div>" : "") + "<p class='meta'>" + esc(def.legend) + "</p>"; },
         off: function () { var cb = $("#lc-" + k); cb.checked = false; cb.dispatchEvent(new Event("change", { bubbles: true })); } };
     });
   }

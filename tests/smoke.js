@@ -275,7 +275,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   const bagianLegenda = t => p.locator("#lp-legends .lp-leg").filter({ has: p.locator(`.lp-title[title*="${t}"]`) });
   console.log("F-06/07/08/16 layer pantauan (tab Geodata)");
   await p.click("#t-geodata");
-  ok(await p.locator("#tab-geodata #layer-list .layer-item").count() === 12, "dua belas layer pantauan ada di tab Geodata");
+  ok(await p.locator("#tab-geodata #layer-list .layer-item").count() === 13, "tiga belas layer pantauan ada di tab Geodata");
   ok(await p.locator("#layer-list .layer-detail:visible").count() === 0, "kartu pantauan ringkas: rincian tersembunyi saat layer mati");
   ok(await p.locator("#layer-list .layer-topic").count() === 4 && await p.evaluate(() => [...document.querySelectorAll("#layer-list .layer-item")].every(e => e.querySelector(".layer-info").textContent && e.querySelector("input").getAttribute("aria-describedby").split(" ").every(i => document.getElementById(i)))), "layer pantauan: empat kelompok, pemilik data disebut di bawah tiap nama");
   for (const id of ["usgs", "gibs", "hotspot", "radar", "bmkg", "bmkgfelt"]) await p.evaluate(i => document.getElementById(i).click(), "lc-" + id); // bukan p.check: baris bergeser saat status layer sebelumnya masuk
@@ -390,7 +390,24 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.selectOption("#gpt-preset", "hutan");
   ok(await p.locator("#gpt-list details[open]").count() === 0 && await p.locator("#gpt-list .gl-fold > summary").count() > 5 && await p.locator("#gpt-list input[type=checkbox]:visible").count() === 0, "kelompok layer tertutup sejak awal");
   await bukaSemua();
-  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 51, "tema Kehutanan: 51 layer tampil");
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 52, "tema Kehutanan: 52 layer tampil");
+  {
+    console.log("Satwa dilindungi dan ekoregion");
+    const K = "kemenhut-ipsdh_SATWA_DILINDUNGI_AR_250K_l0", eks = []; const catat = r => { if (/SATWA_DILINDUNGI_AR_250K\/MapServer\/export/.test(r.url())) eks.push(decodeURIComponent(r.url())); }; p.on("request", catat);
+    const F = (n, i) => ({ layerId: 0, attributes: { "Nama satwa liar": n, "Penamaan satwa liar yang disepakati forum keilmiahan": "Latin " + i, "Status Keterancaman berdasarkan IUCN Red List": "Vulnerable", "Deskripsi lokasi": "Lokasi " + i, "Koridor Satwa": "-" } });
+    const satwa = route => { const u = decodeURIComponent(route.request().url()); route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(/\/query/.test(u) ? { features: [{ attributes: { NAMSAT: "Harimau Uji" } }, { attributes: { NAMSAT: "O'a <b>x</b>" } }, { attributes: { NAMSAT: " " } }] } : { results: /NAMSAT/.test(u) ? [F("Harimau Uji", 1)] : [F("Harimau Uji", 1), F("Harimau Uji", 2), F("Anoa Uji", 3), F("Badak Uji", 4), F("Gajah Uji", 5)] }) }); };
+    await p.route(/SATWA_DILINDUNGI_AR_250K\/MapServer\/(0\/query|identify)/, satwa);
+    await p.evaluate(k => App.geoportal.turnOn(k), K); const pil = "#gpt-list .gl-row:has(#gl-in-" + K + ") select"; await p.waitForSelector(pil, { state: "attached" });
+    const tanya = () => p.evaluate(k => App.geoportal.pointQuery(k, -2, 102), K), semua = await tanya();
+    ok(eks.length > 0 && !/definitionExpression|layerDefs/.test(eks[0]) && /,45\]/.test(eks[0]) && JSON.stringify(semua.rows.map(r => r[0])) === '["Anoa Uji","Badak Uji","Gajah Uji","Harimau Uji"]' && semua.rows[0][1] === "Latin 3 · Rentan", "semua satwa: area tembus pandang, klik memberi satu baris per satwa");
+    ok(!(await p.locator("#ov-layer2 option").allInnerTexts()).some(t => /satwa/i.test(t)), "semua satwa tidak ditawarkan untuk hitung luas");
+    ok(await p.locator(pil + " option").count() === 3 && await p.locator(pil + " b").count() === 0, "daftar satwa dari server di-escape, yang kosong dibuang");
+    eks.length = 0; await p.evaluate(s => { const e = document.querySelector(s); e.value = "s-harimau-uji"; e.dispatchEvent(new Event("change")); }, pil); await p.waitForTimeout(400); const satu = await tanya();
+    ok(eks.length > 0 && eks.every(u => /NAMSAT='Harimau Uji'/.test(u)) && satu.records[0].rows.some(r => r[0] === "Lokasi" && r[1] === "Lokasi 1") && await p.evaluate(k => App.geoportal.period(k), K) === "s-harimau-uji" && (await p.locator("#ov-layer2 option").allInnerTexts()).some(t => /Harimau Uji/.test(t)), "satu satwa: saringan di gambar dan klik, ikut proyek, dan bisa dihitung luasnya");
+    await p.evaluate(k => document.getElementById("gl-in-" + k).closest(".gl-row").querySelector("input").click(), K); await p.unroute(/SATWA_DILINDUNGI_AR_250K\/MapServer\/(0\/query|identify)/, satwa); p.off("request", catat);
+    const eko = await p.evaluate(async () => { const j = await (await fetch("data/ekoregion-idn.geojson")).json(), d = App.config.layers.find(l => l.id === "ekoregion"), at = (x, y) => j.features.filter(f => turf.booleanPointInPolygon([x, y], f)).map(f => f.properties.en).join(); return [j.features.length, j.features.every(f => f.properties.id && d.keys[f.properties.tipe]), at(110.44, -7.54), at(101.5, -1.7)]; });
+    ok(JSON.stringify(eko) === '[38,true,"Western Java montane rain forests","Sumatran montane rain forests"]', "ekoregion: 38 objek bertipe, lubang poligon utuh (satu titik satu ekoregion)");
+  }
   const greqs = []; const gOn = r => { if (/kspservices\.big\.go\.id.*SUMBER_DAYA_ALAM_DAN_LINGKUNGAN\/MapServer\/export\?/.test(r.url())) greqs.push(decodeURIComponent(r.url())); }; p.on("request", gOn);
   await p.getByRole("checkbox", { name: /^Kesatuan hidrologis gambut/ }).check();
   await p.waitForTimeout(500);
@@ -625,7 +642,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.locator("#layer-list .layer-item", { has: p.locator("#lc-usgs") }).getByText("Kutip").click();
   const clip = await p.evaluate(() => window.__clip);
   ok(/^U\.S\. Geological Survey\. \(t\.t\.\)\. .* \[Data set\]\. Diakses \d+ \w+ 2026, dari https:\/\//.test(clip || ""), "sitasi APA 7 bahasa Indonesia: " + (clip || "").slice(0, 60));
-  ok(await p.evaluate(() => App.config.bases.length + App.config.layers.length) === 21, "21 entri sitasi (6 peta dasar, 12 layer tematik, 3 layer DEM)");
+  ok(await p.evaluate(() => App.config.bases.length + App.config.layers.length) === 22, "22 entri sitasi (6 peta dasar, 13 layer tematik, 3 layer DEM)");
 
   console.log("Sekitar: kartu Di titik ini");
   await p.evaluate(() => { App.showTab("geodata"); });

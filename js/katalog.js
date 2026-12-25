@@ -134,6 +134,7 @@ App.config.katalog = {
       ["NSDH 2025: perubahan sumber daya hutan, 1:250.000", "Perubahan sumber daya hutan 2025 (NSDH)", "1:250.000"]
     ]],
     ["Satwa dan tumbuhan", [
+      ["Sebaran satwa dilindungi, 1:250.000", "Sebaran satwa dilindungi", "1:250.000 · bisa dipilih per satwa"],
       ["Catatan satwa dan tumbuhan (semua)", "Semua catatan satwa dan tumbuhan", ""],
       ["Catatan mamalia", "Catatan mamalia", ""],
       ["Catatan burung", "Catatan burung", ""]
@@ -410,6 +411,7 @@ App.config.katalogPantauan = [
   ]],
   ["Peta rujukan, tidak diperbarui", [
     ["tambang", "Lahan tambang dari citra satelit", "Maus dkk. 2022 · keadaan 2019 · bukan batas izin"],
+    ["ekoregion", "Ekoregion daratan", "RESOLVE 2017 · skala global"],
     ["biohotspot", "Hotspot keanekaragaman hayati", "CEPF 2016 · skala global"],
     ["kabel", "Kabel laut internasional", "TeleGeography, salinan · Maret 2026 · jalur skematis"]
   ]],

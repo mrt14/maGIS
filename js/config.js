@@ -5,7 +5,7 @@ App.DEM_CITE = { publisher: "Mapzen; U.S. Geological Survey; National Oceanic an
 // GEM-15 v1.1 (eksperimental, pracetak doi:10.31223/X55N75): dipakai profil garis dan statistik area. Atribusi wajib: "This dataset is produced by Google".
 App.GEM_CITE = { publisher: "Google Research", title: "GEM-15 v1.1: Near-Global Surface and Terrain Elevation Models (15 m). This dataset is produced by Google. CC BY 4.0", url: "https://doi.org/10.31223/X55N75" };
 App.config = {
-  version: "0.5.34",
+  version: "0.5.35",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -123,6 +123,14 @@ App.config = {
       legend: "Hijau = Sundaland, ungu = Wallacea. Klik untuk nama.",
       meta: { resolusi: "Skala global", cakupan: "Sundaland dan Wallacea", pembaruan: "Tidak diperbarui (2016)" },
       cite: { publisher: "Critical Ecosystem Partnership Fund dan Conservation International", title: "Terrestrial biodiversity hotspots 2016", url: "https://www.cepf.net/our-work/biodiversity-hotspots" } },
+    { id: "ekoregion", kind: "ekoregion", name: "Ekoregion daratan (RESOLVE 2017)",
+      url: "data/ekoregion-idn.geojson",
+      note: "Pembagian daratan menurut tipe ekosistem alami sebelum banyak dibuka, bukan tutupan lahan sekarang. Skala global, garisnya disederhanakan sekitar 1 km. Berbeda dari ekoregion KLHK yang disusun menurut bentang alam dan dipakai untuk KLHS. Lisensi CC BY 4.0.",
+      legend: "Klik untuk nama ekoregion. Bila ada layer geoportal yang tampil, klik membaca layer itu.",
+      // Urutan sama dengan properti tipe di berkasnya. Pengelompokan sembilan tipe dan nama Indonesianya dari maGIS.
+      keys: [["#5fae57", "Hutan hujan dataran rendah dan pulau"], ["#1f5e3a", "Hutan hujan pegunungan"], ["#7a4b8c", "Hutan rawa gambut"], ["#3b82c4", "Hutan rawa air tawar"], ["#d98e12", "Hutan kerangas"], ["#0f8b8d", "Hutan pinus"], ["#b5a12c", "Hutan gugur"], ["#c2397f", "Hutan mangrove"], ["#e6cf8a", "Savana dan padang rumput"]],
+      meta: { resolusi: "Skala global", cakupan: "38 ekoregion di Indonesia dan sekitarnya", pembaruan: "Tidak diperbarui (2017)" },
+      cite: { publisher: "Dinerstein, E. dkk. (2017), RESOLVE", title: "An Ecoregion-Based Approach to Protecting Half the Terrestrial Realm", url: "https://doi.org/10.1093/biosci/bix014" } },
     { id: "kabel", kind: "kabel", name: "Kabel laut internasional (Maret 2026)",
       base: "https://raw.githubusercontent.com/JesseCallahanBryant/undersea-cables/1f5785d5aa867ab7a5a2223fd96998bcd27ce2b3/data/",
       note: "Jalur skematis, bukan posisi kabel di dasar laut; jangan dipakai untuk pelayaran atau pekerjaan laut. Data per 12 Maret 2026 dari peta TeleGeography, disalin pihak ketiga tanpa lisensi.",
@@ -213,7 +221,9 @@ App.config = {
     ["batas", "administrasi"],
     ["sampah", "tpa"],
     ["amblesan", "subsiden", "penurunan muka tanah"],
-    ["konservasi", "taman nasional"]
+    ["konservasi", "taman nasional"],
+    ["ekoregion", "ecoregion", "bioma", "ekosistem"],
+    ["satwa", "satwa liar", "fauna", "biodiversitas", "biodiversity", "keanekaragaman hayati", "harimau", "gajah", "orangutan", "badak", "komodo", "burung"]
   ],
   // Tampilan database geoportal per tema (v0.3.2). Sumber tetap didefinisikan di geoportals; tiap sumber punya theme dan agency,
   // item boleh menimpanya. Kelompok, urutan, dan nama pendek di daftar ada di katalog.js; group di item hanya membantu pencarian.
@@ -380,6 +390,10 @@ App.config = {
         { agency: "Satu Peta, Badan Informasi Geospasial", group: "Gambut", name: "FEG: fungsi ekosistem gambut (lindung dan budidaya), 1:50.000", path: "SUMBER_DAYA_ALAM_DAN_LINGKUNGAN", layers: [48], base: "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK", publisher: "Sekretariat Kebijakan Satu Peta, Badan Informasi Geospasial" },
         { group: "Hutan sosial", name: "Hutan adat", path: "HUTAN_ADAT_AR_50K" },
         { group: "Konservasi dan biodiversitas", name: "Zona taman nasional, 1:50.000", path: "ZONA_TN_AR_50K" },
+        // pilih: pemakai memilih satu nilai kolom (js/geoportal.js, pilihSatwa). Tanpa pilihan, area tembus pandang menumpuk: makin gelap makin banyak satwa.
+        { group: "Konservasi dan biodiversitas", name: "Sebaran satwa dilindungi, 1:250.000", path: "SATWA_DILINDUNGI_AR_250K", layers: [0], pilih: { id: 0, field: "NAMSAT", warna: "#8e2a6b" },
+          note: "Area kosong bukan berarti tidak ada satwanya. Sebagian besar data bertahun 2018-2024. Enam dari 90 satwa di layer ini tidak berstatus dilindungi, misalnya beruk Siberut; statusnya tertulis saat diklik.",
+          kolom: [["nama satwa liar", "Nama satwa"], ["penamaan satwa liar yang disepakati forum keilmiahan", "Nama ilmiah"], ["sub spesies yang disepakati forum keilmiahan", "Subspesies"], ["deskripsi lokasi", "Lokasi"], ["kantong habitat", "Kantong habitat"], ["koridor satwa", "Koridor satwa"], ["status perlindungan pemerintah indonesia", "Status perlindungan", { "Dilindungi": "Dilindungi", "Tidak Dilindungi": "Tidak dilindungi" }], ["status keterancaman berdasarkan iucn red list", "Status IUCN", { "Critically Endangered": "Kritis", "Endangered": "Genting", "Vulnerable": "Rentan", "Near Threatened": "Hampir terancam", "Least Concern": "Risiko rendah", "Data Deficient": "Informasi kurang" }], ["tahun data dipublikasikan", "Tahun data"]] },
         { group: "FOLU, REDD+, dan emisi", name: "Renja FOLU 2030, 1:250.000 (05/12/2024)", path: "RENJA_FOLU_2030_AR_250K_051224" },
         { group: "FOLU, REDD+, dan emisi", name: "NSDH 2025: perubahan sumber daya hutan, 1:250.000", path: "NSDH_AR_250K" },
         { group: "FOLU, REDD+, dan emisi", name: "RKTN: rencana kehutanan tingkat nasional, 1:250.000", path: "RKTN_AR_250K" },

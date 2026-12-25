@@ -525,6 +525,13 @@ test("pewarnaan per kelas: dynamicLayers sah, tanpa garis tepi, dan tidak dicamp
   assert.deepStrictEqual(cb.map(d => [d.source.mapLayerId, d.drawingInfo.renderer.label]), [[50, "Zona inti"], [50, "Zona penyangga"], [50, "Kawasan atau situs tanpa rincian zona"]]);
   assert.strictEqual(cb[0].definitionExpression, "ket IN ('ZONA INTI','KAWASAN INTI')");
 });
+test("layer berpilihan: token tautan, saringan aman, tumpukan tembus pandang", () => {
+  const P = { id: 0, field: "NAMSAT", warna: "#8e2a6b" };
+  assert.strictEqual(G.tokenPilih("Betet-Kelapa Paruh-Besar"), "s-betet-kelapa-paruh-besar"); assert.strictEqual(G.wherePilih(P, "O'a"), "NAMSAT='O''a'");
+  const a = JSON.parse(G.dynPilih(P, "", "Semua"))[0], b = JSON.parse(G.dynPilih(P, "Komodo", "Komodo"))[0];
+  assert.ok(!a.definitionExpression && a.drawingInfo.renderer.symbol.color[3] < 100); assert.strictEqual(b.definitionExpression, "NAMSAT='Komodo'"); assert.strictEqual(b.drawingInfo.renderer.symbol.color[3], 255);
+  assert.strictEqual(G.hashToLayers("L=g.kemenhut_x~s-komodo~o70")[0].t, "s-komodo"); assert.strictEqual(G.hashToLayers("L=g.kemenhut_x~s-KO'MO~o70")[0].t, null);
+});
 test("jangkauan klik mengikuti zoom, jarak ke titik dan garis", () => {
   const a = G.kotakKlik(0, 110, 5), b = G.kotakKlik(0, 110, 15);
   assert.ok(Math.abs(a.px / b.px - 1024) < 1e-6); assert.ok(Math.abs(a.bbox[2] - a.bbox[0] - 400 * a.px) < 1e-9);
