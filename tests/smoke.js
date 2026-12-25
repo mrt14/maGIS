@@ -951,6 +951,15 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.emulateMedia({ media: "print" }); await p.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
   ok(await p.locator("#print-header").isVisible() && /Uji Cetak/.test(await p.locator("#print-h1").innerText()) && !(await p.locator("#panel").isVisible()), "gaya cetak: judul dan penafian tampil, panel tersembunyi");
   await p.emulateMedia({ media: "screen" });
+  // Tombol ke batas: tanpa batas memberi petunjuk; dengan batas peta pindah ke sana.
+  const kb = await p.evaluate(async () => {
+    const semula = [App.map.getCenter(), App.map.getZoom()], lama = App.region;
+    App.region = { level: "prov", name: "Uji", src: "uji", fc: { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[[120, -3], [121, -3], [121, -2], [120, -2], [120, -3]]] } }] } };
+    App.geoportal.areasChanged("region"); App.map.setView([-7, 107], 9, { animate: false }); document.getElementById("btn-ke-batas").click(); await new Promise(o => setTimeout(o, 700));
+    const c = App.map.getCenter(); App.region = lama; App.geoportal.areasChanged(); App.map.setView(semula[0], semula[1], { animate: false });
+    return [Math.round(c.lng * 10) / 10, Math.round(c.lat * 10) / 10].join();
+  });
+  ok(kb === "120.5,-2.5", "tombol ke batas memperbesar ke area kerja: " + kb);
   // Lembar peta: peta dipinjam ke bingkai, skala bulat, koordinat, legenda, sumber, lalu semuanya kembali.
   const semulaL = await p.evaluate(() => { const c = App.map.getCenter(); return [c.lat, c.lng, App.map.getZoom()]; });
   await p.click("#btn-print"); await p.selectOption("#print-bentuk", "a4"); await p.fill("#print-title", "Lembar Uji"); await p.fill("#print-penyusun", "Penyusun Uji"); await p.click("#cetak button[value=cetak]"); await p.waitForSelector("#lb-indeks svg");

@@ -137,6 +137,11 @@
     init: function () {
       $("#lb-cetak").addEventListener("click", function () { window.print(); });
       $("#lb-tutup").addEventListener("click", tutup);
+      // Sesudah pas ke batas, skalanya dibulatkan lagi dengan sedikit memperkecil.
+      $("#lb-batas").addEventListener("click", function () {
+        var map = A.map; if (!A.keBatas()) return;
+        map.once("moveend", function () { var z = map.getZoom(), n = penyebut(z, map.getCenter().lat); map.setView(map.getCenter(), Math.max(map.getMinZoom(), z - Math.log2(bulat(n) / n)), { animate: false }); });
+      });
       document.addEventListener("keydown", function (e) { if (aktif && e.key === "Escape") tutup(); });
       window.addEventListener("resize", muat);
     }

@@ -222,6 +222,12 @@
 
   /* ---------- peta ---------- */
   A.base = null; A.baseLayer = null;
+  // Peta diperbesar ke area kerja: batas dari tab Cari, data impor berisi poligon, atau poligon gambar.
+  A.keBatas = function () {
+    var r = A.geoportal && A.geoportal.area();
+    if (!r || !r.fc) { A.toast("Belum ada batas. Pilih wilayah di tab Cari, gambar poligon, atau impor berkas."); return false; }
+    var b = window.turf.bbox(r.fc); A.map.fitBounds([[b[1], b[0]], [b[3], b[2]]], { padding: [20, 20] }); return true;
+  };
   A.setBase = function (id) {
     var def = C.bases.filter(function (b) { return b.id === id; })[0] || C.bases[0];
     if (A.baseLayer) A.map.removeLayer(A.baseLayer);
@@ -257,6 +263,15 @@
     var h = parseHash() || {}, d = C.defaultView; linkLayers = h.layers || null;
     A.map = L.map("map", { zoomControl: true, worldCopyJump: false, minZoom: 2 }).setView([h.lat != null ? h.lat : d.lat, h.lon != null ? h.lon : d.lon], h.z || d.z);
     L.control.scale({ metric: true, imperial: false, position: "bottomleft" }).addTo(A.map);
+    var keBatas = L.control({ position: "topleft" });
+    keBatas.onAdd = function () {
+      var d = L.DomUtil.create("div", "leaflet-bar ke-batas");
+      d.innerHTML = "<button id='btn-ke-batas' type='button' title='Perbesar ke batas' aria-label='Perbesar ke batas'><svg width='18' height='18' viewBox='0 0 18 18' aria-hidden='true' fill='none' stroke='currentColor' stroke-width='1.6'><path d='M2 6V2h4M12 2h4v4M16 12v4h-4M6 16H2v-4'/><path d='M6 7l6-1 1 5-5 2z'/></svg></button>";
+      L.DomEvent.disableClickPropagation(d);
+      d.firstChild.addEventListener("click", function () { A.keBatas(); });
+      return d;
+    };
+    keBatas.addTo(A.map);
     A.setBase(h.base && C.bases.some(function (b) { return b.id === h.base; }) ? h.base : d.base);
     A.map.on("moveend zoomend", function () { writeHash(); updateStatusZoom(); });
     A.map.on("mousemove", function (e) { $("#st-coord").textContent = G.fmtDD(e.latlng.lat, e.latlng.lng) + " · zoom " + A.map.getZoom(); });

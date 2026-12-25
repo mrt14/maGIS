@@ -370,6 +370,7 @@
     /* ---- WRI Aqueduct 4.0 (v0.5.63) dan hitung luas dari poligon (v0.5.64) ---- */
     "Peta rujukan": "Reference maps",
     /* ---- lembar peta (v0.5.68) ---- */
+    "Perbesar ke batas": "Zoom to boundary", "Belum ada batas.": "No boundary yet.", "Pilih wilayah di tab Cari, gambar poligon, atau impor berkas.": "Pick a region in the Search tab, draw a polygon, or import a file.",
     "Bentuk": "Format", "Lembar peta A4 mendatar": "Map sheet, A4 landscape", "Lembar peta A3 mendatar": "Map sheet, A3 landscape", "Cetak sederhana": "Simple print",
     "Uraian (boleh kosong)": "Description (optional)", "Catatan (boleh kosong)": "Notes (optional)", "Disusun oleh (boleh kosong)": "Prepared by (optional)", "Nomor peta (boleh kosong)": "Map number (optional)",
     "Pratinjau lembar peta": "Map sheet preview", "Cetak atau simpan PDF": "Print or save as PDF", "Tutup pratinjau": "Close preview", "Geser atau perbesar peta untuk mengatur cakupan.": "Pan or zoom the map to set the extent.",
