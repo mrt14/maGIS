@@ -97,6 +97,7 @@
     try { localStorage.setItem(KEY, JSON.stringify(l)); } catch (e) { /* diblokir: pakai alamat di bawah */ }
     var u = new URL(location.href), kept = null; try { kept = JSON.parse(localStorage.getItem(KEY)); } catch (e) { /* diblokir */ }
     if (kept === l) u.searchParams.delete("lang"); else u.searchParams.set("lang", l);
+    if (window.App) App.pindahBahasa = true;
     if (u.href === location.href) location.reload(); else { history.replaceState(null, "", u.href); location.reload(); }
   };
   Array.prototype.forEach.call(document.querySelectorAll(".lang [data-lang]"), function (b) {

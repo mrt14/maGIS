@@ -66,7 +66,7 @@
     $("#btn-draw-center").addEventListener("click", placeCentre);
   }
 
-  // Dipanggil dari Hitung luas per kelas: poligon atau berkas berikutnya langsung menjadi area hitung.
+  // Dipanggil dari Area kerja di GeoTools: poligon atau berkas berikutnya langsung menjadi area kerja.
   var picking = null;
   function pickArea(how) {
     if (how === "file") { picking = "file"; $("#import-file").click(); return; }
@@ -114,7 +114,7 @@
       li.addEventListener("click", function (e) {
         var a = e.target.getAttribute && e.target.getAttribute("data-a"); if (!a) return;
         if (a === "zoom") zoomGeom(o.geom);
-        if (a === "analisis") { refreshSelects(); A.geoportal.useArea("draw:" + o.id); A.toast(o.name + " dipilih sebagai area di Hitung luas per kelas."); }
+        if (a === "analisis") { refreshSelects(); A.geoportal.useArea("draw:" + o.id); A.toast(o.name + " dipilih sebagai area kerja."); }
         if (a === "profil") A.dem.useLine("draw:" + o.id);
         if (a === "dl") A.download("magis-" + slug(o.name) + ".geojson", JSON.stringify(G.geojsonWithMeta(drawFC([o]), { nama: o.name, catatan: "Objek gambar maGIS." }), null, 2));
         if (a === "del") { drawn.splice(i, 1); persist(); renderDrawn(); refreshSelects(); }
@@ -225,7 +225,7 @@
   function addSource(name, fc, origin, params, old) {
     var color = COLORS[A.sources.length % COLORS.length];
     var layer = vecLayer(fc, color, function (f) { return popupFor(f.properties); });
-    var s = { id: uid(), name: name, fc: fc, layer: layer, color: color, origin: origin, visible: true, date: (old && old.date) || today() };
+    var s = { id: uid(), name: name, fc: fc, layer: layer, color: color, origin: origin, visible: true, date: (old && old.date) || today(), aman: !!(old && old.aman) };
     A.sources.push(s); A.layers.mount("src-" + s.id, layer, 3); renderSources(); refreshSelects();
     if (old) { if (old.visible === false) { var cb = $$("#source-list input[type=checkbox]").pop(); if (cb && cb.checked) cb.click(); } return s; }
     try { var b = layer.getBounds(); if (b.isValid()) A.map.fitBounds(b, { padding: [30, 30], maxZoom: 17 }); } catch (e) { /* kosong */ }
@@ -234,8 +234,12 @@
     return s;
   }
   function asal(s) { return s.origin === "geoproses" ? "hasil olahan" : s.origin; }
+  // Data yang hilang bila halaman ditutup: belum disimpan di proyek dan belum diunduh. Batas wilayah bisa diambil lagi dari tab Cari.
+  function belumAman() { return A.sources.filter(function (s) { return !s.aman && s.origin !== "batas wilayah"; }); }
+  function tandaAman() { $("#src-belum").hidden = !belumAman().length; }
+  function amankan() { A.sources.forEach(function (s) { s.aman = true; }); tandaAman(); }
   function renderSources() {
-    var ul = $("#source-list"); A.layers.refresh();
+    var ul = $("#source-list"); A.layers.refresh(); tandaAman();
     ul.innerHTML = A.sources.length ? "" : "<li class='empty-box'>Belum ada data. Impor berkas atau jalankan Olah data.</li>";
     A.sources.forEach(function (s) {
       var li = document.createElement("li"); li.className = "obj";
@@ -247,7 +251,7 @@
         var a = e.target.getAttribute && e.target.getAttribute("data-a"); if (!a) return;
         var meta = { nama: s.name, sumber: s.origin + " (maGIS)", tanggal: s.date };
         if (a === "zoom") { try { A.map.fitBounds(s.layer.getBounds(), { padding: [30, 30] }); } catch (x) { A.toast("Tidak ada objek untuk di-zoom."); } }
-        if (a === "gj") A.download("magis-" + slug(s.name) + ".geojson", JSON.stringify(G.geojsonWithMeta(s.fc, meta), null, 2));
+        if (a === "gj") { A.download("magis-" + slug(s.name) + ".geojson", JSON.stringify(G.geojsonWithMeta(s.fc, meta), null, 2)); s.aman = true; tandaAman(); }
         if (a === "csv") A.download("magis-" + slug(s.name) + ".csv", G.featuresToCSV(s.fc, meta), "text/csv;charset=utf-8");
         if (a === "del") { A.map.removeLayer(s.layer); A.sources.splice(A.sources.indexOf(s), 1); renderSources(); refreshSelects(); }
       });
@@ -425,6 +429,8 @@
     merge: "Objek A dan B dikumpulkan dalam satu data. Bentuk dan atribut tidak berubah."
   };
   function initGP() {
+    $("#src-simpan").addEventListener("click", async function () { if (await A.proyek.simpan()) { A.toast("Proyek tersimpan di peramban ini. Buka lagi dari tab Cari.", 6000); $("#import-drop").focus(); } });
+    window.addEventListener("beforeunload", function (e) { if (!A.pindahBahasa && belumAman().length) { e.preventDefault(); e.returnValue = ""; } });
     var sync = function () {
       var op = $("#gp-op").value, needB = /^(union|intersect|erase|merge)$/.test(op);
       $("#gp-info").textContent = GP_INFO[op];
@@ -471,6 +477,6 @@
       persist(); renderDrawn(); refreshSelects();
     },
     clearSources: function () { A.sources.slice().forEach(function (s) { A.map.removeLayer(s.layer); }); A.sources.length = 0; renderSources(); refreshSelects(); },
-    addSource: addSource, pickArea: pickArea, areas: areas, lines: lines, _parseFile: parseFile, _runGP: runGP
+    addSource: addSource, amankan: amankan, pickArea: pickArea, areas: areas, lines: lines, _parseFile: parseFile, _runGP: runGP
   };
 })();

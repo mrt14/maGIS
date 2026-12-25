@@ -575,8 +575,20 @@
   function hasilCocok() {
     var o = ovLast, box = $("#ov-result"), n = $("#ov-basi"); if (!box) return;
     var r = ovArea(), it = items[$("#ov-layer2").value], beda = !!(o && box.innerHTML) && !(r && it === o.it && (it.ref && it.ref[2]) === o.periode && r.id === o.region.id && r.name === o.region.name && (r.id !== "region" || r.fc === o.region.fc));
-    box.hidden = beda; $("#ov-status").hidden = beda; n.hidden = !beda;
+    box.hidden = beda; $("#ov-status").hidden = beda; n.hidden = !beda; areaKerja(r);
   }
+  // Satu area kerja (#ov-area) dipakai Hitung luas, lereng, dan emisi gambut. Namanya diulang di tiap alat karena pilihannya ada di atas tab.
+  var akFc = null, akLuas = "", akKunci = null;
+  function areaKerja(r) {
+    if (r && !r.fc) r = null; // wilayah tanpa batas
+    if (r && r.fc !== akFc) { akFc = r.fc; akLuas = G.fmtArea(turf.area(r.fc)); }
+    if (A.dem && A.emisi) { A.dem.areaBerganti(r); A.emisi.areaBerganti(r); }
+    var k = r ? r.id + "|" + areaName(r) + "|" + akLuas : ""; if (k === akKunci) return; akKunci = k; // tidak diumumkan ulang bila sama
+    $("#ak-ket").textContent = r ? "Luas " + akLuas + ". Dipakai semua alat di Analisis area." : "Pilih sekali, lalu pakai di semua alat di Analisis area.";
+    document.querySelectorAll(".ak-nama").forEach(function (p) { p.innerHTML = r ? "<span>Area kerja:</span> <b>" + esc(areaName(r)) + "</b>" : "<span>Area kerja belum dipilih.</span>"; });
+  }
+  // Hasil lereng dan emisi tetap tampak bila areanya diganti, dengan keterangan. Hasil dari proyek tidak membawa batasnya (fc kosong), jadi dicocokkan dari nama.
+  function areaBeda(hasil, r) { return !!(hasil && r) && !(hasil.name === r.name && (!hasil.fc || hasil.fc === r.fc || r.id !== "region" && hasil.id === r.id)); }
   function judulHasil() { var o = ovLast; return "<h3 class='ov-judul'>" + esc(o.it.label || o.layer) + "</h3><p class='meta'>" + esc(areaName(o.region)) + "</p>"; }
   // Area hitung: batas wilayah dari tab Cari, data impor atau hasil geoproses yang berisi poligon, dan objek gambar poligon atau lingkaran.
   function ovAreas() {
@@ -596,14 +608,19 @@
     sel.disabled = !list.length;
     if (list.some(function (a) { return a.id === keep; })) sel.value = keep;
     if (A.layers) A.layers.areasChanged();
-    if (A.dem && A.tools.lines) { A.dem.refresh(); A.emisi.refresh(); }
+    if (A.dem && A.tools.lines) A.dem.refresh();
     hasilCocok();
   }
   function ovArea() { var sel = $("#ov-area"), id = sel && sel.value; return ovAreas().filter(function (a) { return a.id === id; })[0] || null; }
   function openCalc() {
     A.showTab("geotools"); var f = $("#fold-hitung"); f.open = true; A.reveal(f);
   }
-  function useArea(id) { ovAreasFill(id); openCalc(); }
+  // Area dipilih dari tab lain: kembali ke GeoTools. Hitung luas dibuka hanya bila belum ada alat analisis yang terbuka.
+  function useArea(id) {
+    ovAreasFill(id); A.showTab("geotools");
+    if (!["#fold-hitung", "#fold-dem", "#fold-emisi"].some(function (s) { return $(s).open; })) $("#fold-hitung").open = true;
+    A.reveal($("#area-kerja"));
+  }
   // Dipilih dari Layer aktif: layer langsung terisi di Hitung luas per kelas.
   function useLayer(k) { ovFill(); $("#ov-layer2").value = k; A.layers.toTop("geo-" + k); A.layers.setHidden("geo-" + k, false); semua = false; openCalc(); selaras(k); }
   // Tambah layer di Hitung luas per kelas: layer pertama yang dinyalakan di Geodata langsung terpilih dan pemakai dibawa kembali.
@@ -949,7 +966,7 @@
     },
     activeLayers: activeLayers, pointQuery: pointQuery,
     areas: ovAreas, areaName: areaName, lukis: lukis, mask: maskOf, // dipakai juga oleh dem.js
-    selaras: selaras, areaFocused: function (id) { var s = $("#ov-area"); if (ovAreas().some(function (a) { return a.id === id; })) { s.value = id; hasilCocok(); } }, showAll: function () { semua = true; selaras(); }, areasChanged: ovAreasFill, useArea: useArea, openCalc: openCalc, cancelPick: function () { if (memilih) pickLayer(false); },
+    selaras: selaras, areaFocused: function (id) { var s = $("#ov-area"); if (ovAreas().some(function (a) { return a.id === id; })) { s.value = id; hasilCocok(); } }, showAll: function () { semua = true; selaras(); }, areasChanged: ovAreasFill, useArea: useArea, area: ovArea, areaBeda: areaBeda, openCalc: openCalc, cancelPick: function () { if (memilih) pickLayer(false); },
     count: function () { return Object.keys(items).filter(function (k) { return items[k].on; }).length; },
     _ovRun: ovRun,
     activeCites: function () { return Object.keys(items).filter(function (k) { return items[k].on; }).map(function (k) { return G.cite(items[k].cite, new Date()); }); },

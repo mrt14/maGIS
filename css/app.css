@@ -445,3 +445,10 @@ dialog ul { padding-left: 1.2rem; margin: var(--space-md) 0; display: flex; flex
 @media (max-width: 820px) { #nav button { flex: 1 1 auto; font-size: min(0.75rem, 3.33vw); } :lang(en) #nav button { font-size: min(0.75rem, 3.15vw); } }
 .check { display: flex; gap: var(--space-sm); align-items: flex-start; font-size: 0.85rem; margin: var(--space-xs) 0; }
 .check input { flex: none; margin-top: 0.2rem; }
+/* GeoTools: area kerja */
+#area-kerja { border-color: var(--brand); }
+#area-kerja .row { margin: 0; }
+.hasil-lama { margin: var(--space-sm) 0; border-left: 3px solid var(--accent); padding: var(--space-xs) var(--space-sm); background: var(--bg); }
+.hasil-lama[hidden] { display: none; }
+#src-belum p { margin: 0 0 var(--space-xs); }
+#cetak form { gap: var(--space-sm); }

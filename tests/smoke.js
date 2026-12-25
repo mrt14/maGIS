@@ -493,7 +493,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
 
   console.log("Hitung tumpang susun (GeoTools) dan batas untuk analisis");
   ok(await p.locator("#tab-geodata #ov-run").count() === 0 && await p.locator("#tab-geotools #ov-run").count() === 1, "tombol Hitung tumpang susun berada di tab GeoTools, bukan Geodata");
-  ok(await p.locator("#ov-layer").count() === 0 && await p.locator("#fold-hitung #ov-area").count() === 1 && await p.locator("#fold-hitung #ov-layer2").count() === 1, "area, layer, dan hasil hitung ada di satu bagian GeoTools");
+  ok(await p.locator("#ov-layer").count() === 0 && await p.locator("#tab-geotools > :first-child #ov-area").count() === 1 && await p.locator("#em-area, #ds-area").count() === 0 && await p.locator("#fold-hitung #ov-layer2").count() === 1, "satu area kerja di atas GeoTools, dipakai semua alat");
   await p.evaluate(() => App.showTab("geotools")); await p.evaluate(() => { document.getElementById("fold-hitung").open = true; });
   await p.click("#ov-run");
   ok(/Pilih area dahulu/.test(await p.locator("#ov-status").innerText()) && await p.locator("#ov-area").isDisabled(), "tumpang susun tanpa area: pilihan area nonaktif dan petunjuk jelas");
@@ -736,7 +736,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.focus("#dp-svg"); await p.keyboard.press("Home"); const awal = await p.locator("#dp-read").innerText(); await p.keyboard.press("End");
   ok(/· 0 m$/.test(awal) && /km$/.test(await p.locator("#dp-read").innerText()), "grafik profil bisa dibaca dengan papan tik");
   await p.evaluate(() => App.tools.addSource("petak.geojson", { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[[106.82, -6.22], [106.86, -6.22], [106.86, -6.18], [106.82, -6.18], [106.82, -6.22]]] } }] }));
-  await p.selectOption("#ds-area", { label: "petak.geojson (1 poligon)" }); await p.click("#ds-run"); await p.waitForSelector("#ds-result table", { timeout: 8000 });
+  await p.selectOption("#ov-area", { label: "petak.geojson (1 poligon)" }); await p.click("#ds-run"); await p.waitForSelector("#ds-result table", { timeout: 8000 });
   const luasL = await p.evaluate(() => { const r = [...document.querySelectorAll("#ds-result tbody tr")].find(x => /Landai/.test(x.textContent)); return [r.cells[1].textContent.replace(/\./g, "").replace(",", "."), r.cells[2].textContent]; });
   ok(Math.abs(+luasL[0] - 1967) < 25 && luasL[1] === "100,0", "area 0,04 derajat: seluruhnya Landai, luas cocok dengan geodesik (" + luasL.join(" ha, ") + "%)");
   // Bagian piksel tiap kelas di ubin hasil, dibaca dari kanvas yang tergambar, dibandingkan dengan tabelnya.
@@ -912,7 +912,9 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok(/Disallow: \//.test(fs.readFileSync(path.join(ROOT, "robots.txt"), "utf8")), "robots.txt");
 
   console.log("F-12 cetak, F-04 lokasi");
-  await p.click("#t-geotools"); await p.fill("#print-title", "Uji Cetak");
+  await p.evaluate(() => { window.__cetak = 0; window.print = () => window.__cetak++; }); await p.click("#btn-print"); await p.keyboard.press("Escape"); await p.waitForTimeout(250);
+  ok(await p.evaluate(() => window.__cetak === 0 && !document.getElementById("cetak").open), "Escape membatalkan cetak"); await p.click("#btn-print");
+  await p.fill("#print-title", "Uji Cetak"); await p.keyboard.press("Enter"); await p.waitForTimeout(250); ok(await p.evaluate(() => window.__cetak === 1 && !document.getElementById("cetak").open), "Cetak menanyakan judul, lalu mencetak");
   await p.emulateMedia({ media: "print" }); await p.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
   ok(await p.locator("#print-header").isVisible() && /Uji Cetak/.test(await p.locator("#print-h1").innerText()) && !(await p.locator("#panel").isVisible()), "gaya cetak: judul dan penafian tampil, panel tersembunyi");
   await p.emulateMedia({ media: "screen" });
@@ -963,7 +965,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   }
   await ep.evaluate(() => { App.geoportal.activate("hutan", "Kawasan hutan"); document.getElementById("lc-usgs").click(); App.tools.addSource("uji.geojson", { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [106.8, -6.2] } }] }, "impor"); });
   await ep.evaluate(() => { App.tools.addSource("garis.geojson", { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: [[106.8, -6.2], [106.85, -6.2]] } }, { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[[106.82, -6.22], [106.86, -6.22], [106.86, -6.18], [106.82, -6.22]]] } }] }); document.getElementById("lc-demlereng").click(); App.dem.useLine(document.getElementById("dp-line").value); });
-  await ep.waitForSelector("#dp-svg"); await ep.selectOption("#ds-area", { index: 0 }); await ep.click("#ds-run"); await ep.waitForSelector("#ds-result table");
+  await ep.waitForSelector("#dp-svg"); await ep.selectOption("#ov-area", { index: 0 }); await ep.click("#ds-run"); await ep.waitForSelector("#ds-result table");
   const sD = await sisa(); ok(!sD.length && /Gentle/.test(await ep.locator("#ds-result").innerText()), "profil dan kelas lereng tanpa sisa teks Indonesia" + (sD.length ? ": " + sD.join(" | ") : ""));
   await ep.evaluate(() => { document.getElementById("lc-demlereng").click(); [...document.querySelectorAll("#source-list [data-a=del]")].pop().click(); });
   await ep.click("#t-sekitar"); await ep.click("#sk-center"); await ep.waitForFunction(() => document.querySelectorAll("#cards .card").length >= 7 && !/Loading/.test(document.getElementById("cards").textContent), null, { timeout: 20000 });

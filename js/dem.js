@@ -125,11 +125,8 @@
     sel.innerHTML = l.map(function (x) { return "<option value='" + esc(x.id) + "'>" + esc(x.name) + "</option>"; }).join("") || "<option value=''>Belum ada garis</option>";
     sel.disabled = !l.length; if (l.some(function (x) { return x.id === keep; })) sel.value = keep;
   }
-  function fillAreas() {
-    var sel = $("#ds-area"), keep = sel.value, l = A.geoportal.areas();
-    sel.innerHTML = l.map(function (x) { return "<option value='" + esc(x.id) + "'>" + esc(x.label) + "</option>"; }).join("") || "<option value=''>Belum ada area</option>";
-    sel.disabled = !l.length; if (l.some(function (x) { return x.id === keep; })) sel.value = keep;
-  }
+  var terakhir = null; // area dari hasil lereng yang sedang tampil
+  function areaBerganti(r) { $("#ds-basi").hidden = !($("#ds-result").innerHTML && A.geoportal.areaBeda(terakhir, r)); }
   function isGem() { return $("#dem-src").value === "gem"; }
   function srcNote() {
     $("#dem-src-note").textContent = isGem() ? "Tajuk dan bangunan sudah dikurangi oleh model Google (eksperimental). Air dan sebagian lereng curam tanpa data. Potongan data yang memuat garis atau area Anda diminta dari server Google; area seluas kabupaten bisa mengunduh sampai 60 MB."
@@ -260,7 +257,7 @@
     hapusHasil(); $("#ds-result").innerHTML = ""; note("ds-status", ""); if (!q) return;
     var px = G.unrle(q.data, q.w * q.h, 5); if (!px) return;
     var a = { name: q.name, src: q.src }, res = Object.assign({}, q.stat, { px: px }), d = new Date(q.date);
-    gambarHasil(a, res, q, q.cell, q.gem, q.kotak, d); showStats($("#ds-result"), a, res, true, q.cell, q.gem, d);
+    gambarHasil(a, res, q, q.cell, q.gem, q.kotak, d); showStats($("#ds-result"), a, res, true, q.cell, q.gem, d); terakhir = a; areaBerganti(A.geoportal.area());
   }
   function entries() {
     return hasil ? [{ id: HID, name: "Hasil hitungan kelas lereng", label: "Hasil kelas lereng", info: hasil.info, rank: 5, layer: hasil.layer, source: hasil.cite.publisher, status: "",
@@ -269,10 +266,10 @@
 
   /* ---------- statistik area ---------- */
   async function runStats() {
-    var id = $("#ds-area").value, a = A.geoportal.areas().filter(function (x) { return x.id === id; })[0], box = $("#ds-result"), b = $("#ds-run");
-    box.innerHTML = "";
-    if (!a) { note("ds-status", "Pilih area dahulu: batas wilayah dari tab Cari, data impor berisi poligon, atau poligon dari tab Gambar.", true); A.invalid("ds-area", "ds-status"); return; }
-    var gem = isGem(); b.disabled = true; note("ds-status", "Membaca ketinggian di dalam area…");
+    var a = A.geoportal.area(), box = $("#ds-result"), b = $("#ds-run");
+    box.innerHTML = ""; $("#ds-basi").hidden = true;
+    if (!a) { note("ds-status", "Pilih area kerja dahulu, di bagian atas tab ini.", true); A.invalid("ov-area", "ds-status"); A.reveal($("#area-kerja")); return; }
+    var gem = isGem(); b.disabled = true; note("ds-status", "Membaca ketinggian di dalam area…"); terakhir = a;
     try {
       if (gem) { var g = await gemTally(a.fc); if (g.res.n < 20) throw new Error("area terlalu kecil untuk data 30 m (minimal sekitar 3 ha)"); if (!g.res.land) throw new Error("tidak ada data GEM-15 di area ini; coba SRTM"); if (g.slope && g.res.land) gambarHasil(a, g.res, g, g.cell, true); else hapusHasil(); showStats(box, a, g.res, g.slope, g.cell, true); return; }
       var bb = turf.bbox(a.fc), z = Z + 1, X, Y, w, h;
@@ -286,7 +283,7 @@
       if (z === Z && res.land) gambarHasil(a, res, { x0: x0, y1: y1, px: px, w: w, h: h }, Math.sqrt(res.total / res.n), false); else hapusHasil();
       showStats(box, a, res, z === Z, Math.sqrt(res.total / res.n), false);
     } catch (x) { note("ds-status", "Gagal dihitung: " + x.message + ". Layer dan alat lain tidak terpengaruh.", true); }
-    finally { b.disabled = false; }
+    finally { b.disabled = false; areaBerganti(A.geoportal.area()); }
   }
   // GEM-15 di dalam area. Lereng selalu dari ikhtisar 30 m supaya kelasnya sebanding antar area; area lebih luas hanya ketinggian.
   async function gemTally(fc) {
@@ -333,7 +330,7 @@
   }
 
   function refresh() {
-    fillLines(); fillAreas();
+    fillLines();
     if (prof && !A.tools.lines().some(function (x) { return x.name === prof.name; })) { prof = null; clearPin(); $("#dp-result").innerHTML = ""; note("dp-status", ""); } // garisnya dihapus
   }
   function useLine(id) {
@@ -342,13 +339,12 @@
   }
   A.dem = {
     clearResult: hapusHasil, lukis: function (k, fc) { return hasil && Math.abs(Date.parse(hasil.simpan.date) - Date.parse(k.date)) < 10000 ? lukis(hasil, fc) : null; }, saveResult: simpanHasil, restoreResult: pulihkanHasil, activeCites: function () { return hasil ? [G.cite(hasil.cite, new Date())] : []; },
-    layer: layer, legend: legend, bounds: bounds, refresh: refresh, useLine: useLine,
+    layer: layer, legend: legend, bounds: bounds, refresh: refresh, areaBerganti: areaBerganti, useLine: useLine,
     init: function () {
       A.layers.provide(entries);
       $("#dem-src").addEventListener("change", srcNote); srcNote();
       $("#dp-run").addEventListener("click", runProfile); $("#ds-run").addEventListener("click", runStats);
       $("#dp-draw").addEventListener("click", function () { A.tools.pickArea("line"); });
-      $("#ds-region").addEventListener("click", function () { $("#ov-pick-region").click(); });
       $("#fold-dem").addEventListener("toggle", function (e) { if (e.target === e.currentTarget && !e.target.open) clearPin(); });
       refresh();
     }

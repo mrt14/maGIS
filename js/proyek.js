@@ -23,7 +23,7 @@
   function capture() {
     var c = A.map.getCenter(), l = A.context.last;
     return { app: "maGIS", v: 1, view: { lat: c.lat, lon: c.lng, z: A.map.getZoom() }, base: A.base, layers: layers(),
-      sources: A.sources.map(function (s) { return { name: s.name, fc: s.fc, origin: s.origin, date: s.date, visible: s.visible }; }),
+      sources: A.sources.map(function (s) { return { name: s.name, fc: s.fc, origin: s.origin, date: s.date, visible: s.visible, aman: s.aman }; }),
       draw: A.tools.drawn(), region: A.region || null, fokus: A.layers.saveFocus(), studi: A.riset.capture(), hasil: A.dem.saveResult(), point: l ? { lat: l.lat, lon: l.lon, r: l.r } : null };
   }
   // Pasang layer saja. Mengembalikan jumlah layer yang tidak dikenal.
@@ -100,6 +100,7 @@
   /* ---------- antarmuka ---------- */
   function st(text, err) { var e = $("#pj-status"); e.textContent = text; e.className = "meta" + (err ? " error" : ""); }
   function sig() { return JSON.stringify([A.tools.drawn(), A.sources.map(function (s) { return s.id; }), A.riset.capture()]); }
+  function tersimpan() { saved = sig(); A.tools.amankan(); }
   function current(name) { var s = capture(); s.name = name; s.custom = A.geoportal.resumeList().custom; return s; }
   function newName() {
     var d = A.t(G.formatDateID(new Date())); return $("#pj-name").value.trim().slice(0, 80) || (A.region ? A.region.name + ", " + d : A.t("Proyek") + " " + d);
@@ -111,13 +112,13 @@
   function open(p) {
     if (p.viewOnly) { A.map.setView([p.view.lat, p.view.lon], p.view.z); if (C.bases.some(function (b) { return b.id === p.base; })) A.setBase(p.base); st("Tampilan dibuka."); return; }
     if (!safe()) return;
-    var miss = restore(p); saved = sig(); $("#pj-name").value = p.name;
+    var miss = restore(p); tersimpan(); $("#pj-name").value = p.name;
     st("Proyek dibuka." + missNote(miss) + (p.lost ? " " + p.lost + " objek berbentuk rusak dilewati." : "") + (p.custom ? " Layer dari layanan buatan sendiri tidak ikut disimpan." : ""));
   }
   function saveNew() {
     var p = current(newName()); p.id = uid(); p.at = new Date().toISOString();
-    return put(p).then(function () { saved = sig(); $("#pj-name").value = ""; st("Proyek tersimpan di peramban ini." + (p.custom ? " Layer dari layanan buatan sendiri tidak ikut disimpan." : "")); return render(); })
-      .catch(function (e) { st("Gagal disimpan: " + e.message + ". Pakai Unduh berkas proyek.", true); });
+    return put(p).then(function () { tersimpan(); $("#pj-name").value = ""; st("Proyek tersimpan di peramban ini." + (p.custom ? " Layer dari layanan buatan sendiri tidak ikut disimpan." : "")); return render(); }).then(function () { return true; })
+      .catch(function (e) { var m = "Gagal disimpan: " + e.message + ". Pakai Unduh berkas proyek."; st(m, true); A.toast(m); return false; });
   }
   function toFile(p) {
     var o = Object.assign({}, p); delete o.id; delete o.at; delete o.viewOnly; o.saved = p.at || new Date().toISOString();
@@ -146,7 +147,7 @@
         if (a === "open") open(p); else if (a === "link") copyLink(p); else if (a === "file") toFile(p);
         else if (a === "save" && confirm(A.t("Ganti isi proyek ini dengan peta yang sekarang?"))) {
           var q = current(p.name); q.id = p.id; q.at = new Date().toISOString();
-          try { await put(q); saved = sig(); st("Proyek diperbarui."); render(); } catch (x) { st("Gagal disimpan: " + x.message + ". Pakai Unduh berkas proyek.", true); }
+          try { await put(q); tersimpan(); st("Proyek diperbarui."); render(); } catch (x) { st("Gagal disimpan: " + x.message + ". Pakai Unduh berkas proyek.", true); }
         } else if (a === "del" && confirm(A.t("Hapus proyek ini dari peramban? Tindakan ini tidak bisa dibatalkan."))) {
           try { await store("readwrite", function (s) { return s.delete(p.id); }); st("Proyek dihapus."); render(); $("#pj-name").focus(); } catch (x) { st("Gagal dihapus: " + x.message + ".", true); }
         }
@@ -164,11 +165,11 @@
   }
 
   A.proyek = {
-    capture: capture, restore: restore, changed: changed, openHash: openHash, hash: function () { return G.layersToHash(layers()); },
+    capture: capture, restore: restore, simpan: saveNew, changed: changed, openHash: openHash, hash: function () { return G.layersToHash(layers()); },
     init: function () {
       $("#pj-form").addEventListener("submit", function (e) { e.preventDefault(); saveNew(); });
       $("#pj-link").addEventListener("click", function () { copyLink(current("")); });
-      $("#pj-file").addEventListener("click", function () { toFile(current(newName())); saved = sig(); st("Berkas proyek diunduh. Isinya termasuk gambar, data impor, Lembar Studi, dan titik terpilih."); });
+      $("#pj-file").addEventListener("click", function () { toFile(current(newName())); tersimpan(); st("Berkas proyek diunduh. Isinya termasuk gambar, data impor, Lembar Studi, dan titik terpilih."); });
       $("#pj-open").addEventListener("change", function (e) { var f = e.target.files[0]; e.target.value = ""; if (f) fromFile(f); });
       migrate().then(render);
     },

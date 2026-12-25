@@ -8,27 +8,24 @@
   var GWP = 265, KIND = [["Lahan pertanian dan kebun", "crop", 14 * 44 / 12], ["Padang rumput", "grass", 9.6 * 44 / 12]];
 
   function note(text, err) { var el = $("#em-status"); el.textContent = text; el.className = "meta" + (err ? " error" : ""); }
-  function refresh() {
-    var sel = $("#em-area"), keep = sel.value, l = A.geoportal.areas();
-    sel.innerHTML = l.map(function (x) { return "<option value='" + esc(x.id) + "'>" + esc(x.label) + "</option>"; }).join("") || "<option value=''>Belum ada area</option>";
-    sel.disabled = !l.length; if (l.some(function (x) { return x.id === keep; })) sel.value = keep;
-  }
+  var terakhir = null; // area dari hasil yang sedang tampil
+  function areaBerganti(r) { $("#em-basi").hidden = !($("#em-result").innerHTML && A.geoportal.areaBeda(terakhir, r)); }
   function open() { A.showTab("geotools"); var f = $("#fold-emisi"); f.open = true; A.reveal(f); }
   var num = function (v) { return G.fmtNum(v, v === 0 || v >= 100 ? 0 : v >= 1 ? 1 : 3); };
 
   async function run() {
-    var id = $("#em-area").value, a = A.geoportal.areas().filter(function (x) { return x.id === id; })[0], box = $("#em-result"), b = $("#em-run");
-    box.innerHTML = "";
-    if (!a) { note("Pilih area dahulu: batas wilayah dari tab Cari, data impor berisi poligon, atau poligon dari tab Gambar.", true); A.invalid("em-area", "em-status"); return; }
+    var a = A.geoportal.area(), box = $("#em-result"), b = $("#em-run");
+    box.innerHTML = ""; $("#em-basi").hidden = true;
+    if (!a) { note("Pilih area kerja dahulu, di bagian atas tab ini.", true); A.invalid("ov-area", "em-status"); A.reveal($("#area-kerja")); return; }
     var src = C.geoportals.filter(function (p) { return p.id === "fao-gambut"; })[0], url = {};
     src.items.forEach(function (l) { url[l.path] = l.url; });
-    b.disabled = true; note("Membaca data emisi FAO di dalam area…");
+    b.disabled = true; note("Membaca data emisi FAO di dalam area…"); terakhir = a;
     try {
       var keys = ["crop_co2", "grass_co2", "crop_n2o", "grass_n2o"], t = await A.raster.totals(keys.map(function (k) { return url[k]; }), a.fc), v = {};
       keys.forEach(function (k, i) { v[k] = t.sums[i]; });
       show(box, a, t, KIND.map(function (k) { var co2 = v[k[1] + "_co2"], n2o = v[k[1] + "_n2o"]; return { name: k[0], ha: co2 / k[2], co2: co2, n2o: n2o, eq: co2 + GWP * n2o }; }));
     } catch (e) { note("Gagal dihitung: " + e.message + ". Layer dan alat lain tidak terpengaruh.", true); }
-    finally { b.disabled = false; }
+    finally { b.disabled = false; areaBerganti(A.geoportal.area()); }
   }
   // Peta kartu Riset: emisi CO2 kedua lahan dijumlahkan, warna sama dengan layernya di Geodata.
   function lukis(fc) {
@@ -66,11 +63,9 @@
     });
   }
   A.emisi = {
-    refresh: refresh, open: open, lukis: lukis,
+    areaBerganti: areaBerganti, open: open, lukis: lukis,
     init: function () {
       $("#em-run").addEventListener("click", run);
-      $("#em-region").addEventListener("click", function () { $("#ov-pick-region").click(); });
-      refresh();
     }
   };
 })();

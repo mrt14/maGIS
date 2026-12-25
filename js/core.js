@@ -1012,7 +1012,9 @@
     };
     window.addEventListener("beforeprint", fill);
     window.addEventListener("afterprint", function () { A.map.invalidateSize(); });
-    $("#btn-print").addEventListener("click", function () { fill(); setTimeout(function () { window.print(); }, 150); });
+    var dlg = $("#cetak");
+    $("#btn-print").addEventListener("click", function () { dlg.returnValue = ""; dlg.showModal(); $("#print-title").focus(); });
+    dlg.addEventListener("close", function () { if (dlg.returnValue === "cetak") { fill(); setTimeout(function () { window.print(); }, 150); } });
   }
 
   /* ---------- penafian (F-14) ---------- */

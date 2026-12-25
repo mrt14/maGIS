@@ -12,8 +12,8 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/tokens.css?v=0.5.42">
-<link rel="stylesheet" href="css/app.css?v=0.5.42">
+<link rel="stylesheet" href="css/tokens.css?v=0.5.43">
+<link rel="stylesheet" href="css/app.css?v=0.5.43">
 </head>
 <body>
 <div id="app">
@@ -246,14 +246,19 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
 
     <!-- GEOTOOLS -->
     <section class="tabpanel" id="tab-geotools" role="group" aria-labelledby="t-geotools" hidden>
+      <div id="area-kerja" class="card">
+        <label class="card-title" for="ov-area">Area kerja</label>
+        <select id="ov-area" aria-describedby="ak-ket"></select>
+        <div class="row"><button id="ov-pick-region" type="button" class="small">Pilih wilayah</button><button id="ov-pick-draw" type="button" class="small">Gambar poligon</button><button id="ov-pick-file" type="button" class="small">Impor berkas</button></div>
+        <p id="ak-ket" class="meta" role="status"></p>
+      </div>
+      <h2 class="section-label">Analisis area</h2>
       <details class="fold" id="fold-hitung">
         <summary><span class="fold-head"><h2>Hitung luas per kelas</h2><span class="meta">Luas tiap kelas satu layer di dalam satu area</span></span></summary>
         <div class="fold-body">
+          <p class="meta ak-nama"></p>
           <ol class="steps">
-            <li><div class="label-row"><label class="field-label" for="ov-area">Area</label><details class="info-tip"><summary aria-label="Tentang Hitung luas per kelas">?</summary><p class="hint">Perkiraan luas tiap kelas layer peta yang aktif di tab Geodata, di dalam area yang Anda pilih: batas wilayah dari tab Cari, data impor atau hasil olahan yang berisi poligon, atau poligon dan lingkaran dari tab Gambar. Contohnya kawasan hutan di satu desa. Dihitung dari warna gambar server, bukan dari data vektor, jadi ketelitiannya dibatasi skala data dan resolusi gambar. Informatif dan tidak resmi.</p></details></div>
-              <select id="ov-area"></select>
-              <div class="row"><button id="ov-pick-region" type="button" class="small">Pilih wilayah</button><button id="ov-pick-draw" type="button" class="small">Gambar poligon</button><button id="ov-pick-file" type="button" class="small">Impor berkas</button></div></li>
-            <li><label class="field-label" for="ov-layer2">Layer yang dihitung</label>
+            <li><div class="label-row"><label class="field-label" for="ov-layer2">Layer yang dihitung</label><details class="info-tip"><summary aria-label="Tentang Hitung luas per kelas">?</summary><p class="hint">Perkiraan luas tiap kelas layer peta yang aktif di tab Geodata, di dalam area yang Anda pilih: batas wilayah dari tab Cari, data impor atau hasil olahan yang berisi poligon, atau poligon dan lingkaran dari tab Gambar. Contohnya kawasan hutan di satu desa. Dihitung dari warna gambar server, bukan dari data vektor, jadi ketelitiannya dibatasi skala data dan resolusi gambar. Informatif dan tidak resmi.</p></details></div>
               <select id="ov-layer2"></select>
               <div class="row"><button id="ov-pick-layer" type="button" class="small">Tambah layer</button></div>
               <label id="ov-solo-row" class="check" hidden><input id="ov-solo" type="checkbox" checked> Tampilkan hanya layer ini di peta</label></li>
@@ -264,25 +269,23 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
           </ol>
         </div>
       </details>
-      <details class="fold" id="fold-emisi">
-        <summary><span class="fold-head"><h2>Total emisi gambut</h2><span class="meta">CO2 dan N2O dari gambut berdrainase di dalam satu area</span></span></summary>
-        <div class="fold-body">
-          <div class="stack">
-            <label class="field-label" for="em-area">Area</label>
-            <select id="em-area"></select>
-            <div class="row"><button id="em-run" type="button" class="btn-primary">Hitung emisi</button><button id="em-region" type="button">Pilih wilayah</button></div>
-          </div>
-          <p id="em-status" class="meta" aria-live="polite"></p>
-          <div id="em-result"></div>
-        </div>
-      </details>
       <details class="fold" id="fold-dem">
-        <summary><span class="fold-head"><h2>Ketinggian dan lereng</h2><span class="meta">Profil garis, serta ketinggian dan lereng satu area</span></span></summary>
+        <summary><span class="fold-head"><h2>Ketinggian dan lereng</h2><span class="meta">Profil garis, serta ketinggian dan lereng area kerja</span></span></summary>
         <div class="fold-body">
       <div class="stack">
         <label class="field-label" for="dem-src">Sumber ketinggian</label>
         <select id="dem-src"><option value="gem">GEM-15: permukaan tanah, 15 m</option><option value="srtm">SRTM: termasuk tajuk dan bangunan, 30 m</option></select>
         <p id="dem-src-note" class="meta"></p>
+      </div>
+      <div class="stack">
+        <h3 class="layer-topic">Lereng dan ketinggian area</h3>
+        <p class="meta ak-nama"></p>
+        <div class="row"><button id="ds-run" type="button" class="btn-primary">Hitung lereng</button></div>
+      </div>
+      <p id="ds-status" class="meta" aria-live="polite"></p>
+      <p id="ds-basi" class="meta hasil-lama" role="status" hidden>Hasil di bawah ini untuk area sebelumnya. Hitung lagi untuk memakai area kerja yang sekarang.</p>
+      <div id="ds-result"></div>
+      <div class="stack">
         <h3 class="layer-topic">Profil garis</h3>
         <label class="field-label" for="dp-line">Garis</label>
         <select id="dp-line"></select>
@@ -290,24 +293,28 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
       </div>
       <p id="dp-status" class="meta" aria-live="polite"></p>
       <div id="dp-result"></div>
-      <div class="stack">
-        <h3 class="layer-topic">Satu area</h3>
-        <label class="field-label" for="ds-area">Area</label>
-        <select id="ds-area"></select>
-        <div class="row"><button id="ds-run" type="button" class="btn-primary">Hitung lereng</button><button id="ds-region" type="button">Pilih wilayah</button></div>
-      </div>
-      <p id="ds-status" class="meta" aria-live="polite"></p>
-      <div id="ds-result"></div>
         </div>
       </details>
+      <details class="fold" id="fold-emisi">
+        <summary><span class="fold-head"><h2>Total emisi gambut</h2><span class="meta">CO2 dan N2O dari gambut berdrainase di dalam satu area</span></span></summary>
+        <div class="fold-body">
+          <p class="meta ak-nama"></p>
+          <div class="row"><button id="em-run" type="button" class="btn-primary">Hitung emisi</button></div>
+          <p id="em-status" class="meta" aria-live="polite"></p>
+          <p id="em-basi" class="meta hasil-lama" role="status" hidden>Hasil di bawah ini untuk area sebelumnya. Hitung lagi untuk memakai area kerja yang sekarang.</p>
+          <div id="em-result"></div>
+        </div>
+      </details>
+      <h2 class="section-label">Data dan olahan</h2>
       <details class="fold" id="fold-data">
-        <summary><span class="fold-head"><h2>Data saya</h2><span class="meta">Berkas impor dan hasil olahan, sampai halaman ditutup</span></span></summary>
+        <summary><span class="fold-head"><h2>Data saya</h2><span class="meta">Berkas impor dan hasil olahan</span></span></summary>
         <div class="fold-body">
       <div id="import-drop" class="empty-box drop" role="button" tabindex="0">
         <strong>Pilih berkas</strong> atau seret ke sini. GeoJSON, SHP (zip, WGS84), KML, GPX, CSV berkolom lat dan lon.
       </div>
       <label class="sr-only" for="import-file">Pilih berkas</label><input id="import-file" class="sr-only" tabindex="-1" type="file" multiple accept=".geojson,.json,.zip,.kml,.gpx,.csv,.txt">
       <p id="import-status" class="meta" aria-live="polite">Berkas diproses di peramban Anda dan tidak diunggah.</p>
+      <div id="src-belum" class="rs-warn" hidden><p>Data ini hilang bila halaman ditutup. Simpan sebagai proyek supaya bisa dibuka lagi dari tab Cari.</p><button id="src-simpan" type="button" class="small btn-primary">Simpan proyek</button></div>
       <ul id="source-list" class="plain-list"></ul>
 
         </div>
@@ -338,6 +345,7 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
 
         </div>
       </details>
+      <h2 class="section-label">Lainnya</h2>
       <details class="fold" id="fold-cv">
         <summary><span class="fold-head"><h2>Konversi koordinat</h2><span class="meta">Desimal, DMS, DMM, dan UTM</span></span></summary>
         <div class="fold-body">
@@ -353,15 +361,6 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
       <div id="cv-out" class="card" hidden aria-live="polite"></div>
       <p class="hint">UTM ditulis zona dan hemisfer: S untuk selatan, U untuk utara. Contoh: 48 S 704207 9313358.</p>
 
-        </div>
-      </details>
-      <details class="fold" id="fold-cetak">
-        <summary><span class="fold-head"><h2>Judul peta cetak</h2><span class="meta">Tampil di lembar dari tombol Cetak</span></span></summary>
-        <div class="fold-body">
-      <div class="stack">
-        <label class="sr-only" for="print-title">Judul peta cetak</label>
-        <input id="print-title" type="text" placeholder="Judul peta" maxlength="120">
-      </div>
         </div>
       </details>
     </section>
@@ -489,6 +488,16 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
   <form method="dialog"><button id="btn-accept" autofocus class="btn-primary" value="ok">Saya mengerti</button></form>
 </dialog>
 
+<dialog id="cetak" aria-labelledby="cetak-t">
+  <form method="dialog" class="stack">
+    <h2 id="cetak-t" class="card-title">Cetak peta</h2>
+    <label class="field-label" for="print-title">Judul peta cetak</label>
+    <input id="print-title" type="text" placeholder="Judul peta" maxlength="120" autocomplete="off">
+    <p class="meta">Yang tercetak: judul, peta yang sedang tampil, legenda, sumber, dan penafian.</p>
+    <div class="row"><button class="btn-primary" value="cetak">Cetak</button><button value="batal" formnovalidate>Batal</button></div>
+  </form>
+</dialog>
+
 <dialog id="tiga" aria-labelledby="tiga-t">
   <div class="tiga-head"><h2 id="tiga-t" class="card-title">Bangunan 3D di sekitar titik</h2><button id="tiga-close" type="button" class="small">Tutup</button></div>
   <p id="tiga-st" class="meta" role="status"></p>
@@ -508,31 +517,31 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
 <script src="vendor/turf.min.js"></script>
 <script src="vendor/shp.min.js"></script>
 <script src="vendor/togeojson.umd.js"></script>
-<script src="js/config.js?v=0.5.42"></script>
-<script src="js/katalog.js?v=0.5.42"></script>
-<script src="js/en.js?v=0.5.42"></script>
-<script src="js/i18n.js?v=0.5.42"></script>
-<script src="js/geo.js?v=0.5.42"></script>
-<script src="js/core.js?v=0.5.42"></script>
-<script src="js/layers.js?v=0.5.42"></script>
-<script src="js/vektor.js?v=0.5.42"></script>
-<script src="js/raster.js?v=0.5.42"></script>
-<script src="js/fitur.js?v=0.5.42"></script>
-<script src="js/geoportal.js?v=0.5.42"></script>
-<script src="js/context.js?v=0.5.42"></script>
-<script src="js/tiga.js?v=0.5.42"></script>
-<script src="js/tools.js?v=0.5.42"></script>
-<script src="js/bpswil.js?v=0.5.42"></script>
-<script src="js/bpsinti.js?v=0.5.42"></script>
-<script src="js/bps.js?v=0.5.42"></script>
-<script src="js/gem.js?v=0.5.42"></script>
-<script src="js/dem.js?v=0.5.42"></script>
-<script src="js/emisi.js?v=0.5.42"></script>
-<script src="js/iklim.js?v=0.5.42"></script>
-<script src="js/petastudi.js?v=0.5.42"></script>
-<script src="js/docx.js?v=0.5.42"></script>
-<script src="js/riset.js?v=0.5.42"></script>
-<script src="js/proyek.js?v=0.5.42"></script>
+<script src="js/config.js?v=0.5.43"></script>
+<script src="js/katalog.js?v=0.5.43"></script>
+<script src="js/en.js?v=0.5.43"></script>
+<script src="js/i18n.js?v=0.5.43"></script>
+<script src="js/geo.js?v=0.5.43"></script>
+<script src="js/core.js?v=0.5.43"></script>
+<script src="js/layers.js?v=0.5.43"></script>
+<script src="js/vektor.js?v=0.5.43"></script>
+<script src="js/raster.js?v=0.5.43"></script>
+<script src="js/fitur.js?v=0.5.43"></script>
+<script src="js/geoportal.js?v=0.5.43"></script>
+<script src="js/context.js?v=0.5.43"></script>
+<script src="js/tiga.js?v=0.5.43"></script>
+<script src="js/tools.js?v=0.5.43"></script>
+<script src="js/bpswil.js?v=0.5.43"></script>
+<script src="js/bpsinti.js?v=0.5.43"></script>
+<script src="js/bps.js?v=0.5.43"></script>
+<script src="js/gem.js?v=0.5.43"></script>
+<script src="js/dem.js?v=0.5.43"></script>
+<script src="js/emisi.js?v=0.5.43"></script>
+<script src="js/iklim.js?v=0.5.43"></script>
+<script src="js/petastudi.js?v=0.5.43"></script>
+<script src="js/docx.js?v=0.5.43"></script>
+<script src="js/riset.js?v=0.5.43"></script>
+<script src="js/proyek.js?v=0.5.43"></script>
 <script>App.start();</script>
 </body>
 </html>
