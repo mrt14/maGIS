@@ -605,7 +605,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   const sreqs = []; p.on("request", r => { if (/kspservices\.big\.go\.id.*\/export\?/.test(r.url())) sreqs.push(decodeURIComponent(r.url())); });
   await p.selectOption("#gpt-preset", "laut");
   await bukaSemua();
-  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 17 && /RTRL[\s\S]*Wilayah adat di perairan laut/.test(await p.locator("#gpt-list").innerText()), "tema Kelautan: 17 layer");
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 18 && /RTRL[\s\S]*Wilayah adat di perairan laut/.test(await p.locator("#gpt-list").innerText()), "tema Kelautan: 18 layer");
   await p.locator('#gpt-list label[title*="RTRL nasional"]').locator("input").check();
   await p.waitForTimeout(500);
   ok(sreqs.length > 0 && sreqs.every(u => /satupeta\/rest\/services\/PUBLIK\/PERENCANAAN_RUANG\/MapServer\/export\?/.test(u) && /layers=show:103(&|$)/.test(u)), "ubin RTRL memakai layanan PERENCANAAN_RUANG dan grup 103");

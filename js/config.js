@@ -5,7 +5,7 @@ App.DEM_CITE = { publisher: "Mapzen; U.S. Geological Survey; National Oceanic an
 // GEM-15 v1.1 (eksperimental, pracetak doi:10.31223/X55N75): dipakai profil garis dan statistik area. Atribusi wajib: "This dataset is produced by Google".
 App.GEM_CITE = { publisher: "Google Research", title: "GEM-15 v1.1: Near-Global Surface and Terrain Elevation Models (15 m). This dataset is produced by Google. CC BY 4.0", url: "https://doi.org/10.31223/X55N75" };
 App.config = {
-  version: "0.5.61",
+  version: "0.5.62",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -231,6 +231,7 @@ App.config = {
     ["peringatan dini", "alert", "glad", "radd"], ["tergenang", "genangan air", "air permukaan", "surface water"], ["hutan alami", "hutan primer", "primary forest"], ["karbon hutan", "carbon flux", "serapan karbon"],
     ["tanah", "soil", "soilgrids", "kesuburan", "hara"],
     ["ktk", "cec", "kapasitas tukar kation"],
+    ["pemutihan karang", "coral bleaching", "karang memutih", "suhu laut"],
     ["kedalaman laut", "batimetri", "bathymetry", "gebco"],
     ["batas", "administrasi"],
     ["sampah", "tpa"],
@@ -578,6 +579,15 @@ App.config = {
     // layanan uji dan data internal; hanya layanan prasarana publik yang dipilih di sini. Diuji 20 Des 2026.
     // Sengaja tidak dipakai: layanan berisi data rumah tangga atau pegawai (rumah swadaya, rumah terdampak, data pegawai,
     // sasaran stunting/miskin) dan pelacakan kendaraan.
+    // Peringatan pemutihan karang NOAA Coral Reef Watch lewat ERDDAP PacIOOS, CORS * (25 Des 2026). Server hanya melayani EPSG:4326, jadi tiap
+    // ubin diminta dengan kotak lintang-bujur; pergeserannya di Indonesia di bawah satu piksel data (5 km) mulai zoom 5. Tanpa TIME = hari terbaru.
+    { id: "noaa-crw", theme: "laut", agency: "NOAA", name: "NOAA Coral Reef Watch", short: "NOAA", type: "wms", publisher: "NOAA Coral Reef Watch", credit: "NOAA Coral Reef Watch, dilayani PacIOOS",
+      url: "https://pae-paha.pacioos.hawaii.edu/erddap/wms/dhw_5km/request", version: "1.3.0", crs: "EPSG4326", tanggal: "https://pae-paha.pacioos.hawaii.edu/erddap/griddap/dhw_5km.json?time%5B(last)%5D",
+      items: [
+        { name: "Peringatan pemutihan karang, tertinggi 7 hari terakhir (5 km)", path: "dhw_5km:CRW_BAA_7D_MAX",
+          keys: [["#800080", "Tidak ada tekanan panas"], ["#0000ff", "Waspada: laut mulai lebih hangat dari puncak normalnya"], ["#00ff00", "Peringatan: pemutihan mungkin terjadi"], ["#ff9900", "Siaga 1: pemutihan kemungkinan besar terjadi"], ["#800000", "Siaga 2: pemutihan parah dan kematian karang"]],
+          note: "Dihitung dari suhu permukaan laut menurut satelit, bukan pengamatan karang. Warna juga mengisi laut yang tidak berkarang; tumpuk dengan layer terumbu karang. Data terlambat sekitar dua hari." }
+      ] },
     // Ubin siap pakai Global Forest Watch (bukan ArcGIS): hanya digambar, tanpa baca atribut.
     // Katalog global, NASA GIBS (24 Des 2026): ubin gambar tanpa kunci. Bulan yang tersedia dibaca dari DescribeDomains (CORS *).
     // Warna legenda diambil dari colormap GIBS v1.3; Kelvin dan kg/m2/detik diubah ke derajat Celsius dan mm/hari hanya di legenda.

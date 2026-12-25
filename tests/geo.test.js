@@ -497,6 +497,7 @@ test("ubin GFW dan JRC: legenda lengkap, catatan ada, dan rentang hari terisi", 
     assert.strictEqual(!!l.hari, l.url.includes("{awal}") && l.url.includes("{akhir}"), l.name);
   }
   assert.strictEqual(ps.find(p => p.id === "jrc-air").credit, "Source: EC JRC/Google");
+  const k = C.geoportals.find(p => p.id === "noaa-crw"); assert.strictEqual(k.crs, "EPSG4326"); assert.strictEqual(k.items[0].keys.length, 5); assert.ok(k.tanggal.startsWith(k.url.split("/wms/")[0]));
   assert.deepStrictEqual(G.rentangHari(90, Date.UTC(2026, 11, 25, 23)), { awal: "2026-09-26", akhir: "2026-12-25" });
 });
 test("G.colormapRule: sepuluh kelas menutup 0 sampai 1 tanpa celah, nilai 0 tidak diwarnai", () => {

@@ -313,6 +313,7 @@ App.config.katalog = {
     ["Terumbu karang dan lamun", [
       ["Habitat dasar terumbu, citra 2018-2020 (peta 2022, mulai zoom 12)", "Habitat dasar terumbu", "citra 2018-2020 · peta 2022 · mulai zoom 12"],
       ["Zona bentuk terumbu, citra 2018-2020 (peta 2022, mulai zoom 12)", "Zona bentuk terumbu", "citra 2018-2020 · peta 2022 · mulai zoom 12"],
+      ["Peringatan pemutihan karang, tertinggi 7 hari terakhir (5 km)", "Peringatan pemutihan karang", "tertinggi 7 hari terakhir · 5 km"],
       ["Terumbu karang, 1:50.000 (cakupan terbatas)", "Terumbu karang", "1:50.000 · cakupan terbatas"]
     ]],
     ["Konservasi laut", [
