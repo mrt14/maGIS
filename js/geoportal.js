@@ -551,7 +551,7 @@
     var keep = sel.value, ks = terhitung();
     var html = ks.length ? ks.map(function (k) { return "<option value='" + esc(k) + "'>" + esc(namaPilihan(k)) + "</option>"; }).join("")
       : "<option value=''>Belum ada layer yang bisa dihitung</option>";
-    sel.innerHTML = html; if (ks.indexOf(keep) >= 0) sel.value = keep; sel.disabled = !ks.length; if (A.silang) A.silang.refresh();
+    sel.innerHTML = html; if (ks.indexOf(keep) >= 0) sel.value = keep; sel.disabled = !ks.length; if (A.silang) A.silang.refresh(); if (A.banding) A.banding.refresh();
     selaras();
   }
   /* ---------- GeoTools, Layer aktif, dan peta selaras ---------- */
@@ -621,7 +621,7 @@
     sel.disabled = !list.length;
     if (list.some(function (a) { return a.id === keep; })) sel.value = keep;
     if (A.layers) A.layers.areasChanged();
-    if (A.dem && A.tools.lines) A.dem.refresh();
+    if (A.dem && A.tools.lines) A.dem.refresh(); if (A.banding && A.tools.lines) A.banding.refresh();
     hasilCocok();
   }
   function ovArea() { var sel = $("#ov-area"), id = sel && sel.value; return ovAreas().filter(function (a) { return a.id === id; })[0] || null; }
@@ -631,20 +631,20 @@
   // Area dipilih dari tab lain: kembali ke GeoTools. Hitung luas dibuka hanya bila belum ada alat analisis yang terbuka.
   function useArea(id) {
     ovAreasFill(id); A.showTab("geotools");
-    if (!["#fold-hitung", "#fold-silang", "#fold-dem", "#fold-emisi"].some(function (s) { return $(s).open; })) $("#fold-hitung").open = true;
+    if (!["#fold-hitung", "#fold-silang", "#fold-banding", "#fold-dem", "#fold-emisi"].some(function (s) { return $(s).open; })) $("#fold-hitung").open = true;
     A.reveal($("#area-kerja"));
   }
   // Dipilih dari Layer aktif: layer langsung terisi di Hitung luas per kelas.
   function useLayer(k) { ovFill(); $("#ov-layer2").value = k; A.layers.toTop("geo-" + k); A.layers.setHidden("geo-" + k, false); semua = false; openCalc(); selaras(k); }
   // Tambah layer di Hitung luas per kelas: layer pertama yang dinyalakan di Geodata langsung terpilih dan pemakai dibawa kembali.
   var memilih = false;
-  function pickLayer(on) { memilih = on; // "silang" = diminta dari Tabel silang
+  function pickLayer(on) { memilih = on; // "silang" atau "banding" = diminta dari alat itu
     $("#gpt-pilih").hidden = !on; $("#gpt-pilih-st").textContent = ""; }
   function picked(k) {
     if (!memilih) return; var it = items[k], n = it.label || it.name;
     if (it.banyak) { $("#gpt-pilih-st").textContent = A.t(n) + ": " + A.t("pilih satu satwa dulu supaya luasnya bisa dihitung."); return; }
     if (it.kind !== "map" && it.kind !== "image") { $("#gpt-pilih-st").textContent = A.t(n) + ": " + A.t("layer ini tidak bisa dihitung luas per kelasnya. Pilih layer lain."); return; }
-    if (memilih === "silang") { pickLayer(false); A.silang.pilih(k); A.silang.open(); $("#ts-run").focus(); A.toast(A.t(n) + ": " + A.t("masuk ke Tabel silang.")); return; }
+    if (memilih !== true) { var alat = A[memilih], fok = memilih === "silang" ? "#ts-run" : "#bd-run"; pickLayer(false); alat.pilih(k); alat.open(); $(fok).focus(); A.toast(A.t(n) + ": " + A.t(alat.masuk)); return; }
     pickLayer(false); useLayer(k); $("#ov-run").focus(); A.toast(A.t(n) + ": " + A.t("masuk ke Hitung luas per kelas."));
   }
   function loadImg(src, ms) {
@@ -672,7 +672,7 @@
         if (x.contentType !== "image/png" || !/^[A-Za-z0-9+/=]+$/.test(x.imageData || "")) continue;
         try {
           var im = await loadImg("data:image/png;base64," + x.imageData, 5000), sw = im.naturalWidth || 20, sh = im.naturalHeight || 20, d = pixels(im, sw, sh), rgb = G.dominantColor(d);
-          if (rgb) out.push({ label: String(x.label || ly[a].layerName || "Tanpa nama"), rgb: rgb, pattern: G.isPatternSwatch(d, sw, sh) });
+          if (rgb) out.push({ label: String(x.label || ly[a].layerName || "Tanpa nama"), rgb: rgb, pattern: G.isPatternSwatch(d, sw, sh), garis: G.warnaGaris(d, sw, sh, rgb) });
         } catch (e) { /* simbol rusak dilewati */ }
       }
     }
@@ -728,7 +728,7 @@
     var tif = G.parseTiffF32(await fetchBuf(it.url.replace(/\/+$/, "") + "/exportImage?" + A.qs(q), 90000));
     if (tif.w !== w || tif.h !== h) throw new Error("ukuran gambar dari server (" + tif.w + "×" + tif.h + ") tidak sama dengan permintaan");
     var res = G.tallyValues(tif.data, maskOf(fc, sw.x, ne.y, px, w, h), w, h, kl ? [0].concat(kl.map(function (x) { return x[2]; })) : IMG_BREAKS, kl ? [""].concat(kl.map(function (x) { return x[1]; })) : IMG_LABELS, G.mercRowAreas(y0, ne.y, h, px));
-    if (!res.n) throw new Error("batas wilayah terlalu kecil untuk resolusi gambar");
+    if (!res.n && !k.ubin) throw new Error("batas wilayah terlalu kecil untuk resolusi gambar");
     if (kl) { res.none += res.classes[0].m2; res.classes.shift(); res.mean = null; }
     var rows = res.classes.map(function (c, i) { return [c.label, c.m2, kl ? kl[i][0] : IMG_WARNA[i]]; }).filter(function (c) { return c[1] > 0; });
     if (res.none > 0) rows.push(["Tanpa nilai (di luar cakupan data layer)", res.none, ""]);
@@ -746,7 +746,7 @@
     var im = await loadImg(it.url + "/export?" + A.qs(q), 90000);
     if (Math.max(k.w, k.h) > OV_MAX && (im.naturalWidth !== k.w || im.naturalHeight !== k.h)) throw new Error("server mengecilkan gambar"); // gambar yang diperbesar lagi mengaburkan kelas
     var res = G.tallyPixels(pixels(im, k.w, k.h), maskOf(fc, k.sw.x, k.ne.y, k.px, k.w, k.h), k.w, k.h, pal, G.mercRowAreas(k.y0, k.ne.y, k.h, k.px));
-    if (!res.n) throw new Error("batas wilayah terlalu kecil untuk resolusi gambar");
+    if (!res.n && !k.ubin) throw new Error("batas wilayah terlalu kecil untuk resolusi gambar");
     var rows = res.classes.filter(function (c) { return c.m2 > 0; }).map(function (c) { return [c.label, c.m2, "rgb(" + c.rgb.join(",") + ")"]; }), cv = document.createElement("canvas");
     // Layer indeks: 97 warna gradasi digabung menjadi tiga kelas.
     if (it.skala) rows = IMG_LABELS.map(function (n, i) { return [n, rows.reduce(function (s, x) { return s + (x[0] === n ? x[1] : 0); }, 0), IMG_WARNA[i]]; }).filter(function (x) { return x[1] > 0; });
@@ -767,6 +767,43 @@
       return { key: keys[i], nama: t.label || t.name, url: t.url, periode: periode(keys[i]), cite: t.cite, akhir: x.res.akhir, kelas: x.res.nama, gabung: t.skala ? [] : x.res.gabung, mirip: t.skala ? [] : x.res.mirip || [], warna: warna, bahan: bahan(x, t, fc),
         tahun: (/^\d{4}/.exec(periode(keys[i]) || "") || [""])[0] || G.yearOf(t.name), skala: G.scaleOf(t.name) || (img ? (t.classes ? "10 m" : "100 m") : "") };
     }) };
+  }
+  // Satu layer untuk banyak area (js/banding.js). Area yang berdekatan dibaca pada satu kisi (empat ubin bila satu ubin lebih kasar dari 30 m per piksel, supaya tepi antarkelas berkurang); yang berjauhan sendiri-sendiri, paling banyak 12.
+  async function bacaArea(key, daftar) {
+    var t = items[key]; if (!t || !t.on) throw new Error("layernya sudah dimatikan");
+    var baca = t.kind === "image" ? bacaCitra : bacaPeta, P = L.CRS.EPSG3857, semua = { type: "FeatureCollection", features: daftar.reduce(function (s, a) { return s.concat(a.fc.features); }, []) };
+    var kotak = function (fc) { var b = turf.bbox(fc), p = P.project(L.latLng(b[1], b[0])), q = P.project(L.latLng(b[3], b[2])); return { x0: p.x, y0: p.y, x1: q.x, y1: q.y, m2: (q.x - p.x) * (q.y - p.y) }; };
+    var kb = daftar.map(function (a) { return kotak(a.fc); }), u = kotak(semua), k = ovKisi(semua, 2 * OV_MAX), kurang = false, area = [], res = { gabung: [], mirip: [] }, leg = {}, b, terpisah = k.px > 30 && kb.reduce(function (s, x) { return s + x.m2; }, 0) < 0.2 * u.m2;
+    var catat = function (b) { b.rows.forEach(function (r) { if (r[2]) leg[r[0]] = r[2]; }); if (!t.skala) ["gabung", "mirip"].forEach(function (n) { (b.res[n] || []).forEach(function (v) { if (!res[n].some(function (w) { return String(w) === String(v); })) res[n].push(v); }); }); };
+    daftar.forEach(function (a) { area.push({ nama: a.nama, total: 0, n: 0, m: {}, res: 0 }); });
+    var satu = function (b, k, i) { // jendela area di gambar, dibulatkan ke piksel supaya kisinya tetap sama
+      var q = kb[i], a = area[i], x = Math.max(0, Math.floor((q.x0 - k.sw.x) / k.px)), y = Math.max(0, Math.floor((k.ne.y - q.y1) / k.px)), j = { x: x, y: y, w: Math.min(k.w, Math.ceil((q.x1 - k.sw.x) / k.px)) - x, h: Math.min(k.h, Math.ceil((k.ne.y - q.y0) / k.px)) - y };
+      if (!(j.w > 0 && j.h > 0)) return;
+      var o = G.luasArea({ akhir: b.res.akhir, nama: b.res.nama }, k.w, G.mercRowAreas(k.y0, k.ne.y, k.h, k.px), maskOf(daftar[i].fc, k.sw.x + x * k.px, k.ne.y - y * k.px, k.px, j.w, j.h), j);
+      a.total += o.total; a.n += o.n; Object.keys(o.m).forEach(function (n) { a.m[n] = (a.m[n] || 0) + o.m[n]; });
+    };
+    var semuaArea = async function (b, k) { catat(b); for (var n = 0; n < daftar.length; n++) { satu(b, k, n); if (n % 5 === 4) await A.sleep(0); } };
+    // Satu per satu supaya server tidak dibebani; hasil ubin langsung dijumlahkan, gambarnya disimpan setengah ukuran untuk peta di Riset.
+    var ubin = async function () {
+      var cv = document.createElement("canvas"); cv.width = k.w; cv.height = k.h; var cx = cv.getContext("2d");
+      for (var i = 0; i < 4; i++) {
+        var ox = i % 2, oy = i > 1 ? 1 : 0, p = k.px / 2, u = { ubin: true, px: p, w: k.w, h: k.h, sw: { x: k.sw.x + ox * k.w * p }, ne: { y: k.ne.y - oy * k.h * p } }; u.x1 = u.sw.x + k.w * p; u.y0 = u.ne.y - k.h * p;
+        var c = await baca(t, semua, u); await semuaArea(c, u); cx.drawImage(c.cv, ox * k.w / 2, oy * k.h / 2, k.w / 2, k.h / 2);
+      }
+      return { cv: cv };
+    };
+    if (terpisah) {
+      if (daftar.length > 12) throw new Error("areanya berjauhan; pilih paling banyak 12");
+      for (var i = 0; i < daftar.length; i++) { var ki = ovKisi(daftar[i].fc), bi = await baca(t, daftar[i].fc, ki); catat(bi); satu(bi, ki, i); }
+    } else {
+      try { if (k.px > 30) b = await ubin(); else { b = await baca(t, semua, k); await semuaArea(b, k); } }
+      catch (e) { area.forEach(function (a) { a.total = a.n = 0; a.m = {}; }); k = ovKisi(semua); kurang = true; b = await baca(t, semua, k); await semuaArea(b, k); }
+    }
+    area.forEach(function (a) { a.res = a.n ? Math.sqrt(a.total / a.n) : 0; });
+    var img = t.kind === "image", isi = area.filter(function (a) { return a.n; }), bh = { fc: semua, kredit: t.cite.publisher, legNote: "", leg: Object.keys(leg).map(function (n) { return [leg[n], n]; }), lapis: async function () { var c = b, kc = k; if (!c) { kc = ovKisi(semua); c = await baca(t, semua, kc); } return { cv: c.cv, x0: kc.sw.x, y1: kc.ne.y, px: kc.px }; } };
+    if (!isi.length) throw new Error("semua area terlalu kecil untuk resolusi gambar");
+    return { area: area, gabung: res.gabung, mirip: res.mirip, terpisah: terpisah, kurang: kurang, res: Math.max.apply(null, isi.map(function (a) { return a.res; })), nama: t.label || t.name, url: t.url, cite: t.cite, bahan: bh,
+      tahun: (/^\d{4}/.exec(periode(key) || "") || [""])[0] || G.yearOf(t.name), skala: G.scaleOf(t.name) || (img ? (t.classes ? "10 m" : "100 m") : "") };
   }
   function periode(k) { var t = items[k]; return (t && t.ref && t.ref[2]) || null; }
   async function nyala(paths) {
@@ -1005,7 +1042,7 @@
     count: function () { return Object.keys(items).filter(function (k) { return items[k].on; }).length; },
     _ovRun: ovRun,
     silang: { pilihan: function () { return terhitung().map(function (k) { return { id: k, label: namaPilihan(k) }; }); }, baca: bacaDua, nyala: nyala, periode: periode },
-    kelasHtml: kelasHtml, kelasTeks: kelasTeks, rawanHtml: rawanHtml, rawanCsv: rawanCsv,
+    bacaArea: bacaArea, kelasHtml: kelasHtml, kelasTeks: kelasTeks, rawanHtml: rawanHtml, rawanCsv: rawanCsv,
     activeCites: function () { return Object.keys(items).filter(function (k) { return items[k].on; }).map(function (k) { return G.cite(items[k].cite, new Date()); }); },
     init: function () {
       A.layers.provide(entries);
@@ -1035,7 +1072,8 @@
       $("#ov-pick-draw").addEventListener("click", function () { A.tools.pickArea("draw"); });
       $("#ov-pick-file").addEventListener("click", function () { A.tools.pickArea("file"); });
       $("#ov-pick-layer").addEventListener("click", function () { A.showTab("geodata"); pickLayer(true); $("#gpt-search").focus(); });
-      $("#gpt-pilih-batal").addEventListener("click", function () { var s = memilih === "silang"; pickLayer(false); if (s) A.silang.open(); else openCalc(); $(s ? "#ts-pick-layer" : "#ov-pick-layer").focus(); });
+      $("#gpt-pilih-batal").addEventListener("click", function () { var m = memilih; pickLayer(false); if (A[m]) A[m].open(); else openCalc(); $({ silang: "#ts-pick-layer", banding: "#bd-pick-layer" }[m] || "#ov-pick-layer").focus(); });
+      $("#bd-pick-layer").addEventListener("click", function () { A.showTab("geodata"); pickLayer("banding"); $("#gpt-search").focus(); });
       $("#ts-pick-layer").addEventListener("click", function () { A.showTab("geodata"); pickLayer("silang"); $("#gpt-search").focus(); });
       ovFill(); ovAreasFill();
     }

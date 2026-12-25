@@ -668,3 +668,23 @@ test("olah data: kolom, kelompok nilai, dan gabungan atribut", () => {
   assert.deepStrictEqual(G.kelompokKolom(l, "a").map(g => [g.nilai, g.isi.length]), [["x", 2], [null, 1], [1, 2]]);
   assert.deepStrictEqual(G.gabungAtribut({ n: 1, n_B: 2 }, { n: 3, m: 4, luas_hasil_ha: 9 }), { n: 1, n_B: 2, n_B_B: 3, m: 4 }); assert.deepStrictEqual(G.gabungAtribut(null, { q: 1 }), { q: 1 });
 });
+
+test("garis arsiran dihitung sebagai kelasnya, bukan sisa", () => {
+  const sw = (f, a = 255) => { const d = []; for (let y = 0; y < 20; y++) for (let x = 0; x < 20; x++) d.push(...f(x, y), a); return d; }, hijau = [114, 255, 0], htm = [0, 0, 0];
+  assert.deepStrictEqual(G.warnaGaris(sw((x, y) => y % 5 === 0 ? htm : hijau), 20, 20, hijau), htm);
+  assert.strictEqual(G.warnaGaris(sw((x, y) => x === 0 || y === 0 || x === 19 || y === 19 ? htm : hijau), 20, 20, hijau), null); assert.strictEqual(G.warnaGaris(sw(() => hijau, 100), 20, 20, hijau), null);
+  // Kiri: rawa berarsir tiap 4 baris. Kanan: kebun dengan garis hitam (jalan) yang harus tetap sisa.
+  const w = 40, h = 40, img = [], mask = []; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { img.push(...(x < 20 ? (y % 4 === 1 ? htm : hijau) : x === 32 ? htm : [229, 210, 152]), 255); mask.push(0, 0, 0, 255); }
+  const r = G.tallyPixels(img, mask, w, h, [{ label: "Kering", rgb: hijau }, { label: "Rawa", rgb: hijau, garis: htm }, { label: "Kebun", rgb: [229, 210, 152] }], new Array(h).fill(1));
+  assert.strictEqual(r.classes.find(c => /Rawa/.test(c.label)).m2, 800); assert.strictEqual(r.other, 40); assert.strictEqual(r.classes.find(c => c.label === "Kebun").m2, 760);
+});
+
+test("banding: luas tiap area dari jendela gambar", () => {
+  const w = 6, h = 4, akhir = Int16Array.from({ length: 24 }, (_, i) => i % 6 < 3 ? 0 : i % 6 === 5 ? -2 : 1), m = new Array(2 * 4 * 4).fill(255), a = G.luasArea({ akhir, nama: ["A", "B"] }, w, [1, 2, 3, 4], m, { x: 2, y: 1, w: 4, h: 2 });
+  assert.deepStrictEqual(a, { total: 20, n: 8, m: { A: 5, B: 10, [G.SILANG_RAGU]: 5 } }); assert.deepStrictEqual(G.kelasArea([a, { m: { [G.SILANG_KOSONG]: 99, C: 7 } }]), ["B", "C", "A", G.SILANG_KOSONG, G.SILANG_RAGU]);
+});
+
+test("proyek menyimpan jalur wilayah untuk Bandingkan area", () => {
+  const fc = { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[[1, 1], [2, 1], [2, 2], [1, 1]]] } }] }, buat = jalur => { const r = G.projectClean({ app: "maGIS", v: 1, view: { lat: 0, lon: 100, z: 5 }, region: { name: "U", level: "kab", src: "", fc, jalur } }); return r.region.jalur; };
+  assert.deepStrictEqual(buat({ prov: "Riau", kab: "U", kec: 3, x: 1 }), { prov: "Riau", kab: "U", kec: "", desa: "" }); assert.strictEqual(buat(undefined), null);
+});

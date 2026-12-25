@@ -12,8 +12,8 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/tokens.css?v=0.5.46">
-<link rel="stylesheet" href="css/app.css?v=0.5.46">
+<link rel="stylesheet" href="css/tokens.css?v=0.5.47">
+<link rel="stylesheet" href="css/app.css?v=0.5.47">
 </head>
 <body>
 <div id="app">
@@ -287,6 +287,26 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
           <div id="ts-result"></div>
         </div>
       </details>
+      <details class="fold" id="fold-banding">
+        <summary><span class="fold-head"><h2>Bandingkan beberapa area</h2><span class="meta">Satu layer, misalnya hutan lindung di semua kecamatan</span></span></summary>
+        <div class="fold-body">
+          <div class="stack">
+            <label class="field-label" for="bd-layer">Layer yang dibandingkan</label>
+            <select id="bd-layer"></select>
+            <div class="row"><button id="bd-pick-layer" type="button" class="small">Tambah layer</button></div>
+            <label class="field-label" for="bd-dari">Area yang dibandingkan</label>
+            <select id="bd-dari"></select>
+            <div id="bd-petunjuk"><p class="meta">Pilih kabupaten untuk membandingkan semua kecamatannya, atau impor data berisi beberapa poligon.</p></div>
+            <div class="row"><button id="bd-wilayah" type="button" class="small">Pilih wilayah</button></div>
+            <div id="bd-kol-row" class="stack" hidden><label class="field-label" for="bd-kol">Nama area dari kolom</label><select id="bd-kol"></select></div>
+            <fieldset id="bd-daftar" hidden></fieldset>
+            <div class="row"><button id="bd-run" type="button" class="btn-primary">Bandingkan</button></div>
+          </div>
+          <p id="bd-status" class="meta" aria-live="polite"></p>
+          <p id="bd-basi" class="meta hasil-lama" role="status" hidden>Hasil di bawah ini untuk area atau layer sebelumnya. Hitung lagi untuk memakai pilihan yang sekarang.</p>
+          <div id="bd-result"></div>
+        </div>
+      </details>
       <details class="fold" id="fold-dem">
         <summary><span class="fold-head"><h2>Ketinggian dan lereng</h2><span class="meta">Profil garis, serta ketinggian dan lereng area kerja</span></span></summary>
         <div class="fold-body">
@@ -542,32 +562,33 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
 <script src="vendor/turf.min.js"></script>
 <script src="vendor/shp.min.js"></script>
 <script src="vendor/togeojson.umd.js"></script>
-<script src="js/config.js?v=0.5.46"></script>
-<script src="js/katalog.js?v=0.5.46"></script>
-<script src="js/en.js?v=0.5.46"></script>
-<script src="js/i18n.js?v=0.5.46"></script>
-<script src="js/geo.js?v=0.5.46"></script>
-<script src="js/core.js?v=0.5.46"></script>
-<script src="js/layers.js?v=0.5.46"></script>
-<script src="js/vektor.js?v=0.5.46"></script>
-<script src="js/raster.js?v=0.5.46"></script>
-<script src="js/fitur.js?v=0.5.46"></script>
-<script src="js/geoportal.js?v=0.5.46"></script>
-<script src="js/context.js?v=0.5.46"></script>
-<script src="js/tiga.js?v=0.5.46"></script>
-<script src="js/tools.js?v=0.5.46"></script>
-<script src="js/bpswil.js?v=0.5.46"></script>
-<script src="js/bpsinti.js?v=0.5.46"></script>
-<script src="js/bps.js?v=0.5.46"></script>
-<script src="js/gem.js?v=0.5.46"></script>
-<script src="js/dem.js?v=0.5.46"></script>
-<script src="js/emisi.js?v=0.5.46"></script>
-<script src="js/silang.js?v=0.5.46"></script>
-<script src="js/iklim.js?v=0.5.46"></script>
-<script src="js/petastudi.js?v=0.5.46"></script>
-<script src="js/docx.js?v=0.5.46"></script>
-<script src="js/riset.js?v=0.5.46"></script>
-<script src="js/proyek.js?v=0.5.46"></script>
+<script src="js/config.js?v=0.5.47"></script>
+<script src="js/katalog.js?v=0.5.47"></script>
+<script src="js/en.js?v=0.5.47"></script>
+<script src="js/i18n.js?v=0.5.47"></script>
+<script src="js/geo.js?v=0.5.47"></script>
+<script src="js/core.js?v=0.5.47"></script>
+<script src="js/layers.js?v=0.5.47"></script>
+<script src="js/vektor.js?v=0.5.47"></script>
+<script src="js/raster.js?v=0.5.47"></script>
+<script src="js/fitur.js?v=0.5.47"></script>
+<script src="js/geoportal.js?v=0.5.47"></script>
+<script src="js/context.js?v=0.5.47"></script>
+<script src="js/tiga.js?v=0.5.47"></script>
+<script src="js/tools.js?v=0.5.47"></script>
+<script src="js/bpswil.js?v=0.5.47"></script>
+<script src="js/bpsinti.js?v=0.5.47"></script>
+<script src="js/bps.js?v=0.5.47"></script>
+<script src="js/gem.js?v=0.5.47"></script>
+<script src="js/dem.js?v=0.5.47"></script>
+<script src="js/emisi.js?v=0.5.47"></script>
+<script src="js/silang.js?v=0.5.47"></script>
+<script src="js/banding.js?v=0.5.47"></script>
+<script src="js/iklim.js?v=0.5.47"></script>
+<script src="js/petastudi.js?v=0.5.47"></script>
+<script src="js/docx.js?v=0.5.47"></script>
+<script src="js/riset.js?v=0.5.47"></script>
+<script src="js/proyek.js?v=0.5.47"></script>
 <script>App.start();</script>
 </body>
 </html>

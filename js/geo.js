@@ -485,14 +485,25 @@
     return [r.field1, f && f.alias].filter(Boolean).map(function (n) { return n.toLowerCase(); });
   };
 
+  // Warna garis arsiran di dalam simbol berisi penuh (mis. garis hitam kelas rawa). Tepi simbol tidak dilihat karena sering berupa bingkai. null bila tidak ada.
+  G.warnaGaris = function (d, w, h, rgb) {
+    var n = 0, c = {}, m = 3, top = null;
+    for (var y = m; y < h - m; y++) for (var x = m; x < w - m; x++) {
+      var i = 4 * (y * w + x); if (d[i + 3] < 200) return null; n++;
+      var a = d[i] - rgb[0], b = d[i + 1] - rgb[1], e = d[i + 2] - rgb[2]; if (a * a + b * b + e * e <= 60 * 60) continue;
+      var k = [d[i], d[i + 1], d[i + 2]].join(","); c[k] = (c[k] || 0) + 1; if (!top || c[k] > c[top]) top = k;
+    }
+    return top && c[top] >= 0.08 * n ? top.split(",").map(Number) : null;
+  };
+
   G.tallyPixels = function (img, mask, w, h, palette, rowArea, tol) {
     var cls = [], byKey = {}, tt = tol == null ? 24 : tol, t2 = tt * tt;
     palette.forEach(function (p) {
       var k = p.rgb.slice(0, 3).join(",");
-      if (byKey[k]) { if (byKey[k].labels.indexOf(p.label) < 0) byKey[k].labels.push(p.label); if (p.pattern) { byKey[k].pattern = true; byKey[k].minA = 24; } return; }
+      if (byKey[k]) { if (byKey[k].labels.indexOf(p.label) < 0) byKey[k].labels.push(p.label); if (p.pattern) { byKey[k].pattern = true; byKey[k].minA = 24; } if (p.garis) byKey[k].garis = p.garis; return; }
       // Kelas non-pola: piksel harus hampir sepekat simbolnya. Campuran semitransparan di tepi (mis. titik sawah di atas
       // permukiman) bisa berwarna mirip kelas lain, tetapi alphanya lebih rendah.
-      byKey[k] = { labels: [p.label], rgb: p.rgb.slice(0, 3), pattern: !!p.pattern, minA: p.pattern ? 24 : 0.8 * (p.rgb.length > 3 ? p.rgb[3] : 255), m2: 0, n: 0 }; cls.push(byKey[k]);
+      byKey[k] = { labels: [p.label], rgb: p.rgb.slice(0, 3), pattern: !!p.pattern, garis: p.garis || null, minA: p.pattern ? 24 : 0.8 * (p.rgb.length > 3 ? p.rgb[3] : 255), m2: 0, n: 0 }; cls.push(byKey[k]);
     });
     var lab = new Int16Array(w * h), NONE = -1, OTHER = -2;
     for (var i = 0, j = 0; j < w * h; j++, i += 4) {
@@ -503,6 +514,19 @@
         if (d <= bd && img[i + 3] >= cls[c].minA) { bd = d; bi = c; }
       }
       lab[j] = bi;
+    }
+    // Garis arsiran milik kelas di sekitarnya, bukan sisa: diberi kelas berarsir terdekat (sampai 4 piksel). Tanpa ini luas kelas rawa terlalu kecil.
+    var grs = cls.filter(function (c) { return c.garis; }).map(function (c) { return c.garis; }), ant = [];
+    if (grs.length) for (var g = 0; g < w * h; g++) if (lab[g] === OTHER && grs.some(function (q) { var a = img[4 * g] - q[0], b = img[4 * g + 1] - q[1], e = img[4 * g + 2] - q[2]; return a * a + b * b + e * e <= t2; })) ant.push(g);
+    for (var ke = 0; ke < 4 && ant.length; ke++) {
+      var sisa = [], isi = [];
+      ant.forEach(function (p) {
+        var x = p % w, y = (p - x) / w, hit = {}, bk = -1; // nilai kelas di lab baru ditulis setelah satu putaran selesai
+        for (var v = Math.max(0, y - 1); v <= Math.min(h - 1, y + 1); v++) for (var u = Math.max(0, x - 1); u <= Math.min(w - 1, x + 1); u++) { var L = lab[v * w + u]; if (L >= 0 && cls[L].garis) { hit[L] = (hit[L] || 0) + 1; if (bk < 0 || hit[L] > hit[bk]) bk = L; } }
+        if (bk >= 0) isi.push(p, bk); else sisa.push(p);
+      });
+      for (var z0 = 0; z0 < isi.length; z0 += 2) lab[isi[z0]] = isi[z0 + 1];
+      ant = sisa;
     }
     // akhir: kelas tiap piksel (urutan nama), -1 tanpa simbol, -2 tak terkelaskan, -9 di luar area. Dipakai tabel silang.
     var akhir = new Int16Array(w * h).fill(-9), res = { akhir: akhir, nama: cls.map(function (c) { return c.labels.join(" / "); }), gabung: cls.filter(function (c) { return c.labels.length > 1; }).map(function (c) { return c.labels.join(" / "); }), total: 0, none: 0, other: 0, n: 0, filled: 0 }, cnt = new Int16Array(cls.length);
@@ -642,6 +666,22 @@
     return out;
   };
   // Kelompok menurut layer b, terluas dahulu; Tanpa data dan Tak terkelaskan selalu di akhir.
+  // Luas tiap kelas di satu area dari gambar yang mencakup banyak area. jendela = { x, y, w, h } area itu di gambar; mask seukuran jendela.
+  G.luasArea = function (l, w, rowArea, mask, j) {
+    var out = { total: 0, n: 0, m: {} }, per = new Map();
+    for (var y = 0; y < j.h; y++) for (var x = 0; x < j.w; x++) {
+      if (mask[4 * (y * j.w + x) + 3] < 128) continue; var i = l.akhir[(y + j.y) * w + x + j.x]; if (i === -9) continue;
+      var a = rowArea[y + j.y]; out.total += a; out.n++; per.set(i, (per.get(i) || 0) + a);
+    }
+    per.forEach(function (v, i) { var n = i === -1 ? G.SILANG_KOSONG : i === -2 ? G.SILANG_RAGU : l.nama[i]; out.m[n] = (out.m[n] || 0) + v; });
+    return out;
+  };
+  // Semua kelas yang ada di daftar area, terluas dahulu; Tanpa data dan Tak terkelaskan di akhir.
+  G.kelasArea = function (area) {
+    var s = {}, akhir = function (n) { return n === G.SILANG_RAGU ? 2 : n === G.SILANG_KOSONG ? 1 : 0; };
+    area.forEach(function (a) { Object.keys(a.m).forEach(function (k) { s[k] = (s[k] || 0) + a.m[k]; }); });
+    return Object.keys(s).sort(function (p, q) { return akhir(p) - akhir(q) || s[q] - s[p]; });
+  };
   // Kelas yang tidak bisa dipisah (gabung) atau bisa tertukar (mirip) karena warnanya, hanya yang ada di hasil (nama).
   G.kelasRawan = function (l, nama) {
     var ada = function (n) { return nama.indexOf(n) >= 0; };
@@ -862,7 +902,7 @@
     };
     (Array.isArray(s.kartu) ? s.kartu : []).slice(0, 50).forEach(function (k, i) {
       var b = k && k.bbox, q = k && k.sumber;
-      var tab = k && /^(emisi|iklim|bps|silang)$/.test(k.jenis), list = function (v, n) { return (Array.isArray(v) ? v : []).slice(0, n); };
+      var tab = k && /^(emisi|iklim|bps|silang|banding)$/.test(k.jenis), list = function (v, n) { return (Array.isArray(v) ? v : []).slice(0, n); };
       var sel = function (v) { return v === null || num(v, -1e15, 1e15) || typeof v === "string"; }, pot = function (v, n) { return typeof v === "string" ? v.slice(0, n) : v; };
       if (tab) { // lereng dan luas berupa luas per kelas; jenis lain membawa tabelnya sendiri
         var okT = q && str(k.judul, 1) && isFinite(Date.parse(k.date)) && Array.isArray(k.kol) && k.kol.length > 1 && k.kol.length <= 21 && k.kol.every(function (c) { return Array.isArray(c) && typeof c[0] === "string"; }) &&
@@ -921,6 +961,7 @@
       return { type: "FeatureCollection", features: arr(f && f.features).map(function (x) { var g = geom(x && x.geometry); return g && { type: "Feature", geometry: g, properties: x.properties && typeof x.properties === "object" && !Array.isArray(x.properties) ? x.properties : {} }; }).filter(keep) };
     };
     var v = j.view; if (!num(v.lat, -90, 90) || !num(v.lon, -540, 540) || !num(v.z, 1, 22)) throw new Error("posisi peta di berkas ini rusak");
+    var jalur = function (v) { return v && typeof v === "object" && typeof v.prov === "string" ? { prov: str(v.prov, 120), kab: str(v.kab, 120), kec: str(v.kec, 120), desa: str(v.desa, 120) } : null; }; // nama lengkap untuk memuat wilayah di bawahnya
     var r = j.region, p = j.point, KIND = { point: "Point", line: "LineString", polygon: "Polygon", circle: "Polygon" }, rf = r ? fc(r.fc) : null;
     // Hasil kelas lereng: kisi, angka tabel, dan piksel padat. Satu bagian rusak = seluruh hasil dilewati.
     var lereng = function (q) {
@@ -938,7 +979,7 @@
       layers: arr(j.layers).slice(0, 200).filter(function (x) { return x && LID.test(x.id); }).map(function (x) { return { id: x.id, t: LT.test(x.t) ? x.t : null, o: num(x.o, 0.1, 1) ? x.o : 0.8, h: x.h === true }; }),
       sources: arr(j.sources).slice(0, 100).map(function (s) { s = s || {}; return { name: str(s.name, 200) || "Data", fc: fc(s.fc), origin: /^(impor|geoproses|batas wilayah)$/.test(s.origin) ? s.origin : "impor", date: /^\d{4}-\d\d-\d\d$/.test(s.date) ? s.date : null, visible: s.visible !== false }; }),
       draw: arr(j.draw).slice(0, 5000).map(function (o) { var g = o && geom(o.geom), rad = o && o.extra && o.extra.radius; return g && Object.prototype.hasOwnProperty.call(KIND, o.kind) && KIND[o.kind] === g.type && (o.kind !== "circle" || num(rad, 0, 2.1e7)) ? { kind: o.kind, geom: g, name: str(o.name, 200), extra: o.kind === "circle" ? { radius: rad } : {} } : null; }).filter(keep),
-      region: rf && rf.features.length && /^(prov|kab|kec|desa)$/.test(r.level) ? { name: str(r.name, 120), level: r.level, src: str(r.src, 300), fc: rf } : null,
+      region: rf && rf.features.length && /^(prov|kab|kec|desa)$/.test(r.level) ? { name: str(r.name, 120), level: r.level, src: str(r.src, 300), fc: rf, jalur: jalur(r.jalur) } : null,
       hasil: j.hasil ? lereng(j.hasil) : null,
       point: p && num(p.lat, -90, 90) && num(p.lon, -180, 180) ? { lat: p.lat, lon: p.lon, r: num(p.r, 0, 100) ? p.r : 2 } : null
     };

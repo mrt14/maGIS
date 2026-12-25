@@ -39,6 +39,7 @@ Unggah isi folder ini (bukan folder pembungkusnya, dan sertakan `.nojekyll`) ke 
 | `js/raster.js` | Layer dari berkas COG global (emisi gambut FAO) |
 | `js/emisi.js` | Total emisi gambut di dalam satu area (GeoTools) |
 | `js/silang.js` | Tabel silang: luas pertemuan kelas dua layer (GeoTools) |
+| `js/banding.js` | Bandingkan beberapa area untuk satu layer (GeoTools) |
 | `js/iklim.js` | Deret waktu iklim di satu titik (NASA POWER, ERA5 lewat Open-Meteo) |
 | `js/petastudi.js` | Gambar peta untuk kartu Lembar Studi |
 | `js/docx.js` | Laporan Lembar Studi sebagai berkas Word |

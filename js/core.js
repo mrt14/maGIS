@@ -455,6 +455,23 @@
     if (!feats.length) throw new Error("batas tidak ditemukan");
     return { type: "FeatureCollection", features: feats.map(function (f) { return { type: "Feature", geometry: f.geometry, properties: {} }; }) };
   }
+  // Semua wilayah satu tingkat di bawah r (r.jalur = nama lengkap dari pilihan di tab Cari), dalam satu permintaan. Toleransinya lebih longgar karena dibaca sekaligus.
+  var ANAK_TOL = { kab: 0.002, kec: 0.0005, desa: 0.0001 };
+  A.wilayahAnak = async function (r) {
+    var lvl = REG_ORDER[REG_ORDER.indexOf(r.level) + 1], key = "anak|" + regWhere(r.level, r.jalur);
+    if (!regCache[key]) {
+      var gj = await arcQuery(C.wilayah[lvl], { where: regWhere(r.level, r.jalur), outFields: REG_FIELD[lvl], returnGeometry: "true", outSR: 4326, maxAllowableOffset: ANAK_TOL[lvl], geometryPrecision: 5, f: "geojson" });
+      if (!gj || !Array.isArray(gj.features)) throw new Error("respons batas salah format");
+      if (gj.exceededTransferLimit || (gj.properties && gj.properties.exceededTransferLimit)) throw new Error("wilayahnya terlalu banyak untuk satu permintaan");
+      var by = {}, out = [];
+      gj.features.forEach(function (f) {
+        var n = String((f.properties || {})[REG_FIELD[lvl]] || "").trim(); if (!n || !f.geometry || !/Polygon/.test(f.geometry.type)) return; var k = n.toUpperCase();
+        if (!by[k]) out.push(by[k] = { nama: title(n), fc: { type: "FeatureCollection", features: [] } }); by[k].fc.features.push({ type: "Feature", geometry: f.geometry, properties: {} });
+      });
+      if (!out.length) throw new Error("batas tidak ditemukan"); regCache[key] = out;
+    }
+    return { src: REG_SRC[lvl], area: regCache[key] };
+  };
   var REG_SRC = { prov: "Batas provinsi: SIGI Kementerian PU.", kab: "Batas kabupaten/kota: BIG edisi September 2023, via SIGI Kementerian PU.",
     kec: "Batas kecamatan: BIG, data 2022, via SIGI Kementerian PU.", desa: "Batas desa/kelurahan: BIG edisi September 2023, via SIGI Kementerian PU." };
   function fillSel(sel, list, ph) {
@@ -497,7 +514,7 @@
         try {
           var gj = await regBoundary(lvl, v);
           if (my !== regSeq) return;
-          showBoundary(gj); setRegion({ name: label, level: lvl, src: REG_SRC[lvl], fc: gj });
+          showBoundary(gj); setRegion({ name: label, level: lvl, src: REG_SRC[lvl], fc: gj, jalur: v });
           if (searchLayer) A.map.fitBounds(searchLayer.getBounds(), { padding: [20, 20], maxZoom: 15 });
           setSt(label + ": batas ditampilkan. " + REG_SRC[lvl] + " Tidak resmi untuk penetapan batas.");
           A.log("wilayah", "Menampilkan batas " + label, { sumber: "SIGI Kementerian PU" });
@@ -1054,7 +1071,7 @@
     G.setProj(window.proj4);
     initTabs(); initMap(); initLocate(); initSearch(); initRegions();
     buildBaseUI(); A.layers.init(); A.layers.provide(monitorEntries); buildLayerUI(); buildInfo(); initResearch(); initPrint();
-    A.context.init(); A.tiga.init(); A.tools.init(); A.geoportal.init(); A.dem.init(); A.emisi.init(); A.silang.init(); A.iklim.init(); A.riset.init(); A.bps.init(); A.proyek.init();
+    A.context.init(); A.tiga.init(); A.tools.init(); A.geoportal.init(); A.dem.init(); A.emisi.init(); A.silang.init(); A.banding.init(); A.iklim.init(); A.riset.init(); A.bps.init(); A.proyek.init();
     initHome();
     A.showTab("cari", { open: false });
     if (!resume() && linkLayers) A.proyek.openHash(linkLayers);

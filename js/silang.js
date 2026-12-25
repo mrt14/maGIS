@@ -107,7 +107,7 @@
   }
 
   A.silang = {
-    refresh: refresh, areaBerganti: berganti, pilih: pilih, open: open,
+    refresh: refresh, areaBerganti: berganti, pilih: pilih, open: open, masuk: "masuk ke Tabel silang.",
     init: function () {
       $("#ts-run").addEventListener("click", run); $("#ts-tukar").addEventListener("click", tukar); $("#ts-contoh").addEventListener("click", contoh);
       ["#ts-a", "#ts-b"].forEach(function (s) { $(s).addEventListener("change", function () { berganti(A.geoportal.area()); }); });
