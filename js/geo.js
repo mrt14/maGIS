@@ -332,7 +332,7 @@
     if (kelas.tumpuk) return JSON.stringify(kelas.nilai.map(function (v, i) {
       return { id: 1000 + i, source: src, definitionExpression: kelas.field + " IN ('" + v[0].join("','") + "')", drawingInfo: { renderer: { type: "simple", label: v[2], symbol: sym(v[1]) } } };
     }));
-    return JSON.stringify([{ id: id, source: src, drawingInfo: { renderer: { type: "uniqueValue", field1: kelas.field, uniqueValueInfos: kelas.nilai.map(function (v) { return { value: v[0], label: v[0], symbol: sym(v[1]) }; }) } } }]);
+    return JSON.stringify([{ id: id, source: src, drawingInfo: { renderer: { type: "uniqueValue", field1: kelas.field, uniqueValueInfos: kelas.nilai.map(function (v) { return { value: v[0], label: v[2] || v[0], symbol: sym(v[1]) }; }) } } }]);
   };
   G.dominantColor = function (data) {
     var n = {}, amax = {}, best = null, bn = 0;
@@ -409,7 +409,7 @@
     var a = {}; Object.keys(attrs || {}).forEach(function (k) { a[k.toLowerCase()] = String(attrs[k] == null ? "" : attrs[k]).trim(); });
     return kolom.map(function (c) {
       var v = a[c[0]], f = c[2], n = Number(v);
-      if (!v || /^(-|null|<null>)$/i.test(v)) return null;
+      if (!v || /^(-|null|<null>|#n\/a)$/i.test(v)) return null;
       if (f === undefined) return [c[1], v];
       if (f && typeof f === "object" && !Array.isArray(f)) return f[v] ? [c[1], f[v], true] : [c[1], v];
       if (!isFinite(n)) return [c[1], v];

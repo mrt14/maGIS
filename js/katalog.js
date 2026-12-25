@@ -19,6 +19,8 @@ App.config.katalog = {
   ],
   udara: [
     ["Peta kualitas udara", [
+      ["Aerosol (kabut asap dan debu), rata-rata bulanan (MERRA-2)", "Aerosol (kabut asap dan debu)", "MERRA-2 · rata-rata bulanan"],
+      ["Sulfur dioksida (SO2), rata-rata bulanan (MERRA-2)", "Sulfur dioksida (SO2)", "MERRA-2 · rata-rata bulanan"],
       ["NO2 troposfer bulanan, sekitar 5,5 km (Sentinel-5P)", "NO2 troposfer", "Sentinel-5P · bulanan · sekitar 5,5 km"]
     ]]
   ],
@@ -236,6 +238,7 @@ App.config.katalog = {
   ],
   geologi: [
     ["Batuan dan bentang lahan", [
+      ["Sebaran tanah lunak dan gambut", "Tanah lunak dan gambut", "sebaran"],
       ["Geologi: litologi (tampil sampai zoom 10)", "Jenis batuan (litologi)", "geologi · tampil sampai zoom 10"],
       ["Struktur geologi (patahan, lipatan, rekahan)", "Struktur geologi", "patahan, lipatan, rekahan"],
       ["Kawasan bentang alam karst", "Kawasan karst", "bentang alam"],
@@ -259,7 +262,22 @@ App.config.katalog = {
       ["Wilayah kerja migas yang ditawarkan, 2026 tahap I (13 wilayah)", "Wilayah kerja migas yang ditawarkan, tahap I", "Data Migas · 2026 · 13 wilayah"],
       ["Wilayah kerja migas yang ditawarkan, 2026 tahap II (8 wilayah)", "Wilayah kerja migas yang ditawarkan, tahap II", "Data Migas · 2026 · 8 wilayah"],
       ["Cadangan minyak dan gas, total per wilayah (11 wilayah, 2025)", "Cadangan minyak dan gas", "2025 · total per wilayah, 11 wilayah"],
-      ["Kilang LNG hulu (2 kilang, status 2017)", "Kilang LNG hulu", "status 2017 · 2 kilang"]
+      ["Kilang LNG hulu (2 kilang, status 2017)", "Kilang LNG hulu", "status 2017 · 2 kilang"],
+      ["Cekungan sedimen menurut status eksplorasi migas, 2022", "Cekungan sedimen", "2022 · menurut status eksplorasi migas"]
+    ]],
+    ["Kilang, terminal, dan pipa", [
+      ["Kilang minyak (7 kilang)", "Kilang minyak", "7 kilang"],
+      ["Kilang LPG hilir (8 kilang)", "Kilang LPG hilir", "8 kilang"],
+      ["Kilang LNG hilir (3 kilang, status 2021)", "Kilang LNG hilir", "status 2021 · 3 kilang"],
+      ["Terminal BBM (titik)", "Terminal BBM", "titik"],
+      ["Terminal LPG (titik)", "Terminal LPG", "titik"],
+      ["Terminal LNG (5 terminal)", "Terminal LNG", "5 terminal"],
+      ["Stasiun pengisian elpiji (SPBE), titik", "Stasiun pengisian elpiji (SPBE)", "titik"],
+      ["Depot pengisian pesawat udara (DPPU), titik", "Depot pengisian pesawat udara (DPPU)", "titik"],
+      ["Penyalur BBM Satu Harga, 2017-2023 (titik)", "Penyalur BBM Satu Harga", "2017-2023 · titik"],
+      ["Pipa transmisi gas bumi", "Pipa transmisi gas bumi", ""],
+      ["Pipa distribusi gas bumi", "Pipa distribusi gas bumi", ""],
+      ["Anjungan migas lepas pantai (titik)", "Anjungan migas lepas pantai", "titik"]
     ]],
     ["Panas bumi, angin, dan matahari", [
       ["Wilayah kerja panas bumi", "Wilayah kerja panas bumi", ""],
@@ -361,6 +379,9 @@ App.config.katalog = {
       ["Keterwujudan RTRW DIY, 2026", "Keterwujudan RTRW DIY", "2026 · tiga kelas"],
       ["Kawasan strategis DIY (kasultanan dan kadipaten)", "Kawasan strategis DIY", "kasultanan dan kadipaten"],
       ["Kawasan cagar budaya DIY, 1:250.000", "Kawasan cagar budaya DIY", "1:250.000 · zona inti dan penyangga"]
+    ]],
+    ["Penduduk", [
+      ["Kepadatan penduduk 2020, sekitar 1 km (GPWv4)", "Kepadatan penduduk", "GPWv4 · 2020 · sekitar 1 km"]
     ]],
     ["Desa, budaya, dan sampah", [
       ["Potensi desa per kecamatan, 2020 (rincian lewat klik titik)", "Potensi desa", "2020 · per kecamatan · rincian lewat klik titik"],

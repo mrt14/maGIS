@@ -517,7 +517,7 @@ test("portal DKI dan DIY: kolom nama orang dan kode dibuang, kolom kawasan yang 
   assert.deepStrictEqual(nama({ namobj: "Nangsri", name: "Nangsri", altitudemo: "clampToGround", extrude: "0" }), ["Nama objek"]);
 });
 test("pewarnaan per kelas: dynamicLayers sah, tanpa garis tepi, dan tidak dicampur layerDefs", () => {
-  const { C } = muatI18n(), semua = C.geoportals.flatMap(p => p.items || []).filter(l => l.kelas); assert.strictEqual(semua.length, 4);
+  const { C } = muatI18n(), semua = C.geoportals.flatMap(p => p.items || []).filter(l => l.kelas); assert.strictEqual(semua.length, 5);
   const simbol = l => JSON.parse(G.dynLayers(l.kelas)).flatMap(d => { const r = d.drawingInfo.renderer; return r.uniqueValueInfos ? r.uniqueValueInfos.map(u => u.symbol) : [r.symbol]; });
   for (const l of semua) { assert.ok(!l.where); assert.strictEqual(simbol(l).length, l.kelas.nilai.length); assert.ok(simbol(l).every(s => s.outline.style === (l.kelas.garis ? "esriSLSSolid" : "esriSLSNull"))); }
   assert.deepStrictEqual(simbol(semua.find(l => /RTRW/.test(l.name))).map(s => s.color), [[59, 130, 196, 255], [217, 142, 18, 255], [143, 29, 63, 255]]);

@@ -395,7 +395,7 @@
   // Hanya daftar tetap di config; sublayer layanan kustom tidak ikut. Tiap hasil menyebut sumbernya.
   var before = null; // tampilan sebelum mencari: {status, cls, filter, manual}
   function searchIndex() {
-    return allItems().filter(function (x) { return !C.katalogGlobal.some(function (t) { return t.id === x.theme && t.tunggu; }); }).map(function (x) {
+    return allItems().filter(function (x) { return !x.p.tunggu; }).map(function (x) {
       x.text = [x.l.name, x.label, x.info, x.l.group || "", x.p.name, x.p.short, x.from].concat(A.lang === "en" ? [x.label, x.info, x.topic, x.from].map(A.t) : []).join(" ").toLowerCase();
       x.alt = [x.l.name, x.label, x.p.name, x.from].join(" ").toLowerCase();
       return x;
@@ -814,7 +814,7 @@
       var meta = null;
       try { meta = await cached(metaCache, url + "/" + f.layerId, function () { return A.getJSON(url + "/" + f.layerId + "?f=json", { timeout: 20000 }); }); } catch (e) { /* tanpa nama kelas; atribut tetap tampil */ }
       if (it.kolom) {
-        records.push({ head: null, rows: G.kolomAttrs(G.dateAttrs(meta, f.attributes), it.kolom).map(function (r) { return [r[0], r[2] === true ? A.t(r[1]) : r[2] ? r[1] + " (" + A.t(r[2]) + ")" : r[1]]; }) });
+        records.push({ head: null, rows: G.kolomAttrs(G.dateAttrs(meta, f.attributes), it.kolom.map(function (c) { return typeof c[2] === "string" && c[2] ? [c[0], c[1], A.t(c[2])] : c; })).map(function (r) { return [r[0], r[2] === true ? A.t(r[1]) : r[2] ? r[1] + " (" + A.t(r[2]) + ")" : r[1]]; }) });
         continue;
       }
       var head = G.rendererLabel(meta, f.attributes), drop = head ? G.rendererFields(meta) : [];
@@ -880,9 +880,12 @@
     activeCites: function () { return Object.keys(items).filter(function (k) { return items[k].on; }).map(function (k) { return G.cite(items[k].cite, new Date()); }); },
     init: function () {
       A.layers.provide(entries);
-      C.katalogGlobal.forEach(function (t) { var b = $("#kat-" + t.id); allItems().forEach(function (x) { if (x.theme === t.id) b.appendChild(noteRow(x)); });
-        // Kategori yang datanya dibuat alur kerja: tampil hanya bila daftar bulannya berisi.
-        if (t.tunggu) A.getJSON(t.tunggu).then(function (j) { if ((j.bulan || []).length) { t.tunggu = null; $("#fold-" + t.id).hidden = false; } }, function () { /* belum ada data */ }); });
+      C.katalogGlobal.forEach(function (t) { var b = $("#kat-" + t.id); allItems().forEach(function (x) {
+        if (x.theme !== t.id) return;
+        var r = noteRow(x); b.appendChild(r);
+        // Sumber yang datanya dibuat alur kerja: tampil hanya bila daftar bulannya berisi.
+        if (x.p.tunggu) { r.classList.add(x.l.path); r.hidden = true; A.getJSON(x.p.tunggu).then(function (j) { if ((j.bulan || []).length) { x.p.tunggu = null; r.hidden = false; } }, function () { /* belum ada data */ }); }
+      }); });
       var sel = $("#gpt-preset");
       (C.themes || []).forEach(function (t) { var o = document.createElement("option"); o.value = t.id; o.textContent = t.name + " (" + allItems().filter(function (x) { return x.theme === t.id; }).length + ")"; sel.appendChild(o); });
       sel.addEventListener("change", function () {

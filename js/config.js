@@ -5,7 +5,7 @@ App.DEM_CITE = { publisher: "Mapzen; U.S. Geological Survey; National Oceanic an
 // GEM-15 v1.1 (eksperimental, pracetak doi:10.31223/X55N75): dipakai profil garis dan statistik area. Atribusi wajib: "This dataset is produced by Google".
 App.GEM_CITE = { publisher: "Google Research", title: "GEM-15 v1.1: Near-Global Surface and Terrain Elevation Models (15 m). This dataset is produced by Google. CC BY 4.0", url: "https://doi.org/10.31223/X55N75" };
 App.config = {
-  version: "0.5.32",
+  version: "0.5.33",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -199,6 +199,13 @@ App.config = {
     ["hujan", "curah hujan", "presipitasi"],
     ["vegetasi", "ndvi", "kehijauan"],
     ["no2", "nitrogen dioksida", "polusi", "kualitas udara", "pencemaran udara", "tropomi"],
+    ["aerosol", "kabut asap", "asap", "debu", "aod", "polusi"],
+    ["so2", "sulfur dioksida", "belerang", "polusi"],
+    ["kepadatan penduduk", "penduduk", "populasi", "population", "gpw"],
+    ["bbm", "bensin", "spbu", "bahan bakar", "minyak"],
+    ["lpg", "elpiji", "spbe"],
+    ["gas bumi", "pipa gas", "jaringan gas"],
+    ["tanah lunak", "lempung", "soft soil", "geoteknik"],
     ["sungai", "das", "bendungan"],
     ["tanah", "soil", "soilgrids", "kesuburan", "hara"],
     ["ktk", "cec", "kapasitas tukar kation"],
@@ -225,7 +232,7 @@ App.config = {
     { id: "iklim", name: "Iklim" },
     { id: "tutupan", name: "Tutupan lahan" },
     { id: "tanah", name: "Tanah" },
-    { id: "udara", name: "Kualitas udara", tunggu: "data/udara/no2.json" } // disembunyikan sampai alur kerja no2.yml menghasilkan data
+    { id: "udara", name: "Kualitas udara" }
   ],
   geoportals: [
     // Batas wilayah: pengganti preset BIG (geoservices.big.go.id tidak menjawab dari luar, 20 Des 2026).
@@ -591,7 +598,60 @@ App.config = {
           note: "Bukan untuk pelayaran atau keselamatan di laut. Kurang rinci di perairan dangkal, dan banyak bagian diisi dari perkiraan, bukan pengukuran kapal. Daratan ikut diwarnai menurut ketinggian. Hanya gambar: kedalaman di satu titik tidak bisa dibaca di sini." }
       ] },
     // Berkas buatan sendiri: tools/no2.py lewat GitHub Actions (Earth Engine COPERNICUS/S5P/OFFL/L3_NO2). {b} = bulan; daftar bulan di index.
-    { id: "s5p", theme: "udara", agency: "Copernicus", name: "Copernicus Sentinel-5P", short: "Sentinel-5P", type: "raster", publisher: "Uni Eropa, ESA, dan Copernicus (Sentinel-5P TROPOMI)", credit: "Memuat data Copernicus Sentinel yang diolah, Sentinel-5P TROPOMI",
+    // Infrastruktur migas dan geologi teknik ESDM (v0.5.33, 25 Des 2026). Tidak dipakai: Penyalur BBM reguler (memuat nama pemilik), Pipa_Gas_Bumi_Internal, Pipa_Hidrokarbon (7 detik, tumpang tindih),
+    // Prakiraan_Gerakan_Tanah_Bulanan (nama layer dan judul menyebut bulan berbeda), Zona_Konservasi_Air_Tanah (hanya sebagian Jawa, 11 detik). Kapasitas tanpa satuan di server tidak ditampilkan.
+    { id: "esdm-hilir", theme: "geologi", agency: "Kementerian ESDM", name: "Kementerian ESDM: infrastruktur migas", short: "ESDM", type: "map", publisher: "Kementerian Energi dan Sumber Daya Mineral",
+      base: "https://geoportal.esdm.go.id/gis3/rest/services",
+      note: "Letak menurut data Kementerian ESDM. Kecuali disebut lain, server tidak mencantumkan tanggal datanya, jadi fasilitas baru bisa belum ada.",
+      items: [
+        { name: "Kilang minyak (7 kilang)", path: "DMOO/Kilang_Minyak",
+          kolom: [["namobj", "Nama kilang"], ["nmoprt", "Badan usaha"], ["kapbopd", "Kapasitas", "barel per hari"], ["status", "Status"], ["wadmkk", "Kabupaten/kota"], ["wadmpr", "Provinsi"]] },
+        { name: "Kilang LPG hilir (8 kilang)", path: "DMOO/Kilang_LPG__Hilir_",
+          kolom: [["nmoprt", "Badan usaha"], ["status", "Status"], ["prov", "Provinsi"]] },
+        { name: "Kilang LNG hilir (3 kilang, status 2021)", path: "DMOO/Kilang_LNG_Hilir",
+          kolom: [["lng_name", "Nama kilang"], ["kontraktor", "Badan usaha"], ["sumber_gas", "Sumber gas"], ["mtpa", "Kapasitas", "juta ton per tahun"], ["operasi", "Tahun beroperasi"], ["status", "Status"]], note: "Status peta Desember 2021. Kilang LNG sektor hulu ada di layer terpisah." },
+        { name: "Terminal BBM (titik)", path: "DMOS/Terminal_BBM",
+          kolom: [["namobj", "Nama terminal"], ["kapkl", "Kapasitas", "kiloliter"], ["jnsizn", "Jenis izin"], ["wadmpr", "Provinsi"]] },
+        { name: "Terminal LPG (titik)", path: "DMOS/Terminal_LPG",
+          kolom: [["namobj", "Nama terminal"], ["nmoprt", "Badan usaha"], ["wadmpr", "Provinsi"]] },
+        { name: "Terminal LNG (5 terminal)", path: "DMOS/Terminal_LNG",
+          kolom: [["nmoprt", "Badan usaha"], ["lokasi", "Lokasi"], ["prov", "Provinsi"]] },
+        { name: "Stasiun pengisian elpiji (SPBE), titik", path: "DMOS/Stasiun_Pengisian_Bulk_Elpiji",
+          kolom: [["jenis izin", "Jenis izin"], ["kapasitas (mt)", "Kapasitas", "ton"], ["kabupaten/kota", "Kabupaten/kota"], ["provinsi", "Provinsi"]] },
+        { name: "Depot pengisian pesawat udara (DPPU), titik", path: "DMON/Depot_Pengisian_Pesawat_Udara",
+          kolom: [["namobj", "Nama depot"], ["kapkl", "Kapasitas", "kiloliter"], ["wadmpr", "Provinsi"]] },
+        { name: "Penyalur BBM Satu Harga, 2017-2023 (titik)", path: "PCPI/Penyalur_BBM_Satu_Harga", layers: [0],
+          kolom: [["nama badan usaha penyalur bbm", "Badan usaha"], ["tahun_oper", "Tahun beroperasi"], ["kecamatan", "Kecamatan"], ["kabupaten", "Kabupaten/kota"], ["nama provinsi", "Provinsi"]], note: "Penyalur di daerah tertinggal, terdepan, dan terluar, bukan daftar semua SPBU." },
+        { name: "Pipa transmisi gas bumi", path: "PPI/Pipa_Transmisi_Gas_Bumi",
+          kolom: [["nama ra", "Nama ruas"], ["nama badan usaha", "Badan usaha"], ["diameter", "Diameter"], ["length", "Panjang", "km"], ["lokasi", "Lokasi"], ["propinsi", "Provinsi"]] },
+        { name: "Pipa distribusi gas bumi", path: "PPI/Pipa_Distribusi_Gas_Bumi",
+          kolom: [["nama rn", "Nama ruas"], ["nama badan usaha", "Badan usaha"], ["diameter", "Diameter"], ["length", "Panjang", "km"], ["lokasi", "Lokasi"]] },
+        { name: "Anjungan migas lepas pantai (titik)", path: "DMBS/Anjungan_Migas",
+          kolom: [["nama platform", "Nama anjungan"], ["nama kkks", "Kontraktor (KKKS)"], ["status", "Status"], ["maksud_pen", "Kegunaan"], ["jenis_plat", "Jenis anjungan"], ["tahun_dibu", "Tahun dibangun"], ["lokasi", "Lokasi"]], note: "Sebagian anjungan sudah tidak beroperasi; statusnya terbaca lewat klik titik." }
+      ] },
+    { id: "esdm-geotek", theme: "geologi", agency: "Kementerian ESDM", name: "Kementerian ESDM: cekungan dan tanah lunak", short: "ESDM", type: "map", publisher: "Kementerian Energi dan Sumber Daya Mineral, Badan Geologi",
+      base: "https://geoportal.esdm.go.id/gis4/rest/services",
+      items: [
+        { name: "Cekungan sedimen menurut status eksplorasi migas, 2022", path: "BGS_MG/Cekungan_Sedimen", kelas: { field: "stat2022", id: 0, garis: true, nilai: [["Producing basin", "#b3261e", "Sudah berproduksi"], ["Discovery basin", "#e07a1f", "Sudah ada penemuan"], ["Prospect basin with proven petroleum system", "#f2c230", "Prospek, sistem migas terbukti"], ["Prospect basin with hydrocarbon indication", "#7fb069", "Prospek, ada indikasi hidrokarbon"], ["Unexplored basin with geology and geophysics data", "#4a90c2", "Belum dieksplorasi, ada data geologi dan geofisika"], ["Unexplored basin with no and/or limited data available", "#8a94a6", "Belum dieksplorasi, data sedikit atau tidak ada"]] },
+          kolom: [["basin_name", "Nama cekungan"], ["stat2022", "Status eksplorasi", {"Producing basin": "Sudah berproduksi", "Discovery basin": "Sudah ada penemuan", "Prospect basin with proven petroleum system": "Prospek, sistem migas terbukti", "Prospect basin with hydrocarbon indication": "Prospek, ada indikasi hidrokarbon", "Unexplored basin with geology and geophysics data": "Belum dieksplorasi, ada data geologi dan geofisika", "Unexplored basin with no and/or limited data available": "Belum dieksplorasi, data sedikit atau tidak ada"}], ["area_sqkm", "Luas", "km²"]], note: "Status eksplorasi 2022; warnanya dari maGIS. Batas cekungan bukan letak cadangan." },
+        { name: "Sebaran tanah lunak dan gambut", path: "BGE_GT/Sebaran_Tanah_Lunak_Indonesia",
+          kolom: [["jenis_tana", "Jenis tanah"], ["sifat_fisi", "Kekerasan"], ["ketebalan_", "Ketebalan"], ["geologi", "Geologi"], ["morfologi", "Bentuk lahan"]], note: "Tanah lunak mudah memampat di bawah bangunan atau timbunan. Tahun dan skala peta tidak disebut server; bukan pengganti penyelidikan tanah." }
+      ] },
+    { id: "gibs-udara", theme: "udara", agency: "NASA", name: "NASA GIBS: kualitas udara bulanan", short: "NASA", type: "gibs", publisher: "NASA Global Imagery Browse Services (GIBS), EOSDIS",
+      note: "Hasil model MERRA-2 berkotak sekitar 50 km, bukan pengukuran stasiun. Menunjukkan seluruh kolom udara, bukan kadar yang dihirup, dan tidak bisa dibandingkan dengan baku mutu udara.",
+      items: [
+        { name: "Aerosol (kabut asap dan debu), rata-rata bulanan (MERRA-2)", path: "MERRA2_Total_Aerosol_Optical_Thickness_550nm_Extinction_Monthly", level: 6, step: "bulan", unit: "ketebalan optik aerosol, tanpa satuan", ramp: ["#ffffe5", "#fecc60", "#fe9929", "#e56810", "#b64102"], ticks: [0, 0.2, 0.4, 0.6, 0.8],
+          note: "Makin tinggi makin keruh udaranya, misalnya oleh asap kebakaran lahan, debu, garam laut, atau polusi." },
+        { name: "Sulfur dioksida (SO2), rata-rata bulanan (MERRA-2)", path: "MERRA2_SO2_Column_Mass_Density_Monthly", level: 6, step: "bulan", unit: "mg per m²", ramp: ["#ffffe5", "#fecc60", "#fe9929", "#e56810", "#b64102"], ticks: [0, 10, 20, 30, 40],
+          note: "Sumber utamanya gunung api, pembangkit batu bara, dan peleburan logam." }
+      ] },
+    { id: "gibs-penduduk", theme: "prasarana", agency: "NASA SEDAC dan CIESIN", name: "NASA GIBS: kepadatan penduduk", short: "NASA", type: "xyz", publisher: "CIESIN, Columbia University (GPWv4) melalui NASA GIBS",
+      items: [
+        { name: "Kepadatan penduduk 2020, sekitar 1 km (GPWv4)", path: "GPW_Population_Density_2020", url: "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GPW_Population_Density_2020/default/default/GoogleMapsCompatible_Level7/{z}/{y}/{x}.png", tile: { maxNativeZoom: 7 }, unit: "jiwa per km² (skala tidak merata)",
+          ramp: ["#fff2d1", "#fdd08e", "#fbbd6c", "#fbab4d", "#fc9943", "#f76930", "#f04620", "#bd0026"], ticks: [1, 10, 20, 50, 100, 250, 500, 1000],
+          note: "Perkiraan: angka sensus dibagi rata ke wilayah administrasinya, bukan dihitung per kotak. Nilai di atas 1.000 jiwa per km² berwarna sama, jadi kota di Jawa tidak terbedakan. Untuk angka per daerah pakai tab Data BPS." }
+      ] },
+    { id: "s5p", tunggu: "data/udara/no2.json", theme: "udara", agency: "Copernicus", name: "Copernicus Sentinel-5P", short: "Sentinel-5P", type: "raster", publisher: "Uni Eropa, ESA, dan Copernicus (Sentinel-5P TROPOMI)", credit: "Memuat data Copernicus Sentinel yang diolah, Sentinel-5P TROPOMI",
       note: "Jumlah NO2 di kolom udara dari permukaan sampai sekitar 10 km, bukan kadar yang dihirup dan tidak bisa dibandingkan dengan baku mutu udara. Diukur satelit sekitar pukul 13.30 pada hari cukup cerah, jadi puncak lalu lintas pagi dan sore tidak terlihat. Piksel dengan kurang dari 4 lintasan bersih dikosongkan. Perubahan versi pengolahan dapat menimbulkan lompatan antartahun.",
       items: [
         { name: "NO2 troposfer bulanan, sekitar 5,5 km (Sentinel-5P)", path: "no2", step: "bulan", url: "data/udara/no2-{b}.tif", index: "data/udara/no2.json", scale: 1, unit: "µmol/m²", legend: "Mikromol NO2 per meter persegi, rata-rata sebulan.",
