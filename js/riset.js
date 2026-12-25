@@ -77,6 +77,11 @@
   }
   // Batas pakai per jenis hitungan. Ini pembatas dari caranya dihitung; pembatas dari data ada di tahun dan skala.
   function batas(k) {
+    var v = k.rawan || { gabung: [], mirip: [] }, n = function (s) { return A.geoportal.kelasTeks(s); };
+    return batasJenis(k).concat(v.gabung.length ? [t("Kelas yang digabung karena warnanya sama di gambar server: {k}.", { k: v.gabung.map(n).join("; ") })] : [],
+      v.mirip.length ? [t("Kelas yang bisa tertukar karena warnanya hampir sama: {k}.", { k: v.mirip.map(function (m) { return m.map(n).join(" " + t("dan") + " "); }).join("; ") })] : []);
+  }
+  function batasJenis(k) {
     if (k.jenis === "emisi") return (k.kecil ? ["Area ini kurang dari 100 piksel data. Pakai sebagai gambaran kasar saja."] : []).concat("Hasil model FAO, bukan pengukuran.", "Kebakaran gambut dan hutan tanaman tidak dihitung.", "Tidak cukup untuk laporan inventarisasi emisi atau klaim karbon.");
     if (k.jenis === "iklim") return ["Hasil model yang digabung dengan pengamatan (reanalisis), bukan catatan stasiun.", "Satu nilai mewakili satu kotak data yang luas, jadi hujan setempat dan suhu di pegunungan bisa meleset jauh.", "Tidak cukup untuk menyimpulkan perubahan iklim di satu tempat."];
     if (k.jenis === "silang") return ["Luasnya perkiraan dari gambar server, bukan dari data vektor.", "Irisan tipis di sepanjang batas bisa berasal dari skala data yang berbeda.", "Tidak cukup untuk menyatakan pelanggaran kawasan atau menentukan status satu bidang tanah."];

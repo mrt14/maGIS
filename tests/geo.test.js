@@ -654,3 +654,10 @@ test("tabel silang: luas berpasangan, tepi dipisah, kelas bernama sama digabung"
   assert.strictEqual(y.total, 50); assert.deepStrictEqual(y.pasang.map(r => [r.a, r.m2]).sort(), [["Pohon", 30], ["Tanpa data", 20]]);
   assert.deepStrictEqual(G.silang({ akhir: [0, 1], nama: ["Rendah", "Rendah"] }, { akhir: [0, 0], nama: ["X"] }, 2, [5]).pasang, [{ a: "Rendah", b: "X", m2: 10 }]);
 });
+
+test("peringatan kelas: hanya kelas yang ada di hasil, dan aman disimpan di Lembar Studi", () => {
+  const l = { gabung: ["A / B", "C / D"], mirip: [["E", "F"], ["G", "H"]] };
+  assert.deepStrictEqual(G.kelasRawan(l, ["A / B", "F"]), { gabung: ["A / B"], mirip: [["E", "F"]] }); assert.deepStrictEqual(G.kelasRawan({}, ["A"]), { gabung: [], mirip: [] });
+  const k = { jenis: "luas", judul: "X", area: "A", sumber: { publisher: "P", title: "T", url: "U" }, res: 5, date: "2026-12-24T00:00:00Z", total: 3, baris: [["a", 1]], bbox: [1, 2, 3, 4] }, f = r => G.studiClean({ kartu: [Object.assign({ rawan: r }, k)] }).kartu[0].rawan;
+  assert.deepStrictEqual(f({ gabung: ["A / B", 3], mirip: [["E", "F"], ["G"], "x"] }), { gabung: ["A / B"], mirip: [["E", "F"]] }); for (const r of [undefined, null, "x", { gabung: 1 }]) assert.deepStrictEqual(f(r), { gabung: [], mirip: [] });
+});

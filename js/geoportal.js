@@ -591,6 +591,17 @@
   }
   // Hasil lereng dan emisi tetap tampak bila areanya diganti, dengan keterangan. Hasil dari proyek tidak membawa batasnya (fc kosong), jadi dicocokkan dari nama.
   function areaBeda(hasil, r) { return !!(hasil && r) && !(hasil.name === r.name && (!hasil.fc || hasil.fc === r.fc || r.id !== "region" && hasil.id === r.id)); }
+  // Peringatan kelas dipakai Hitung luas, Tabel silang, dan CSV keduanya. Kelas gabungan ("A / B") diterjemahkan per bagian.
+  function kelasHtml(n) { return n.split(" / ").map(function (s) { return "<span>" + esc(s) + "</span>"; }).join(" / "); }
+  function kelasTeks(n) { return n.split(" / ").map(function (s) { return A.t(s); }).join(" / "); }
+  function rawanHtml(v) {
+    var ul = function (j, l) { return l.length ? "<p class='meta'>" + j + "</p><ul class='meta kelas-rawan'>" + l.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>" : ""; };
+    return ul("Kelas ini digabung karena warnanya sama di gambar server:", v.gabung.map(kelasHtml)) + ul("Warna kelas ini hampir sama, jadi bisa tertukar:", v.mirip.map(function (m) { return kelasHtml(m[0]) + " <span>dan</span> " + kelasHtml(m[1]); }));
+  }
+  function rawanCsv(v, n) { // catatan untuk satu kelas
+    var l = v.mirip.filter(function (m) { return m.indexOf(n) >= 0; }).map(function (m) { return kelasTeks(m[m[0] === n ? 1 : 0]); });
+    return (v.gabung.indexOf(n) >= 0 ? [kelasTeks(n) + ": " + A.t("digabung karena warnanya sama")] : []).concat(l.length ? [kelasTeks(n) + ": " + A.t("bisa tertukar dengan") + " " + l.join(", ")] : []).join("; ");
+  }
   function judulHasil() { var o = ovLast; return "<h3 class='ov-judul'>" + esc(o.it.label || o.layer) + "</h3><p class='meta'>" + esc(areaName(o.region)) + "</p>"; }
   // Area hitung: batas wilayah dari tab Cari, data impor atau hasil geoproses yang berisi poligon, dan objek gambar poligon atau lingkaran.
   function ovAreas() {
@@ -778,7 +789,7 @@
     var b = await bacaCitra(it, r.fc, k), res = b.res, rows = b.rows, geo = turf.area(r.fc), mpx = Math.sqrt(res.total / res.n), pct = function (m2) { return G.fmtNum(100 * m2 / res.total, 1); };
     ovLast = { region: r, it: it, periode: it.ref && it.ref[2], layer: it.name, url: it.url, rows: rows, total: res.total, geo: geo, mpx: mpx, date: new Date(), bahan: bahan(b, it, r.fc), metode: kl ? "kode kelas mentah ImageServer (tidak resmi)" : "nilai indeks mentah ImageServer (tidak resmi)" };
     box.innerHTML = judulHasil() + "<table class='ov-table'><thead><tr><th>" + (kl ? "Kelas" : "Kelas indeks") + "</th><th>Luas (ha)</th><th>%</th></tr></thead><tbody>" +
-      rows.map(function (x) { return "<tr><td>" + (x[2] ? "<span class='ov-sw' style='background:" + x[2] + "'></span>" : "") + esc(x[0]) + "</td><td>" + ha(x[1]) + "</td><td>" + pct(x[1]) + "</td></tr>"; }).join("") +
+      rows.map(function (x) { return "<tr><td>" + (x[2] ? "<span class='ov-sw' style='background:" + x[2] + "'></span>" : "") + kelasHtml(x[0]) + "</td><td>" + ha(x[1]) + "</td><td>" + pct(x[1]) + "</td></tr>"; }).join("") +
       "</tbody></table><p class='meta'>" + esc(it.name) + " di dalam " + esc(r.desc) + "." +
       (res.mean != null ? " Rata-rata indeks di piksel bernilai: " + G.fmtNum(res.mean, 2) + "." : "") + " Luas batas " + ha(res.total) + " ha dari piksel, " + ha(geo) +
       " ha geodesik. Resolusi sekitar " + G.fmtNum(mpx, mpx < 10 ? 1 : 0) + " m per piksel" + (kl ? ". Data aslinya 10 m; area luas dihitung dari cuplikan piksel. Klasifikasi otomatis: pohon mencakup sawit dan hutan tanaman." : " (data sumber 100 m). Dihitung dari nilai indeks mentah server, dikelompokkan dengan batas 1/3 dan 2/3 yang maGIS pakai sendiri, bukan kelas resmi BNPB.") + " Informatif dan tidak resmi; bukan dasar keputusan hukum, perizinan, atau batas tanah.</p>" +
@@ -799,10 +810,10 @@
       if (it.kind === "image") { await ovRunImage(it, r, st, box, k); return; }
       note(st, "Membaca legenda dan gambar " + w + "×" + h + " piksel dari server… bisa sampai satu menit.");
       var b = await bacaPeta(it, r.fc, k), res = b.res, rows = b.rows, geo = turf.area(r.fc), mpx = Math.sqrt(res.total / res.n), pct = function (m2) { return G.fmtNum(100 * m2 / res.total, 1); };
-      ovLast = { region: r, it: it, periode: it.ref && it.ref[2], layer: it.name, url: it.url, rows: rows, total: res.total, geo: geo, mpx: mpx, date: new Date(), bahan: bahan(b, it, r.fc) };
+      ovLast = { region: r, it: it, periode: it.ref && it.ref[2], layer: it.name, url: it.url, rows: rows, total: res.total, geo: geo, mpx: mpx, date: new Date(), bahan: bahan(b, it, r.fc), rawan: G.kelasRawan(it.skala ? {} : res, rows.map(function (x) { return x[0]; })) };
       box.innerHTML = judulHasil() + "<table class='ov-table'><thead><tr><th>Kelas</th><th>Luas (ha)</th><th>%</th></tr></thead><tbody>" +
-        rows.map(function (x) { return "<tr><td>" + (x[2] ? "<span class='ov-sw' style='background:" + x[2] + "'></span>" : "") + esc(x[0]) + "</td><td>" + ha(x[1]) + "</td><td>" + pct(x[1]) + "</td></tr>"; }).join("") +
-        "</tbody></table><p class='meta'>" + esc(it.name) + " di dalam " + esc(r.desc) + ". Luas batas " + ha(res.total) + " ha dari piksel, " + ha(geo) +
+        rows.map(function (x) { return "<tr><td>" + (x[2] ? "<span class='ov-sw' style='background:" + x[2] + "'></span>" : "") + kelasHtml(x[0]) + "</td><td>" + ha(x[1]) + "</td><td>" + pct(x[1]) + "</td></tr>"; }).join("") +
+        "</tbody></table>" + rawanHtml(ovLast.rawan) + "<p class='meta'>" + esc(it.name) + " di dalam " + esc(r.desc) + ". Luas batas " + ha(res.total) + " ha dari piksel, " + ha(geo) +
         " ha geodesik. Resolusi sekitar " + G.fmtNum(mpx, mpx < 10 ? 1 : 0) + " m per piksel. Perkiraan dari warna gambar server, bukan data vektor; ketelitian dibatasi skala data sumber." + (it.skala ? " Warna gradasi diubah ke nilai indeks, lalu dikelompokkan dengan batas 1/3 dan 2/3." : "") + " Informatif dan tidak resmi; bukan dasar keputusan hukum, perizinan, atau batas tanah.</p>" +
         OV_AKSI;
       $("#ov-csv").addEventListener("click", ovCsv); $("#ov-riset").addEventListener("click", ovRiset);
@@ -817,14 +828,14 @@
   function ovRiset() {
     var o = ovLast; if (!o) return; var it = o.it, img = it.kind === "image", k = Object.keys(items).filter(function (x) { return items[x] === it; })[0];
     A.riset.add({ jenis: "luas", judul: o.layer, area: areaName(o.region), areaSrc: o.region.src, gambar: !img, sumber: it.cite, tahun: (/^\d{4}/.exec(o.periode || "") || [""])[0] || G.yearOf(o.layer), skala: G.scaleOf(o.layer) || (img ? (it.classes ? "10 m" : "100 m") : ""),
-      res: o.mpx, date: o.date.toISOString(), total: o.total, baris: o.rows.map(function (r) { return [r[0], r[1]]; }), ringkas: [], bbox: turf.bbox(o.region.fc).slice(0, 4), layer: byKey(k) ? k : "", periode: o.periode || null, catatan: "" }, o.bahan);
+      res: o.mpx, date: o.date.toISOString(), total: o.total, baris: o.rows.map(function (r) { return [r[0], r[1]]; }), ringkas: [], bbox: turf.bbox(o.region.fc).slice(0, 4), layer: byKey(k) ? k : "", periode: o.periode || null, rawan: o.rawan, catatan: "" }, o.bahan);
   }
   function ovCsv() {
     var o = ovLast; if (!o) return;
     var q = function (s) { s = String(s); return /[",\n;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-    var lines = [A.lang === "en" ? "class,area_ha,percent,method,layer,area,area_source,resolution_m,accessed" : "kelas,luas_ha,persen,metode,layer,batas,sumber_batas,resolusi_m,diakses"];
+    var lines = [A.lang === "en" ? "class,area_ha,percent,method,layer,area,area_source,resolution_m,accessed,note" : "kelas,luas_ha,persen,metode,layer,batas,sumber_batas,resolusi_m,diakses,catatan"];
     o.rows.forEach(function (x) {
-      lines.push([q(A.t(x[0])), (x[1] / 1e4).toFixed(2), (100 * x[1] / o.total).toFixed(2), q(A.t(o.metode || "perkiraan piksel gambar server (tidak resmi)")), q(A.t(o.layer) + " " + o.url), q(A.t(o.region.desc)), q(A.t(o.region.src)), o.mpx.toFixed(1), G.isoDate(o.date)].join(","));
+      lines.push([q(kelasTeks(x[0])), (x[1] / 1e4).toFixed(2), (100 * x[1] / o.total).toFixed(2), q(A.t(o.metode || "perkiraan piksel gambar server (tidak resmi)")), q(A.t(o.layer) + " " + o.url), q(A.t(o.region.desc)), q(A.t(o.region.src)), o.mpx.toFixed(1), G.isoDate(o.date), q(o.rawan ? rawanCsv(o.rawan, x[0]) : "")].join(","));
     });
     A.download("magis-tumpang-susun.csv", lines.join("\n") + "\n", "text/csv;charset=utf-8");
   }
@@ -994,6 +1005,7 @@
     count: function () { return Object.keys(items).filter(function (k) { return items[k].on; }).length; },
     _ovRun: ovRun,
     silang: { pilihan: function () { return terhitung().map(function (k) { return { id: k, label: namaPilihan(k) }; }); }, baca: bacaDua, nyala: nyala, periode: periode },
+    kelasHtml: kelasHtml, kelasTeks: kelasTeks, rawanHtml: rawanHtml, rawanCsv: rawanCsv,
     activeCites: function () { return Object.keys(items).filter(function (k) { return items[k].on; }).map(function (k) { return G.cite(items[k].cite, new Date()); }); },
     init: function () {
       A.layers.provide(entries);
