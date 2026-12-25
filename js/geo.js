@@ -968,6 +968,23 @@
     if (r.land) { r.mean /= r.land; r.slope = sa / r.land; }
     return r;
   };
+  // Kotak 400 piksel di sekitar titik pada zoom peta, untuk toleransi identify yang mengikuti zoom. px = derajat bujur per piksel.
+  G.kotakKlik = function (lat, lon, zoom) {
+    var px = 360 / (256 * Math.pow(2, zoom)), h = 200 * px, v = h * Math.cos(lat * Math.PI / 180);
+    return { px: px, bbox: [lon - h, lat - v, lon + h, lat + v] };
+  };
+  // Jarak meter dari titik ke geometri ArcGIS (titik, multititik, garis) dalam derajat; null bila bidang atau tanpa geometri.
+  G.jarakObjek = function (g, lat, lon) {
+    if (!g || g.rings) return null;
+    var ky = 111195, kx = ky * Math.cos(lat * Math.PI / 180), best = Infinity, p = function (c) { return [(c[0] - lon) * kx, (c[1] - lat) * ky]; };
+    (g.paths || (g.points || [[g.x, g.y]]).map(function (c) { return [c]; })).forEach(function (path) {
+      path.forEach(function (c, i) {
+        var b = p(c), a = i ? p(path[i - 1]) : b, dx = b[0] - a[0], dy = b[1] - a[1], n = dx * dx + dy * dy, t = n ? Math.max(0, Math.min(1, -(a[0] * dx + a[1] * dy) / n)) : 0;
+        var d = Math.hypot(a[0] + t * dx, a[1] + t * dy); if (d < best) best = d;
+      });
+    });
+    return isFinite(best) ? best : null;
+  };
   G.lineLength = function (c) { for (var i = 1, s = 0; i < c.length; i++) s += G.haversine({ lon: c[i - 1][0], lat: c[i - 1][1] }, { lon: c[i][0], lat: c[i][1] }); return s; };
   // n titik berjarak sama di sepanjang garis, termasuk kedua ujungnya.
   G.sampleLine = function (c, n) {

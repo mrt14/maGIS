@@ -790,16 +790,32 @@
     var h = Math.max.apply(null, u);
     return h > 3 ? "Peringatan: pembacaan terakhir sudah lebih dari " + (h < 48 ? Math.floor(h) + " jam" : Math.floor(h / 24) + " hari") + " lalu, jangan anggap sebagai keadaan sekarang." : "Pembacaan kurang dari " + Math.max(1, Math.ceil(h)) + " jam lalu, waktu WIB. Bukan dasar keputusan evakuasi.";
   }
-  async function pointMap(it, lat, lon) {
+  // Titik dan garis terdekat dalam KLIK_PX piksel layar. Bidang tidak ikut: klik di luar bidang memang berarti kosong. Hanya dipakai untuk klik peta, bukan tab Sekitar.
+  var KLIK_PX = 10;
+  async function dekatKlik(it, url, dasar, lat, lon) {
+    var k = G.kotakKlik(lat, lon, A.map.getZoom());
+    if (it.bidang || it.skala || k.px * KLIK_PX < 0.000075) return []; // sudah tercakup toleransi biasa
+    var j = await A.getJSON(url + "/identify?" + A.qs(Object.assign({}, dasar, { tolerance: KLIK_PX, mapExtent: k.bbox.join(","), returnGeometry: true, maxAllowableOffset: k.px })), { timeout: 30000 });
+    var r = Array.isArray(j.results) ? j.results : [];
+    if (r.length && r.every(function (f) { return f.geometry && f.geometry.rings; })) it.bidang = true; // layer bidang: permintaan kedua tidak diulang
+    r.forEach(function (f) { var sr = f.geometry && f.geometry.spatialReference; f.jarak = sr && sr.wkid !== 4326 ? null : G.jarakObjek(f.geometry, lat, lon); });
+    return r.filter(function (f) { return f.jarak != null; }).sort(function (a, b) { return a.jarak - b.jarak; });
+  }
+  async function pointMap(it, lat, lon, klik) {
     if (A.map.getZoom() < it.mulai) return { status: "none", text: "Perbesar peta untuk melihat layer ini (mulai zoom " + it.mulai + ")." };
     var url = it.url.replace(/\/+$/, ""), ids = it.legendIds || it.ids;
-    var j = await A.getJSON(url + "/identify?" + A.qs({ geometry: lon + "," + lat, geometryType: "esriGeometryPoint", sr: 4326, layers: "all" + (ids ? ":" + ids.join(",") : ""),
-      tolerance: 3, mapExtent: [lon - 0.005, lat - 0.005, lon + 0.005, lat + 0.005].join(","), imageDisplay: "400,400,96", returnGeometry: false, layerDefs: it.where ? JSON.stringify(it.where) : "", f: "json" }), { timeout: 30000 });
+    var dasar = { geometry: lon + "," + lat, geometryType: "esriGeometryPoint", sr: 4326, layers: "all" + (ids ? ":" + ids.join(",") : ""),
+      tolerance: 3, mapExtent: [lon - 0.005, lat - 0.005, lon + 0.005, lat + 0.005].join(","), imageDisplay: "400,400,96", returnGeometry: false, layerDefs: it.where ? JSON.stringify(it.where) : "", f: "json" }, dekat = "";
+    var j = await A.getJSON(url + "/identify?" + A.qs(dasar), { timeout: 30000 });
     if (j.error) {
       if (/not supported/i.test([j.error.message].concat(j.error.details || []).join(" "))) return pointColor(it, lat, lon);
       throw new Error(srvErr(j.error));
     }
     if (!Array.isArray(j.results)) throw new Error("respons identify tanpa daftar hasil");
+    if (!j.results.length && klik) {
+      j.results = await dekatKlik(it, url, dasar, lat, lon).catch(function () { return []; });
+      if (j.results.length) dekat = "Objek terdekat, sekitar " + G.fmtDist(j.results[0].jarak) + " dari titik yang diklik.";
+    }
     if (!j.results.length) return { status: "none", text: "Tidak ada objek di titik ini." };
     if (it.skala) {
       var at = j.results[0].attributes || {}, nm = Object.keys(at).filter(function (n) { return /pixel value$/i.test(n); })[0], v = parseFloat(at[nm]);
@@ -820,7 +836,7 @@
       var head = G.rendererLabel(meta, f.attributes), drop = head ? G.rendererFields(meta) : [];
       records.push({ head: head, rows: G.cleanAttrs(without(G.dateAttrs(meta, f.attributes), drop)).filter(function (r) { return r[1] !== head; }) });
     }
-    return { status: "ok", records: records, more: Object.keys(seen).length - records.length, note: it.segar ? catatanUmur(it, j.results) : "" };
+    return { status: "ok", records: records, more: Object.keys(seen).length - records.length, dekat: !!dekat, note: [dekat, it.segar ? catatanUmur(it, j.results) : ""].filter(Boolean).join(" ") };
   }
   // Semua layer geoportal yang tampil, dari yang paling atas di peta. can = false: hanya gambar, atributnya tidak bisa dibaca.
   function shownLayers() {
@@ -830,13 +846,14 @@
       return it && it.on ? { key: k, name: it.name, label: it.label || it.name, info: it.info, publisher: it.cite.publisher, can: can.indexOf(k) >= 0 } : null;
     }).filter(Boolean);
   }
-  function pointQuery(key, lat, lon) {
+  // klik: true dari klik peta, jangkauannya mengikuti zoom untuk layer titik dan garis.
+  function pointQuery(key, lat, lon, klik) {
     var it = items[key];
     if (!it || !it.on) return Promise.reject(new Error("layer sudah dimatikan"));
     if (it.kind === "vektor") return pointVektor(it, lat, lon);
     if (it.kind === "raster") return pointRaster(it, lat, lon);
     if (it.kind === "wms") return pointWms(it, lat, lon);
-    return it.kind === "image" ? pointImage(it.url.replace(/\/+$/, ""), lat, lon, it) : pointMap(it, lat, lon);
+    return it.kind === "image" ? pointImage(it.url.replace(/\/+$/, ""), lat, lon, it) : pointMap(it, lat, lon, klik);
   }
 
   // Dipakai layar awal: tampilkan daftar layer suatu tema, atau sekalian nyalakan satu layer.

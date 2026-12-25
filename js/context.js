@@ -72,7 +72,7 @@
     return recs.map(function (r, i) {
       var rows = (r.head ? [["Kelas", r.head]] : []).concat(r.rows);
       return (recs.length > 1 ? "<p class='meta'>Objek " + (i + 1) + "</p>" : "") + (rows.length ? attrTable(rows) : "<p class='hint'>Ada objek di titik ini tanpa atribut yang bisa ditampilkan.</p>");
-    }).join("") + (res.more > 0 ? "<p class='meta'>" + res.more + " objek lain di titik ini tidak ditampilkan.</p>" : "") + (res.note ? "<p class='meta'>" + esc(res.note) + "</p>" : "");
+    }).join("") + (res.more > 0 ? "<p class='meta'>" + res.more + (res.dekat ? " objek lain di sekitar titik ini tidak ditampilkan. Perbesar peta untuk memilih lebih tepat.</p>" : " objek lain di titik ini tidak ditampilkan.</p>") : "") + (res.note ? "<p class='meta'>" + esc(res.note) + "</p>" : "");
   }
   function inspect(ll) {
     clearTimeout(insTimer); // klik ganda untuk memperbesar tidak ikut membaca atribut
@@ -98,7 +98,7 @@
     async function worker() {
       while (next < layers.length && !stale()) {
         var i = next++, l = layers[i], html; if (!l.can) continue;
-        try { html = recordHTML(await A.geoportal.pointQuery(l.key, ll.lat, ll.lng)); }
+        try { html = recordHTML(await A.geoportal.pointQuery(l.key, ll.lat, ll.lng, true)); }
         catch (e) { html = "<p class='error'>Gagal dimuat: " + esc(e.message) + ". Layer lain tidak terpengaruh.</p>"; }
         if (stale()) return;
         bodies[i].innerHTML = html; pop.update();

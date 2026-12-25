@@ -640,6 +640,8 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
     [/KWSHUTAN_AR_250K\/MapServer\/identify/, { error: { code: 400, message: "Requested operation is not supported by this service.", details: ["The requested capability is not supported."] } }],
     [/PL_AR_250K\/MapServer\/identify/, { results: [{ layerId: 0, attributes: { OBJECTID: "1", "ID Penutupan Lahan Tahun 2025": "2001", Luas: "12", Catatan: "-", "Nama Objek": "<img src=x onerror=alert(1)>" } }] }],
     [/PL_AR_250K\/MapServer\/0\?f=json/, { fields: [{ name: "PL2025_ID_50K", alias: "ID Penutupan Lahan Tahun 2025" }], drawingInfo: { renderer: { type: "uniqueValue", field1: "PL2025_ID_50K", uniqueValueInfos: [{ value: "2001", label: "Hutan Lahan Kering Primer" }] } } }],
+    // Permintaan kedua (jangkauan zoom, returnGeometry): bidang di dekat klik tidak boleh ikut, titik terdekat didahulukan.
+    [/DAS_AR_50K\/MapServer\/identify.*returnGeometry=true/, { results: [{ layerId: 0, attributes: { Nama: "Bidang tetangga" }, geometry: { rings: [[[0, 0], [1, 0], [1, 1], [0, 0]]] } }, { layerId: 0, attributes: { Nama: "Titik jauh" }, geometry: { x: 120, y: 5 } }, { layerId: 0, attributes: { Nama: "Titik dekat" }, geometry: { x: 110, y: -2 } }] }],
     [/DAS_AR_50K\/MapServer\/identify/, { results: [] }],
     [/ImageServer\/identify/, { value: "0.875" }]
   ];
@@ -661,6 +663,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.waitForFunction(() => { const c = document.querySelector(".ins"); return c && !/Memuat/.test(c.textContent); }, null, { timeout: 20000 });
   const ins = await p.locator(".ins").innerText();
   ok(await p.locator(".ins table.attr").count() >= 3 && /Hutan Lahan Kering Primer/.test(ins) && /Hutan Produksi Terbatas/.test(ins) && /Nilai indeks/.test(ins), "klik peta di tab Geodata membuka tabel atribut tiap layer yang tampil");
+  ok(/Titik dekat[\s\S]*Titik jauh[\s\S]*Objek terdekat, sekitar/.test(ins) && !/Bidang tetangga/.test(ins) && !/Objek terdekat/.test(pt), "klik peta mencari titik dan garis terdekat menurut zoom, tanpa bidang; tab Sekitar tetap di titiknya");
   ok(await p.locator(".ins img").count() === 0 && /onerror/.test(ins), "nilai atribut di jendela di-escape");
   ok(!hits.slice(keluar).some(u => /nominatim|open-meteo|overpass|usgs/i.test(u)), "klik peta di luar tab Sekitar tidak mengirim titik ke layanan lain");
   const zA = await p.evaluate(() => { App.map.closePopup(); return App.map.getZoom(); }); await p.mouse.dblclick(kx, ky); await p.waitForTimeout(700);

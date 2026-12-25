@@ -525,6 +525,14 @@ test("pewarnaan per kelas: dynamicLayers sah, tanpa garis tepi, dan tidak dicamp
   assert.deepStrictEqual(cb.map(d => [d.source.mapLayerId, d.drawingInfo.renderer.label]), [[50, "Zona inti"], [50, "Zona penyangga"], [50, "Kawasan atau situs tanpa rincian zona"]]);
   assert.strictEqual(cb[0].definitionExpression, "ket IN ('ZONA INTI','KAWASAN INTI')");
 });
+test("jangkauan klik mengikuti zoom, jarak ke titik dan garis", () => {
+  const a = G.kotakKlik(0, 110, 5), b = G.kotakKlik(0, 110, 15);
+  assert.ok(Math.abs(a.px / b.px - 1024) < 1e-6); assert.ok(Math.abs(a.bbox[2] - a.bbox[0] - 400 * a.px) < 1e-9);
+  assert.ok(Math.abs(G.jarakObjek({ x: 110.01, y: 0 }, 0, 110) - 1111.95) < 1);
+  assert.ok(Math.abs(G.jarakObjek({ paths: [[[109, 0.02], [111, 0.02]]] }, 0, 110) - 2223.9) < 1);
+  assert.ok(G.jarakObjek({ paths: [[[109, 0], [111, 0]]] }, 0, 110) < 0.01);
+  assert.strictEqual(G.jarakObjek({ rings: [[[0, 0], [1, 0], [1, 1], [0, 0]]] }, 0, 0), null); assert.strictEqual(G.jarakObjek(null, 0, 0), null);
+});
 test("kolomAttrs: hanya kolom terdaftar, satuan, kelas, dan kosong dilewati", () => {
   assert.deepStrictEqual(G.kolomAttrs({ LINK_NAME: "A - B", PPK_NAME: "x", SK_LENGTH: "11.36", Lebar: "0", MEAN_PCI: "55", STATUS: "PRODUCTION", FROM_KM: "0", ket: "-" }, [["link_name", "Nama ruas"], ["sk_length", "Panjang", "km"], ["lebar", "Lebar", "m"], ["mean_pci", "PCI", [[55, "Rusak berat"], [1000, "Baik"]]], ["status", "Tahap", { PRODUCTION: "Produksi" }], ["from_km", "Mulai km", ""], ["ket", "Catatan"]]),
     [["Nama ruas", "A - B"], ["Panjang", "11,36 km"], ["PCI", "55", "Rusak berat"], ["Tahap", "Produksi", true], ["Mulai km", "0"]]);
