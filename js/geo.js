@@ -322,6 +322,13 @@
   // Warna dominan pada simbol legenda (RGBA datar), dikelompokkan menurut RGB. Piksel hampir transparan diabaikan.
   // Hasil [r, g, b, alpha tertinggi warna itu] atau null. Server bisa menggambar kelas semitransparan atau berpola
   // (mis. Sawah Kemenhut: titik alpha 91).
+  // Permintaan dynamicLayers ArcGIS: sublayer digambar menurut nilai satu kolom dengan warna maGIS. kelas: { field, id, nilai: [[nilai, "#rrggbb"], …] }.
+  // Tanpa garis tepi, supaya bidang kecil tidak tertutup garis dan hitung luas membaca warna kelas saja.
+  G.dynLayers = function (kelas) {
+    return JSON.stringify([{ id: kelas.id || 0, source: { type: "mapLayer", mapLayerId: kelas.id || 0 }, drawingInfo: { renderer: { type: "uniqueValue", field1: kelas.field, uniqueValueInfos: kelas.nilai.map(function (v) {
+      return { value: v[0], label: v[0], symbol: { type: "esriSFS", style: "esriSFSSolid", color: [1, 3, 5].map(function (i) { return parseInt(v[1].substr(i, 2), 16); }).concat(255), outline: { type: "esriSLS", style: "esriSLSNull", color: [0, 0, 0, 0], width: 0 } } };
+    }) } } }]);
+  };
   G.dominantColor = function (data) {
     var n = {}, amax = {}, best = null, bn = 0;
     for (var i = 0; i + 3 < data.length; i += 4) {

@@ -5,7 +5,7 @@ App.DEM_CITE = { publisher: "Mapzen; U.S. Geological Survey; National Oceanic an
 // GEM-15 v1.1 (eksperimental, pracetak doi:10.31223/X55N75): dipakai profil garis dan statistik area. Atribusi wajib: "This dataset is produced by Google".
 App.GEM_CITE = { publisher: "Google Research", title: "GEM-15 v1.1: Near-Global Surface and Terrain Elevation Models (15 m). This dataset is produced by Google. CC BY 4.0", url: "https://doi.org/10.31223/X55N75" };
 App.config = {
-  version: "0.5.27",
+  version: "0.5.28",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -626,7 +626,7 @@ App.config = {
         { name: "Kawasan andalan (RTRWN)", path: "Kawasan_Andalan" }
       ] },
     // Portal daerah (v0.5.27). Kedua server tidak menyebut ketentuan pemakaian; pemilik selalu disebut. where: saringan tetap (layerDefs)
-    // dikirim ke gambar, klik titik, dan hitung luas; zoom: gambar baru diminta mulai zoom itu; segar: kolom tanggal dan jam pembacaan (WIB).
+    // dikirim ke gambar, klik titik, dan hitung luas; zoom: gambar baru diminta mulai zoom itu; kelas: warna per nilai kolom (dynamicLayers) untuk layer satu warna; segar: kolom tanggal dan jam pembacaan (WIB).
     // cakupan: kotak untuk tombol perbesar ke layer, karena metadata kedua server memakai UTM.
     // Layer di kedua server yang memuat data warga, bantuan sosial, kesehatan, persil, atau nama petugas sengaja tidak dipasang.
     { id: "dki", theme: "prasarana", agency: "Pemprov DKI Jakarta", name: "Pemprov DKI Jakarta", short: "Jakarta", type: "map",
@@ -645,11 +645,11 @@ App.config = {
       ] },
     { id: "diy", theme: "prasarana", agency: "Pemda DIY", name: "Pemda DIY", short: "DIY", type: "map",
       publisher: "Pemerintah Daerah Daerah Istimewa Yogyakarta, Geoportal DIY", base: "https://geoportal.jogjaprov.go.id/server/rest/services", cakupan: [[-8.21, 110], [-7.53, 110.84]],
-      note: "Data dari Geoportal DIY, hanya wilayah Daerah Istimewa Yogyakarta. Server menggambar tiap layer dengan satu warna dan tidak menyebut ketentuan pemakaiannya.",
+      note: "Data dari Geoportal DIY, hanya wilayah Daerah Istimewa Yogyakarta. Server tidak menyebut ketentuan pemakaiannya.",
       items: [
         { theme: "batas", name: "Wilayah kapanewon, DIY", path: "ADMIN_BATASWILAYAH/_34_ADMINISTRASIKEC_AR", note: "Batas indikatif dari Geoportal DIY; bukan dasar penegasan batas." },
         { theme: "batas", name: "Wilayah kalurahan, DIY", path: "ADMIN_BATASWILAYAH/_34_PPIDS_ADMINISTRASIDESA_AR", note: "Menurut catatan di datanya, bukan referensi resmi mengenai garis batas administrasi." },
-        { name: "Keterwujudan RTRW DIY, 2026", path: "DISPERTARU/34_DISPERTARU_KETERWUJUDANRTRWDIY2026_AR", note: "Kesesuaian penggunaan lahan 2025 dengan RTRW. Server menggambar semua kelas dengan satu warna; kelasnya terbaca lewat klik titik, jadi hitung luas per kelas belum bisa. Bukan dasar perizinan." },
+        { name: "Keterwujudan RTRW DIY, 2026", path: "DISPERTARU/34_DISPERTARU_KETERWUJUDANRTRWDIY2026_AR", kelas: { field: "kesesuaian", nilai: [["Sesuai - Terwujud", "#3b82c4"], ["Sesuai - Belum Terwujud", "#d98e12"], ["Tidak Sesuai - Belum Terwujud", "#8f1d3f"]] }, note: "Kesesuaian penggunaan lahan 2025 dengan RTRW. Warna kelas dari maGIS, karena server menggambarnya satu warna. Kelas Tidak Sesuai hanya sekitar 109 ha, jadi baru terlihat bila diperbesar. Bukan dasar perizinan." },
         { name: "Kawasan strategis DIY (kasultanan dan kadipaten)", path: "DISPERTARU/34_DISPERTARU_KAWASANSTRATEGIS_AR", note: "Satuan ruang strategis menurut Pergub DIY Nomor 9 Tahun 2023." },
         { name: "Kawasan cagar budaya DIY, 1:250.000", path: "DISBUD/34_DINASKEBUDAYAAN_KAWASANCAGARBUDAYA_AR_250K", note: "Zona inti dan penyangga digambar satu warna; zonanya terbaca lewat klik titik." },
         { theme: "geologi", name: "Warisan geologi (geoheritage) DIY, 2024", path: "BIROPIWPP/34_BIROPIWPP_GEOHERITAGE_AR_2024", note: "Zona inti dan penyangga digambar satu warna; zonanya terbaca lewat klik titik." },

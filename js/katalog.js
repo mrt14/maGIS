@@ -331,7 +331,7 @@ App.config.katalog = {
       ["Bangunan cagar budaya Jakarta", "Bangunan cagar budaya Jakarta", ""]
     ]],
     ["DI Yogyakarta", [
-      ["Keterwujudan RTRW DIY, 2026", "Keterwujudan RTRW DIY", "2026 · kelas lewat klik titik"],
+      ["Keterwujudan RTRW DIY, 2026", "Keterwujudan RTRW DIY", "2026 · tiga kelas"],
       ["Kawasan strategis DIY (kasultanan dan kadipaten)", "Kawasan strategis DIY", "kasultanan dan kadipaten"],
       ["Kawasan cagar budaya DIY, 1:250.000", "Kawasan cagar budaya DIY", "1:250.000 · zona lewat klik titik"]
     ]],

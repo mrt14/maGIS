@@ -516,6 +516,14 @@ test("portal DKI dan DIY: kolom nama orang dan kode dibuang, kolom kawasan yang 
   assert.deepStrictEqual(nama({ PELAPOR: "Seseorang", "Pengelola Cagar Budaya": "Seseorang", CREATED_USER: "a", LAST_EDITED_USER: "b", "Kode RT": "31.75", Tahun: "2025" }), ["Tahun"]);
   assert.deepStrictEqual(nama({ namobj: "Nangsri", name: "Nangsri", altitudemo: "clampToGround", extrude: "0" }), ["Nama objek"]);
 });
+test("pewarnaan per kelas: dynamicLayers sah, tanpa garis tepi, dan tidak dicampur layerDefs", () => {
+  const { C } = muatI18n(), semua = C.geoportals.flatMap(p => p.items || []).filter(l => l.kelas); assert.strictEqual(semua.length, 1);
+  for (const l of semua) {
+    assert.ok(!l.where); const [d] = JSON.parse(G.dynLayers(l.kelas)), r = d.drawingInfo.renderer;
+    assert.strictEqual(r.field1, "kesesuaian"); assert.deepStrictEqual(r.uniqueValueInfos.map(u => u.symbol.color), [[59, 130, 196, 255], [217, 142, 18, 255], [143, 29, 63, 255]]);
+    assert.ok(r.uniqueValueInfos.every(u => u.symbol.outline.style === "esriSLSNull"));
+  }
+});
 test("pintu air: umur pembacaan dihitung dari teks tanggal dan jam WIB", () => {
   const now = new Date("2026-12-25T02:00:00Z"); // 09.00 WIB
   assert.strictEqual(G.umurBaca("25/12/2026", "08:30", now), 0.5); assert.strictEqual(G.umurBaca("24/12/2026", "09:00", now), 24);
