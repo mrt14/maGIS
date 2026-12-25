@@ -3,9 +3,20 @@
  * Nama lengkap dipakai di sitasi, CSV, riwayat, dan cetak; nama pendek hanya untuk dibaca di daftar.
  * Keterangan: skala, tahun atau edisi, cakupan, lalu petunjuk, dipisah " · ". Pemilik data ditambahkan otomatis di depannya.
  * Skala atau tahun yang tidak disebut server dikosongkan, tidak ditebak. tests/geo.test.js memeriksa tidak ada keterangan yang hilang. */
-App.config.agencyShort = { "Kementerian Kehutanan": "Kemenhut", "Satu Peta, Badan Informasi Geospasial": "Satu Peta BIG", "Kementerian KKP": "KKP", "Kementerian ESDM": "ESDM",
+App.config.agencyShort = { "Kementerian Kehutanan": "Kemenhut", "Satu Peta, Badan Informasi Geospasial": "Satu Peta BIG", "Kementerian KKP": "KKP", "ISRIC": "ISRIC SoilGrids", "Kementerian ESDM": "ESDM",
   "Kementerian PU": "PU", "Pemprov DKI Jakarta": "DKI Jakarta", "Global Forest Watch (WRI)": "GFW", "Protected Planet, UNEP-WCMC dan IUCN": "Protected Planet", "Impact Observatory dan Esri": "Impact Observatory, Esri" };
 App.config.katalog = {
+  tanah: [
+    ["Peta sifat tanah", [
+      ["Keasaman tanah (pH), 0-5 cm (SoilGrids)", "Keasaman tanah (pH)", "0-5 cm · 250 m · perkiraan model"],
+      ["Karbon organik tanah, 0-5 cm (SoilGrids)", "Karbon organik tanah", "0-5 cm · 250 m · perkiraan model"],
+      ["Cadangan karbon organik tanah, 0-30 cm (SoilGrids)", "Cadangan karbon organik tanah", "0-30 cm · 250 m · perkiraan model"],
+      ["Kandungan liat, 0-5 cm (SoilGrids)", "Kandungan liat", "0-5 cm · 250 m · perkiraan model"],
+      ["Kandungan pasir, 0-5 cm (SoilGrids)", "Kandungan pasir", "0-5 cm · 250 m · perkiraan model"],
+      ["Kapasitas tukar kation (KTK), 0-5 cm (SoilGrids)", "Kapasitas tukar kation (KTK)", "0-5 cm · 250 m · perkiraan model"],
+      ["Nitrogen total, 0-5 cm (SoilGrids)", "Nitrogen total", "0-5 cm · 250 m · perkiraan model"]
+    ]]
+  ],
   udara: [
     ["Peta kualitas udara", [
       ["NO2 troposfer bulanan, sekitar 5,5 km (Sentinel-5P)", "NO2 troposfer", "Sentinel-5P · bulanan · sekitar 5,5 km"]
@@ -258,6 +269,9 @@ App.config.katalog = {
     ]]
   ],
   laut: [
+    ["Kedalaman laut", [
+      ["Kedalaman laut dan ketinggian darat, sekitar 450 m (GEBCO)", "Kedalaman laut", "dengan ketinggian darat · sekitar 450 m · bukan untuk pelayaran"]
+    ]],
     ["Terumbu karang dan lamun", [
       ["Habitat dasar terumbu, citra 2018-2020 (peta 2022, mulai zoom 12)", "Habitat dasar terumbu", "citra 2018-2020 · peta 2022 · mulai zoom 12"],
       ["Zona bentuk terumbu, citra 2018-2020 (peta 2022, mulai zoom 12)", "Zona bentuk terumbu", "citra 2018-2020 · peta 2022 · mulai zoom 12"],

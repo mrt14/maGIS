@@ -484,8 +484,8 @@ test("deret waktu iklim: satuan bulanan, bulan ke-13, data kosong, dan bulan tid
   assert.deepStrictEqual(G.climYears(rows, "hujan"), [[2024, 1200]]); assert.deepStrictEqual(G.climYears(rows, "suhu"), [[2024, 26.5]]); assert.strictEqual(G.climMonths(rows, "hujan")[0], 200); assert.strictEqual(G.climMonths(rows, "suhu")[11], 32);
 });
 test("katalog global: tiap layer punya periode, legenda lengkap, dan kelas unik", () => {
-  const { C } = muatI18n(), ids = C.katalogGlobal.map(t => t.id), ps = C.geoportals.filter(p => ids.includes(p.theme)); assert.strictEqual(ids.join(), "iklim,tutupan,udara");
-  ps.forEach(p => p.items.forEach(l => { assert.ok(l.note || p.note, l.name); assert.match(l.step, /^(bulan|tahun)$/); if (p.type === "raster") assert.ok(l.index && l.url.includes("{b}") && l.legend); if (l.ramp) { assert.strictEqual(l.ramp.length, l.ticks.length, l.name); assert.ok(l.unit); } else { assert.strictEqual(new Set(l.keys.map(k => k[0])).size, l.keys.length, l.name); } }));
+  const { C } = muatI18n(), ids = C.katalogGlobal.map(t => t.id), ps = C.geoportals.filter(p => ids.includes(p.theme)); assert.strictEqual(ids.join(), "iklim,tutupan,tanah,udara");
+  ps.forEach(p => p.items.forEach(l => { assert.ok(l.note || p.note, l.name); if (p.type === "wms") assert.ok(l.bagi && p.url.includes("{m}") && l.path.endsWith("cm")); else assert.match(l.step, /^(bulan|tahun)$/); if (p.type === "raster") assert.ok(l.index && l.url.includes("{b}") && l.legend); if (l.ramp) { assert.strictEqual(l.ramp.length, l.ticks.length, l.name); assert.ok(l.unit); } else { assert.strictEqual(new Set(l.keys.map(k => k[0])).size, l.keys.length, l.name); } }));
   assert.ok(!C.themes.some(t => ids.includes(t.id)));
 });
 test("G.colormapRule: sepuluh kelas menutup 0 sampai 1 tanpa celah, nilai 0 tidak diwarnai", () => {

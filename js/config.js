@@ -5,7 +5,7 @@ App.DEM_CITE = { publisher: "Mapzen; U.S. Geological Survey; National Oceanic an
 // GEM-15 v1.1 (eksperimental, pracetak doi:10.31223/X55N75): dipakai profil garis dan statistik area. Atribusi wajib: "This dataset is produced by Google".
 App.GEM_CITE = { publisher: "Google Research", title: "GEM-15 v1.1: Near-Global Surface and Terrain Elevation Models (15 m). This dataset is produced by Google. CC BY 4.0", url: "https://doi.org/10.31223/X55N75" };
 App.config = {
-  version: "0.5.29",
+  version: "0.5.30",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -200,6 +200,9 @@ App.config = {
     ["vegetasi", "ndvi", "kehijauan"],
     ["no2", "nitrogen dioksida", "polusi", "kualitas udara", "pencemaran udara", "tropomi"],
     ["sungai", "das", "bendungan"],
+    ["tanah", "soil", "soilgrids", "kesuburan", "hara"],
+    ["ktk", "cec", "kapasitas tukar kation"],
+    ["kedalaman laut", "batimetri", "bathymetry", "gebco"],
     ["batas", "administrasi"],
     ["sampah", "tpa"],
     ["amblesan", "subsiden", "penurunan muka tanah"],
@@ -221,6 +224,7 @@ App.config = {
   katalogGlobal: [
     { id: "iklim", name: "Iklim" },
     { id: "tutupan", name: "Tutupan lahan" },
+    { id: "tanah", name: "Tanah" },
     { id: "udara", name: "Kualitas udara", tunggu: "data/udara/no2.json" } // disembunyikan sampai alur kerja no2.yml menghasilkan data
   ],
   geoportals: [
@@ -562,6 +566,30 @@ App.config = {
           note: "Klasifikasi otomatis 500 m untuk seluruh dunia. Kebun sawit dan karet sering terbaca sebagai hutan atau sabana berkayu; jangan dipakai untuk menghitung deforestasi. Hanya gambar, luasnya tidak bisa dihitung di maGIS." },
         { name: "Kehijauan vegetasi NDVI bulanan, 1 km (MODIS Terra)", path: "MODIS_Terra_L3_NDVI_Monthly", level: 7, step: "bulan", unit: "indeks NDVI", ramp: ["#f1ecec", "#b19883", "#8fb716", "#398700", "#056400", "#003601"], ticks: [0, 0.2, 0.4, 0.6, 0.8, 0.95],
           note: "Makin tinggi makin hijau dan rapat. NDVI tidak membedakan hutan, sawit, dan sawah yang sedang hijau; awan tebal di musim hujan menurunkan nilainya." }
+      ] },
+    // Katalog global, WMS (v0.5.30): SoilGrids 2.0 dan GEBCO, CORS * dan tanpa kunci. {m} = berkas peta per sifat tanah. path = nama layer tanpa akhiran _mean, _Q0.05, _Q0.95.
+    // Nilai titik dari GetFeatureInfo dibagi `bagi` (satuan server: pH*10, dg/kg, g/kg, mmol(c)/kg, cg/kg). Warna legenda dibaca dari GetLegendGraphic.
+    // Peta jenis tanah WRB (MostProbable) sengaja tidak dipakai: di Indonesia muncul Cryosols (tanah beku) dan Durisols, dan GetFeatureInfo-nya sering kosong.
+    { id: "soilgrids", theme: "tanah", agency: "ISRIC", name: "ISRIC SoilGrids 2.0", short: "SoilGrids", type: "wms", publisher: "ISRIC World Soil Information, SoilGrids 2.0", credit: "ISRIC SoilGrids 2.0, CC BY 4.0",
+      url: "https://maps.isric.org/mapserv?map=/map/{m}.map", version: "1.3.0", akhir: "_mean", titik: true,
+      note: "Perkiraan model statistik per kotak 250 m, bukan hasil uji tanah. Ketidakpastiannya lebar: klik peta untuk melihat nilai dan rentangnya. Jangan dipakai untuk menentukan pupuk atau kesesuaian satu bidang lahan.",
+      items: [
+        { name: "Keasaman tanah (pH), 0-5 cm (SoilGrids)", path: "phh2o_0-5cm", bagi: 10, unit: "pH", ramp: ["#f0f336", "#f1e822", "#c0df28", "#72c94c", "#35a536", "#36b993"], ticks: [4, 5, 5.5, 6, 7, 8] },
+        { name: "Karbon organik tanah, 0-5 cm (SoilGrids)", path: "soc_0-5cm", bagi: 10, unit: "g/kg", ramp: ["#e0d6d3", "#bba39c", "#a3837a", "#8c6458", "#805347", "#79493c"], ticks: [10, 30, 50, 100, 150, 200] },
+        { name: "Cadangan karbon organik tanah, 0-30 cm (SoilGrids)", path: "ocs_0-30cm", bagi: 1, unit: "ton/ha", ramp: ["#ffefa7", "#fad27c", "#b8bc5d", "#688941", "#32893f", "#137c7c"], ticks: [20, 40, 60, 80, 100, 140],
+          note: "Hanya lapisan 0-30 cm. Di lahan gambut, sebagian besar karbon ada di bawahnya dan tidak terhitung di sini." },
+        { name: "Kandungan liat, 0-5 cm (SoilGrids)", path: "clay_0-5cm", bagi: 10, unit: "%", ramp: ["#e4bf99", "#d6a26f", "#c78b4f", "#b77d43", "#a66f37", "#96602b"], ticks: [10, 20, 30, 40, 50, 60] },
+        { name: "Kandungan pasir, 0-5 cm (SoilGrids)", path: "sand_0-5cm", bagi: 10, unit: "%", ramp: ["#e4bf99", "#d6a26f", "#c78b4f", "#b77d43", "#a66f37", "#96602b"], ticks: [10, 20, 30, 40, 50, 60] },
+        { name: "Kapasitas tukar kation (KTK), 0-5 cm (SoilGrids)", path: "cec_0-5cm", bagi: 10, unit: "cmol/kg", ramp: ["#e4f1f7", "#bcd3e7", "#9eaed3", "#8b89c0", "#8966af", "#9e41b0"], ticks: [10, 15, 20, 25, 30, 40],
+          note: "Kemampuan tanah menahan unsur hara; makin tinggi umumnya makin subur." },
+        { name: "Nitrogen total, 0-5 cm (SoilGrids)", path: "nitrogen_0-5cm", bagi: 100, unit: "g/kg", ramp: ["#f0faed", "#e5f6e0", "#d1eecb", "#bbe5b5", "#87cd85", "#47ae60"], ticks: [1, 2, 3, 4, 6, 8] }
+      ] },
+    { id: "gebco", theme: "laut", agency: "GEBCO", name: "GEBCO", short: "GEBCO", type: "wms", publisher: "GEBCO Compilation Group (2026), GEBCO_2026 Grid, doi:10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa", credit: "Citra dari GEBCO Grid, GEBCO Compilation Group (2026)",
+      url: "https://wms.gebco.net/mapserv", version: "1.3.0",
+      items: [
+        { name: "Kedalaman laut dan ketinggian darat, sekitar 450 m (GEBCO)", path: "GEBCO_LATEST_2", unit: "meter terhadap muka laut. Angkanya perkiraan maGIS dari warna peta, karena server tidak memberi legenda.",
+          ramp: ["#002a63", "#0f4587", "#165baa", "#1783c3", "#16a9d5", "#34c5e5", "#d3ffed"], ticks: [-6000, -5000, -4000, -3000, -2000, -1000, 0],
+          note: "Bukan untuk pelayaran atau keselamatan di laut. Kurang rinci di perairan dangkal, dan banyak bagian diisi dari perkiraan, bukan pengukuran kapal. Daratan ikut diwarnai menurut ketinggian. Hanya gambar: kedalaman di satu titik tidak bisa dibaca di sini." }
       ] },
     // Berkas buatan sendiri: tools/no2.py lewat GitHub Actions (Earth Engine COPERNICUS/S5P/OFFL/L3_NO2). {b} = bulan; daftar bulan di index.
     { id: "s5p", theme: "udara", agency: "Copernicus", name: "Copernicus Sentinel-5P", short: "Sentinel-5P", type: "raster", publisher: "Uni Eropa, ESA, dan Copernicus (Sentinel-5P TROPOMI)", credit: "Memuat data Copernicus Sentinel yang diolah, Sentinel-5P TROPOMI",

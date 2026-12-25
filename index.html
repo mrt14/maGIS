@@ -12,8 +12,8 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/tokens.css?v=0.5.29">
-<link rel="stylesheet" href="css/app.css?v=0.5.29">
+<link rel="stylesheet" href="css/tokens.css?v=0.5.30">
+<link rel="stylesheet" href="css/app.css?v=0.5.30">
 </head>
 <body>
 <div id="app">
@@ -133,7 +133,7 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
         <h2 class="section-label">Katalog data global</h2>
         <details class="info-tip">
           <summary aria-label="Tentang katalog data global">?</summary>
-          <p class="hint">Data seluruh dunia dari NASA, Copernicus, dan Esri, dibaca langsung dari server pemiliknya. Bukan data pemerintah Indonesia. Deret waktu hanya diambil saat Anda menekan tombolnya; titik dikirim ke sumber yang dipilih, dibulatkan sekitar 1 km.</p>
+          <p class="hint">Data seluruh dunia dari NASA, Copernicus, Esri, dan ISRIC, dibaca langsung dari server pemiliknya. Bukan data pemerintah Indonesia. Deret waktu hanya diambil saat Anda menekan tombolnya; titik dikirim ke sumber yang dipilih, dibulatkan sekitar 1 km.</p>
         </details>
       </div>
       <details class="fold" id="fold-iklim">
@@ -155,6 +155,10 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
       <details class="fold" id="fold-tutupan">
         <summary><span class="fold-head"><h2>Tutupan lahan</h2><span class="meta">Peta tahunan 10 m dan 500 m, dan kehijauan vegetasi</span></span></summary>
         <div class="fold-body"><div id="kat-tutupan" class="stack"></div></div>
+      </details>
+      <details class="fold" id="fold-tanah">
+        <summary><span class="fold-head"><h2>Tanah</h2><span class="meta">Keasaman, karbon, tekstur, dan hara, 250 m</span></span></summary>
+        <div class="fold-body"><div id="kat-tanah" class="stack"></div></div>
       </details>
       <details class="fold" id="fold-udara" hidden>
         <summary><span class="fold-head"><h2>Kualitas udara</h2><span class="meta">NO2 bulanan dari satelit Sentinel-5P</span></span></summary>
@@ -504,30 +508,30 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
 <script src="vendor/turf.min.js"></script>
 <script src="vendor/shp.min.js"></script>
 <script src="vendor/togeojson.umd.js"></script>
-<script src="js/config.js?v=0.5.29"></script>
-<script src="js/katalog.js?v=0.5.29"></script>
-<script src="js/en.js?v=0.5.29"></script>
-<script src="js/i18n.js?v=0.5.29"></script>
-<script src="js/geo.js?v=0.5.29"></script>
-<script src="js/core.js?v=0.5.29"></script>
-<script src="js/layers.js?v=0.5.29"></script>
-<script src="js/vektor.js?v=0.5.29"></script>
-<script src="js/raster.js?v=0.5.29"></script>
-<script src="js/geoportal.js?v=0.5.29"></script>
-<script src="js/context.js?v=0.5.29"></script>
-<script src="js/tiga.js?v=0.5.29"></script>
-<script src="js/tools.js?v=0.5.29"></script>
-<script src="js/bpswil.js?v=0.5.29"></script>
-<script src="js/bpsinti.js?v=0.5.29"></script>
-<script src="js/bps.js?v=0.5.29"></script>
-<script src="js/gem.js?v=0.5.29"></script>
-<script src="js/dem.js?v=0.5.29"></script>
-<script src="js/emisi.js?v=0.5.29"></script>
-<script src="js/iklim.js?v=0.5.29"></script>
-<script src="js/petastudi.js?v=0.5.29"></script>
-<script src="js/docx.js?v=0.5.29"></script>
-<script src="js/riset.js?v=0.5.29"></script>
-<script src="js/proyek.js?v=0.5.29"></script>
+<script src="js/config.js?v=0.5.30"></script>
+<script src="js/katalog.js?v=0.5.30"></script>
+<script src="js/en.js?v=0.5.30"></script>
+<script src="js/i18n.js?v=0.5.30"></script>
+<script src="js/geo.js?v=0.5.30"></script>
+<script src="js/core.js?v=0.5.30"></script>
+<script src="js/layers.js?v=0.5.30"></script>
+<script src="js/vektor.js?v=0.5.30"></script>
+<script src="js/raster.js?v=0.5.30"></script>
+<script src="js/geoportal.js?v=0.5.30"></script>
+<script src="js/context.js?v=0.5.30"></script>
+<script src="js/tiga.js?v=0.5.30"></script>
+<script src="js/tools.js?v=0.5.30"></script>
+<script src="js/bpswil.js?v=0.5.30"></script>
+<script src="js/bpsinti.js?v=0.5.30"></script>
+<script src="js/bps.js?v=0.5.30"></script>
+<script src="js/gem.js?v=0.5.30"></script>
+<script src="js/dem.js?v=0.5.30"></script>
+<script src="js/emisi.js?v=0.5.30"></script>
+<script src="js/iklim.js?v=0.5.30"></script>
+<script src="js/petastudi.js?v=0.5.30"></script>
+<script src="js/docx.js?v=0.5.30"></script>
+<script src="js/riset.js?v=0.5.30"></script>
+<script src="js/proyek.js?v=0.5.30"></script>
 <script>App.start();</script>
 </body>
 </html>
