@@ -516,10 +516,10 @@ test("portal DKI dan DIY: kolom nama orang dan kode dibuang, kolom kawasan yang 
   assert.deepStrictEqual(nama({ PELAPOR: "Seseorang", "Pengelola Cagar Budaya": "Seseorang", CREATED_USER: "a", LAST_EDITED_USER: "b", "Kode RT": "31.75", Tahun: "2025" }), ["Tahun"]);
   assert.deepStrictEqual(nama({ namobj: "Nangsri", name: "Nangsri", altitudemo: "clampToGround", extrude: "0" }), ["Nama objek"]);
 });
-test("pewarnaan per kelas: dynamicLayers sah, tanpa garis tepi, dan tidak dicampur layerDefs", () => {
-  const { C } = muatI18n(), semua = C.geoportals.flatMap(p => p.items || []).filter(l => l.kelas); assert.strictEqual(semua.length, 5);
+test("pewarnaan per kelas: dynamicLayers sah, tanpa garis tepi, dan membawa saringannya sendiri", () => {
+  const { C } = muatI18n(), semua = C.geoportals.flatMap(p => p.items || []).filter(l => l.kelas); assert.strictEqual(semua.length, 8);
   const simbol = l => JSON.parse(G.dynLayers(l.kelas)).flatMap(d => { const r = d.drawingInfo.renderer; return r.uniqueValueInfos ? r.uniqueValueInfos.map(u => u.symbol) : [r.symbol]; });
-  for (const l of semua) { assert.ok(!l.where); assert.strictEqual(simbol(l).length, l.kelas.nilai.length); assert.ok(simbol(l).every(s => s.outline.style === (l.kelas.garis ? "esriSLSSolid" : "esriSLSNull"))); }
+  for (const l of semua) { if (l.where) { assert.ok(!l.kelas.tumpuk); assert.strictEqual(JSON.parse(G.dynLayers(l.kelas, l.where))[0].definitionExpression, l.where[l.kelas.id]); } assert.strictEqual(simbol(l).length, l.kelas.nilai.length); assert.ok(simbol(l).every(s => s.outline.style === (l.kelas.garis ? "esriSLSSolid" : "esriSLSNull"))); }
   assert.deepStrictEqual(simbol(semua.find(l => /RTRW/.test(l.name))).map(s => s.color), [[59, 130, 196, 255], [217, 142, 18, 255], [143, 29, 63, 255]]);
   const cb = JSON.parse(G.dynLayers(semua.find(l => /cagar budaya/.test(l.name)).kelas));
   assert.deepStrictEqual(cb.map(d => [d.source.mapLayerId, d.drawingInfo.renderer.label]), [[50, "Zona inti"], [50, "Zona penyangga"], [50, "Kawasan atau situs tanpa rincian zona"]]);

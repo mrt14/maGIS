@@ -5,7 +5,7 @@ App.DEM_CITE = { publisher: "Mapzen; U.S. Geological Survey; National Oceanic an
 // GEM-15 v1.1 (eksperimental, pracetak doi:10.31223/X55N75): dipakai profil garis dan statistik area. Atribusi wajib: "This dataset is produced by Google".
 App.GEM_CITE = { publisher: "Google Research", title: "GEM-15 v1.1: Near-Global Surface and Terrain Elevation Models (15 m). This dataset is produced by Google. CC BY 4.0", url: "https://doi.org/10.31223/X55N75" };
 App.config = {
-  version: "0.5.35",
+  version: "0.5.36",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -215,6 +215,8 @@ App.config = {
     ["gas bumi", "pipa gas", "jaringan gas"],
     ["tanah lunak", "lempung", "soft soil", "geoteknik"],
     ["sungai", "das", "bendungan"],
+    ["danau", "waduk", "situ", "lake", "hydrolakes"],
+    ["deforestasi", "pembabatan hutan", "kehilangan hutan", "deforestation"],
     ["tanah", "soil", "soilgrids", "kesuburan", "hara"],
     ["ktk", "cec", "kapasitas tukar kation"],
     ["kedalaman laut", "batimetri", "bathymetry", "gebco"],
@@ -792,6 +794,24 @@ App.config = {
         { name: "Kawasan cagar budaya DIY, 1:250.000", path: "DISBUD/34_DINASKEBUDAYAAN_KAWASANCAGARBUDAYA_AR_250K", kelas: { field: "ket", id: 50, tumpuk: true, nilai: [[["ZONA INTI", "KAWASAN INTI"], "#8f1d3f", "Zona inti"], [["ZONA PENYANGGA", "KAWASAN PENYANGGA"], "#d98e12", "Zona penyangga"], [["KAWASAN CAGAR BUDAYA", "SITUS CAGAR BUDAYA", "SATUAN RUANG GEOGRAFIS PRAMBANAN", "KOMPLEKS MISI BORO"], "#3b82c4", "Kawasan atau situs tanpa rincian zona"]] }, note: "Warna zona dari maGIS. Di tempat yang bertumpuk, zona inti digambar paling atas, lalu zona penyangga." },
         { theme: "geologi", name: "Warisan geologi (geoheritage) DIY, 2024", path: "BIROPIWPP/34_BIROPIWPP_GEOHERITAGE_AR_2024", kelas: { field: "zona", nilai: [["Zona Inti", "#8f1d3f"], ["Zona Penyangga", "#d98e12"]] }, note: "Warna zona dari maGIS. Banyak bidang kurang dari 1 ha, jadi perbesar peta untuk melihatnya." },
         { theme: "air", name: "Embung DIY (titik)", path: "DPUPESDM/34_DPUPESDM_EMBUNG_PT", note: "Hanya nama dan letak embung." }
+      ] },
+    // WWF SIGHT (25 Des 2026): ArcGIS terbuka, CORS mengizinkan maGIS. Tabel tren menyimpan Indonesia dua kali (ISO IDN dan IDN_SUM dst.); dipakai yang per pulau. Pusat dan tren deforestasi CC BY-SA 4.0; HydroLAKES CC BY 4.0.
+    { id: "wwf-sight", theme: "hutan", agency: "WWF", name: "WWF: deforestasi dan danau", short: "WWF", type: "map", publisher: "World Wildlife Fund (WWF), WWF SIGHT",
+      base: "https://wwf-sight-maps.org/arcgis/rest/services",
+      note: "Data global dari organisasi nonpemerintah, bukan data pemerintah Indonesia.",
+      items: [
+        { name: "Pusat deforestasi menurut pola, 2004-2017 (WWF)", path: "wwf_data_transfer/Deforestation_Trends_and_Hotspots", layers: [2], where: { 2: "ISO_cntry='IDN'" }, publisher: "WWF, Pacheco dkk. (2021), Deforestation fronts",
+          kelas: { field: "Hotspots_G", id: 2, nilai: [["New Hotspot", "#8f1d3f", "Baru"], ["Persistent Hotspot", "#d98e12", "Menetap"], ["Sporadic Hotspot", "#e9cf8f", "Sesekali"]] },
+          kolom: [["hotspots_g", "Pola", { "New Hotspot": "Baru", "Persistent Hotspot": "Menetap", "Sporadic Hotspot": "Sesekali" }], ["f2000_ha", "Hutan tahun 2000", "ha"], ["f2019_ha", "Hutan tahun 2019", "ha"]],
+          note: "Tempat deforestasi mengumpul menurut statistik citra satelit, bukan titik api. Tiap segi enam mewakili 1.000 ha, jadi luasnya bukan luas hutan yang hilang. Datanya berhenti di 2017; untuk keadaan terbaru pakai deforestasi tahunan Kementerian Kehutanan. Lisensi CC BY-SA 4.0." },
+        { name: "Tren deforestasi naik atau turun, 2004-2017 (WWF)", path: "wwf_data_transfer/Deforestation_Trends_and_Hotspots", layers: [1], where: { 1: "ISO LIKE 'IDN_%'" }, publisher: "WWF, Pacheco dkk. (2021), Deforestation fronts",
+          kelas: { field: "TREND_BIN", id: 1, nilai: [["3", "#8f1d3f", "Naik, keyakinan 99%"], ["2", "#c9657f", "Naik, keyakinan 95%"], ["1", "#ecc3cd", "Naik, keyakinan 90%"], ["-1", "#c3d9ee", "Turun, keyakinan 90%"], ["-2", "#7aaedb", "Turun, keyakinan 95%"], ["-3", "#2f6da8", "Turun, keyakinan 99%"]] },
+          kolom: [["trend_bin", "Tren", { "3": "Naik, keyakinan 99%", "2": "Naik, keyakinan 95%", "1": "Naik, keyakinan 90%", "-1": "Turun, keyakinan 90%", "-2": "Turun, keyakinan 95%", "-3": "Turun, keyakinan 99%" }], ["f2000_ha", "Hutan tahun 2000", "ha"], ["f2019_ha", "Hutan tahun 2019", "ha"]],
+          note: "Arah laju deforestasi, bukan luasnya. Turun bisa berarti hutannya sudah habis. Tempat kosong berarti tidak ada tren yang jelas. Datanya berhenti di 2017. Tiap segi enam mewakili 1.000 ha. Lisensi CC BY-SA 4.0." },
+        { theme: "air", name: "Danau dan waduk (HydroLAKES)", path: "Global/Hydrology", layers: [0], where: { 0: "Country='Indonesia'" }, publisher: "HydroLAKES, Messager dkk. (2016), lewat WWF SIGHT",
+          kelas: { field: "Lake_type", id: 0, nilai: [["1", "#3b82c4", "Danau"], ["2", "#0f5c4d", "Waduk"]] },
+          kolom: [["lake_name", "Nama"], ["lake_type", "Jenis", { "1": "Danau", "2": "Waduk" }], ["lake_area", "Luas", "km2"], ["depth_avg", "Kedalaman rata-rata", "m"], ["vol_total", "Volume", "juta m3"], ["vol_src", "Asal angka volume", { "1": "Laporan atau literatur", "2": "Laporan atau literatur", "3": "Perkiraan model" }], ["elevation", "Ketinggian", "m"], ["wshd_area", "Luas daerah tangkapan air", "km2"]],
+          note: "Batas danau dari citra sekitar tahun 2000, jadi waduk baru seperti Jatigede belum ada. Hanya 17 yang tercatat sebagai waduk; sebagian waduk kecil mungkin tertulis danau. Kebanyakan danau tidak bernama. Lisensi CC BY 4.0." }
       ] }
   ],
 

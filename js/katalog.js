@@ -108,7 +108,9 @@ App.config.katalog = {
       ["Deforestasi 2020-2021, 1:250.000 (perbesar peta)", "Deforestasi 2020-2021", "1:250.000 · perbesar peta"],
       ["Reforestasi 2024-2025", "Reforestasi 2024-2025", ""],
       ["Reforestasi 2023-2024, 1:250.000", "Reforestasi 2023-2024", "1:250.000"],
-      ["Kehilangan tutupan pohon 2001-2025 (Hansen/UMD, kerapatan 30%)", "Kehilangan tutupan pohon 2001-2025", "Hansen/UMD · kerapatan 30% · data global"]
+      ["Kehilangan tutupan pohon 2001-2025 (Hansen/UMD, kerapatan 30%)", "Kehilangan tutupan pohon 2001-2025", "Hansen/UMD · kerapatan 30% · data global"],
+      ["Pusat deforestasi menurut pola, 2004-2017 (WWF)", "Pusat deforestasi menurut pola", "WWF · 2004-2017 · segi enam 1.000 ha"],
+      ["Tren deforestasi naik atau turun, 2004-2017 (WWF)", "Tren deforestasi", "WWF · 2004-2017 · naik atau turun"]
     ]],
     ["Gambut dan mangrove", [
       ["KHG: kesatuan hidrologis gambut, 1:50.000", "Kesatuan hidrologis gambut (KHG)", "1:50.000"],
@@ -337,6 +339,7 @@ App.config.katalog = {
       ["Pos duga air", "Pos duga air", ""],
       ["Prasarana pengendali banjir", "Prasarana pengendali banjir", ""],
       ["Bendungan eksisting (2019)", "Bendungan", "2019 · eksisting"],
+      ["Danau dan waduk (HydroLAKES)", "Danau dan waduk", "HydroLAKES · area · citra sekitar 2000"],
       ["Danau (titik)", "Danau", "titik"],
       ["Embung (titik)", "Embung", "titik"],
       ["Situ (titik)", "Situ", "titik"]

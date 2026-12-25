@@ -390,7 +390,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.selectOption("#gpt-preset", "hutan");
   ok(await p.locator("#gpt-list details[open]").count() === 0 && await p.locator("#gpt-list .gl-fold > summary").count() > 5 && await p.locator("#gpt-list input[type=checkbox]:visible").count() === 0, "kelompok layer tertutup sejak awal");
   await bukaSemua();
-  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 52, "tema Kehutanan: 52 layer tampil");
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 54, "tema Kehutanan: 54 layer tampil");
   {
     console.log("Satwa dilindungi dan ekoregion");
     const K = "kemenhut-ipsdh_SATWA_DILINDUNGI_AR_250K_l0", eks = []; const catat = r => { if (/SATWA_DILINDUNGI_AR_250K\/MapServer\/export/.test(r.url())) eks.push(decodeURIComponent(r.url())); }; p.on("request", catat);
@@ -626,7 +626,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   const preqs = []; p.on("request", r => { if (/sigi\.pu\.go\.id.*\/export\?/.test(r.url())) preqs.push(r.url()); });
   await p.selectOption("#gpt-preset", "air");
   await bukaSemua();
-  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 18 && /Cekungan air tanah[\s\S]*Sungai ordo 1/.test(await p.locator("#gpt-list").innerText()), "tema Air: 18 layer dari ESDM, Satu Peta, PU, DKI, dan DIY");
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 19 && /Cekungan air tanah[\s\S]*Sungai ordo 1/.test(await p.locator("#gpt-list").innerText()), "tema Air: 19 layer dari ESDM, Satu Peta, PU, DKI, DIY, dan WWF");
   await p.selectOption("#gpt-preset", "prasarana");
   await bukaSemua();
   ok(await p.locator("#gpt-list input[type=checkbox]").count() === 24, "tema Prasarana dan tata ruang: 24 layer");
