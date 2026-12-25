@@ -254,7 +254,7 @@ App.config.katalog = {
       ["Potensi energi matahari", "Potensi energi matahari", ""]
     ]],
     ["Warisan geologi", [
-      ["Warisan geologi (geoheritage) DIY, 2024", "Warisan geologi DIY", "2024 · geoheritage · zona lewat klik titik"]
+      ["Warisan geologi (geoheritage) DIY, 2024", "Warisan geologi DIY", "2024 · geoheritage · zona inti dan penyangga"]
     ]]
   ],
   laut: [
@@ -333,7 +333,7 @@ App.config.katalog = {
     ["DI Yogyakarta", [
       ["Keterwujudan RTRW DIY, 2026", "Keterwujudan RTRW DIY", "2026 · tiga kelas"],
       ["Kawasan strategis DIY (kasultanan dan kadipaten)", "Kawasan strategis DIY", "kasultanan dan kadipaten"],
-      ["Kawasan cagar budaya DIY, 1:250.000", "Kawasan cagar budaya DIY", "1:250.000 · zona lewat klik titik"]
+      ["Kawasan cagar budaya DIY, 1:250.000", "Kawasan cagar budaya DIY", "1:250.000 · zona inti dan penyangga"]
     ]],
     ["Desa, budaya, dan sampah", [
       ["Potensi desa per kecamatan, 2020 (rincian lewat klik titik)", "Potensi desa", "2020 · per kecamatan · rincian lewat klik titik"],

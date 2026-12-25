@@ -5,7 +5,7 @@ App.DEM_CITE = { publisher: "Mapzen; U.S. Geological Survey; National Oceanic an
 // GEM-15 v1.1 (eksperimental, pracetak doi:10.31223/X55N75): dipakai profil garis dan statistik area. Atribusi wajib: "This dataset is produced by Google".
 App.GEM_CITE = { publisher: "Google Research", title: "GEM-15 v1.1: Near-Global Surface and Terrain Elevation Models (15 m). This dataset is produced by Google. CC BY 4.0", url: "https://doi.org/10.31223/X55N75" };
 App.config = {
-  version: "0.5.28",
+  version: "0.5.29",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -651,8 +651,8 @@ App.config = {
         { theme: "batas", name: "Wilayah kalurahan, DIY", path: "ADMIN_BATASWILAYAH/_34_PPIDS_ADMINISTRASIDESA_AR", note: "Menurut catatan di datanya, bukan referensi resmi mengenai garis batas administrasi." },
         { name: "Keterwujudan RTRW DIY, 2026", path: "DISPERTARU/34_DISPERTARU_KETERWUJUDANRTRWDIY2026_AR", kelas: { field: "kesesuaian", nilai: [["Sesuai - Terwujud", "#3b82c4"], ["Sesuai - Belum Terwujud", "#d98e12"], ["Tidak Sesuai - Belum Terwujud", "#8f1d3f"]] }, note: "Kesesuaian penggunaan lahan 2025 dengan RTRW. Warna kelas dari maGIS, karena server menggambarnya satu warna. Kelas Tidak Sesuai hanya sekitar 109 ha, jadi baru terlihat bila diperbesar. Bukan dasar perizinan." },
         { name: "Kawasan strategis DIY (kasultanan dan kadipaten)", path: "DISPERTARU/34_DISPERTARU_KAWASANSTRATEGIS_AR", note: "Satuan ruang strategis menurut Pergub DIY Nomor 9 Tahun 2023." },
-        { name: "Kawasan cagar budaya DIY, 1:250.000", path: "DISBUD/34_DINASKEBUDAYAAN_KAWASANCAGARBUDAYA_AR_250K", note: "Zona inti dan penyangga digambar satu warna; zonanya terbaca lewat klik titik." },
-        { theme: "geologi", name: "Warisan geologi (geoheritage) DIY, 2024", path: "BIROPIWPP/34_BIROPIWPP_GEOHERITAGE_AR_2024", note: "Zona inti dan penyangga digambar satu warna; zonanya terbaca lewat klik titik." },
+        { name: "Kawasan cagar budaya DIY, 1:250.000", path: "DISBUD/34_DINASKEBUDAYAAN_KAWASANCAGARBUDAYA_AR_250K", kelas: { field: "ket", id: 50, tumpuk: true, nilai: [[["ZONA INTI", "KAWASAN INTI"], "#8f1d3f", "Zona inti"], [["ZONA PENYANGGA", "KAWASAN PENYANGGA"], "#d98e12", "Zona penyangga"], [["KAWASAN CAGAR BUDAYA", "SITUS CAGAR BUDAYA", "SATUAN RUANG GEOGRAFIS PRAMBANAN", "KOMPLEKS MISI BORO"], "#3b82c4", "Kawasan atau situs tanpa rincian zona"]] }, note: "Warna zona dari maGIS. Di tempat yang bertumpuk, zona inti digambar paling atas, lalu zona penyangga." },
+        { theme: "geologi", name: "Warisan geologi (geoheritage) DIY, 2024", path: "BIROPIWPP/34_BIROPIWPP_GEOHERITAGE_AR_2024", kelas: { field: "zona", nilai: [["Zona Inti", "#8f1d3f"], ["Zona Penyangga", "#d98e12"]] }, note: "Warna zona dari maGIS. Banyak bidang kurang dari 1 ha, jadi perbesar peta untuk melihatnya." },
         { theme: "air", name: "Embung DIY (titik)", path: "DPUPESDM/34_DPUPESDM_EMBUNG_PT", note: "Hanya nama dan letak embung." }
       ] }
   ],

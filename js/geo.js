@@ -323,11 +323,15 @@
   // Hasil [r, g, b, alpha tertinggi warna itu] atau null. Server bisa menggambar kelas semitransparan atau berpola
   // (mis. Sawah Kemenhut: titik alpha 91).
   // Permintaan dynamicLayers ArcGIS: sublayer digambar menurut nilai satu kolom dengan warna maGIS. kelas: { field, id, nilai: [[nilai, "#rrggbb"], …] }.
+  // tumpuk: true bila bidang antarkelas saling menutupi; nilai lalu [[daftar nilai], warna, nama kelas], tiap kelas digambar sendiri, yang pertama paling atas.
   // Tanpa garis tepi, supaya bidang kecil tidak tertutup garis dan hitung luas membaca warna kelas saja.
   G.dynLayers = function (kelas) {
-    return JSON.stringify([{ id: kelas.id || 0, source: { type: "mapLayer", mapLayerId: kelas.id || 0 }, drawingInfo: { renderer: { type: "uniqueValue", field1: kelas.field, uniqueValueInfos: kelas.nilai.map(function (v) {
-      return { value: v[0], label: v[0], symbol: { type: "esriSFS", style: "esriSFSSolid", color: [1, 3, 5].map(function (i) { return parseInt(v[1].substr(i, 2), 16); }).concat(255), outline: { type: "esriSLS", style: "esriSLSNull", color: [0, 0, 0, 0], width: 0 } } };
-    }) } } }]);
+    var id = kelas.id || 0, src = { type: "mapLayer", mapLayerId: id };
+    var sym = function (c) { return { type: "esriSFS", style: "esriSFSSolid", color: [1, 3, 5].map(function (i) { return parseInt(c.substr(i, 2), 16); }).concat(255), outline: { type: "esriSLS", style: "esriSLSNull", color: [0, 0, 0, 0], width: 0 } }; };
+    if (kelas.tumpuk) return JSON.stringify(kelas.nilai.map(function (v, i) {
+      return { id: 1000 + i, source: src, definitionExpression: kelas.field + " IN ('" + v[0].join("','") + "')", drawingInfo: { renderer: { type: "simple", label: v[2], symbol: sym(v[1]) } } };
+    }));
+    return JSON.stringify([{ id: id, source: src, drawingInfo: { renderer: { type: "uniqueValue", field1: kelas.field, uniqueValueInfos: kelas.nilai.map(function (v) { return { value: v[0], label: v[0], symbol: sym(v[1]) }; }) } } }]);
   };
   G.dominantColor = function (data) {
     var n = {}, amax = {}, best = null, bn = 0;
