@@ -348,6 +348,14 @@ App.config.katalog = {
       ["Hari hujan (titik pos, per tahun)", "Hari hujan", "per tahun · titik pos"],
       ["Pos curah hujan", "Pos curah hujan", ""]
     ]],
+    ["Risiko air", [
+      ["Tekanan air saat ini, 1979-2019 (Aqueduct 4.0)", "Tekanan air saat ini", "Aqueduct 4.0 · 1979-2019"],
+      ["Tekanan air sekitar 2050, tanpa perubahan kebijakan (Aqueduct 4.0)", "Tekanan air sekitar 2050", "Aqueduct 4.0 · tanpa perubahan kebijakan"],
+      ["Pengurasan air, 1979-2019 (Aqueduct 4.0)", "Pengurasan air", "Aqueduct 4.0 · 1979-2019"],
+      ["Ketidakpastian air antartahun, 1979-2019 (Aqueduct 4.0)", "Ketidakpastian air antartahun", "Aqueduct 4.0 · 1979-2019"],
+      ["Ketidakpastian air antarmusim, 1979-2019 (Aqueduct 4.0)", "Ketidakpastian air antarmusim", "Aqueduct 4.0 · 1979-2019"],
+      ["Risiko kekeringan (Aqueduct 4.0)", "Risiko kekeringan", "Aqueduct 4.0"]
+    ]],
     ["Riwayat genangan air", [
       ["Seberapa sering tergenang air, 1984-2021 (JRC)", "Seberapa sering tergenang air", "JRC · 1984-2021"],
       ["Lama tergenang dalam setahun, 2021 (JRC)", "Lama tergenang dalam setahun", "JRC · 2021"],

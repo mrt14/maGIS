@@ -327,7 +327,7 @@
   }
 
   // Satu baris layer dari daftar tetap. Dipakai oleh daftar per sumber dan oleh pencarian lintas sumber.
-  function rowKey(x) { return (x.p.id + "_" + x.l.path + (x.l.layers ? "_l" + x.l.layers.join("_") : "")).replace(/[^\w-]/g, "_"); }
+  function rowKey(x) { return (x.p.id + "_" + x.l.path + (x.l.layers ? "_l" + x.l.layers.join("_") : "") + (x.l.kunci ? "_" + x.l.kunci : "")).replace(/[^\w-]/g, "_"); }
   function byKey(k) { return allItems().filter(function (x) { return rowKey(x) === k; })[0]; }
   function fixedRow(x) {
     var p = x.p, l = x.l;

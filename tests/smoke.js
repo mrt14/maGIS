@@ -650,7 +650,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   const preqs = []; p.on("request", r => { if (/sigi\.pu\.go\.id.*\/export\?/.test(r.url())) preqs.push(r.url()); });
   await p.selectOption("#gpt-preset", "air");
   await bukaSemua();
-  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 23 && /Cekungan air tanah[\s\S]*Sungai ordo 1/.test(await p.locator("#gpt-list").innerText()), "tema Air: 23 layer dari ESDM, Satu Peta, PU, DKI, DIY, WWF, dan JRC");
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 29 && /Cekungan air tanah[\s\S]*Sungai ordo 1/.test(await p.locator("#gpt-list").innerText()), "tema Air: 29 layer dari ESDM, Satu Peta, PU, DKI, DIY, WWF, JRC, dan WRI");
   await p.selectOption("#gpt-preset", "prasarana");
   await bukaSemua();
   ok(await p.locator("#gpt-list input[type=checkbox]").count() === 32, "tema Prasarana dan tata ruang: 32 layer");

@@ -500,6 +500,13 @@ test("ubin GFW dan JRC: legenda lengkap, catatan ada, dan rentang hari terisi", 
   const k = C.geoportals.find(p => p.id === "noaa-crw"); assert.strictEqual(k.crs, "EPSG4326"); assert.strictEqual(k.items[0].keys.length, 5); assert.ok(k.tanggal.startsWith(k.url.split("/wms/")[0]));
   assert.deepStrictEqual(G.rentangHari(90, Date.UTC(2026, 11, 25, 23)), { awal: "2026-09-26", akhir: "2026-12-25" });
 });
+test("Aqueduct: lima layer saat ini berbagi satu unduhan, kelas dan kolom terjemahan sejalan", () => {
+  const { C } = muatI18n(), p = C.geoportals.find(g => g.id === "aqueduct"), kini = p.items.filter(l => l.layers[0] === 1); assert.strictEqual(p.items.length, 6); assert.strictEqual(kini.length, 5);
+  const kunci = C.geoportals.flatMap(g => (g.items || []).map(l => [g.id, l.path, l.layers, l.kunci, l.index].join())), ganda = kunci.filter((k, i) => kunci.indexOf(k) !== i); assert.strictEqual(ganda.join(" | "), "", "kunci layer ganda (lihat rowKey di js/geoportal.js); beri l.kunci");
+  // js/fitur.js menyimpan hasil menurut alamat, jadi permintaan yang berbeda untuk alamat yang sama akan saling menimpa.
+  assert.strictEqual(new Set(kini.map(l => JSON.stringify([l.where, l.urut, l.toleransi, l.fields]))).size, 1);
+  for (const l of p.items) { assert.ok(l.fields.includes(l.kelas.field)); const peta = l.kolom.find(k => k[0] === l.kelas.field)[2]; for (const [n, , t] of l.kelas.nilai) if (n) assert.strictEqual(peta[[].concat(n)[0]], t); }
+});
 test("G.colormapRule: sepuluh kelas menutup 0 sampai 1 tanpa celah, nilai 0 tidak diwarnai", () => {
   const { C } = muatI18n(), p = C.geoportals.find(x => x.id === "bnpb-inarisk-risiko"), r = G.colormapRule(p.palettes.b), a = r.rasterFunctionArguments, q = a.Raster.rasterFunctionArguments.InputRanges;
   assert.deepStrictEqual([a.Colormap.length, a.Colormap[0], a.Colormap[9]], [10, [0, 71, 177, 0], [9, 255, 0, 0]]); assert.ok(q[0] > 0 && q[19] > 1); for (let i = 1; i < 10; i++) assert.strictEqual(q[2 * i], q[2 * i - 1]);
