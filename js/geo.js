@@ -656,6 +656,10 @@
   // Kelas indeks 0 sampai 1 dari BNPB: 0 rendah, 1 sedang, 2 tinggi. Nilai tepat 1/3 dan 2/3 milik kelas di bawahnya.
   G.kelasIndeks = function (v) { return v <= 1 / 3 + 5e-4 ? 0 : v <= 2 / 3 + 5e-4 ? 1 : 2; };
   // Palet gradasi (stops berjarak sama dari 0 sampai maks) menjadi 97 warna berlabel kelas, untuk G.tallyPixels.
+  // Warna tiga kelas indeks, diambil dari gradasi layernya pada nilai tengah tiap kelas, supaya warna kartu dan hasil hitung berarti sama dengan warna di peta.
+  G.warnaIndeks = function (stops, maks) {
+    return [1 / 6, 1 / 2, 5 / 6].map(function (v) { return stops[Math.min(stops.length - 1, Math.round(v / (maks || 1) * (stops.length - 1)))]; });
+  };
   G.paletIndeks = function (stops, maks, labels) {
     var o = [], n = stops.length - 1, rgb = stops.map(function (c) { return [1, 3, 5].map(function (i) { return parseInt(c.slice(i, i + 2), 16); }); });
     for (var i = 0; i <= 96; i++) { var t = i / 96 * n, a = Math.min(n - 1, Math.floor(t)), f = t - a; o.push({ label: labels[G.kelasIndeks(i / 96 * maks)], rgb: rgb[a].map(function (x, j) { return Math.round(x + f * (rgb[a + 1][j] - x)); }), pattern: false }); }

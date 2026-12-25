@@ -764,3 +764,9 @@ test("petunjuk.html: label tombol sama dengan di aplikasi, dan kedua bahasa seja
   [...html.matchAll(/tugas=tab&amp;data=(\w+)/g)].forEach(m => assert.ok(app.includes('data-tab="' + m[1] + '"'), m[1]));
   assert.ok(!/\bofficial\b/i.test(en) && !/(?<!tidak )resmi/.test(id));
 });
+
+test("warnaIndeks: warna tiga kelas diambil dari gradasi layernya", () => {
+  const r = ["#0", "#1", "#2", "#3", "#4", "#5", "#6", "#7", "#8", "#9"];
+  assert.strictEqual(G.warnaIndeks(r).join(), "#2,#5,#8");
+  assert.strictEqual(G.warnaIndeks(r, 0.5).join(), "#3,#9,#9");
+});
