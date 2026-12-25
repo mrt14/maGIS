@@ -389,7 +389,7 @@
     // Tombol "Buka peta ini" di beranda: menyalakan layer yang sedang tampil di sana.
     layer: function (q) {
       var d = Object.prototype.hasOwnProperty.call(C.beranda, q.get("data")) ? C.beranda[q.get("data")] : null;
-      if (d) { A.geoportal.activate(d[0], d[1]); A.showTab("geodata"); if (turDulu) A.tur.mulai(function () { openWelcome("rules", true); }); }
+      if (d) { A.geoportal.activate(d[0], d[1]); A.showTab("geodata"); if (turDulu) A.tur.mulai(function () { if (!accepted()) openWelcome("rules", true); }); }
     }
   };
   function runTask() {
@@ -1041,11 +1041,11 @@
 
   /* ---------- penafian (F-14) ---------- */
   function accepted() { return A.store.get("magis.disclaimer", null) === "v1"; }
-  // Pengunjung baru yang datang dari "Buka peta ini" di beranda: tur dulu, penafian sesudahnya. Tur menutup seluruh layar, jadi peta belum bisa dipakai sebelum penafian disetujui.
+  // Datang dari "Buka peta ini" di beranda dan belum pernah melihat tur: tur dulu, lalu penafian bila belum disetujui. Tur menutup seluruh layar, jadi peta belum bisa dipakai sebelum penafian disetujui.
   var turDulu = false;
   function initDisclaimer() {
     var q = new URLSearchParams(location.search);
-    turDulu = !accepted() && q.get("tugas") === "layer" && Object.prototype.hasOwnProperty.call(C.beranda, q.get("data")) && !A.tur.pernah() && !!$("#tur").showModal;
+    turDulu = q.get("tugas") === "layer" && Object.prototype.hasOwnProperty.call(C.beranda, q.get("data")) && !A.tur.pernah() && !!$("#tur").showModal;
     var dlg = $("#disclaimer");
     dlg.addEventListener("cancel", function (e) { if (!accepted()) e.preventDefault(); }); // sebelum setuju, Escape tidak menutup
     dlg.addEventListener("close", function () { A.store.set("magis.disclaimer", "v1"); if (dlg.returnValue === "tur") A.tur.mulai(); });

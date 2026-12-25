@@ -40,7 +40,7 @@ const POS = "#-6.2/106.8/10/osm", SHOT = process.env.SHOT;
     const p = await buka("index.html" + POS, 1280, 800);
     await p.waitForSelector("#disclaimer[open]"); ok(!await p.locator("#tur").isVisible() && await p.locator("#btn-accept-tur").isVisible(), "kunjungan pertama: tur ditawarkan, tidak berjalan sendiri");
     if (SHOT) await p.screenshot({ path: SHOT + "awal.png" });
-    await p.click("#btn-accept-tur"); ok(await p.locator("#tur").isVisible() && await no(p) === "Langkah 1 dari 9" && await p.evaluate(() => localStorage.getItem("magis.disclaimer") === '"v1"'), "tur mulai dan penafian tercatat disetujui");
+    await p.click("#btn-accept-tur"); ok(await p.locator("#tur").isVisible() && await no(p) === "Langkah 1 dari 6" && await p.evaluate(() => localStorage.getItem("magis.disclaimer") === '"v1"'), "tur mulai dan penafian tercatat disetujui");
     ok(await p.evaluate(() => document.activeElement.id === "tur-lanjut") && await p.isDisabled("#tur-balik"), "fokus di Lanjut, Kembali mati di langkah pertama");
     await susuri(p, "lebar"); ok(await p.innerText("#tur-lanjut") === "Selesai" && await p.locator("#tur-akhir a").isVisible() && !await p.locator("#tur-lewati").isVisible(), "langkah terakhir memberi tautan petunjuk");
     await p.click("#tur-lanjut"); ok(!await p.locator("#tur").isVisible() && await p.evaluate(() => document.getElementById("app").classList.contains("panel-closed")), "selesai: panel kembali tertutup");
@@ -53,7 +53,7 @@ const POS = "#-6.2/106.8/10/osm", SHOT = process.env.SHOT;
   };
   const sempit = async () => {
     for (const [w, h, l] of [[390, 664, "en"], [360, 740, "id"]]) {
-      const p = await buka("index.html?tugas=tur" + POS, w, h, true, l); await p.waitForSelector("#tur[open]"); if (l === "en") ok(await no(p) === "Step 1 of 9", "tautan tugas=tur, bahasa Inggris");
+      const p = await buka("index.html?tugas=tur" + POS, w, h, true, l); await p.waitForSelector("#tur[open]"); if (l === "en") ok(await no(p) === "Step 1 of 6", "tautan tugas=tur, bahasa Inggris");
       if (l === "en") { const sisa = await p.evaluate(() => App.tur.langkah.filter(x => [x.judul].concat(x.isi.split(/(?<=\.) /)).some(s => App.t(s) === s)).map(x => x.judul)); ok(!sisa.length, "semua langkah diterjemahkan " + sisa); }
       await susuri(p, "ponsel" + w);
     }
@@ -77,7 +77,7 @@ const POS = "#-6.2/106.8/10/osm", SHOT = process.env.SHOT;
       ok(await buka1(p) === "" && await p.innerText("#panel-title") === "Geodata" && await p.evaluate(() => App.geoportal.count() === 1), n + "sesudahnya di Geodata, layer tetap menyala");
       await klik(p); ok(await buka1(p) === "", n + "klik berikutnya tanpa tur dan penafian");
     }));
-    const l = await buka("beranda.html", 1280, 800, true); await klik(l); ok(await buka1(l) === "", "pengunjung lama: tanpa tur otomatis");
+    const l = await buka("beranda.html", 1280, 800, true); await klik(l); ok(await buka1(l) === "tur", "pengunjung lama yang belum pernah melihat tur: tur tampil"); await l.click("#tur-lewati"); await l.waitForTimeout(200); ok(await buka1(l) === "", "pengunjung lama: tanpa penafian ulang"); await klik(l); ok(await buka1(l) === "", "pengunjung lama: tur hanya sekali");
     const m = await buka("beranda.html", 1280, 800); await klik(m); await m.reload(); await m.waitForSelector("#disclaimer[open]"); ok(await buka1(m) === "disclaimer", "dimuat ulang di tengah tur: penafian tetap muncul"); await klik(m); ok(await buka1(m) === "disclaimer", "tur tidak diulang walau penafian belum disetujui");
     await m.click("#btn-accept"); await m.waitForFunction(() => App.geoportal.count() === 1); ok(await buka1(m) === "", "tugas beranda tetap berjalan setelah penafian");
   };
