@@ -1,5 +1,6 @@
 /* maGIS: tur singkat. Menyorot bagian asli di layar satu per satu; tidak menyalakan layer, tidak memilih titik, dan tidak meminta data luar.
- * Hanya berjalan bila diminta: tombol di penafian, layar sapaan, tab Info, atau ?tugas=tur. Tab dan panel dikembalikan sesudahnya. */
+ * Dimulai dari tombol di penafian, layar sapaan, tab Info, atau ?tugas=tur. Berjalan sendiri hanya sekali per peramban, sesudah
+ * "Buka peta ini" di beranda (sekali). Tab dan panel dikembalikan sesudahnya. */
 (function () {
   "use strict";
   var A = window.App, $ = A.$ || function (s) { return document.querySelector(s); }, SELA = 6, TEPI = 12;
@@ -52,7 +53,7 @@
   function mulai() {
     if (dlg.open || !dlg.showModal) return;
     semula = { tab: A.activeTab(), tutup: $("#app").classList.contains("panel-closed"), fokus: document.activeElement };
-    dlg.showModal(); tampil(0); $("#tur-lanjut").focus();
+    A.store.set("magis.tur", "v1"); dlg.showModal(); tampil(0); $("#tur-lanjut").focus();
   }
   function selesai() { // juga lewat Escape
     clearTimeout(jeda); if (!semula) return;
@@ -64,6 +65,7 @@
   function mundur() { if (ke) { tampil(ke - 1); if (!ke) $("#tur-lanjut").focus(); } }
   A.tur = {
     langkah: LANGKAH, mulai: mulai,
+    sekali: function () { if (A.store.get("magis.tur", null) !== "v1") mulai(); },
     init: function () {
       dlg = $("#tur"); ring = $("#tur-sorot"); kartu = $("#tur-kartu");
       $("#tur-lanjut").addEventListener("click", maju); $("#tur-balik").addEventListener("click", mundur);

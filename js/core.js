@@ -389,7 +389,7 @@
     // Tombol "Buka peta ini" di beranda: menyalakan layer yang sedang tampil di sana.
     layer: function (q) {
       var d = Object.prototype.hasOwnProperty.call(C.beranda, q.get("data")) ? C.beranda[q.get("data")] : null;
-      if (d) { A.geoportal.activate(d[0], d[1]); A.showTab("geodata"); }
+      if (d) { A.geoportal.activate(d[0], d[1]); A.showTab("geodata"); A.tur.sekali(); }
     }
   };
   function runTask() {

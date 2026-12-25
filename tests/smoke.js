@@ -790,6 +790,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await np.keyboard.press("Escape");
   ok(await np.evaluate(() => document.getElementById("disclaimer").open), "kunjungan pertama: Escape tidak menutup");
   await np.click("#btn-accept");
+  await np.click("#tur-lewati"); ok(!await np.locator("#tur").isVisible(), "masuk dari beranda pertama kali: tur muncul dan bisa dilewati");
   await np.click("#btn-home");
   ok(!(await np.locator("#disc-list").isVisible()) && await np.locator("#disc-home").isVisible() && /tidak resmi/.test(await np.locator("#disc-home").innerText()), "logo membuka layar sapaan");
   await np.click("#home-status"); await np.waitForTimeout(500);

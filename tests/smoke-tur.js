@@ -63,10 +63,19 @@ const POS = "#-6.2/106.8/10/osm", SHOT = process.env.SHOT;
     ok(await p.evaluate(() => [...document.querySelectorAll("nav a")].every(a => document.querySelector(a.getAttribute("href")))), "daftar isi menuju bagian yang ada");
     await p.click("[data-lang=en]"); await p.waitForFunction(() => document.documentElement.lang === "en" && document.title === "How to use maGIS"); ok(await p.locator("[data-b=en]").isVisible() && !await p.locator("[data-b=id]").isVisible(), "petunjuk Inggris");
     await p.setViewportSize({ width: 360, height: 740 }); ok(await p.evaluate(() => document.documentElement.scrollWidth <= 360), "petunjuk tanpa gulir samping di 360 px"); if (SHOT) await p.screenshot({ path: SHOT + "petunjuk360.png" });
-    const q = await buka("index.html?tugas=tab&data=geotools" + POS, 1280, 800); await q.waitForSelector("#disclaimer[open]"); ok(!await q.locator("#btn-accept-tur").isVisible(), "tautan pekerjaan: tawaran tur tidak menyela"); await q.click("#btn-accept"); ok(await q.innerText("#panel-title") === "GeoTools", "tautan petunjuk membuka tabnya");
+    const q = await buka("index.html?tugas=tab&data=geotools" + POS, 1280, 800); await q.waitForSelector("#disclaimer[open]"); ok(!await q.locator("#btn-accept-tur").isVisible(), "tautan pekerjaan: tawaran tur tidak menyela"); await q.click("#btn-accept"); await q.waitForFunction(() => !document.getElementById("app").classList.contains("panel-closed")); ok(await q.innerText("#panel-title") === "GeoTools", "tautan petunjuk membuka tabnya");
     const r = await buka("index.html?tugas=tab&data=%22%5D" + POS, 1280, 800, true); await r.waitForFunction(() => window.App && App.map); ok(await r.evaluate(() => document.getElementById("app").classList.contains("panel-closed")), "nama tab tak dikenal diabaikan");
   };
-  await Promise.all([lebar(), sempit(), petunjuk()]);
+  const beranda = async () => {
+    for (const [w, h, setuju] of [[1280, 800, false], [390, 664, true]]) {
+      const p = await buka("beranda.html", w, h, setuju), n = "beranda " + w + ": "; await p.click("[data-p=penduduk]"); await p.click("#h-buka");
+      if (!setuju) { await p.waitForSelector("#disclaimer[open]"); ok(!await p.locator("#tur").isVisible(), n + "penafian lebih dulu"); await p.click("#btn-accept"); }
+      await p.waitForSelector("#tur[open]"); ok(await p.evaluate(() => App.geoportal.count() === 1), n + "Buka peta ini menyalakan layer lalu memulai tur"); await susuri(p, "beranda" + w);
+      await p.click("#tur-lanjut"); ok(await p.innerText("#panel-title") === "Geodata" && await p.evaluate(() => App.geoportal.count() === 1), n + "sesudah tur kembali ke Geodata, layer tetap menyala");
+      await p.goto(base + "beranda.html"); await p.click("[data-p=penduduk]"); await p.click("#h-buka"); await p.waitForFunction(() => window.App && App.geoportal && App.geoportal.count() === 1); await p.waitForTimeout(200); ok(!await p.locator("#tur").isVisible(), n + "kunjungan berikutnya tanpa tur");
+    }
+  };
+  await Promise.all([lebar(), sempit(), petunjuk(), beranda()]);
   ok(!jsErrors.length, "tanpa galat JavaScript " + jsErrors.join(" | "));
   await b.close(); server.close(); console.log(fail ? fail + " pemeriksaan GAGAL" : "Semua pemeriksaan lulus"); process.exit(fail ? 1 : 0);
 })().catch(e => { console.log("GAGAL " + e.message); process.exit(1); });
