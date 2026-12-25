@@ -583,7 +583,7 @@
   var akFc = null, akLuas = "", akKunci = null;
   function areaKerja(r) {
     if (r && !r.fc) r = null; // wilayah tanpa batas
-    if (r && r.fc !== akFc) { akFc = r.fc; akLuas = G.fmtArea(turf.area(r.fc)); }
+    if (r && r.fc !== akFc) { akFc = r.fc; akLuas = G.fmtArea(G.luas(r.fc)); }
     if (A.dem && A.emisi && A.silang) { A.dem.areaBerganti(r); A.emisi.areaBerganti(r); A.silang.areaBerganti(r); }
     var k = r ? r.id + "|" + areaName(r) + "|" + akLuas : ""; if (k === akKunci) return; akKunci = k; // tidak diumumkan ulang bila sama
     $("#ak-ket").textContent = r ? "Luas " + akLuas + ". Dipakai semua alat di Analisis area." : "Pilih sekali, lalu pakai di semua alat di Analisis area.";
@@ -823,7 +823,7 @@
   async function ovRunImage(it, r, st, box, k) {
     var kl = it.classes; // layer berkelas (tutupan lahan): kode kelas dibaca apa adanya
     note(st, (kl ? "Membaca kelas " : "Membaca nilai indeks ") + k.w + "×" + k.h + " piksel dari server… bisa sampai satu menit.");
-    var b = await bacaCitra(it, r.fc, k), res = b.res, rows = b.rows, geo = turf.area(r.fc), mpx = Math.sqrt(res.total / res.n), pct = function (m2) { return G.fmtNum(100 * m2 / res.total, 1); };
+    var b = await bacaCitra(it, r.fc, k), res = b.res, rows = b.rows, geo = G.luas(r.fc), mpx = Math.sqrt(res.total / res.n), pct = function (m2) { return G.fmtNum(100 * m2 / res.total, 1); };
     ovLast = { region: r, it: it, periode: it.ref && it.ref[2], layer: it.name, url: it.url, rows: rows, total: res.total, geo: geo, mpx: mpx, date: new Date(), bahan: bahan(b, it, r.fc), metode: kl ? "kode kelas mentah ImageServer (tidak resmi)" : "nilai indeks mentah ImageServer (tidak resmi)" };
     box.innerHTML = judulHasil() + "<table class='ov-table'><thead><tr><th>" + (kl ? "Kelas" : "Kelas indeks") + "</th><th>Luas (ha)</th><th>%</th></tr></thead><tbody>" +
       rows.map(function (x) { return "<tr><td>" + (x[2] ? "<span class='ov-sw' style='background:" + x[2] + "'></span>" : "") + kelasHtml(x[0]) + "</td><td>" + ha(x[1]) + "</td><td>" + pct(x[1]) + "</td></tr>"; }).join("") +
@@ -846,7 +846,7 @@
       var k = ovKisi(r.fc), w = k.w, h = k.h;
       if (it.kind === "image") { await ovRunImage(it, r, st, box, k); return; }
       note(st, "Membaca legenda dan gambar " + w + "×" + h + " piksel dari server… bisa sampai satu menit.");
-      var b = await bacaPeta(it, r.fc, k), res = b.res, rows = b.rows, geo = turf.area(r.fc), mpx = Math.sqrt(res.total / res.n), pct = function (m2) { return G.fmtNum(100 * m2 / res.total, 1); };
+      var b = await bacaPeta(it, r.fc, k), res = b.res, rows = b.rows, geo = G.luas(r.fc), mpx = Math.sqrt(res.total / res.n), pct = function (m2) { return G.fmtNum(100 * m2 / res.total, 1); };
       ovLast = { region: r, it: it, periode: it.ref && it.ref[2], layer: it.name, url: it.url, rows: rows, total: res.total, geo: geo, mpx: mpx, date: new Date(), bahan: bahan(b, it, r.fc), rawan: G.kelasRawan(it.skala ? {} : res, rows.map(function (x) { return x[0]; })) };
       box.innerHTML = judulHasil() + "<table class='ov-table'><thead><tr><th>Kelas</th><th>Luas (ha)</th><th>%</th></tr></thead><tbody>" +
         rows.map(function (x) { return "<tr><td>" + (x[2] ? "<span class='ov-sw' style='background:" + x[2] + "'></span>" : "") + kelasHtml(x[0]) + "</td><td>" + ha(x[1]) + "</td><td>" + pct(x[1]) + "</td></tr>"; }).join("") +

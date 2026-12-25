@@ -79,10 +79,10 @@
   function measure(o) {
     var f = { type: "Feature", properties: {}, geometry: o.geom };
     if (o.kind === "point") { var c = o.geom.coordinates; return "Titik " + G.fmtDD(c[1], c[0]); }
-    if (o.kind === "line") return "Garis, panjang " + G.fmtDist(turf.length(f, { units: "meters" }));
-    var area = G.fmtArea(turf.area(f));
+    if (o.kind === "line") return "Garis, panjang " + G.fmtDist(G.lineLength(o.geom.coordinates));
+    var area = G.fmtArea(G.luas(f));
     if (o.kind === "circle") return "Lingkaran, radius " + G.fmtDist(o.extra.radius) + ", luas " + area;
-    var per = turf.length(turf.polygonToLine(f), { units: "meters" });
+    var per = o.geom.coordinates.reduce(function (s, r) { return s + G.lineLength(r); }, 0);
     return "Poligon, luas " + area + ", keliling " + G.fmtDist(per);
   }
   var KIND_NAME = { point: "Titik", line: "Garis", polygon: "Poligon", circle: "Lingkaran" };
@@ -390,7 +390,7 @@
         if (Date.now() - mulai > 200) { st.textContent = "Memproses objek " + (i + 1) + " dari " + polysA.length + "…"; await A.sleep(0); mulai = Date.now(); }
         try {
           var r = turf.intersect(fc2([a, polysB[j]])); if (!r) continue;
-          if (turf.area(r) < 1) { stat.tipis++; continue; }
+          if (G.luas(r) < 1) { stat.tipis++; continue; }
           r.properties = G.gabungAtribut(a.properties, polysB[j].properties); out.push(r);
         } catch (e) { rusak = true; }
       }
@@ -447,7 +447,7 @@
       }
       if (!out.length) { st.textContent = "Hasil kosong" + (stat.skipped ? ", " + stat.skipped + " objek dilewati karena geometri bermasalah" : "") + ". Tidak ada data baru dibuat."; return; }
       // Kolom luas bawaan data asal tidak berlaku lagi setelah bentuknya berubah, jadi luas hasilnya ditulis di kolom sendiri.
-      if (op !== "merge") out.forEach(function (f) { f.properties[G.LUAS_HASIL] = +(turf.area(f) / 1e4).toFixed(4); });
+      if (op !== "merge") out.forEach(function (f) { f.properties[G.LUAS_HASIL] = +(G.luas(f) / 1e4).toFixed(4); });
       params.dilewati = stat.skipped; params.bukan_poligon = stat.notPoly;
       addSource(name, fc2(out), "geoproses", params);
       st.textContent = "Selesai: " + out.length + " objek di data baru “" + name + "”. Data asal tidak diubah. Hasilnya ada di Data saya." +

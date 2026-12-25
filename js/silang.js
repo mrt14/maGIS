@@ -47,7 +47,7 @@
     try {
       var d = await A.geoportal.silang.baca([a, b], r.fc), kls = function (l) { return { akhir: l.akhir, nama: l.kelas }; }, x = G.silang(kls(d.l[0]), kls(d.l[1]), d.w, d.baris);
       d.l.forEach(function (l) { delete l.akhir; }); // jutaan piksel, tidak dipakai lagi
-      hasil = { area: r, a: d.l[0], b: d.l[1], x: x, res: Math.sqrt(x.total / x.n), geo: window.turf.area(r.fc), kurang: d.kurang, date: new Date() };
+      hasil = { area: r, a: d.l[0], b: d.l[1], x: x, res: Math.sqrt(x.total / x.n), geo: G.luas(r.fc), kurang: d.kurang, date: new Date() };
       tampil(); note("Selesai. Diakses " + G.formatDateTimeID(hasil.date) + ".");
       A.log("analisis", "Tabel silang " + hasil.a.nama + " × " + hasil.b.nama + " di " + r.name, { layanan: hasil.a.url + " ; " + hasil.b.url, batas: r.src, piksel: d.w + "x" + d.h, tak_terkelaskan_persen: +(100 * x.ragu / x.total).toFixed(1) });
     } catch (e) { note("Gagal dihitung: " + e.message + ". Layer dan alat lain tidak terpengaruh.", true); }

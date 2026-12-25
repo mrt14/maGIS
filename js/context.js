@@ -188,7 +188,7 @@
       var fs = j.features.filter(function (f) { return f.geometry && f.geometry.type === "Point"; });
       if (!fs.length) return { html: "<p class='hint'>Tidak ada gempa tercatat USGS dalam " + C.quakeRadiusKm + " km selama " + C.quakeDays + " hari. USGS tidak mencatat semua gempa kecil di Indonesia.</p>", text: "Gempa: tidak ada tercatat USGS.", sum: { quake: "tidak tercatat" } };
       var items = fs.map(function (f) { var c = f.geometry.coordinates, p = f.properties || {};
-        return { mag: p.mag, t: p.time, place: p.place, depth: c[2], d: G.haversine({ lat: x.lat, lon: x.lon }, { lat: c[1], lon: c[0] }) }; });
+        return { mag: p.mag, t: p.time, place: p.place, depth: c[2], d: G.jarak({ lat: x.lat, lon: x.lon }, { lat: c[1], lon: c[0] }) }; });
       var top = items.slice().sort(function (a, b) { return (b.mag || 0) - (a.mag || 0); })[0];
       var recent = items.slice(0, 5);
       var html = "<p>" + fs.length + " gempa. Terkuat: M " + esc(G.fmtNum(top.mag, 1)) + ", " + esc(G.fmtDist(top.d)) + " dari titik, " + esc(G.formatDateID(new Date(top.t))) + ".</p><ul class='plain-list tight'>";
@@ -207,7 +207,7 @@
       var by = {}; C.facilities.forEach(function (f) { by[f.id] = []; });
       j.elements.forEach(function (el) {
         var cat = facCategory(el.tags), c = el.center || el; if (!cat || c.lat == null) return;
-        by[cat].push({ name: (el.tags && (el.tags.name || el.tags["name:id"])) || "(tanpa nama)", d: G.haversine({ lat: x.lat, lon: x.lon }, { lat: c.lat, lon: c.lon }), lat: c.lat, lon: c.lon, cat: cat });
+        by[cat].push({ name: (el.tags && (el.tags.name || el.tags["name:id"])) || "(tanpa nama)", d: G.jarak({ lat: x.lat, lon: x.lon }, { lat: c.lat, lon: c.lon }), lat: c.lat, lon: c.lon, cat: cat });
       });
       var total = 0, max = 0, points = [], nearest = {};
       C.facilities.forEach(function (f) {

@@ -4,8 +4,8 @@ const proj4 = require("proj4");
 const G = require("../js/geo.js");
 G.setProj(proj4);
 
-test("jarak haversine Jakarta-Bandung sekitar 116 km", () => {
-  const d = G.haversine({ lat: -6.2088, lon: 106.8456 }, { lat: -6.9175, lon: 107.6191 });
+test("jarak Jakarta-Bandung sekitar 116 km", () => {
+  const d = G.jarak({ lat: -6.2088, lon: 106.8456 }, { lat: -6.9175, lon: 107.6191 });
   assert.ok(d > 110000 && d < 122000, String(d));
 });
 
@@ -32,7 +32,7 @@ test("UTM dua arah selisih di bawah 1 m", () => {
   for (const [lat, lon] of [[-6.2088, 106.8456], [3.5952, 98.6722], [-8.65, 115.2167], [0.5, 127.4], [-2.99, 104.76]]) {
     const u = G.toUTM(lat, lon);
     const back = G.fromUTM(u.zone, u.hemi, u.e, u.n);
-    assert.ok(G.haversine({ lat, lon }, back) < 1, JSON.stringify(u));
+    assert.ok(G.jarak({ lat, lon }, back) < 1, JSON.stringify(u));
   }
   const j = G.toUTM(-6.2088, 106.8456);
   assert.strictEqual(j.zone, 48);
@@ -44,7 +44,7 @@ test("UTM dua arah selisih di bawah 1 m", () => {
 test("parser UTM dari teks", () => {
   const u = G.toUTM(-6.2088, 106.8456);
   const c = G.parseCoord(`${u.zone} S ${u.e.toFixed(1)} ${u.n.toFixed(1)}`);
-  assert.ok(G.haversine(c, { lat: -6.2088, lon: 106.8456 }) < 1);
+  assert.ok(G.jarak(c, { lat: -6.2088, lon: 106.8456 }) < 1);
 });
 
 test("DMS dan DMM keluaran memakai huruf U/S/T/B", () => {
@@ -103,10 +103,10 @@ test("tumpang susun: warna dominan dan simbol berpola", () => {
 
 test("tumpang susun: luas piksel Mercator dikoreksi lintang", () => {
   const eq = G.mercRowAreas(-50, 50, 1, 100)[0];
-  assert.ok(Math.abs(eq - 10000) < 1, String(eq));
+  assert.ok(Math.abs(eq - 9933.06) < 0.1, String(eq));
   const y60 = 6378137 * Math.log(Math.tan(Math.PI / 4 + Math.PI / 6)); // lintang 60°
   const a60 = G.mercRowAreas(y60 - 50, y60 + 50, 1, 100)[0];
-  assert.ok(Math.abs(a60 - 2500) < 5, String(a60));
+  assert.ok(Math.abs(a60 - 2508.4) < 1, String(a60));
 });
 
 test("tumpang susun: hitung kelas, gabung warna sama, transparan dan tak terkelaskan", () => {
@@ -687,4 +687,14 @@ test("banding: luas tiap area dari jendela gambar", () => {
 test("proyek menyimpan jalur wilayah untuk Bandingkan area", () => {
   const fc = { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[[1, 1], [2, 1], [2, 2], [1, 1]]] } }] }, buat = jalur => { const r = G.projectClean({ app: "maGIS", v: 1, view: { lat: 0, lon: 100, z: 5 }, region: { name: "U", level: "kab", src: "", fc, jalur } }); return r.region.jalur; };
   assert.deepStrictEqual(buat({ prov: "Riau", kab: "U", kec: 3, x: 1 }), { prov: "Riau", kab: "U", kec: "", desa: "" }); assert.strictEqual(buat(undefined), null);
+});
+
+test("luas dan jarak di elipsoid WGS84, dicocokkan dengan GeographicLib", () => {
+  const J = [[-6.2088, 106.8456, -6.9175, 107.6191, 116018.917928], [0, 110, 1, 110, 110574.388558], [0, 110, 0, 111, 111319.490793], [5.5, 95.3, -8.5, 140.4, 5240029.254976], [-7, 110, -7.0001, 110.0001, 15.633141], [-7, 110, -7.001, 110, 110.590771]];
+  J.forEach(([a, b, c, d, s]) => { const r = G.jarak({ lat: a, lon: b }, { lat: c, lon: d }); assert.ok(Math.abs(r - s) <= 0.001 + s * 2e-6, r + " " + s); });
+  const L = [[[[110, 0], [110.1, 0], [110.1, 0.1], [110, 0.1]], 123090659.9745], [[[110, -7], [110.1, -7], [110.1, -6.9], [110, -6.9]], 122210206.7206], [[[101, -1], [104, -1.5], [103, 1.8], [100.5, 2]], 103382172137.172], [[[110, -7], [110.001, -7], [110.001, -6.999], [110, -6.999]], 12219.7647]];
+  L.forEach(([c, s]) => { const r = G.luas({ type: "Polygon", coordinates: [c.concat([c[0]])] }); assert.ok(Math.abs(r / s - 1) < 5e-6, r + " " + s); });
+  const k = (x, s) => [[x, 0], [x + s, 0], [x + s, s], [x, s], [x, 0]], A1 = G.luas({ type: "Polygon", coordinates: [k(110, 0.2)] }), A2 = G.luas({ type: "Polygon", coordinates: [k(110.05, 0.1)] });
+  assert.ok(Math.abs(G.luas({ type: "Feature", geometry: { type: "Polygon", coordinates: [k(110, 0.2), k(110.05, 0.1).reverse()] } }) - (A1 - A2)) < 1);
+  assert.strictEqual(G.luas(null), 0); assert.strictEqual(G.luas({ type: "Point", coordinates: [1, 1] }), 0); assert.strictEqual(G.jarak({ lat: 1, lon: 1 }, { lat: 1, lon: 1 }), 0);
 });

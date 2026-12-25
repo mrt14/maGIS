@@ -58,13 +58,23 @@
   };
   G.isoDate = function (d) { return d.toISOString().slice(0, 10); };
 
-  /* ---------- jarak ---------- */
-  G.haversine = function (a, b) {
-    var R = 6371008.8, rad = Math.PI / 180;
-    var dLat = (b.lat - a.lat) * rad, dLon = (b.lon - a.lon) * rad;
-    var s = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-      Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
-    return 2 * R * Math.asin(Math.min(1, Math.sqrt(s)));
+  /* ---------- jarak dan luas di elipsoid WGS84 ---------- */
+  // Bukan bola: di Indonesia model bola membuat luas 0,4 sampai 0,7% terlalu besar dan jarak utara-selatan 0,6% terlalu panjang.
+  var WA = 6378137, WF = 1 / 298.257223563, WE2 = WF * (2 - WF), WE = Math.sqrt(WE2), RAD = Math.PI / 180;
+  // Jarak geodesik (m) dengan rumus Lambert; galatnya beberapa meter pada ribuan kilometer.
+  G.jarak = function (a, b) {
+    var u = Math.atan((1 - WF) * Math.tan(a.lat * RAD)), v = Math.atan((1 - WF) * Math.tan(b.lat * RAD)), dl = (b.lon - a.lon) * RAD, h = Math.pow(Math.sin((v - u) / 2), 2) + Math.cos(u) * Math.cos(v) * Math.pow(Math.sin(dl / 2), 2);
+    var s = 2 * Math.asin(Math.min(1, Math.sqrt(h))); if (!(s > 0)) return 0; if (s > 3.1) return WA * s; // hampir berseberangan bumi: rumusnya tidak stabil
+    var P = (u + v) / 2, Q = (v - u) / 2, sn = Math.sin(s), X = (s - sn) * Math.pow(Math.sin(P) * Math.cos(Q) / Math.cos(s / 2), 2), Y = s < 1e-7 ? 4 * 2 * Math.pow(Math.cos(P) * Math.sin(Q), 2) / s : (s + sn) * Math.pow(Math.cos(P) * Math.sin(Q) / Math.sin(s / 2), 2);
+    return WA * (s - WF / 2 * (X + Y));
+  };
+  // Luas (m2) GeoJSON apa pun. Lintang diubah ke proyeksi sama-luas elipsoid, lalu dijumlahkan per ruas; lubang dikurangi.
+  function samaLuas(lat) { var s = Math.sin(lat * RAD); return (1 - WE2) / 2 * (s / (1 - WE2 * s * s) + Math.log((1 + WE * s) / (1 - WE * s)) / (2 * WE)); }
+  G.luas = function (g) {
+    if (!g) return 0; if (g.type === "FeatureCollection") return g.features.reduce(function (s, f) { return s + G.luas(f); }, 0);
+    if (g.type === "Feature") return G.luas(g.geometry); if (g.type === "GeometryCollection") return g.geometries.reduce(function (s, x) { return s + G.luas(x); }, 0);
+    var cincin = function (r) { for (var i = 0, s = 0, n = r.length, p, q = n ? samaLuas(r[n - 1][1]) : 0, l = n ? r[n - 1][0] : 0; i < n; i++) { p = samaLuas(r[i][1]); s += (r[i][0] - l) * (p + q); q = p; l = r[i][0]; } return Math.abs(s) * RAD / 2 * WA * WA; };
+    return (g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : []).reduce(function (s, p) { return s + p.reduce(function (t, r, i) { return i ? t - cincin(r) : cincin(r); }, 0); }, 0);
   };
 
   /* ---------- koordinat ---------- */
@@ -364,12 +374,12 @@
     for (var y = 2; y < h - 2; y++) for (var x = 2; x < w - 2; x++) { n++; if (data[(y * w + x) * 4 + 3] < 24) t++; }
     return n > 0 && t / n > 0.1;
   };
-  // Luas sebenarnya (m²) satu piksel per baris pada gambar EPSG:3857: ukuran piksel Mercator dikali cos²(lintang).
+  // Luas sebenarnya (m²) satu piksel per baris pada gambar EPSG:3857, di elipsoid WGS84: ukuran piksel Mercator x cos²(lintang) x (1 - e²) / (1 - e² sin²)².
   G.mercRowAreas = function (ymin, ymax, h, dx) {
     var R = 6378137, dy = (ymax - ymin) / h, out = [];
     for (var r = 0; r < h; r++) {
       var y = ymax - (r + 0.5) * dy, lat = 2 * Math.atan(Math.exp(y / R)) - Math.PI / 2, k = Math.cos(lat);
-      out.push(dx * dy * k * k);
+      var w = 1 - WE2 * (1 - k * k); out.push(dx * dy * k * k * (1 - WE2) / (w * w));
     }
     return out;
   };
@@ -734,7 +744,7 @@
       (g.type === "MultiPolygon" ? g.coordinates : g.type === "Polygon" ? [g.coordinates] : []).forEach(function (q) {
         var a = q[0], x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
         a.forEach(function (c) { x0 = Math.min(x0, c[0]); x1 = Math.max(x1, c[0]); y0 = Math.min(y0, c[1]); y1 = Math.max(y1, c[1]); });
-        if (G.haversine({ lat: lat, lon: lon }, { lat: (y0 + y1) / 2, lon: (x0 + x1) / 2 }) > r) return;
+        if (G.jarak({ lat: lat, lon: lon }, { lat: (y0 + y1) / 2, lon: (x0 + x1) / 2 }) > r) return;
         out.n++; if (G.heightKnown(p.render_height)) { out.known++; out.max = Math.max(out.max, p.render_height); }
       });
     });
@@ -1096,7 +1106,7 @@
     });
     return isFinite(best) ? best : null;
   };
-  G.lineLength = function (c) { for (var i = 1, s = 0; i < c.length; i++) s += G.haversine({ lon: c[i - 1][0], lat: c[i - 1][1] }, { lon: c[i][0], lat: c[i][1] }); return s; };
+  G.lineLength = function (c) { for (var i = 1, s = 0; i < c.length; i++) s += G.jarak({ lon: c[i - 1][0], lat: c[i - 1][1] }, { lon: c[i][0], lat: c[i][1] }); return s; };
   // n titik berjarak sama di sepanjang garis, termasuk kedua ujungnya.
   G.sampleLine = function (c, n) {
     var tot = G.lineLength(c), out = [], i = 1, base = 0, seg = G.lineLength([c[0], c[1]]);
