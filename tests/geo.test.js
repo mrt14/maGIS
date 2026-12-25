@@ -638,3 +638,19 @@ test("Fokus area: arah cincin, lubang, dan titik di dalam", () => {
   const dasar = { app: "maGIS", v: 1, view: { lat: 0, lon: 0, z: 5 } }, P = x => G.projectClean(Object.assign({}, dasar, x)).fokus;
   assert.strictEqual(P({ fokus: "" }), ""); assert.strictEqual(P({ fokus: "a.2" }), "a.2"); assert.strictEqual(P({}), undefined); assert.strictEqual(P({ fokus: "<b>" }), undefined);
 });
+
+test("tabel silang: luas berpasangan, tepi dipisah, kelas bernama sama digabung", () => {
+  const hj = [0, 160, 0, 255], kn = [250, 240, 0, 255], ko = [0, 0, 0, 0], ab = [90, 90, 200, 255], px = l => Uint8ClampedArray.from(l.flat()), penuh = Uint8ClampedArray.from(Array(16).fill(255));
+  const pal = [{ label: "Lindung", rgb: [0, 160, 0] }, { label: "Produksi", rgb: [250, 240, 0] }];
+  const a = G.tallyPixels(px([hj, hj, kn, ab]), penuh, 2, 2, pal, [10, 20]), b = G.tallyPixels(px([hj, kn, kn, ko]), penuh, 2, 2, pal, [10, 20]);
+  const x = G.silang(a, b, 2, [10, 20]), v = (p, q) => (x.pasang.find(r => r.a === p && r.b === q) || {}).m2;
+  assert.strictEqual(x.total, 60); assert.strictEqual(x.ragu, 20);
+  assert.deepStrictEqual(a.mirip, []); assert.deepStrictEqual(G.tallyPixels(px([hj, hj, kn, ab]), penuh, 2, 2, pal.concat({ label: "Terbuka", rgb: [245, 240, 10] }), [10, 20]).mirip, [["Produksi", "Terbuka"]]);
+  assert.strictEqual(v("Lindung", "Lindung"), 10); assert.strictEqual(v("Lindung", "Produksi"), 10); assert.strictEqual(v("Produksi", "Produksi"), 20); assert.strictEqual(v("Tak terkelaskan", "Tanpa data"), 20);
+  b.classes.forEach(c => assert.strictEqual(x.pasang.filter(r => r.b === c.label).reduce((s, r) => s + r.m2, 0), c.m2));
+  const g = G.silangKelompok(x); assert.deepStrictEqual(g.map(r => [r.nama, r.m2]), [["Produksi", 30], ["Lindung", 10], ["Tanpa data", 20]]);
+  const m = new Uint8ClampedArray(16).fill(255); m[3] = 0;
+  const n = G.tallyValues([1, 2, 2, NaN], m, 2, 2, [0, 1, 2], ["", "Air", "Pohon"], [10, 20]), y = G.silang(n, n, 2, [10, 20]);
+  assert.strictEqual(y.total, 50); assert.deepStrictEqual(y.pasang.map(r => [r.a, r.m2]).sort(), [["Pohon", 30], ["Tanpa data", 20]]);
+  assert.deepStrictEqual(G.silang({ akhir: [0, 1], nama: ["Rendah", "Rendah"] }, { akhir: [0, 0], nama: ["X"] }, 2, [5]).pasang, [{ a: "Rendah", b: "X", m2: 10 }]);
+});

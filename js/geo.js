@@ -504,7 +504,8 @@
       }
       lab[j] = bi;
     }
-    var res = { total: 0, none: 0, other: 0, n: 0, filled: 0 }, cnt = new Int16Array(cls.length);
+    // akhir: kelas tiap piksel (urutan nama), -1 tanpa simbol, -2 tak terkelaskan, -9 di luar area. Dipakai tabel silang.
+    var akhir = new Int16Array(w * h).fill(-9), res = { akhir: akhir, nama: cls.map(function (c) { return c.labels.join(" / "); }), gabung: cls.filter(function (c) { return c.labels.length > 1; }).map(function (c) { return c.labels.join(" / "); }), total: 0, none: 0, other: 0, n: 0, filled: 0 }, cnt = new Int16Array(cls.length);
     for (var y = 0; y < h; y++) {
       var a = rowArea[y];
       for (var x = 0; x < w; x++) {
@@ -518,12 +519,14 @@
             var Ln = lab[yy * w + xx];
             if (Ln >= 0 && cls[Ln].pattern && ++cnt[Ln] > bn) { bn = cnt[Ln]; bc = Ln; }
           }
-          if (bn >= 4) { L0 = bc; res.filled += a; } else { res.none += a; continue; }
+          if (bn >= 4) { L0 = bc; res.filled += a; } else { akhir[p0] = -1; res.none += a; continue; }
         }
-        if (L0 === OTHER) { res.other += a; continue; }
+        akhir[p0] = L0; if (L0 === OTHER) { res.other += a; continue; }
         cls[L0].m2 += a; cls[L0].n++;
       }
     }
+    // Pasangan kelas yang warnanya di dalam toleransi: pikselnya bisa tertukar.
+    res.mirip = []; cls.forEach(function (c, i) { cls.slice(i + 1).forEach(function (e, j) { if (c.rgb.reduce(function (s, v, z) { return s + (v - e.rgb[z]) * (v - e.rgb[z]); }, 0) <= t2) res.mirip.push([res.nama[i], res.nama[i + 1 + j]]); }); });
     res.classes = cls.map(function (c) { return { label: c.labels.join(" / "), rgb: c.rgb, pattern: c.pattern, m2: c.m2, n: c.n }; })
       .sort(function (p, q) { return q.m2 - p.m2; });
     return res;
@@ -586,7 +589,7 @@
   // Hitung luas per kelas dari nilai raster mentah. breaks = batas bawah tiap kelas (naik), labels sama panjang.
   // Nilai < 0, NaN, atau tak hingga dianggap tanpa data. mask: ImageData RGBA (alpha >= 128 = di dalam batas).
   G.tallyValues = function (vals, mask, w, h, breaks, labels, rowArea) {
-    var res = { total: 0, none: 0, n: 0, sumVA: 0, sumA: 0 }, m2 = breaks.map(function () { return 0; });
+    var akhir = new Int16Array(w * h).fill(-9), res = { akhir: akhir, nama: labels, gabung: [], total: 0, none: 0, n: 0, sumVA: 0, sumA: 0 }, m2 = breaks.map(function () { return 0; });
     for (var y = 0; y < h; y++) {
       var a = rowArea[y];
       for (var x = 0; x < w; x++) {
@@ -594,14 +597,35 @@
         if (mask[p * 4 + 3] < 128) continue;
         res.total += a; res.n++;
         var v = vals[p];
-        if (!(v >= 0) || !isFinite(v)) { res.none += a; continue; }
+        if (!(v >= 0) || !isFinite(v)) { akhir[p] = -1; res.none += a; continue; }
         var c = 0; while (c + 1 < breaks.length && v >= breaks[c + 1]) c++;
-        m2[c] += a; res.sumVA += v * a; res.sumA += a;
+        akhir[p] = labels[c] ? c : -1; m2[c] += a; res.sumVA += v * a; res.sumA += a;
       }
     }
     res.mean = res.sumA > 0 ? res.sumVA / res.sumA : null;
     res.classes = breaks.map(function (b, i) { return { label: labels[i], m2: m2[i] }; });
     return res;
+  };
+
+  // Tabel silang: a dan b = { akhir, nama } dari kisi yang sama. Nama yang sama digabung (layer indeks punya banyak warna per kelas).
+  G.SILANG_KOSONG = "Tanpa data"; G.SILANG_RAGU = "Tak terkelaskan";
+  G.silang = function (a, b, w, rowArea) {
+    if (a.akhir.length !== b.akhir.length) throw new Error("ukuran kedua gambar berbeda");
+    var m = new Map(), out = { total: 0, n: 0, ragu: 0, pasang: [] }, nm = function (l, i) { return i === -1 ? G.SILANG_KOSONG : i === -2 ? G.SILANG_RAGU : l.nama[i]; };
+    for (var p = 0; p < a.akhir.length; p++) {
+      var i = a.akhir[p], j = b.akhir[p]; if (i === -9 || j === -9) continue;
+      var ar = rowArea[Math.floor(p / w)], k = (i + 9) * 65536 + j + 9; out.total += ar; out.n++; if (i === -2 || j === -2) out.ragu += ar;
+      m.set(k, (m.get(k) || 0) + ar);
+    }
+    var by = {}; m.forEach(function (v, k) { var x = nm(a, Math.floor(k / 65536) - 9), y = nm(b, k % 65536 - 9), key = JSON.stringify([x, y]); if (by[key]) by[key].m2 += v; else out.pasang.push(by[key] = { a: x, b: y, m2: v }); });
+    out.pasang.sort(function (p, q) { return q.m2 - p.m2; });
+    return out;
+  };
+  // Kelompok menurut layer b, terluas dahulu; Tanpa data dan Tak terkelaskan selalu di akhir.
+  G.silangKelompok = function (x) {
+    var g = {}, akhir = function (n) { return n === G.SILANG_RAGU ? 2 : n === G.SILANG_KOSONG ? 1 : 0; }, urut = function (p, q) { return akhir(p.nama) - akhir(q.nama) || q.m2 - p.m2; };
+    x.pasang.forEach(function (p) { var k = "k" + p.b; g[k] = g[k] || { nama: p.b, m2: 0, isi: [] }; g[k].m2 += p.m2; g[k].isi.push({ nama: p.a, m2: p.m2 }); });
+    return Object.keys(g).map(function (k) { g[k].isi.sort(urut); return g[k]; }).sort(urut);
   };
 
   // Pencarian layer: tiap kata harus ada di teks, sebagai kata itu sendiri atau padanannya.
@@ -808,7 +832,7 @@
     };
     (Array.isArray(s.kartu) ? s.kartu : []).slice(0, 50).forEach(function (k, i) {
       var b = k && k.bbox, q = k && k.sumber;
-      var tab = k && /^(emisi|iklim|bps)$/.test(k.jenis), list = function (v, n) { return (Array.isArray(v) ? v : []).slice(0, n); };
+      var tab = k && /^(emisi|iklim|bps|silang)$/.test(k.jenis), list = function (v, n) { return (Array.isArray(v) ? v : []).slice(0, n); };
       var sel = function (v) { return v === null || num(v, -1e15, 1e15) || typeof v === "string"; }, pot = function (v, n) { return typeof v === "string" ? v.slice(0, n) : v; };
       if (tab) { // lereng dan luas berupa luas per kelas; jenis lain membawa tabelnya sendiri
         var okT = q && str(k.judul, 1) && isFinite(Date.parse(k.date)) && Array.isArray(k.kol) && k.kol.length > 1 && k.kol.length <= 21 && k.kol.every(function (c) { return Array.isArray(c) && typeof c[0] === "string"; }) &&

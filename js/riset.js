@@ -15,7 +15,7 @@
   // Bentuk tampil yang sama untuk semua jenis: angka utama, tabel, dan keterangan di bawahnya. Dipakai kartu dan laporan.
   function isi(k) {
     if (k.kol) return { top: k.utama.map(function (u) { return [sel(u[0], u[2]), teksK(k, u[1])]; }), head: k.kol.map(function (c) { return teksK(k, c[0]) + (c[1] ? " (" + t(c[1]) + ")" : ""); }),
-      rows: k.isi.map(function (b) { return b.map(function (v, i) { return i ? sel(v, k.kol[i][2]) : teksK(k, v); }); }), kv: k.ket.map(function (u) { return [t(u[0]), teksK(k, u[1])]; }) };
+      rows: k.isi.map(function (b) { return b.map(function (v, i) { return typeof v === "string" ? teksK(k, v) : sel(v, k.kol[i][2]); }); }), kv: k.ket.map(function (u) { return [t(u[0]), teksK(k, u[1])]; }) };
     return { top: k.baris.slice().sort(function (a, b) { return b[1] - a[1]; }).slice(0, 3).map(function (r) { return [pct(k, r), t(r[0])]; }), head: [t("Kelas"), t("Luas (ha)"), "%"],
       rows: k.baris.map(function (r) { return [t(r[0]), ha(r[1]), G.fmtNum(100 * r[1] / k.total, 1)]; }), kv: k.ringkas.map(function (r) { return [t(r[0]), G.fmtNum(r[1], r[2] === "%" ? 1 : 0) + (r[2] === "%" ? "%" : " " + r[2])]; }) };
   }
@@ -60,6 +60,7 @@
     if (k.jenis === "lereng") { var q = A.dem.lukis(k, fc); if (!q) throw new Error("hitung ulang lerengnya di GeoTools, lalu simpan lagi"); return q; }
     if (!fc) throw new Error("pilih lagi batas area ini di tab Cari, lalu tekan Tambahkan peta");
     if (k.jenis === "emisi") return A.emisi.lukis(fc);
+    if (k.jenis === "silang") throw new Error("hitung ulang tabel silangnya di GeoTools, lalu simpan lagi");
     if (!k.layer || !A.geoportal.has(k.layer)) throw new Error("layer ini bukan dari daftar maGIS; hitung ulang lalu simpan lagi");
     return A.geoportal.lukis(k.layer, k.periode, fc);
   }
@@ -78,6 +79,7 @@
   function batas(k) {
     if (k.jenis === "emisi") return (k.kecil ? ["Area ini kurang dari 100 piksel data. Pakai sebagai gambaran kasar saja."] : []).concat("Hasil model FAO, bukan pengukuran.", "Kebakaran gambut dan hutan tanaman tidak dihitung.", "Tidak cukup untuk laporan inventarisasi emisi atau klaim karbon.");
     if (k.jenis === "iklim") return ["Hasil model yang digabung dengan pengamatan (reanalisis), bukan catatan stasiun.", "Satu nilai mewakili satu kotak data yang luas, jadi hujan setempat dan suhu di pegunungan bisa meleset jauh.", "Tidak cukup untuk menyimpulkan perubahan iklim di satu tempat."];
+    if (k.jenis === "silang") return ["Luasnya perkiraan dari gambar server, bukan dari data vektor.", "Irisan tipis di sepanjang batas bisa berasal dari skala data yang berbeda.", "Tidak cukup untuk menyatakan pelanggaran kawasan atau menentukan status satu bidang tanah."];
     if (k.jenis === "bps") return (k.potong ? ["Kartu ini hanya memuat sebagian tabel BPS. Buka tabel aslinya untuk selebihnya."] : []).concat("Angka ditampilkan persis seperti dari BPS; tanda titik dan koma mengikuti tabel asalnya.", "Angka berlaku untuk seluruh wilayah administrasinya, bukan untuk titik atau area di dalamnya.");
     if (k.jenis === "lereng") return (k.gem ? ["Tinggi tanah di hutan lebat adalah dugaan model."] : ["Tajuk pohon dan bangunan ikut terukur."]).concat("Lereng dihitung dari data sekitar 30 m, jadi tebing sempit terbaca lebih landai.", "Tidak cukup untuk desain teknis atau menilai bahaya longsor di satu tapak.");
     return [k.gambar ? "Luasnya perkiraan dari warna gambar server, bukan dari data vektor." : "Luasnya dihitung dari piksel, bukan dari data vektor.", "Tidak cukup untuk menentukan status atau batas satu bidang tanah."];
@@ -130,6 +132,7 @@
   var METODE = {
     emisi: "Emisi gambut berdrainase di {a} dijumlahkan dari raster {s}, {d}. CO2e memakai GWP 100 tahun AR5 (N2O = 265). Batas area: {b}.",
     iklim: "Rata-rata iklim di {a} dihitung dari data bulanan {s}, periode {p}, {d}.",
+    silang: "{j} di {a} dihitung dari gambar {s} pada kisi piksel yang sama, {d}. Batas area: {b}.",
     bps: "Tabel \"{j}\" diambil dari {s} lewat WebAPI BPS, {d}."
   };
   function laporan() {

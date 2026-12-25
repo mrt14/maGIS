@@ -1054,7 +1054,7 @@
     G.setProj(window.proj4);
     initTabs(); initMap(); initLocate(); initSearch(); initRegions();
     buildBaseUI(); A.layers.init(); A.layers.provide(monitorEntries); buildLayerUI(); buildInfo(); initResearch(); initPrint();
-    A.context.init(); A.tiga.init(); A.tools.init(); A.geoportal.init(); A.dem.init(); A.emisi.init(); A.iklim.init(); A.riset.init(); A.bps.init(); A.proyek.init();
+    A.context.init(); A.tiga.init(); A.tools.init(); A.geoportal.init(); A.dem.init(); A.emisi.init(); A.silang.init(); A.iklim.init(); A.riset.init(); A.bps.init(); A.proyek.init();
     initHome();
     A.showTab("cari", { open: false });
     if (!resume() && linkLayers) A.proyek.openHash(linkLayers);

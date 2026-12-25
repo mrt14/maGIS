@@ -544,12 +544,14 @@
   // Gambar /export server untuk kotak batas wilayah dibaca pikselnya (butuh CORS), lalu dicocokkan dengan warna legenda.
   // Hasilnya perkiraan: bergantung skala data, resolusi gambar, dan simbol server. Bukan data vektor.
   var ovLast = null, OV_MAX = 1024, LVL = { prov: "provinsi", kab: "kabupaten/kota", kec: "kecamatan", desa: "desa/kelurahan" };
+  function terhitung() { return queryable().filter(function (k) { return items[k].kind !== "vektor" && items[k].kind !== "raster" && items[k].kind !== "fitur" && items[k].kind !== "wms" && !items[k].banyak; }); } // banyak: area saling menumpuk, warnanya bukan kelas
+  function namaPilihan(k) { return items[k].label ? items[k].label + " (" + items[k].info.split(" · ")[0] + ")" : items[k].name; }
   function ovFill() {
     var sel = $("#ov-layer2"); if (!sel) return;
-    var keep = sel.value, ks = queryable().filter(function (k) { return items[k].kind !== "vektor" && items[k].kind !== "raster" && items[k].kind !== "fitur" && items[k].kind !== "wms" && !items[k].banyak; }); // banyak: area saling menumpuk, warnanya bukan kelas
-    var html = ks.length ? ks.map(function (k) { return "<option value='" + esc(k) + "'>" + esc(items[k].label ? items[k].label + " (" + items[k].info.split(" · ")[0] + ")" : items[k].name) + "</option>"; }).join("")
+    var keep = sel.value, ks = terhitung();
+    var html = ks.length ? ks.map(function (k) { return "<option value='" + esc(k) + "'>" + esc(namaPilihan(k)) + "</option>"; }).join("")
       : "<option value=''>Belum ada layer yang bisa dihitung</option>";
-    sel.innerHTML = html; if (ks.indexOf(keep) >= 0) sel.value = keep; sel.disabled = !ks.length;
+    sel.innerHTML = html; if (ks.indexOf(keep) >= 0) sel.value = keep; sel.disabled = !ks.length; if (A.silang) A.silang.refresh();
     selaras();
   }
   /* ---------- GeoTools, Layer aktif, dan peta selaras ---------- */
@@ -582,7 +584,7 @@
   function areaKerja(r) {
     if (r && !r.fc) r = null; // wilayah tanpa batas
     if (r && r.fc !== akFc) { akFc = r.fc; akLuas = G.fmtArea(turf.area(r.fc)); }
-    if (A.dem && A.emisi) { A.dem.areaBerganti(r); A.emisi.areaBerganti(r); }
+    if (A.dem && A.emisi && A.silang) { A.dem.areaBerganti(r); A.emisi.areaBerganti(r); A.silang.areaBerganti(r); }
     var k = r ? r.id + "|" + areaName(r) + "|" + akLuas : ""; if (k === akKunci) return; akKunci = k; // tidak diumumkan ulang bila sama
     $("#ak-ket").textContent = r ? "Luas " + akLuas + ". Dipakai semua alat di Analisis area." : "Pilih sekali, lalu pakai di semua alat di Analisis area.";
     document.querySelectorAll(".ak-nama").forEach(function (p) { p.innerHTML = r ? "<span>Area kerja:</span> <b>" + esc(areaName(r)) + "</b>" : "<span>Area kerja belum dipilih.</span>"; });
@@ -618,18 +620,20 @@
   // Area dipilih dari tab lain: kembali ke GeoTools. Hitung luas dibuka hanya bila belum ada alat analisis yang terbuka.
   function useArea(id) {
     ovAreasFill(id); A.showTab("geotools");
-    if (!["#fold-hitung", "#fold-dem", "#fold-emisi"].some(function (s) { return $(s).open; })) $("#fold-hitung").open = true;
+    if (!["#fold-hitung", "#fold-silang", "#fold-dem", "#fold-emisi"].some(function (s) { return $(s).open; })) $("#fold-hitung").open = true;
     A.reveal($("#area-kerja"));
   }
   // Dipilih dari Layer aktif: layer langsung terisi di Hitung luas per kelas.
   function useLayer(k) { ovFill(); $("#ov-layer2").value = k; A.layers.toTop("geo-" + k); A.layers.setHidden("geo-" + k, false); semua = false; openCalc(); selaras(k); }
   // Tambah layer di Hitung luas per kelas: layer pertama yang dinyalakan di Geodata langsung terpilih dan pemakai dibawa kembali.
   var memilih = false;
-  function pickLayer(on) { memilih = on; $("#gpt-pilih").hidden = !on; $("#gpt-pilih-st").textContent = ""; }
+  function pickLayer(on) { memilih = on; // "silang" = diminta dari Tabel silang
+    $("#gpt-pilih").hidden = !on; $("#gpt-pilih-st").textContent = ""; }
   function picked(k) {
     if (!memilih) return; var it = items[k], n = it.label || it.name;
     if (it.banyak) { $("#gpt-pilih-st").textContent = A.t(n) + ": " + A.t("pilih satu satwa dulu supaya luasnya bisa dihitung."); return; }
     if (it.kind !== "map" && it.kind !== "image") { $("#gpt-pilih-st").textContent = A.t(n) + ": " + A.t("layer ini tidak bisa dihitung luas per kelasnya. Pilih layer lain."); return; }
+    if (memilih === "silang") { pickLayer(false); A.silang.pilih(k); A.silang.open(); $("#ts-run").focus(); A.toast(A.t(n) + ": " + A.t("masuk ke Tabel silang.")); return; }
     pickLayer(false); useLayer(k); $("#ov-run").focus(); A.toast(A.t(n) + ": " + A.t("masuk ke Hitung luas per kelas."));
   }
   function loadImg(src, ms) {
@@ -699,9 +703,9 @@
     finally { clearTimeout(t); }
   }
   // Kisi piksel Mercator yang menutup kotak area.
-  function ovKisi(fc) {
+  function ovKisi(fc, maks) {
     var P = L.CRS.EPSG3857, bb = turf.bbox(fc), sw = P.project(L.latLng(bb[1], bb[0])), ne = P.project(L.latLng(bb[3], bb[2]));
-    var W = ne.x - sw.x, H = ne.y - sw.y, px = Math.max(W, H) / OV_MAX, w = Math.max(1, Math.ceil(W / px)), h = Math.max(1, Math.ceil(H / px));
+    var W = ne.x - sw.x, H = ne.y - sw.y, px = Math.max(W, H) / (maks || OV_MAX), w = Math.max(1, Math.ceil(W / px)), h = Math.max(1, Math.ceil(H / px));
     return { sw: sw, ne: ne, px: px, w: w, h: h, x1: sw.x + w * px, y0: ne.y - h * px };
   }
   var IMG_WARNA = ["#fee08b", "#f98e52", "#b2182b"];
@@ -728,7 +732,9 @@
     if (it.ids) q.layers = "show:" + it.ids.join(",");
     if (it.where) q.layerDefs = JSON.stringify(it.where);
     if (it.dyn) q.dynamicLayers = it.dyn;
-    var im = await loadImg(it.url + "/export?" + A.qs(q), 90000), res = G.tallyPixels(pixels(im, k.w, k.h), maskOf(fc, k.sw.x, k.ne.y, k.px, k.w, k.h), k.w, k.h, pal, G.mercRowAreas(k.y0, k.ne.y, k.h, k.px));
+    var im = await loadImg(it.url + "/export?" + A.qs(q), 90000);
+    if (Math.max(k.w, k.h) > OV_MAX && (im.naturalWidth !== k.w || im.naturalHeight !== k.h)) throw new Error("server mengecilkan gambar"); // gambar yang diperbesar lagi mengaburkan kelas
+    var res = G.tallyPixels(pixels(im, k.w, k.h), maskOf(fc, k.sw.x, k.ne.y, k.px, k.w, k.h), k.w, k.h, pal, G.mercRowAreas(k.y0, k.ne.y, k.h, k.px));
     if (!res.n) throw new Error("batas wilayah terlalu kecil untuk resolusi gambar");
     var rows = res.classes.filter(function (c) { return c.m2 > 0; }).map(function (c) { return [c.label, c.m2, "rgb(" + c.rgb.join(",") + ")"]; }), cv = document.createElement("canvas");
     // Layer indeks: 97 warna gradasi digabung menjadi tiga kelas.
@@ -740,6 +746,24 @@
   }
   // Bahan peta kartu Riset dari hasil hitungan.
   function bahan(b, it, fc) { return { fc: fc, kredit: it.cite.publisher, legNote: "", leg: b.rows.filter(function (r) { return r[2]; }).map(function (r) { return [r[2], r[0]]; }), lapis: async function () { return { cv: b.cv, x0: b.k.sw.x, y1: b.k.ne.y, px: b.k.px }; } }; }
+  // Dua layer pada kisi yang sama untuk js/silang.js. Dicoba 2048 piksel supaya tepi antarkelas lebih sedikit; bila server menolak, keduanya dibaca ulang pada 1024.
+  async function bacaDua(keys, fc) {
+    var it = keys.map(function (k) { return items[k]; }); if (!it[0] || !it[0].on || !it[1] || !it[1].on) throw new Error("salah satu layer sudah dimatikan");
+    var baca = function (k) { return Promise.all(it.map(function (x) { return (x.kind === "image" ? bacaCitra : bacaPeta)(x, fc, k); })); }, k = ovKisi(fc, 2 * OV_MAX), kurang = false, b;
+    try { b = await baca(k); } catch (e) { k = ovKisi(fc); kurang = true; b = await baca(k); }
+    return { w: k.w, h: k.h, baris: G.mercRowAreas(k.y0, k.ne.y, k.h, k.px), kurang: kurang, l: b.map(function (x, i) {
+      var t = it[i], warna = {}, img = t.kind === "image"; x.rows.forEach(function (r) { if (r[2]) warna[r[0]] = r[2]; });
+      return { key: keys[i], nama: t.label || t.name, url: t.url, periode: periode(keys[i]), cite: t.cite, akhir: x.res.akhir, kelas: x.res.nama, gabung: t.skala ? [] : x.res.gabung, mirip: t.skala ? [] : x.res.mirip || [], warna: warna, bahan: bahan(x, t, fc),
+        tahun: (/^\d{4}/.exec(periode(keys[i]) || "") || [""])[0] || G.yearOf(t.name), skala: G.scaleOf(t.name) || (img ? (t.classes ? "10 m" : "100 m") : "") };
+    }) };
+  }
+  function periode(k) { var t = items[k]; return (t && t.ref && t.ref[2]) || null; }
+  async function nyala(paths) {
+    var ks = paths.map(function (p) { var x = allItems().filter(function (y) { return y.l.path === p; })[0]; if (!x) throw new Error("layer tidak ada di daftar"); return rowKey(x); });
+    ks.forEach(function (k) { if (!(items[k] && items[k].on)) A.geoportal.turnOn(k); });
+    for (var i = 0; i < 100; i++) { if (ks.every(function (k) { return items[k] && items[k].on; })) return ks; await new Promise(function (ok) { setTimeout(ok, 200); }); }
+    throw new Error("server belum menjawab");
+  }
   // Kartu lama tanpa gambar: layernya dinyalakan lalu dibaca lagi dari server.
   async function lukis(key, periode, fc) {
     A.geoportal.turnOn(key, periode);
@@ -969,6 +993,7 @@
     selaras: selaras, areaFocused: function (id) { var s = $("#ov-area"); if (ovAreas().some(function (a) { return a.id === id; })) { s.value = id; hasilCocok(); } }, showAll: function () { semua = true; selaras(); }, areasChanged: ovAreasFill, useArea: useArea, area: ovArea, areaBeda: areaBeda, openCalc: openCalc, cancelPick: function () { if (memilih) pickLayer(false); },
     count: function () { return Object.keys(items).filter(function (k) { return items[k].on; }).length; },
     _ovRun: ovRun,
+    silang: { pilihan: function () { return terhitung().map(function (k) { return { id: k, label: namaPilihan(k) }; }); }, baca: bacaDua, nyala: nyala, periode: periode },
     activeCites: function () { return Object.keys(items).filter(function (k) { return items[k].on; }).map(function (k) { return G.cite(items[k].cite, new Date()); }); },
     init: function () {
       A.layers.provide(entries);
@@ -998,7 +1023,8 @@
       $("#ov-pick-draw").addEventListener("click", function () { A.tools.pickArea("draw"); });
       $("#ov-pick-file").addEventListener("click", function () { A.tools.pickArea("file"); });
       $("#ov-pick-layer").addEventListener("click", function () { A.showTab("geodata"); pickLayer(true); $("#gpt-search").focus(); });
-      $("#gpt-pilih-batal").addEventListener("click", function () { pickLayer(false); openCalc(); $("#ov-pick-layer").focus(); });
+      $("#gpt-pilih-batal").addEventListener("click", function () { var s = memilih === "silang"; pickLayer(false); if (s) A.silang.open(); else openCalc(); $(s ? "#ts-pick-layer" : "#ov-pick-layer").focus(); });
+      $("#ts-pick-layer").addEventListener("click", function () { A.showTab("geodata"); pickLayer("silang"); $("#gpt-search").focus(); });
       ovFill(); ovAreasFill();
     }
   };
