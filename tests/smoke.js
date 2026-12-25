@@ -275,9 +275,9 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   const bagianLegenda = t => p.locator("#lp-legends .lp-leg").filter({ has: p.locator(`.lp-title[title*="${t}"]`) });
   console.log("F-06/07/08/16 layer pantauan (tab Geodata)");
   await p.click("#t-geodata");
-  ok(await p.locator("#tab-geodata #layer-list .layer-item").count() === 13, "tiga belas layer pantauan ada di tab Geodata");
+  ok(await p.locator("#tab-geodata #layer-list .layer-item").count() === 9 && await p.locator("#rujukan-simpan .layer-item").count() === 4, "sembilan layer di Layer pantauan, empat peta rujukan menunggu di temanya");
   ok(await p.locator("#layer-list .layer-detail:visible").count() === 0, "kartu pantauan ringkas: rincian tersembunyi saat layer mati");
-  ok(await p.locator("#layer-list .layer-topic").count() === 4 && await p.evaluate(() => [...document.querySelectorAll("#layer-list .layer-item")].every(e => e.querySelector(".layer-info").textContent && e.querySelector("input").getAttribute("aria-describedby").split(" ").every(i => document.getElementById(i)))), "layer pantauan: empat kelompok, pemilik data disebut di bawah tiap nama");
+  ok(await p.locator("#layer-list .layer-topic").count() === 3 && await p.evaluate(() => [...document.querySelectorAll("#layer-list .layer-item")].every(e => e.querySelector(".layer-info").textContent && e.querySelector("input").getAttribute("aria-describedby").split(" ").every(i => document.getElementById(i)))), "layer pantauan: tiga kelompok, pemilik data disebut di bawah tiap nama");
   for (const id of ["usgs", "gibs", "hotspot", "radar", "bmkg", "bmkgfelt"]) await p.evaluate(i => document.getElementById(i).click(), "lc-" + id); // bukan p.check: baris bergeser saat status layer sebelumnya masuk
   await p.waitForFunction(() => ["usgs", "radar", "bmkg", "bmkgfelt"].every(i => !/Memuat/.test(document.getElementById("ls-" + i).textContent)), null, { timeout: 15000 });
   const note = id => p.locator("#ls-" + id).innerText();
@@ -289,6 +289,14 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok(/Gagal dimuat/.test(await note("bmkgfelt")) && !/Gagal/.test(await note("usgs")) && !/Gagal/.test(await note("bmkg")), "BMKG dirasakan gagal sendiri, layer lain tidak terpengaruh");
   ok(await gBadge(0), "lencana Geodata menghitung layer pantauan yang aktif");
   ok(/Resolusi:/.test(await p.locator("#lc-usgs").locator("xpath=ancestor::div[contains(@class,'layer-item')]").innerText()), "rincian tampil saat layer menyala");
+  await p.selectOption("#gpt-preset", "laut");
+  ok(await p.locator("#gpt-rujukan #lc-kabel").count() === 1 && await p.locator("#gpt-rujukan .layer-item").count() === 1, "kabel laut tampil di tema Kelautan");
+  await p.fill("#gpt-search", "kabel laut");
+  ok(await p.locator("#gpt-rujukan #lc-kabel").count() === 1, "kotak cari menemukan kabel laut");
+  await p.fill("#gpt-search", "titik panas");
+  ok(await p.locator("#gpt-rujukan #lc-hotspot").count() === 1 && await p.locator("#gpt-rujukan #lc-kabel").count() === 0, "kotak cari menemukan layer pantauan");
+  await p.fill("#gpt-search", "");
+  ok(await p.locator("#layer-list #lc-hotspot").count() === 1 && await p.locator("#gpt-rujukan #lc-kabel").count() === 1, "selesai mencari: kartu kembali ke tempatnya dan tema tampil lagi");
   await p.check("#lc-kabel");
   await p.waitForFunction(() => /1 sistem kabel dan 1 lokasi/.test(document.querySelector("#ls-kabel").textContent), null, { timeout: 8000 }).catch(() => {});
   ok(/1 sistem kabel dan 1 lokasi/.test(await p.locator("#ls-kabel").innerText()), "layer kabel laut dimuat: garis dan titik pendaratan");

@@ -953,8 +953,9 @@
     defs = defs.concat(C.layers.filter(function (l) { return defs.indexOf(l) < 0; }));
     var topic = null;
     defs.forEach(function (def) {
-      box = def.kind === "dem" ? $("#dem-list") : list; // relief dan lereng punya lipatan sendiri
-      if (def.kind !== "dem" && def.topic !== topic) { topic = def.topic; var h = document.createElement("h3"); h.className = "layer-topic"; h.textContent = topic; box.appendChild(h); }
+      // def.tema: peta rujukan tampil bersama temanya di Layer per tema (lihat tataRujukan).
+      box = def.tema ? $("#rujukan-simpan") : def.kind === "dem" ? $("#dem-list") : list; // relief dan lereng punya lipatan sendiri
+      if (!def.tema && def.kind !== "dem" && def.topic !== topic) { topic = def.topic; var h = document.createElement("h3"); h.className = "layer-topic"; h.textContent = topic; box.appendChild(h); }
       var st = A.layerState[def.id] = { def: def, on: false, layer: null };
       // Kartu ringkas: judul dan status selalu tampil; rincian (keterangan, metadata, legenda, opasitas, tanggal, Kutip)
       // hanya saat layer menyala, seperti legenda layer geoportal.
@@ -980,11 +981,22 @@
       if (extra.children.length) det.appendChild(extra);
       var row = document.createElement("div"); row.className = "row"; row.appendChild(citeBtn(def.id)); det.appendChild(row);
       box.appendChild(el);
+      st.rumah = document.createComment(def.id); box.appendChild(st.rumah); // tempat asal kartu bila dipinjam ke Layer per tema
       var cb = el.querySelector("#lc-" + def.id);
       // Kotak bisa tercentang atau lepas oleh kode (mis. layer gagal); rincian mengikuti keadaan kotak.
       cb.addEventListener("change", function (e) { det.hidden = !e.target.checked; toggleLayer(def, e.target.checked).then(function () { det.hidden = !cb.checked; }); });
     });
   }
+
+  // Kartu pantauan dipinjam ke bawah daftar tema atau hasil cari; yang lain dikembalikan ke tempat asalnya. Kartunya sama, jadi keadaan dan tautan tidak berubah.
+  A.tataRujukan = function (ids, judul) {
+    var box = $("#gpt-rujukan");
+    Object.keys(A.layerState).forEach(function (k) { var s = A.layerState[k]; if (ids.indexOf(k) < 0 && s.ui.parentNode === box) s.rumah.parentNode.insertBefore(s.ui, s.rumah); });
+    box.innerHTML = "";
+    if (!ids.length) return;
+    var h = document.createElement("h3"); h.className = "layer-topic"; h.textContent = judul; box.appendChild(h);
+    ids.forEach(function (k) { box.appendChild(A.layerState[k].ui); });
+  };
 
   // Entri layer pantauan untuk daftar Layer aktif.
   function monitorEntries() {

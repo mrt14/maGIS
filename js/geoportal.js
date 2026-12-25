@@ -416,6 +416,7 @@
   }
   function loadTheme(t) {
     var box = $("#gpt-list"); last = null; view = t; svc = null;
+    A.tataRujukan(C.layers.filter(function (l) { return l.tema === t.id; }).map(function (l) { return l.id; }), "Peta rujukan");
     $("#gpt-url").value = ""; $("#gpt-filter").hidden = true; $("#gpt-manual").hidden = true; box.innerHTML = "";
     var list = allItems().filter(function (x) { return x.theme === t.id; }), groups = [];
     list.forEach(function (x) {
@@ -470,19 +471,28 @@
       row.insertBefore(src, row.querySelector("[id^=gl-st-]"));
       box.appendChild(row);
     });
-    note("gpt-status", hits.length ? hits.length + " layer cocok dari " + Object.keys(from).length + " sumber." + (alts.length ? " Termasuk istilah serupa: " + alts.join(", ") + "." : "") : "Tidak ada layer yang cocok.");
+    var pantau = C.layers.filter(function (l) {
+      var teks = [l.name, l.label, l.info, l.topic, "layer pantauan"].concat(A.lang === "en" ? [l.label, l.info, l.topic].map(A.t) : []).join(" ").toLowerCase();
+      var used = G.matchTerms(teks, words, C.searchSynonyms, [l.name, l.label].join(" ").toLowerCase());
+      (used || []).forEach(function (s) { if (alts.indexOf(s) < 0) alts.push(s); });
+      return !!used;
+    });
+    A.tataRujukan(pantau.map(function (l) { return l.id; }), "Layer pantauan");
+    pantau.forEach(function (l) { from[l.cite.publisher] = 1; });
+    var n = hits.length + pantau.length;
+    note("gpt-status", n ? n + " layer cocok dari " + Object.keys(from).length + " sumber." + (alts.length ? " Termasuk istilah serupa: " + alts.join(", ") + "." : "") : "Tidak ada layer yang cocok.");
   }
   function endSearch() {
     if (!before) return;
     var b = before;
-    before = null; $("#gpt-list").innerHTML = ""; $("#gpt-source").hidden = false;
+    before = null; $("#gpt-list").innerHTML = ""; $("#gpt-source").hidden = false; A.tataRujukan([]);
     if (last) renderList(last, $("#gpt-filter").value);
     else if (view) loadTheme(view);
     var st = $("#gpt-status"); st.textContent = b.status; st.className = b.cls;
     $("#gpt-filter").hidden = b.filter; $("#gpt-manual").hidden = b.manual;
   }
   // Memilih tema atau memuat alamat mengakhiri pencarian.
-  function leaveSearch() { if (before) { before = null; $("#gpt-list").innerHTML = ""; $("#gpt-manual").hidden = true; $("#gpt-source").hidden = false; } $("#gpt-search").value = ""; }
+  function leaveSearch() { A.tataRujukan([]); if (before) { before = null; $("#gpt-list").innerHTML = ""; $("#gpt-manual").hidden = true; $("#gpt-source").hidden = false; } $("#gpt-search").value = ""; }
 
   var last = null;
   function customKey(url) { return "kustom_" + url.replace(/^https:\/\//i, "").replace(/[^\w-]/g, "_"); }
@@ -493,7 +503,7 @@
   }
   async function loadWms(raw) {
     var st = "gpt-status";
-    var alamat = false; view = null; last = null; $("#gpt-list").innerHTML = ""; $("#gpt-filter").hidden = true; manualMode(true);
+    var alamat = false; view = null; last = null; A.tataRujukan([]); $("#gpt-list").innerHTML = ""; $("#gpt-filter").hidden = true; manualMode(true);
     try {
       var url = wmsBase(raw); alamat = true;
       svc = { url: url, key: customKey(url), name: "WMS kustom", publisher: new URL(url).hostname, wms: "1.1.1" };

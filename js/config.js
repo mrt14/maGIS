@@ -5,7 +5,7 @@ App.DEM_CITE = { publisher: "Mapzen; U.S. Geological Survey; National Oceanic an
 // GEM-15 v1.1 (eksperimental, pracetak doi:10.31223/X55N75): dipakai profil garis dan statistik area. Atribusi wajib: "This dataset is produced by Google".
 App.GEM_CITE = { publisher: "Google Research", title: "GEM-15 v1.1: Near-Global Surface and Terrain Elevation Models (15 m). This dataset is produced by Google. CC BY 4.0", url: "https://doi.org/10.31223/X55N75" };
 App.config = {
-  version: "0.5.66",
+  version: "0.5.67",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -111,19 +111,19 @@ App.config = {
       cite: { publisher: "Badan Meteorologi, Klimatologi, dan Geofisika (BMKG)", title: "Data terbuka: peringatan dini cuaca nowcast (CAP)", url: "https://www.bmkg.go.id/alerts/nowcast/id" } },
     // Kabel laut: keputusan pemakai (23 Des 2026). Repo ini menyalin peta TeleGeography yang kini komersial dan tidak
     // memberi lisensi; bila ada permintaan penghapusan, cabut layer ini. Dimuat langsung dari repo, tidak disalin ke sini.
-    { id: "tambang", kind: "tambang", name: "Lahan tambang dari citra satelit (Maus dkk. 2022)",
+    { id: "tambang", kind: "tambang", tema: "geologi", name: "Lahan tambang dari citra satelit (Maus dkk. 2022)",
       url: "data/tambang-idn.geojson",
       note: "Jejak lahan tambang (lubang, timbunan, kolam, bangunan) yang dipetakan peneliti dari citra satelit tahun 2019. Bukan batas izin usaha, tidak menyebut komoditas atau pemilik, dan tambang kecil bisa terlewat. Lisensi CC BY-SA 4.0; maGIS hanya mengambil Indonesia dan menyederhanakan garisnya.",
       legend: "Cokelat = lahan tambang. Klik untuk luasnya. Perbesar peta agar terlihat.",
       meta: { resolusi: "Digitasi citra sekitar 10 m", cakupan: "Indonesia", pembaruan: "Tidak diperbarui (versi 2, keadaan 2019)" },
       cite: { publisher: "Maus, V. dkk. (2022), PANGAEA", title: "Global-scale mining polygons (Version 2)", url: "https://doi.org/10.1594/PANGAEA.942325" } },
-    { id: "biohotspot", kind: "biohotspot", name: "Hotspot keanekaragaman hayati (CEPF 2016)",
+    { id: "biohotspot", kind: "biohotspot", tema: "hutan", name: "Hotspot keanekaragaman hayati (CEPF 2016)",
       url: "data/hotspot-idn.geojson",
       note: "Wilayah prioritas konservasi dunia: kaya tumbuhan endemik dan sudah kehilangan banyak habitat. Skala global, jadi garisnya kasar. Di Indonesia: Sundaland dan Wallacea; Papua tidak termasuk. Lisensi CC BY-SA 4.0.",
       legend: "Hijau = Sundaland, ungu = Wallacea. Klik untuk nama.",
       meta: { resolusi: "Skala global", cakupan: "Sundaland dan Wallacea", pembaruan: "Tidak diperbarui (2016)" },
       cite: { publisher: "Critical Ecosystem Partnership Fund dan Conservation International", title: "Terrestrial biodiversity hotspots 2016", url: "https://www.cepf.net/our-work/biodiversity-hotspots" } },
-    { id: "ekoregion", kind: "ekoregion", name: "Ekoregion daratan (RESOLVE 2017)",
+    { id: "ekoregion", kind: "ekoregion", tema: "hutan", name: "Ekoregion daratan (RESOLVE 2017)",
       url: "data/ekoregion-idn.geojson",
       note: "Pembagian daratan menurut tipe ekosistem alami sebelum banyak dibuka, bukan tutupan lahan sekarang. Skala global, garisnya disederhanakan sekitar 1 km. Berbeda dari ekoregion KLHK yang disusun menurut bentang alam dan dipakai untuk KLHS. Lisensi CC BY 4.0.",
       legend: "Klik untuk nama ekoregion. Bila ada layer geoportal yang tampil, klik membaca layer itu.",
@@ -131,7 +131,7 @@ App.config = {
       keys: [["#5fae57", "Hutan hujan dataran rendah dan pulau"], ["#1f5e3a", "Hutan hujan pegunungan"], ["#7a4b8c", "Hutan rawa gambut"], ["#3b82c4", "Hutan rawa air tawar"], ["#d98e12", "Hutan kerangas"], ["#0f8b8d", "Hutan pinus"], ["#b5a12c", "Hutan gugur"], ["#c2397f", "Hutan mangrove"], ["#e6cf8a", "Savana dan padang rumput"]],
       meta: { resolusi: "Skala global", cakupan: "38 ekoregion di Indonesia dan sekitarnya", pembaruan: "Tidak diperbarui (2017)" },
       cite: { publisher: "Dinerstein, E. dkk. (2017), RESOLVE", title: "An Ecoregion-Based Approach to Protecting Half the Terrestrial Realm", url: "https://doi.org/10.1093/biosci/bix014" } },
-    { id: "kabel", kind: "kabel", name: "Kabel laut internasional (Maret 2026)",
+    { id: "kabel", kind: "kabel", tema: "laut", name: "Kabel laut internasional (Maret 2026)",
       base: "https://raw.githubusercontent.com/JesseCallahanBryant/undersea-cables/1f5785d5aa867ab7a5a2223fd96998bcd27ce2b3/data/",
       note: "Jalur skematis, bukan posisi kabel di dasar laut; jangan dipakai untuk pelayaran atau pekerjaan laut. Data per 12 Maret 2026 dari peta TeleGeography, disalin pihak ketiga tanpa lisensi.",
       legend: "Garis = sistem kabel (warna membedakan sistem); titik = lokasi pendaratan. Klik untuk rincian.",

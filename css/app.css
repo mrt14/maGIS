@@ -480,3 +480,4 @@ dialog ul { padding-left: 1.2rem; margin: var(--space-md) 0; display: flex; flex
 #tur-kartu { position: absolute; width: min(340px, calc(100vw - 24px)); padding: var(--space-lg); background: var(--panel); border-radius: var(--radius-lg); display: flex; flex-direction: column; gap: var(--space-md); }
 #tur-kartu .card-title { margin: 2px 0 var(--space-xs); font-size: 1.05rem; }
 #tur-kartu .row { align-items: center; }
+#gpt-rujukan:not(:empty) { margin-bottom: var(--space-lg); }
