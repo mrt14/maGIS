@@ -664,6 +664,26 @@
 
   // Hitung luas per kelas dari nilai raster mentah. breaks = batas bawah tiap kelas (naik), labels sama panjang.
   // Nilai < 0, NaN, atau tak hingga dianggap tanpa data. mask: ImageData RGBA (alpha >= 128 = di dalam batas).
+  // Poligon ke kisi piksel, dinilai di titik tengah tiap piksel (aturan evenodd, seperti gambarnya di peta). fs: [{rings: [{q: [[x, y]]}]}] dalam satuan kisi yang sama
+  // dengan x0, y0 (pojok kiri atas) dan px. Hasilnya nomor poligon per piksel, -1 bila kosong; poligon yang lebih belakang menimpa.
+  G.kisiPoligon = function (fs, x0, y0, px, w, h) {
+    var out = new Int32Array(w * h).fill(-1);
+    fs.forEach(function (f, n) {
+      var baris = {};
+      f.rings.forEach(function (r) {
+        for (var i = 0, j = r.q.length - 1; i < r.q.length; j = i++) {
+          var a = r.q[i], b = r.q[j]; if (a[1] === b[1]) continue; if (a[1] > b[1]) { var t = a; a = b; b = t; }
+          var ya = Math.max(0, Math.ceil((a[1] - y0) / px - 0.5)), yb = Math.min(h - 1, Math.ceil((b[1] - y0) / px - 0.5) - 1);
+          for (var y = ya; y <= yb; y++) (baris[y] = baris[y] || []).push((a[0] + (b[0] - a[0]) * (y0 + (y + 0.5) * px - a[1]) / (b[1] - a[1]) - x0) / px);
+        }
+      });
+      Object.keys(baris).forEach(function (y) {
+        var l = baris[y].sort(function (p, q) { return p - q; });
+        for (var i = 0; i + 1 < l.length; i += 2) for (var x = Math.max(0, Math.ceil(l[i] - 0.5)), s = Math.min(w - 1, Math.ceil(l[i + 1] - 0.5) - 1); x <= s; x++) out[y * w + x] = n;
+      });
+    });
+    return out;
+  };
   G.tallyValues = function (vals, mask, w, h, breaks, labels, rowArea) {
     var akhir = new Int16Array(w * h).fill(-9), res = { akhir: akhir, nama: labels, gabung: [], total: 0, none: 0, n: 0, sumVA: 0, sumA: 0 }, m2 = breaks.map(function () { return 0; });
     for (var y = 0; y < h; y++) {
@@ -985,7 +1005,7 @@
       var ok = q && /^(lereng|luas)$/.test(k.jenis) && str(k.judul, 1) && Array.isArray(k.baris) && k.baris.length > 0 && k.baris.length <= 100 && k.baris.every(function (r) { return Array.isArray(r) && typeof r[0] === "string" && num(r[1], 0, 1e15); }) &&
         num(k.total, 1e-9, 1e15) && num(k.res, 0, 1e6) && isFinite(Date.parse(k.date)) && Array.isArray(b) && b.length === 4 && num(b[0], -540, 540) && num(b[1], -90, 90) && num(b[2], -540, 540) && num(b[3], -90, 90);
       if (!ok) { lost++; return; }
-      out.kartu.push(Object.assign(peta(k), { id: Date.now().toString(36) + i + Math.random().toString(36).slice(2, 6), jenis: k.jenis, judul: str(k.judul, 200), area: str(k.area, 200), areaSrc: str(k.areaSrc, 300), gem: k.gem === true, gambar: k.gambar === true, rawan: rawan(k.rawan),
+      out.kartu.push(Object.assign(peta(k), { id: Date.now().toString(36) + i + Math.random().toString(36).slice(2, 6), jenis: k.jenis, judul: str(k.judul, 200), area: str(k.area, 200), areaSrc: str(k.areaSrc, 300), gem: k.gem === true, gambar: k.gambar === true, poligon: k.poligon === true, rawan: rawan(k.rawan),
         sumber: { publisher: str(q.publisher, 300), title: str(q.title, 300), url: str(q.url, 500) }, tahun: str(k.tahun, 40), tahunIsi: k.tahunIsi === true, skala: str(k.skala, 40), skalaIsi: k.skalaIsi === true,
         res: k.res, date: new Date(k.date).toISOString(), total: k.total, baris: k.baris.map(function (r) { return [r[0].slice(0, 200), r[1]]; }),
         ringkas: (Array.isArray(k.ringkas) ? k.ringkas : []).slice(0, 10).filter(function (r) { return Array.isArray(r) && typeof r[0] === "string" && num(r[1], -1e15, 1e15); }).map(function (r) { return [r[0].slice(0, 80), r[1], r[2] === "%" ? "%" : r[2] === "m" ? "m" : ""]; }),

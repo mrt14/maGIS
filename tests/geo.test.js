@@ -503,9 +503,18 @@ test("ubin GFW dan JRC: legenda lengkap, catatan ada, dan rentang hari terisi", 
 test("Aqueduct: lima layer saat ini berbagi satu unduhan, kelas dan kolom terjemahan sejalan", () => {
   const { C } = muatI18n(), p = C.geoportals.find(g => g.id === "aqueduct"), kini = p.items.filter(l => l.layers[0] === 1); assert.strictEqual(p.items.length, 6); assert.strictEqual(kini.length, 5);
   const kunci = C.geoportals.flatMap(g => (g.items || []).map(l => [g.id, l.path, l.layers, l.kunci, l.index].join())), ganda = kunci.filter((k, i) => kunci.indexOf(k) !== i); assert.strictEqual(ganda.join(" | "), "", "kunci layer ganda (lihat rowKey di js/geoportal.js); beri l.kunci");
+  // Sumber yang bisa dihitung luasnya: semua layernya berupa poligon berkelas, dan satuan datanya tertulis (js/geoportal.js bacaPoligon).
+  assert.ok(p.hitung); for (const g of C.geoportals.filter(g => g.hitung)) for (const l of g.items) assert.ok(l.kelas && !l.kelas.batas && !l.titik, l.name);
   // js/fitur.js menyimpan hasil menurut alamat, jadi permintaan yang berbeda untuk alamat yang sama akan saling menimpa.
   assert.strictEqual(new Set(kini.map(l => JSON.stringify([l.where, l.urut, l.toleransi, l.fields]))).size, 1);
   for (const l of p.items) { assert.ok(l.fields.includes(l.kelas.field)); const peta = l.kolom.find(k => k[0] === l.kelas.field)[2]; for (const [n, , t] of l.kelas.nilai) if (n) assert.strictEqual(peta[[].concat(n)[0]], t); }
+});
+test("G.kisiPoligon: titik tengah piksel, lubang, poligon belakang menimpa, dan yang keluar kisi", () => {
+  const k = (a, b, c, d) => ({ q: [[a, b], [c, b], [c, d], [a, d], [a, b]] }), G1 = fs => Array.from(G.kisiPoligon(fs, 10, 20, 1, 4, 4)).join();
+  assert.strictEqual(G1([{ rings: [k(10, 20, 14, 24), k(11, 21, 13, 23)] }]), "0,0,0,0,0,-1,-1,0,0,-1,-1,0,0,0,0,0");
+  assert.strictEqual(G1([{ rings: [k(0, 0, 12, 99)] }, { rings: [k(11.4, 20, 13.6, 21.4)] }]), "0,1,1,1,0,0,-1,-1,0,0,-1,-1,0,0,-1,-1");
+  // Dua poligon berbagi sisi: tidak ada piksel kosong atau terhitung dua kali.
+  assert.ok(!G1([{ rings: [{ q: [[10, 20], [14, 20], [10, 24], [10, 20]] }] }, { rings: [{ q: [[14, 20], [14, 24], [10, 24], [14, 20]] }] }]).includes("-1"));
 });
 test("G.colormapRule: sepuluh kelas menutup 0 sampai 1 tanpa celah, nilai 0 tidak diwarnai", () => {
   const { C } = muatI18n(), p = C.geoportals.find(x => x.id === "bnpb-inarisk-risiko"), r = G.colormapRule(p.palettes.b), a = r.rasterFunctionArguments, q = a.Raster.rasterFunctionArguments.InputRanges;

@@ -80,7 +80,7 @@
       }).join("") +
       A.geoportal.rawanHtml(gabungRawan(rawan(o.a, "a"), rawan(o.b, "b"))) + A.geoportal.tepiHtml(Math.max(o.a.tepi, o.b.tepi)) +
       "<p class='meta'>Tak terkelaskan " + pct(ragu) + " (tepi antarkelas atau garis). Resolusi sekitar " + G.fmtNum(o.res, o.res < 10 ? 1 : 0) + " m per piksel" + (o.kurang ? ", lebih kasar dari biasanya karena server menolak gambar besar" : "") + ". Luas batas " + ha(x.total) + " ha dari piksel, " + ha(o.geo) + " ha geodesik.</p>" +
-      "<p class='meta'>Perkiraan dari gambar server, bukan data vektor. Kelas yang hanya digambar garis tepinya tidak ikut terhitung. Skala kedua data bisa berbeda, jadi irisan tipis di sepanjang batas belum tentu ada di lapangan. Informatif dan tidak resmi; bukan dasar keputusan hukum, perizinan, atau batas tanah.</p>" +
+      "<p class='meta'>" + A.geoportal.asalTeks([o.a, o.b]) + " Kelas yang hanya digambar garis tepinya tidak ikut terhitung. Skala kedua data bisa berbeda, jadi irisan tipis di sepanjang batas belum tentu ada di lapangan. Informatif dan tidak resmi; bukan dasar keputusan hukum, perizinan, atau batas tanah.</p>" +
       "<div class='row'><button id='ts-riset' type='button' class='small btn-primary'>Simpan ke Riset</button><button id='ts-csv' type='button' class='small'>Unduh CSV</button></div>";
     $("#ts-riset").addEventListener("click", riset); $("#ts-csv").addEventListener("click", csv);
   }
@@ -98,7 +98,7 @@
     if (sisa > 0) isi.push(["Pasangan lain", "", sisa / 1e4, null]);
     var ket = function (l) { return [l.nama, [l.tahun, l.skala].filter(Boolean).join(", ") || "tidak diketahui"]; };
     var gab = function (v) { return v[0] && v[1] ? v[0] === v[1] ? v[0] : v.join("; ") : ""; };
-    return [{ jenis: "silang", judul: "Tabel silang: " + o.a.nama + " × " + o.b.nama, area: A.geoportal.areaName(o.area), areaSrc: o.area.src, tahun: gab(thn), skala: gab(skl), date: o.date.toISOString(),
+    return [{ jenis: "silang", poligon: o.a.poligon || o.b.poligon, judul: "Tabel silang: " + o.a.nama + " × " + o.b.nama, area: A.geoportal.areaName(o.area), areaSrc: o.area.src, tahun: gab(thn), skala: gab(skl), date: o.date.toISOString(),
       sumber: { publisher: o.a.cite.publisher === o.b.cite.publisher ? o.a.cite.publisher : o.a.cite.publisher + "; " + o.b.cite.publisher, title: o.a.cite.title + "; " + o.b.cite.title, url: o.a.cite.url },
       kol: [["Kelompok", ""], ["Kelas", ""], ["Luas", "ha"], ["Bagian kelompok", "%", 1]], isi: isi,
       utama: kel.slice(0, 3).map(function (g) { return [100 * g.m2 / x.total, "% " + g.nama, 1]; }),
@@ -111,7 +111,7 @@
     var ra = rawan(o.a, "a"), rb = rawan(o.b, "b");
     var out = [A.lang === "en" ? "group,class,area_ha,percent_of_area,percent_of_group,group_layer,class_layer,area,area_source,resolution_m,method,accessed,note" : "kelompok,kelas,luas_ha,persen_area,persen_kelompok,layer_kelompok,layer_kelas,batas,sumber_batas,resolusi_m,metode,diakses,catatan"];
     x.pasang.forEach(function (p) {
-      out.push([q(A.geoportal.kelasTeks(p.b)), q(A.geoportal.kelasTeks(p.a)), (p.m2 / 1e4).toFixed(2), (100 * p.m2 / x.total).toFixed(3), (100 * p.m2 / grup[p.b]).toFixed(2), q(nama(o.b) + " " + o.b.url), q(nama(o.a) + " " + o.a.url), q(A.t(o.area.desc)), q(A.t(o.area.src)), o.res.toFixed(1), q(A.t("perkiraan piksel gambar server (tidak resmi)")), G.isoDate(o.date), q([A.geoportal.rawanCsv(rb, p.b), A.geoportal.rawanCsv(ra, p.a)].filter(Boolean).join("; "))].join(","));
+      out.push([q(A.geoportal.kelasTeks(p.b)), q(A.geoportal.kelasTeks(p.a)), (p.m2 / 1e4).toFixed(2), (100 * p.m2 / x.total).toFixed(3), (100 * p.m2 / grup[p.b]).toFixed(2), q(nama(o.b) + " " + o.b.url), q(nama(o.a) + " " + o.a.url), q(A.t(o.area.desc)), q(A.t(o.area.src)), o.res.toFixed(1), q(A.t(A.geoportal.asalCsv([o.a, o.b]))), G.isoDate(o.date), q([A.geoportal.rawanCsv(rb, p.b), A.geoportal.rawanCsv(ra, p.a)].filter(Boolean).join("; "))].join(","));
     });
     A.download("magis-tabel-silang.csv", out.join("\n") + "\n", "text/csv;charset=utf-8");
   }

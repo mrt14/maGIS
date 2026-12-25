@@ -4,7 +4,7 @@
  * f=json, bukan f=geojson: server itu mengubah lubang poligon menjadi area penuh bila garisnya disederhanakan. Lubang digambar dengan aturan evenodd. */
 (function () {
   "use strict";
-  var A = window.App, cache = new Map(), TINTA = "rgba(22,34,31,.55)";
+  var A = window.App, G = A.geo, cache = new Map(), TINTA = "rgba(22,34,31,.55)";
 
   function muat(o) {
     var p = cache.get(o.url); if (p) return p;
@@ -95,6 +95,13 @@
       if (fs.length && fs[0].titik) return fs.filter(function (f) { return jauh(f) <= (zoom == null ? 0.0005 : Math.max(10, f.r) / Math.pow(2, zoom)); }).sort(function (a, b) { return jauh(a) - jauh(b); }).map(function (f) { return f.a; });
       if (fs.length && fs[0].garis) return fs.map(function (f) { return [jarakGaris(f, p.x, p.y), f.a]; }).filter(function (v) { return v[0] <= (zoom == null ? 0.0005 : 10 / Math.pow(2, zoom)); }).sort(function (a, b) { return a[0] - b[0]; }).map(function (v) { return v[1]; });
       return fs.filter(function (f) { return dalam(f, p.x, p.y); }).map(function (f) { return f.a; }).reverse();
+    },
+    // Nomor kelas (mulai 1) per piksel untuk kisi Mercator k, -1 di luar poligon, dan banyaknya poligon yang mengisi sedikitnya 1% area. o.kelasKe: atribut -> nomor kelas.
+    kisi: async function (o, k, mask) {
+      var fs = await muat(o), R = 2 * Math.PI * 6378137, s = 256 / R, id = G.kisiPoligon(fs, (k.sw.x + R / 2) * s, (R / 2 - k.ne.y) * s, k.px * s, k.w, k.h);
+      var ke = fs.map(function (f) { return o.kelasKe(f.a); }), v = new Float32Array(id.length), n = {}, t = 0;
+      for (var p = 0; p < id.length; p++) { v[p] = id[p] < 0 ? -1 : ke[id[p]]; if (mask[4 * p + 3] >= 128) { t++; if (id[p] >= 0) n[id[p]] = (n[id[p]] || 0) + 1; } }
+      return { nilai: v, banyak: Object.keys(n).filter(function (i) { return n[i] >= 0.01 * t; }).length };
     },
     bounds: async function (o) {
       var b = L.latLngBounds([]); (await muat(o)).forEach(function (f) { f.rings.forEach(function (r) { [[r.b[0], r.b[1]], [r.b[2], r.b[3]]].forEach(function (p) { b.extend(L.CRS.EPSG3857.pointToLatLng(L.point(p), 0)); }); }); });

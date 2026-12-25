@@ -413,6 +413,15 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
       const Z = await p.evaluate(async () => { const g = { url: "https://uji-fitur.test/garis", fields: ["n"], urut: "id", color: () => "#f00" }, b = { url: "https://uji-fitur.test/batas", fields: ["wadmpr", "re"], batas: "data/provinsi-ringkas.json", color: () => "#f00" }; return [(await App.fitur.at(g, -1.01, 114, 7)).map(x => x.n).join(), (await App.fitur.at(g, -1.99, 114, 7)).map(x => x.n).join(), (await App.fitur.at(g, -1.5, 114, 7)).length, (await App.fitur.at(b, -8.4, 115.2)).map(x => x.re).join(), await App.fitur.at({ url: "https://uji-fitur.test/garis?x", fields: ["n"], color: () => "" }, -1, 114, 7).then(() => "lolos", e => e.message)]; });
       ok(Z.join("|") === "A|B|0|100|respons server tidak lengkap" && hal[1] === "1" && hal.includes("false"), "layer garis, halaman kedua, dan batas dari berkas (" + Z.join("|") + ")"); await p.unroute(/uji-fitur\.test/);
     }
+    // Hitung luas dari poligon data (Aqueduct): dua poligon berdampingan, area 1 x 1 derajat menutup separuh masing-masing.
+    const aq = r => r.fulfill({ headers: { "Access-Control-Allow-Origin": "*" }, contentType: "application/json", body: JSON.stringify({ features: [["High (40-80%)", 109, 110.5], ["No Data", 110.5, 110.75]].map(([n, a, b]) => ({ attributes: { bws_label: n }, geometry: { rings: [kotak(a, -8, b, -6)] } })) }) });
+    await p.route(/aqueduct_water_risk\/FeatureServer/, aq);
+    const H = await p.evaluate(async () => {
+      const k = "aqueduct_aqueduct_water_risk_l1_bws"; App.geoportal.turnOn(k); for (let i = 0; i < 50 && !document.querySelector("#ov-layer2 option[value='" + k + "']"); i++) await new Promise(o => setTimeout(o, 100));
+      const x = await App.geoportal.bacaArea(k, [{ nama: "A", fc: { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[[110, -7.5], [111, -7.5], [111, -6.5], [110, -6.5], [110, -7.5]]] } }] } }]), a = x.area[0], v = n => Math.round(100 * (a.m[n] || 0) / a.total);
+      const ada = !!document.querySelector("#ov-layer2 option[value='" + k + "']"); return [ada, x.poligon, x.skala, v("Tinggi (40-80%)"), v("Tidak ada data"), x.tepi].join();
+    });
+    ok(H === "true,true,per anak DAS,50,25,0", "hitung luas dari poligon data: " + H); await p.evaluate(() => { const l = [...document.querySelectorAll(".lp-off")].map(b => b.closest("li")).find(l => /Tekanan air saat ini/.test(l.textContent)); l.querySelector(".lp-off").click(); }); await p.unroute(/aqueduct_water_risk\/FeatureServer/, aq);
     await tik(); await p.evaluate(v => App.map.setView(v[0], v[1], { animate: false }), semula); await p.unroute(/New_Katingan_Corridor_04012018\/FeatureServer/, jawab);
   }
   {

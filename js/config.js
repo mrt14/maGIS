@@ -5,7 +5,7 @@ App.DEM_CITE = { publisher: "Mapzen; U.S. Geological Survey; National Oceanic an
 // GEM-15 v1.1 (eksperimental, pracetak doi:10.31223/X55N75): dipakai profil garis dan statistik area. Atribusi wajib: "This dataset is produced by Google".
 App.GEM_CITE = { publisher: "Google Research", title: "GEM-15 v1.1: Near-Global Surface and Terrain Elevation Models (15 m). This dataset is produced by Google. CC BY 4.0", url: "https://doi.org/10.31223/X55N75" };
 App.config = {
-  version: "0.5.63",
+  version: "0.5.64",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -917,7 +917,7 @@ App.config = {
       ] },
     // WRI Aqueduct 4.0 (25 Des 2026), FeatureServer Esri Living Atlas. Lima layer saat ini memakai kolom, saringan, dan ketelitian yang sama, jadi cukup satu unduhan.
     // Tidak dipasang: penurunan muka air tanah dan air limbah (kosong atau seragam di Indonesia), air minum dan sanitasi (angka nasional), RepRisk (per negara), banjir (InaRISK lebih rinci).
-    { id: "aqueduct", theme: "air", agency: "World Resources Institute (WRI)", name: "WRI Aqueduct 4.0", short: "WRI", type: "fitur", publisher: "World Resources Institute (WRI), Aqueduct 4.0", credit: "WRI Aqueduct 4.0 (Kuzma dkk., 2023)",
+    { id: "aqueduct", theme: "air", hitung: "per anak DAS", agency: "World Resources Institute (WRI)", name: "WRI Aqueduct 4.0", short: "WRI", type: "fitur", publisher: "World Resources Institute (WRI), Aqueduct 4.0", credit: "WRI Aqueduct 4.0 (Kuzma dkk., 2023)",
       base: "https://services.arcgis.com/P3ePLMYs2RVChkJx/arcgis/rest/services",
       note: "Hasil model global per anak DAS, bukan pengukuran. Cocok untuk membandingkan antarwilayah, tidak untuk satu desa atau satu sumber air. Lisensi CC BY 4.0.",
       items: [

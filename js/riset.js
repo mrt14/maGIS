@@ -86,11 +86,11 @@
   function batasJenis(k) {
     if (k.jenis === "emisi") return (k.kecil ? ["Area ini kurang dari 100 piksel data. Pakai sebagai gambaran kasar saja."] : []).concat("Hasil model FAO, bukan pengukuran.", "Kebakaran gambut dan hutan tanaman tidak dihitung.", "Tidak cukup untuk laporan inventarisasi emisi atau klaim karbon.");
     if (k.jenis === "iklim") return ["Hasil model yang digabung dengan pengamatan (reanalisis), bukan catatan stasiun.", "Satu nilai mewakili satu kotak data yang luas, jadi hujan setempat dan suhu di pegunungan bisa meleset jauh.", "Tidak cukup untuk menyimpulkan perubahan iklim di satu tempat."];
-    if (k.jenis === "banding") return ["Luasnya perkiraan dari gambar server, bukan dari data vektor.", "Selisih antar area yang lebih kecil dari bagian tak terkelaskan ditambah piksel tepi belum tentu nyata.", "Tidak cukup untuk menentukan status atau batas satu bidang tanah."];
-    if (k.jenis === "silang") return ["Luasnya perkiraan dari gambar server, bukan dari data vektor.", "Irisan tipis di sepanjang batas bisa berasal dari skala data yang berbeda.", "Tidak cukup untuk menyatakan pelanggaran kawasan atau menentukan status satu bidang tanah."];
+    if (k.jenis === "banding") return [k.poligon ? "Luasnya dihitung dari poligon data yang garisnya disederhanakan." : "Luasnya perkiraan dari gambar server, bukan dari data vektor.", "Selisih antar area yang lebih kecil dari bagian tak terkelaskan ditambah piksel tepi belum tentu nyata.", "Tidak cukup untuk menentukan status atau batas satu bidang tanah."];
+    if (k.jenis === "silang") return [k.poligon ? "Luasnya perkiraan; sedikitnya satu layer dihitung dari poligon data yang garisnya disederhanakan." : "Luasnya perkiraan dari gambar server, bukan dari data vektor.", "Irisan tipis di sepanjang batas bisa berasal dari skala data yang berbeda.", "Tidak cukup untuk menyatakan pelanggaran kawasan atau menentukan status satu bidang tanah."];
     if (k.jenis === "bps") return (k.potong ? ["Kartu ini hanya memuat sebagian tabel BPS. Buka tabel aslinya untuk selebihnya."] : []).concat("Angka ditampilkan persis seperti dari BPS; tanda titik dan koma mengikuti tabel asalnya.", "Angka berlaku untuk seluruh wilayah administrasinya, bukan untuk titik atau area di dalamnya.");
     if (k.jenis === "lereng") return (k.gem ? ["Tinggi tanah di hutan lebat adalah dugaan model."] : ["Tajuk pohon dan bangunan ikut terukur."]).concat("Lereng dihitung dari data sekitar 30 m, jadi tebing sempit terbaca lebih landai.", "Tidak cukup untuk desain teknis atau menilai bahaya longsor di satu tapak.");
-    return [k.gambar ? "Luasnya perkiraan dari warna gambar server, bukan dari data vektor." : "Luasnya dihitung dari piksel, bukan dari data vektor.", "Tidak cukup untuk menentukan status atau batas satu bidang tanah."];
+    return [k.poligon ? "Luasnya dihitung dari poligon data yang garisnya disederhanakan." : k.gambar ? "Luasnya perkiraan dari warna gambar server, bukan dari data vektor." : "Luasnya dihitung dari piksel, bukan dari data vektor.", "Tidak cukup untuk menentukan status atau batas satu bidang tanah."];
   }
   function peringatan() {
     var w = G.studiWarn(S.kartu);
@@ -143,6 +143,8 @@
     iklim: "Rata-rata iklim di {a} dihitung dari data bulanan {s}, periode {p}, {d}.",
     banding: "{j}, {a}, dihitung dari gambar {s}, {d}. Batas area: {b}.",
     silang: "{j} di {a} dihitung dari gambar {s} pada kisi piksel yang sama, {d}. Batas area: {b}.",
+    bandingPoligon: "{j}, {a}, dihitung dari poligon data {s}, {d}. Batas area: {b}.",
+    silangPoligon: "{j} di {a} dihitung dari {s} pada kisi piksel yang sama, {d}. Batas area: {b}.",
     bps: "Tabel \"{j}\" diambil dari {s} lewat WebAPI BPS, {d}."
   };
   function laporan() {
@@ -159,7 +161,7 @@
     });
     if (w.length) b.push(["h2", t("Periksa sebelum menyimpulkan")], ["ul", w]);
     b.push(["h2", t("Metode")], ["ol", S.kartu.map(function (k) {
-      if (METODE[k.jenis]) return t(METODE[k.jenis], { a: t(k.area), j: k.judul, s: k.jenis === "bps" ? k.sumber.publisher : k.sumber.title, d: hari(k), b: t(k.areaSrc) || tak, p: k.tahun || tak });
+      if (METODE[k.jenis]) return t(METODE[k.poligon ? k.jenis + "Poligon" : k.jenis], { a: t(k.area), j: k.judul, s: k.jenis === "bps" ? k.sumber.publisher : k.sumber.title, d: hari(k), b: t(k.areaSrc) || tak, p: k.tahun || tak });
       return t(k.jenis === "lereng" ? "Kelas lereng di {a} dihitung dari {s} pada resolusi sekitar {r} m, {d}. Batas area: {b}." : "Luas per kelas {j} di {a} dihitung dari layanan {s} pada resolusi sekitar {r} m per piksel, {d}. Batas area: {b}.",
         { a: t(k.area), s: k.jenis === "lereng" ? k.sumber.title.split(". ")[0] : t(k.sumber.publisher), r: G.fmtNum(k.res, k.res < 10 ? 1 : 0), d: hari(k), b: t(k.areaSrc) || tak, j: t(k.judul) });
     })]);
