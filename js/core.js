@@ -348,6 +348,8 @@
     $("#disc-home").hidden = !home;
     $("#home-disc").hidden = mode !== "home";
     $("#btn-accept").textContent = mode === "home" ? "Langsung ke peta" : "Saya mengerti";
+    $("#btn-accept-tur").hidden = /[?&]tugas=/.test(location.search); // pintasan dari beranda berjalan lebih dulu
+    dlg.returnValue = "";
     if (home) renderRecent();
     dlg.showModal();
   }
@@ -380,6 +382,9 @@
     lokasi: function () { A.showTab("sekitar"); A.geoportal.activate("hutan", "Kawasan hutan"); $("#sk-locate").click(); },
     bahaya: function () { $("#home-bahaya").click(); }, luas: function () { $("#home-luas").click(); },
     gambar: function () { A.showTab("gambar"); A.toast("Pilih alat gambar di kiri atas peta.", 5000); },
+    tur: function () { A.tur.mulai(); },
+    // Tautan di petunjuk.html: hanya membuka satu tab.
+    tab: function (q) { var b = $$("#nav [data-tab]").filter(function (x) { return x.dataset.tab === q.get("data"); })[0]; if (b) A.showTab(b.dataset.tab); },
     info: function () { A.showTab("info"); $("#fold-sumber").open = true; },
     // Tombol "Buka peta ini" di beranda: menyalakan layer yang sedang tampil di sana.
     layer: function (q) {
@@ -1039,7 +1044,7 @@
   function initDisclaimer() {
     var dlg = $("#disclaimer");
     dlg.addEventListener("cancel", function (e) { if (!accepted()) e.preventDefault(); }); // sebelum setuju, Escape tidak menutup
-    dlg.addEventListener("close", function () { A.store.set("magis.disclaimer", "v1"); });
+    dlg.addEventListener("close", function () { A.store.set("magis.disclaimer", "v1"); if (dlg.returnValue === "tur") A.tur.mulai(); });
     $("#btn-show-disclaimer").addEventListener("click", function () { openWelcome("rules"); });
     if (!accepted()) openWelcome("rules");
   }
@@ -1071,7 +1076,7 @@
     G.setProj(window.proj4);
     initTabs(); initMap(); initLocate(); initSearch(); initRegions();
     buildBaseUI(); A.layers.init(); A.layers.provide(monitorEntries); buildLayerUI(); buildInfo(); initResearch(); initPrint();
-    A.context.init(); A.tiga.init(); A.tools.init(); A.geoportal.init(); A.dem.init(); A.emisi.init(); A.silang.init(); A.banding.init(); A.iklim.init(); A.riset.init(); A.bps.init(); A.proyek.init();
+    A.context.init(); A.tiga.init(); A.tools.init(); A.geoportal.init(); A.dem.init(); A.emisi.init(); A.silang.init(); A.banding.init(); A.iklim.init(); A.riset.init(); A.bps.init(); A.proyek.init(); A.tur.init();
     initHome();
     A.showTab("cari", { open: false });
     if (!resume() && linkLayers) A.proyek.openHash(linkLayers);

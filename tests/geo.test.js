@@ -725,3 +725,14 @@ test("kartu yang dihitung dengan cara lama dikenali dari versinya", () => {
   const k = { jenis: "luas", judul: "X", area: "A", sumber: { publisher: "P", title: "T", url: "U" }, res: 5, date: "2026-12-24T00:00:00Z", total: 3, baris: [["a", 1]], bbox: [1, 2, 3, 4] }, v = x => G.studiClean({ kartu: [Object.assign({ versi: x }, k)] }).kartu[0].versi;
   assert.strictEqual(v("0.5.54"), "0.5.54"); for (const x of ["<b>", 5, null, undefined]) assert.strictEqual(v(x), "");
 });
+
+test("petunjuk.html: label tombol sama dengan di aplikasi, dan kedua bahasa sejajar", () => {
+  const fs = require("fs"), path = require("path"), baca = f => fs.readFileSync(path.join(__dirname, "..", f), "utf8"), html = baca("petunjuk.html"), exact = muatI18n().A.en.exact;
+  const app = baca("index.html") + ["core", "layers", "riset", "geoportal", "silang", "banding"].map(f => baca("js/" + f + ".js")).join("");
+  const [id, en] = ["id", "en"].map(b => html.split('data-b="' + b + '"')[1].split("</main>")[0]), label = s => [...s.matchAll(/<b>([^<]+)<\/b>/g)].map(m => m[1]);
+  const a = label(id), b = label(en); assert.ok(a.length > 40); assert.deepStrictEqual(b, a.map(x => exact[x] || x));
+  a.forEach(x => assert.ok(app.includes(x), "label tidak ada di aplikasi: " + x));
+  const urut = (s, b) => [...s.matchAll(/<(section|p|li|dt|dd|ol|ul|dl)\b/g)].map(m => m[1]).join() + [...s.matchAll(/href="([^"]+)"/g)].map(m => m[1].replace("-" + b, "")).join(); assert.strictEqual(urut(id, "id"), urut(en, "en"));
+  [...html.matchAll(/tugas=tab&amp;data=(\w+)/g)].forEach(m => assert.ok(app.includes('data-tab="' + m[1] + '"'), m[1]));
+  assert.ok(!/\bofficial\b/i.test(en) && !/(?<!tidak )resmi/.test(id));
+});

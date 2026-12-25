@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Petunjuk penggunaan maGIS. Informatif dan tidak resmi.">
+<meta name="theme-color" content="#0f5c4d">
+<title>Petunjuk penggunaan maGIS</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="stylesheet" href="css/tokens.css?v=0.5.55">
+<link rel="stylesheet" href="css/petunjuk.css?v=0.5.55">
+</head>
+<body>
+<!-- Dua bahasa ditulis utuh di sini (bukan lewat js/en.js). Teks di dalam <b> adalah label di aplikasi; tests/geo.test.js menjaga agar tetap sama. -->
+<div class="atas"><a class="merek" href="beranda.html"><img src="assets/mark.svg" width="28" height="28" alt=""><span translate="no">ma<b>GIS</b></span></a>
+<div class="lang" role="group" aria-label="Bahasa" translate="no"><button type="button" data-lang="id" lang="id" aria-label="Bahasa Indonesia">ID</button><button type="button" data-lang="en" lang="en" aria-label="English">EN</button></div></div>
+<main class="isi" lang="id" data-b="id" translate="no">
+<header class="kepala"><h1>Petunjuk penggunaan maGIS</h1><p>Panduan langkah demi langkah untuk tiap pekerjaan. Bila baru pertama kali, mulai dari tur: bagian utamanya ditunjukkan langsung di peta.</p><p class="aksi"><a class="cta" href="index.html?tugas=tur#-2.50000/118.00000/5/osm">Mulai tur</a> <a href="index.html#-2.50000/118.00000/5/osm">Buka peta</a></p></header>
+<nav aria-label="Isi"><ul><li><a href="#mulai-id">Sebelum mulai</a></li><li><a href="#layar-id">Mengenal layar</a></li><li><a href="#titik-id">Cek satu titik</a></li><li><a href="#layer-id">Menyalakan dan membaca layer</a></li><li><a href="#area-id">Menentukan area kerja</a></li><li><a href="#hitung-id">Menghitung</a></li><li><a href="#bps-id">Mencari data BPS</a></li><li><a href="#laporan-id">Menyusun laporan</a></li><li><a href="#simpan-id">Menyimpan dan membagikan</a></li><li><a href="#masalah-id">Bila ada masalah</a></li><li><a href="#papan-id">Papan ketik</a></li></ul></nav>
+<div class="teks">
+<section id="mulai-id"><h2>Sebelum mulai</h2>
+<p>Tidak perlu akun atau pemasangan. Hampir semua layer diambil langsung dari server pemilik datanya, jadi Anda perlu sambungan internet.</p>
+<p>Isi maGIS informatif dan tidak resmi; bukan dasar keputusan hukum, perizinan, atau batas tanah.</p>
+<p class="catat">Jangan memasukkan data responden atau lokasi pribadi. Titik yang Anda pilih dikirim ke layanan luar; rinciannya ada di tab <b>Info</b>.</p>
+</section>
+<section id="layar-id"><h2>Mengenal layar</h2>
+<p>Menu ada di bilah atas. Menekan menu yang sedang terbuka akan menutup panelnya.</p>
+<dl>
+<dt><b>Cari</b></dt><dd>Tempat, batas wilayah, serta proyek dan tautan.</dd>
+<dt><b>Sekitar</b></dt><dd>Ringkasan satu titik: alamat, cuaca, gempa, fasilitas, dan layer yang menyala.</dd>
+<dt><b>Geodata</b></dt><dd>Daftar layer menurut tema, data global, relief, dan layanan yang Anda tambahkan.</dd>
+<dt><b>Data BPS</b></dt><dd>Tabel, publikasi, dan berita statistik BPS.</dd>
+<dt><b>Gambar</b></dt><dd>Daftar titik, garis, poligon, dan lingkaran yang Anda buat.</dd>
+<dt><b>GeoTools</b></dt><dd>Hitungan di dalam satu area, impor data, dan olah data.</dd>
+<dt><b>Riset</b></dt><dd>Kumpulan hasil yang dijadikan laporan.</dd>
+<dt><b>Info</b></dt><dd>Tur, penafian, cara menghitung, dan sumber data.</dd>
+</dl>
+<p>Di atas peta ada alat gambar di kiri, serta <b>Layer aktif</b> dan <b>Peta dasar</b> di tepi peta.</p>
+</section>
+<section id="titik-id"><h2>Cek satu titik</h2>
+<ol>
+<li>Buka tab <b>Sekitar</b>.</li>
+<li>Klik peta, atau isi koordinat lalu tekan <b>Pakai koordinat</b>.</li>
+<li>Tunggu kartunya terisi. Setiap kartu menyebut sumber dan waktu datanya.</li>
+<li>Tekan <b>Salin ringkasan</b> untuk menyalin semuanya sebagai teks.</li>
+</ol>
+<p>Untuk melihat bangunan di sekitar titik itu, tekan <b>Lihat 3D</b>.</p>
+<p class="aksi"><a href="index.html?tugas=tab&amp;data=sekitar#-2.50000/118.00000/5/osm">Buka Sekitar</a></p>
+</section>
+<section id="layer-id"><h2>Menyalakan dan membaca layer</h2>
+<ol>
+<li>Buka tab <b>Geodata</b>, lalu cari dengan kata biasa seperti banjir, atau pilih tema.</li>
+<li>Centang layernya. Beberapa layer baru tampil setelah peta diperbesar.</li>
+<li>Klik peta di luar tab <b>Sekitar</b> untuk membaca isi layer di titik itu.</li>
+<li>Buka <b>Layer aktif</b> untuk mengatur urutan dan opasitas, atau melihat legendanya.</li>
+</ol>
+<p>Setelah wilayah dipilih, <b>Fokus area</b> membuat layer hanya tampil di dalam wilayah itu.</p>
+<p class="aksi"><a href="index.html?tugas=tab&amp;data=geodata#-2.50000/118.00000/5/osm">Buka Geodata</a></p>
+</section>
+<section id="area-id"><h2>Menentukan area kerja</h2>
+<p>Semua hitungan di <b>GeoTools</b> memakai satu <b>Area kerja</b>. Ada tiga cara mengisinya:</p>
+<ul>
+<li>Batas wilayah: tab <b>Cari</b>, lalu <b>Pilih batas wilayah</b>, dari provinsi sampai desa.</li>
+<li>Gambar sendiri: tekan <b>Gambar poligon</b> dan klik sudut-sudutnya di peta.</li>
+<li>Berkas Anda: tekan <b>Impor berkas</b>. Formatnya GeoJSON, SHP dalam zip, KML, GPX, atau CSV berkolom lat dan lon.</li>
+</ul>
+<p class="catat">Berkas impor diproses di peramban dan tidak diunggah. Datanya hilang bila halaman ditutup, kecuali Anda menyimpannya sebagai proyek.</p>
+<p class="aksi"><a href="index.html?tugas=tab&amp;data=cari#-2.50000/118.00000/5/osm">Buka Cari</a></p>
+</section>
+<section id="hitung-id"><h2>Menghitung</h2>
+<dl>
+<dt><b>Hitung luas per kelas</b></dt><dd>Luas tiap kelas satu layer, misalnya jenis tutupan lahan di satu kabupaten. Pilih layer, lalu tekan <b>Hitung luas</b>.</dd>
+<dt><b>Tabel silang dua layer</b></dt><dd>Kelas mana bertemu kelas apa, misalnya kebun di dalam hutan lindung. Pilih dua layer, lalu tekan <b>Hitung tabel silang</b>.</dd>
+<dt><b>Bandingkan beberapa area</b></dt><dd>Satu layer di beberapa area, misalnya semua kecamatan dalam satu kabupaten.</dd>
+<dt><b>Ketinggian dan lereng</b></dt><dd>Kelas lereng area kerja, dan profil ketinggian sepanjang garis.</dd>
+<dt><b>Total emisi gambut</b></dt><dd>Perkiraan CO2 dan N2O dari gambut yang dikeringkan.</dd>
+</dl>
+<p>Luas dibaca dari gambar peta, jadi angkanya perkiraan. Baca catatan di bawah hasil sebelum memakainya.</p>
+<p class="aksi"><a href="index.html?tugas=tab&amp;data=geotools#-2.50000/118.00000/5/osm">Buka GeoTools</a></p>
+</section>
+<section id="bps-id"><h2>Mencari data BPS</h2>
+<ol>
+<li>Buka tab <b>Data BPS</b> dan tempel kunci API pribadi Anda. Kuncinya gratis dari halaman pengembang BPS.</li>
+<li>Tulis data, wilayah, dan tahunnya, misalnya penduduk miskin Garut 2025.</li>
+<li>Pilih <b>Jenis</b>: tabel angka, publikasi, atau berita statistik.</li>
+</ol>
+<p class="catat">Kunci API itu milik Anda. Jangan membagikannya. maGIS tidak memasukkannya ke tautan atau berkas proyek.</p>
+<p class="aksi"><a href="index.html?tugas=tab&amp;data=bps#-2.50000/118.00000/5/osm">Buka Data BPS</a></p>
+</section>
+<section id="laporan-id"><h2>Menyusun laporan</h2>
+<ol>
+<li>Setelah menghitung, tekan <b>Simpan ke Riset</b> di bawah hasilnya.</li>
+<li>Buka tab <b>Riset</b>, lalu tulis pertanyaan studi dan catatan di tiap kartu.</li>
+<li>Pilih format PDF, Word, atau halaman web, lalu tekan <b>Unduh laporan</b>.</li>
+</ol>
+<p>Laporan memuat peta, tabel, sumber, dan batas pakainya. Kartu dari versi lama diberi tombol <b>Hitung ulang</b>; pilih dahulu wilayah yang sama.</p>
+<p class="aksi"><a href="index.html?tugas=tab&amp;data=riset#-2.50000/118.00000/5/osm">Buka Riset</a></p>
+</section>
+<section id="simpan-id"><h2>Menyimpan dan membagikan</h2>
+<dl>
+<dt><b>Simpan proyek</b></dt><dd>Menyimpan peta, layer, gambar, data impor, dan hasil lereng di peramban ini.</dd>
+<dt><b>Unduh berkas proyek</b></dt><dd>Membuat cadangan yang bisa dibuka di perangkat lain.</dd>
+<dt><b>Salin tautan peta ini</b></dt><dd>Untuk dibagikan. Isinya hanya posisi peta dan layer.</dd>
+<dt><b>Cetak</b></dt><dd>Mencetak peta dengan judul, legenda, sumber, dan penafian. Tombolnya ada di layar lebar.</dd>
+</dl>
+<p class="catat">Menghapus data peramban juga menghapus proyek Anda. Unduh berkasnya untuk pekerjaan yang penting.</p>
+<p class="aksi"><a href="index.html?tugas=tab&amp;data=cari#-2.50000/118.00000/5/osm">Buka Cari</a></p>
+</section>
+<section id="masalah-id"><h2>Bila ada masalah</h2>
+<dl>
+<dt>Layer gagal dimuat atau kosong</dt><dd>Server pemilik datanya mungkin sedang bermasalah. Coba lagi nanti, atau pakai layer lain dengan tema sama. Layer lain tidak terpengaruh.</dd>
+<dt>Hasil hitungan menunjukkan tanpa data 100%</dt><dd>Server mengirim gambar kosong. Ini bukan berarti kelasnya tidak ada di wilayah Anda.</dd>
+<dt>Luas berbeda dari dokumen lain</dt><dd>Tahun, skala, dan cara hitungnya bisa berbeda. Lihat <b>Sistem koordinat dan cara menghitung</b> di tab <b>Info</b>.</dd>
+<dt>Tampilan lama masih muncul setelah pembaruan</dt><dd>Tunggu sekitar 10 menit, lalu muat ulang halaman.</dd>
+</dl>
+</section>
+<section id="papan-id"><h2>Papan ketik</h2>
+<ul>
+<li>Di menu, panah kiri dan kanan berpindah antartombol.</li>
+<li>Saat menggambar, panah menggeser peta, Spasi menaruh titik di tanda silang, dan Escape membatalkan.</li>
+<li>Dalam tur, panah kiri dan kanan berpindah langkah, dan Escape menutupnya.</li>
+</ul>
+</section>
+</div></main>
+<main class="isi" lang="en" data-b="en" translate="no" hidden>
+<header class="kepala"><h1>How to use maGIS</h1><p>Step-by-step guidance for each job. If this is your first visit, start with the tour: it shows the main parts on the map itself.</p><p class="aksi"><a class="cta" href="index.html?tugas=tur#-2.50000/118.00000/5/osm">Start the tour</a> <a href="index.html#-2.50000/118.00000/5/osm">Open the map</a></p></header>
+<nav aria-label="Contents"><ul><li><a href="#mulai-en">Before you start</a></li><li><a href="#layar-en">The screen at a glance</a></li><li><a href="#titik-en">Check one point</a></li><li><a href="#layer-en">Turn on and read layers</a></li><li><a href="#area-en">Set a work area</a></li><li><a href="#hitung-en">Calculate</a></li><li><a href="#bps-en">Find BPS data</a></li><li><a href="#laporan-en">Build a report</a></li><li><a href="#simpan-en">Save and share</a></li><li><a href="#masalah-en">If something goes wrong</a></li><li><a href="#papan-en">Keyboard</a></li></ul></nav>
+<div class="teks">
+<section id="mulai-en"><h2>Before you start</h2>
+<p>You need no account and nothing to install. Almost every layer comes straight from its owner's server, so you need an internet connection.</p>
+<p>maGIS is informational only. Do not use it as the basis for legal decisions, permits, or land boundaries.</p>
+<p class="catat">Do not enter respondent data or private locations. The points you pick are sent to outside services; see the <b>Info</b> tab for details.</p>
+</section>
+<section id="layar-en"><h2>The screen at a glance</h2>
+<p>The menu is in the top bar. Pressing the menu item that is already open closes its panel.</p>
+<dl>
+<dt><b>Search</b></dt><dd>Places, administrative boundaries, projects, and links.</dd>
+<dt><b>Nearby</b></dt><dd>A summary of one point: address, weather, earthquakes, facilities, and the layers that are on.</dd>
+<dt><b>Geodata</b></dt><dd>Layers by theme, global data, relief, and services you add yourself.</dd>
+<dt><b>BPS data</b></dt><dd>Tables, publications, and press releases from BPS, the statistics agency.</dd>
+<dt><b>Draw</b></dt><dd>The points, lines, polygons, and circles you have drawn.</dd>
+<dt><b>GeoTools</b></dt><dd>Calculations inside one area, data import, and data processing.</dd>
+<dt><b>Research</b></dt><dd>Your collected results, ready to become a report.</dd>
+<dt><b>Info</b></dt><dd>The tour, disclaimer, calculation methods, and data sources.</dd>
+</dl>
+<p>On the map, the drawing tools are on the left, and <b>Active layers</b> and <b>Basemap</b> sit at the map edges.</p>
+</section>
+<section id="titik-en"><h2>Check one point</h2>
+<ol>
+<li>Open the <b>Nearby</b> tab.</li>
+<li>Click the map, or type coordinates and press <b>Use coordinates</b>.</li>
+<li>Wait for the cards to fill in. Each card names its source and date.</li>
+<li>Press <b>Copy summary</b> to copy everything as text.</li>
+</ol>
+<p>To see the buildings around that point, press <b>View in 3D</b>.</p>
+<p class="aksi"><a href="index.html?tugas=tab&amp;data=sekitar#-2.50000/118.00000/5/osm">Open Nearby</a></p>
+</section>
+<section id="layer-en"><h2>Turn on and read layers</h2>
+<ol>
+<li>Open the <b>Geodata</b> tab, then search with an everyday word such as flood, or pick a theme.</li>
+<li>Tick the layer. Some layers only appear once you zoom in.</li>
+<li>Click the map while the <b>Nearby</b> tab is closed to read the layer at that point.</li>
+<li>Open <b>Active layers</b> to change the order and opacity, or to see the legend.</li>
+</ol>
+<p>Once you have picked a region, <b>Focus area</b> shows layers only inside it.</p>
+<p class="aksi"><a href="index.html?tugas=tab&amp;data=geodata#-2.50000/118.00000/5/osm">Open Geodata</a></p>
+</section>
+<section id="area-en"><h2>Set a work area</h2>
+<p>Every calculation in <b>GeoTools</b> uses one <b>Work area</b>. There are three ways to set it:</p>
+<ul>
+<li>An administrative boundary: the <b>Search</b> tab, then <b>Pick an administrative boundary</b>, from province down to village.</li>
+<li>Your own drawing: press <b>Draw polygon</b> and click the corners on the map.</li>
+<li>Your own file: press <b>Import file</b>. It accepts GeoJSON, zipped SHP, KML, GPX, or CSV with lat and lon columns.</li>
+</ul>
+<p class="catat">Imported files are processed in your browser and never uploaded. They are lost when you close the page unless you save them as a project.</p>
+<p class="aksi"><a href="index.html?tugas=tab&amp;data=cari#-2.50000/118.00000/5/osm">Open Search</a></p>
+</section>
+<section id="hitung-en"><h2>Calculate</h2>
+<dl>
+<dt><b>Area by class</b></dt><dd>The area of each class in one layer, such as land cover types in a regency. Pick a layer, then press <b>Calculate area</b>.</dd>
+<dt><b>Cross-tabulate two layers</b></dt><dd>Which classes meet, such as plantations inside protection forest. Pick two layers, then press <b>Calculate cross-tab</b>.</dd>
+<dt><b>Compare several areas</b></dt><dd>One layer across several areas, such as every district in a regency.</dd>
+<dt><b>Elevation and slope</b></dt><dd>Slope classes in the work area, and an elevation profile along a line.</dd>
+<dt><b>Total peat emissions</b></dt><dd>Estimated CO2 and N2O from drained peat.</dd>
+</dl>
+<p>Areas are read from map images, so the figures are estimates. Read the notes below a result before you use it.</p>
+<p class="aksi"><a href="index.html?tugas=tab&amp;data=geotools#-2.50000/118.00000/5/osm">Open GeoTools</a></p>
+</section>
+<section id="bps-en"><h2>Find BPS data</h2>
+<ol>
+<li>Open the <b>BPS data</b> tab and paste your personal API key. It is free from the BPS developer page.</li>
+<li>Write the data, region, and year. Indonesian words work best, such as penduduk miskin Garut 2025.</li>
+<li>Choose the <b>Type</b>: data tables, publications, or press releases.</li>
+</ol>
+<p class="catat">The API key is yours. Do not share it. maGIS never puts it in links or project files.</p>
+<p class="aksi"><a href="index.html?tugas=tab&amp;data=bps#-2.50000/118.00000/5/osm">Open BPS data</a></p>
+</section>
+<section id="laporan-en"><h2>Build a report</h2>
+<ol>
+<li>After a calculation, press <b>Save to Research</b> below the result.</li>
+<li>Open the <b>Research</b> tab, then write your study question and a note on each card.</li>
+<li>Choose PDF, Word, or web page, then press <b>Download report</b>.</li>
+</ol>
+<p>The report includes maps, tables, sources, and limits of use. Cards from older versions get a <b>Recalculate</b> button; pick the same region first.</p>
+<p class="aksi"><a href="index.html?tugas=tab&amp;data=riset#-2.50000/118.00000/5/osm">Open Research</a></p>
+</section>
+<section id="simpan-en"><h2>Save and share</h2>
+<dl>
+<dt><b>Save project</b></dt><dd>Saves the map, layers, drawings, imported data, and slope results in this browser.</dd>
+<dt><b>Download project file</b></dt><dd>Makes a backup you can open on another device.</dd>
+<dt><b>Copy link to this map</b></dt><dd>For sharing. It holds only the map position and layers.</dd>
+<dt><b>Print</b></dt><dd>Prints the map with a title, legend, sources, and disclaimer. The button appears on wide screens.</dd>
+</dl>
+<p class="catat">Clearing your browser data also deletes your projects. Download the file for work that matters.</p>
+<p class="aksi"><a href="index.html?tugas=tab&amp;data=cari#-2.50000/118.00000/5/osm">Open Search</a></p>
+</section>
+<section id="masalah-en"><h2>If something goes wrong</h2>
+<dl>
+<dt>A layer fails to load or is blank</dt><dd>Its owner's server may be having trouble. Try again later, or use another layer in the same theme. Other layers are not affected.</dd>
+<dt>A result says 100% no data</dt><dd>The server sent a blank image. It does not mean the class is absent from your region.</dd>
+<dt>An area differs from another document</dt><dd>The year, scale, and method may differ. See <b>Coordinates and calculations</b> in the <b>Info</b> tab.</dd>
+<dt>The old version still shows after an update</dt><dd>Wait about 10 minutes, then reload the page.</dd>
+</dl>
+</section>
+<section id="papan-en"><h2>Keyboard</h2>
+<ul>
+<li>In the menu, the left and right arrows move between buttons.</li>
+<li>While drawing, the arrows pan the map, Space places a point at the crosshair, and Escape cancels.</li>
+<li>In the tour, the left and right arrows change step, and Escape closes it.</li>
+</ul>
+</section>
+</div></main>
+<script src="js/i18n.js?v=0.5.55"></script>
+<script>
+/* Hanya bahasa yang dipilih yang tampil. */
+Array.prototype.forEach.call(document.querySelectorAll("[data-b]"), function (m) { m.hidden = m.getAttribute("data-b") !== App.lang; });
+document.title = document.querySelector("[data-b]:not([hidden]) h1").textContent;
+</script>
+</body>
+</html>

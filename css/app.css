@@ -471,3 +471,12 @@ dialog ul { padding-left: 1.2rem; margin: var(--space-md) 0; display: flex; flex
 /* Info koordinat */
 #fold-koordinat h3 { font-size: 1em; margin: var(--space-md) 0 2px; }
 #fold-koordinat h3:first-child { margin-top: 0; }
+
+/* tur singkat: dialog selayar penuh yang bening; bayangan cincin yang menggelapkan sisanya */
+#tur { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; overflow: hidden; }
+#tur::backdrop { background: none; }
+#tur.tanpa-sorot { background: rgba(22, 34, 31, 0.6); }
+#tur-sorot { position: absolute; border: 2px solid var(--accent); border-radius: var(--radius); box-shadow: 0 0 0 200vmax rgba(22, 34, 31, 0.6); pointer-events: none; transition: left 0.18s, top 0.18s, width 0.18s, height 0.18s; }
+#tur-kartu { position: absolute; width: min(340px, calc(100vw - 24px)); padding: var(--space-lg); background: var(--panel); border-radius: var(--radius-lg); display: flex; flex-direction: column; gap: var(--space-md); }
+#tur-kartu .card-title { margin: 2px 0 var(--space-xs); font-size: 1.05rem; }
+#tur-kartu .row { align-items: center; }

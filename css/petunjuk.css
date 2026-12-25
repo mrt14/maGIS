@@ -1,0 +1,36 @@
+/* maGIS: halaman petunjuk (petunjuk.html). Memakai token dari tokens.css. */
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 1rem; }
+body { margin: 0; font: 16px/1.6 var(--font-sans); color: var(--ink); background: var(--bg); }
+[hidden] { display: none !important; }
+a { color: var(--brand); }
+:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+.atas { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.6rem clamp(1rem, 4vw, 3rem); background: var(--brand); color: var(--brand-ink); }
+.atas :focus-visible { outline-color: var(--accent); }
+.merek { display: flex; align-items: center; gap: 0.5rem; color: var(--brand-ink); text-decoration: none; font-size: 1.05rem; }
+.lang { display: flex; }
+.lang button { font: inherit; font-size: 0.85rem; min-width: 40px; min-height: 32px; color: var(--brand-ink); background: none; border: 1px solid rgba(255, 255, 255, 0.55); cursor: pointer; }
+.lang button:first-child { border-radius: var(--radius) 0 0 var(--radius); border-right: 0; }
+.lang button:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
+.lang [aria-pressed=true] { background: var(--panel); color: var(--brand); font-weight: 700; }
+.isi { max-width: 1040px; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 3rem) 4rem; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 0 3rem; }
+.kepala { grid-column: 1 / -1; max-width: 62ch; margin-bottom: 1.5rem; }
+h1 { margin: 0 0 0.4rem; font-size: clamp(1.6rem, 4vw, 2.1rem); line-height: 1.2; }
+h2 { margin: 0 0 0.4rem; font-size: 1.25rem; line-height: 1.3; }
+p, ol, ul, dl { margin: 0 0 0.8rem; }
+ol, ul { padding-left: 1.4rem; }
+li { margin-bottom: 0.35rem; }
+nav { position: sticky; top: 1rem; align-self: start; font-size: 0.92rem; }
+nav ul { list-style: none; padding: 0; }
+nav a { display: inline-block; padding: 0.15rem 0; }
+.teks { max-width: 68ch; }
+section { padding: 1.4rem 0 0.6rem; border-top: 1px solid var(--line); }
+section:first-child { padding-top: 0; border-top: 0; }
+dt { font-weight: 700; }
+dd { margin: 0 0 0.7rem; }
+.aksi { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; }
+.cta { display: inline-block; padding: 0.55rem 1rem; border-radius: var(--radius); background: var(--accent); color: var(--on-accent); font-weight: 700; text-decoration: none; }
+.catat { padding: 0.7rem 0.9rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+@media (max-width: 760px) { .isi { display: block; } nav { position: static; margin-bottom: 1.5rem; } nav a { padding: 0.3rem 0; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@media print { nav, .lang, .aksi { display: none; } .isi { display: block; padding: 0; } .atas { background: none; color: inherit; padding: 0 0 1rem; } .merek { color: inherit; } section { break-inside: avoid; } }
