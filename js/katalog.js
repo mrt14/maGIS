@@ -112,8 +112,15 @@ App.config.katalog = {
       ["Reforestasi 2024-2025", "Reforestasi 2024-2025", ""],
       ["Reforestasi 2023-2024, 1:250.000", "Reforestasi 2023-2024", "1:250.000"],
       ["Kehilangan tutupan pohon 2001-2025 (Hansen/UMD, kerapatan 30%)", "Kehilangan tutupan pohon 2001-2025", "Hansen/UMD · kerapatan 30% · data global"],
+      ["Penyebab utama kehilangan tutupan pohon 2001-2025 (WRI dan Google DeepMind)", "Penyebab utama kehilangan tutupan pohon", "WRI dan Google DeepMind · 2001-2025"],
+      ["Kehilangan tutupan pohon karena kebakaran 2001-2025 (UMD, kerapatan 30%)", "Kehilangan tutupan pohon karena kebakaran", "UMD · 2001-2025 · kerapatan 30%"],
+      ["Peringatan dini deforestasi, 90 hari terakhir (GLAD dan RADD)", "Peringatan dini deforestasi", "GLAD dan RADD · 90 hari terakhir"],
       ["Pusat deforestasi menurut pola, 2004-2017 (WWF)", "Pusat deforestasi menurut pola", "WWF · 2004-2017 · segi enam 1.000 ha"],
       ["Tren deforestasi naik atau turun, 2004-2017 (WWF)", "Tren deforestasi", "WWF · 2004-2017 · naik atau turun"]
+    ]],
+    ["Hutan alami dan karbon", [
+      ["Hutan alami 2020 (SBTN Natural Lands v1.1)", "Hutan alami 2020", "SBTN Natural Lands v1.1"],
+      ["Emisi dan serapan karbon hutan 2001-2025 (Harris dkk.)", "Emisi dan serapan karbon hutan", "Harris dkk. · 2001-2025"]
     ]],
     ["Gambut dan mangrove", [
       ["KHG: kesatuan hidrologis gambut, 1:50.000", "Kesatuan hidrologis gambut (KHG)", "1:50.000"],
@@ -339,6 +346,11 @@ App.config.katalog = {
       ["Curah hujan (mm per tahun)", "Curah hujan", "mm per tahun"],
       ["Hari hujan (titik pos, per tahun)", "Hari hujan", "per tahun · titik pos"],
       ["Pos curah hujan", "Pos curah hujan", ""]
+    ]],
+    ["Riwayat genangan air", [
+      ["Seberapa sering tergenang air, 1984-2021 (JRC)", "Seberapa sering tergenang air", "JRC · 1984-2021"],
+      ["Lama tergenang dalam setahun, 2021 (JRC)", "Lama tergenang dalam setahun", "JRC · 2021"],
+      ["Perubahan air permukaan, 1984-2021 (JRC)", "Perubahan air permukaan", "JRC · 1984-2021"]
     ]],
     ["Sungai, danau, dan bendungan", [
       ["Sungai ordo 1", "Sungai ordo 1", ""],

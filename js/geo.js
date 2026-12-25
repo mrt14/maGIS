@@ -1184,6 +1184,8 @@
     if (dir > 0) r.up += hi - ref; else if (dir < 0) r.down += ref - lo;
     return r;
   };
+  // Rentang n hari sampai hari ini (UTC) sebagai pengisi {awal} dan {akhir} di alamat ubin.
+  G.rentangHari = function (n, kini) { var f = function (t) { return new Date(t).toISOString().slice(0, 10); }; return { awal: f(kini - n * 864e5), akhir: f(kini) }; };
   // Angka sumbu yang bulat, dari bawah min sampai atas max.
   G.niceTicks = function (min, max, n) {
     var raw = (max - min) / n, m = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10)), s = [1, 2, 5, 10].filter(function (k) { return k * m >= raw; })[0] * m, out = [];

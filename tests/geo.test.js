@@ -488,6 +488,17 @@ test("katalog global: tiap layer punya periode, legenda lengkap, dan kelas unik"
   ps.forEach(p => p.items.forEach(l => { assert.ok(l.note || p.note, l.name); if (p.type === "wms") assert.ok(l.bagi && p.url.includes("{m}") && l.path.endsWith("cm")); else assert.match(l.step, /^(bulan|tahun)$/); if (p.type === "raster") assert.ok(l.index && l.url.includes("{b}") && l.legend); if (l.ramp) { assert.strictEqual(l.ramp.length, l.ticks.length, l.name); assert.ok(l.unit); } else { assert.strictEqual(new Set(l.keys.map(k => k[0])).size, l.keys.length, l.name); } }));
   assert.ok(!C.themes.some(t => ids.includes(t.id)));
 });
+test("ubin GFW dan JRC: legenda lengkap, catatan ada, dan rentang hari terisi", () => {
+  const { C } = muatI18n(), G = require("../js/geo.js"), ps = C.geoportals.filter(p => ["gfw", "jrc-air"].includes(p.id)), semua = ps.flatMap(p => p.items.map(l => [p, l])); assert.strictEqual(semua.length, 11);
+  for (const [p, l] of semua) {
+    assert.ok(l.note || p.note, l.name); assert.ok(l.keys || l.ramp || (l.color && l.legend), l.name); assert.match(l.url, /\{z\}\/\{x\}\/\{y\}\.png/);
+    if (l.ramp) { assert.strictEqual(l.ramp.length, l.ticks.length, l.name); assert.ok(l.unit); }
+    if (l.keys) assert.strictEqual(new Set(l.keys.map(k => k[0])).size, l.keys.length, l.name);
+    assert.strictEqual(!!l.hari, l.url.includes("{awal}") && l.url.includes("{akhir}"), l.name);
+  }
+  assert.strictEqual(ps.find(p => p.id === "jrc-air").credit, "Source: EC JRC/Google");
+  assert.deepStrictEqual(G.rentangHari(90, Date.UTC(2026, 11, 25, 23)), { awal: "2026-09-26", akhir: "2026-12-25" });
+});
 test("G.colormapRule: sepuluh kelas menutup 0 sampai 1 tanpa celah, nilai 0 tidak diwarnai", () => {
   const { C } = muatI18n(), p = C.geoportals.find(x => x.id === "bnpb-inarisk-risiko"), r = G.colormapRule(p.palettes.b), a = r.rasterFunctionArguments, q = a.Raster.rasterFunctionArguments.InputRanges;
   assert.deepStrictEqual([a.Colormap.length, a.Colormap[0], a.Colormap[9]], [10, [0, 71, 177, 0], [9, 255, 0, 0]]); assert.ok(q[0] > 0 && q[19] > 1); for (let i = 1; i < 10; i++) assert.strictEqual(q[2 * i], q[2 * i - 1]);

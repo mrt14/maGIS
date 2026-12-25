@@ -5,7 +5,7 @@ App.DEM_CITE = { publisher: "Mapzen; U.S. Geological Survey; National Oceanic an
 // GEM-15 v1.1 (eksperimental, pracetak doi:10.31223/X55N75): dipakai profil garis dan statistik area. Atribusi wajib: "This dataset is produced by Google".
 App.GEM_CITE = { publisher: "Google Research", title: "GEM-15 v1.1: Near-Global Surface and Terrain Elevation Models (15 m). This dataset is produced by Google. CC BY 4.0", url: "https://doi.org/10.31223/X55N75" };
 App.config = {
-  version: "0.5.60",
+  version: "0.5.61",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -228,6 +228,7 @@ App.config = {
     ["perburuan", "patroli", "jerat", "poaching"],
     ["klaim lahan", "sengketa lahan", "tenurial", "penguasaan tanah", "hutan adat", "perhutanan sosial"],
     ["deforestasi", "pembabatan hutan", "kehilangan hutan", "deforestation"],
+    ["peringatan dini", "alert", "glad", "radd"], ["tergenang", "genangan air", "air permukaan", "surface water"], ["hutan alami", "hutan primer", "primary forest"], ["karbon hutan", "carbon flux", "serapan karbon"],
     ["tanah", "soil", "soilgrids", "kesuburan", "hara"],
     ["ktk", "cec", "kapasitas tukar kation"],
     ["kedalaman laut", "batimetri", "bathymetry", "gebco"],
@@ -703,7 +704,42 @@ App.config = {
           url: "https://tiles.globalforestwatch.org/gmw_global_mangrove_extent/v3/default/{z}/{x}/{y}.png" },
         { name: "Lahan gambut global (komposit GFW, 2023)", path: "gfw_peatlands", color: "#6a72b5", legend: "Gambut menurut komposit global",
           note: "Gabungan lima penelitian global, bukan peta gambut Indonesia. Untuk batas dan fungsi gambut pakai KHG dan FEG. Lisensi CC BY 4.0.",
-          url: "https://tiles.globalforestwatch.org/gfw_peatlands/v20230315/default/{z}/{x}/{y}.png" }
+          url: "https://tiles.globalforestwatch.org/gfw_peatlands/v20230315/default/{z}/{x}/{y}.png" },
+        // Warna kelas dan ambang di bawah dibaca dari kode server ubinnya (github.com/wri/gfw-tile-cache), 25 Des 2026.
+        // hari: rentang tanggal dihitung saat layer dinyalakan dan mengisi {awal} dan {akhir}. "latest" dialihkan server ke versi harian.
+        { name: "Peringatan dini deforestasi, 90 hari terakhir (GLAD dan RADD)", path: "gfw_integrated_alerts", publisher: "UMD/GLAD dan Wageningen University melalui Global Forest Watch", hari: 90,
+          keys: [["#eda4c2", "Keyakinan rendah: baru sekali terdeteksi"], ["#dc6699", "Keyakinan tinggi"], ["#c92a6d", "Keyakinan tertinggi: lebih dari satu sistem"]],
+          note: "Tanda awal dari satelit, belum diperiksa di lapangan. Panen hutan tanaman, tanah longsor, dan pohon tumbang juga bisa muncul. Jangan dipakai untuk menghitung luas atau tren; untuk itu pakai data tahunan. Lisensi CC BY 4.0.",
+          url: "https://tiles.globalforestwatch.org/gfw_integrated_alerts/latest/dynamic/{z}/{x}/{y}.png?render_type=true_color&start_date={awal}&end_date={akhir}&alert_confidence=low" },
+        { name: "Penyebab utama kehilangan tutupan pohon 2001-2025 (WRI dan Google DeepMind)", path: "wri_google_tree_cover_loss_drivers", publisher: "WRI dan Google DeepMind melalui Global Forest Watch",
+          keys: [["#e39d29", "Pertanian dan kebun menetap"], ["#e58074", "Tambang dan energi"], ["#e9d700", "Ladang berpindah"], ["#51a44e", "Penebangan dan hutan tanaman"], ["#895128", "Kebakaran"], ["#a354a0", "Permukiman dan infrastruktur"], ["#3a209a", "Gangguan alam lain"]],
+          note: "Hasil model per kotak 1 km: satu penyebab yang paling banyak selama 2001-2025, jadi penyebab lain di kotak yang sama tidak terlihat. Kehilangan di kebun atau hutan tanaman ikut terhitung. Lisensi CC BY 4.0.",
+          url: "https://tiles.globalforestwatch.org/wri_google_tree_cover_loss_drivers/v1.13/dynamic/{z}/{x}/{y}.png?tree_cover_density_threshold=30" },
+        { name: "Kehilangan tutupan pohon karena kebakaran 2001-2025 (UMD, kerapatan 30%)", path: "umd_tree_cover_loss_from_fires", publisher: "UMD/GLAD melalui Global Forest Watch", color: "#9a5b50", legend: "Pohon hilang karena kebakaran antara 2001 dan 2025",
+          note: "Hanya kebakaran yang mematikan tajuk pohon. Kebakaran semak, lahan terbuka, dan kayu sisa tebangan tidak termasuk. Lisensi CC BY 4.0.",
+          url: "https://tiles.globalforestwatch.org/umd_tree_cover_loss_from_fires/v1.13/dynamic/{z}/{x}/{y}.png?render_type=true_color&start_year=2001&end_year=2025&tree_cover_density_threshold=30" },
+        { name: "Hutan alami 2020 (SBTN Natural Lands v1.1)", path: "sbtn_natural_forests_map", publisher: "Science Based Targets Network dan WRI melalui Global Forest Watch",
+          keys: [["#2c6639", "Hutan alami"], ["#a8ddb5", "Pohon bukan hutan alami (kebun, hutan tanaman)"]],
+          note: "Perkiraan dari gabungan peta global, bukan penetapan kawasan hutan. Hutan alami di sini termasuk hutan bekas tebangan, jadi tidak sama dengan hutan primer. Lisensi CC BY-SA 4.0.",
+          url: "https://tiles.globalforestwatch.org/sbtn_natural_forests_map/v202410/default_pro/{z}/{x}/{y}.png" },
+        { name: "Emisi dan serapan karbon hutan 2001-2025 (Harris dkk.)", path: "gfw_forest_carbon_net_flux", publisher: "Harris dkk. (2021) melalui Global Forest Watch",
+          ramp: ["#151d44", "#25917f", "#a4c3a3", "#e9e7dd", "#beb2e6", "#9a65c0", "#39082a"], ticks: [-1500, -474, -150, 0, 150, 474, 1500], unit: "ton CO2e per ha, jumlah 25 tahun (skala tidak merata). Minus: menyerap. Plus: melepas.",
+          note: "Hasil model, bukan pengukuran, dan angkanya jumlah selama 25 tahun, bukan per tahun. Hanya berlaku di lahan berhutan. Berbeda dari emisi gambut FAO; jangan dijumlahkan. Lisensi CC BY 4.0.",
+          url: "https://tiles.globalforestwatch.org/gfw_forest_carbon_net_flux/v20260327/dynamic/{z}/{x}/{y}.png?tree_cover_density_threshold=30" }
+      ] },
+    // JRC Global Surface Water v1.4 (25 Des 2026): ubin publik di Google Cloud Storage, CORS *, sampai zoom 13. Atribusi wajib: "Source: EC JRC/Google".
+    // Warna kemunculan di legenda sudah dicampur putih karena ubinnya makin tembus pandang bila airnya makin jarang.
+    { id: "jrc-air", theme: "air", agency: "Komisi Eropa (JRC) dan Google", name: "JRC Global Surface Water", short: "JRC", type: "xyz", publisher: "EC JRC/Google", credit: "Source: EC JRC/Google",
+      note: "Dari citra Landsat 30 m. Parit, sungai sempit, dan air di bawah tajuk pohon tidak terlihat, dan daerah yang sering berawan lebih jarang teramati. Banjir singkat bisa terlewat, jadi ini bukan peta bahaya banjir.",
+      items: [
+        { name: "Seberapa sering tergenang air, 1984-2021 (JRC)", path: "occurrence", tile: { maxNativeZoom: 13 }, ramp: ["#ffffff", "#efbfcf", "#bf80bf", "#7040cf", "#0000ff"], ticks: [0, 25, 50, 75, 100], unit: "persen pengamatan yang berair",
+          url: "https://storage.googleapis.com/global-surface-water/tiles2021/occurrence/{z}/{x}/{y}.png" },
+        { name: "Lama tergenang dalam setahun, 2021 (JRC)", path: "seasonality", tile: { maxNativeZoom: 13 }, ramp: ["#8cc6e4", "#6690d4", "#3348bf", "#0000aa"], ticks: [1, 4, 8, 12], unit: "bulan berair pada 2021",
+          url: "https://storage.googleapis.com/global-surface-water/tiles2021/seasonality/{z}/{x}/{y}.png" },
+        { name: "Perubahan air permukaan, 1984-2021 (JRC)", path: "transitions", tile: { maxNativeZoom: 13 },
+          keys: [["#0000dd", "Air tetap"], ["#22b14c", "Air tetap baru"], ["#d1102d", "Air tetap yang hilang"], ["#99d9ea", "Air musiman"], ["#b5e61d", "Air musiman baru"], ["#e6a1aa", "Air musiman yang hilang"], ["#ff7f27", "Musiman menjadi tetap"], ["#ffc90e", "Tetap menjadi musiman"], ["#7f7f7f", "Pernah tetap, sementara"], ["#c3c3c3", "Pernah musiman, sementara"]],
+          note: "Membandingkan tahun pertama dan tahun terakhir yang teramati. Tambak, sawah, dan waduk baru ikut terbaca sebagai air baru.",
+          url: "https://storage.googleapis.com/global-surface-water/tiles2021/transitions/{z}/{x}/{y}.png" }
       ] },
     // WDPA/WDPCA: ketentuan UNEP-WCMC hanya mengizinkan pemakaian non-komersial, data tidak boleh bisa diunduh, dan bulan rilis
     // harus tampil. Karena itu type "view": hanya gambar, tanpa baca atribut, hitung luas, atau "Pakai untuk analisis".

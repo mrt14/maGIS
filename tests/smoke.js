@@ -390,7 +390,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.selectOption("#gpt-preset", "hutan");
   ok(await p.locator("#gpt-list details[open]").count() === 0 && await p.locator("#gpt-list .gl-fold > summary").count() > 5 && await p.locator("#gpt-list input[type=checkbox]:visible").count() === 0, "kelompok layer tertutup sejak awal");
   await bukaSemua();
-  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 61, "tema Kehutanan: 61 layer tampil");
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 66, "tema Kehutanan: 66 layer tampil");
   {
     console.log("Layer fitur (WWF)");
     const K = "wwf-fitur_New_Katingan_Corridor_04012018_l0", kotak = (x0, y0, x1, y1) => [[x0, y0], [x0, y1], [x1, y1], [x1, y0], [x0, y0]]; let url = "", gagal = true;
@@ -437,7 +437,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.waitForTimeout(500);
   ok(greqs.length > 0 && greqs.every(u => /layers=show:37(&|$)/.test(u)) && (await p.evaluate(() => App.activeCites())).some(c => /Sekretariat Kebijakan Satu Peta[\s\S]*Kemenhut: KHG/.test(c)), "KHG di tema Kehutanan memakai server Satu Peta dan sitasinya menyebut Satu Peta");
   await p.getByRole("checkbox", { name: /^Kesatuan hidrologis gambut/ }).uncheck(); p.off("request", gOn);
-  ok(JSON.stringify(await p.locator("#gpt-list .gl-group").allInnerTexts()) === JSON.stringify(["Kawasan hutan", "Konservasi", "Izin dan pemanfaatan hutan", "Perhutanan sosial", "Deforestasi dan reforestasi", "Gambut dan mangrove", "DAS dan pemulihan lahan", "Rencana dan perubahan hutan", "Satwa dan tumbuhan"]), "tema Kehutanan dikelompokkan menurut topik, bukan instansi");
+  ok(JSON.stringify(await p.locator("#gpt-list .gl-group").allInnerTexts()) === JSON.stringify(["Kawasan hutan", "Konservasi", "Izin dan pemanfaatan hutan", "Perhutanan sosial", "Deforestasi dan reforestasi", "Hutan alami dan karbon", "Gambut dan mangrove", "DAS dan pemulihan lahan", "Rencana dan perubahan hutan", "Satwa dan tumbuhan"]), "tema Kehutanan dikelompokkan menurut topik, bukan instansi");
   const teksHutan = await p.locator("#gpt-list").innerText();
   ok(/Deforestasi 2024-2025[\s\S]*Deforestasi 2023-2024\s+Kemenhut · 1:250\.000[\s\S]*Deforestasi 2020-2021[\s\S]*Reforestasi 2024-2025/.test(teksHutan), "semua tahun deforestasi berurutan dalam satu kelompok, skala di baris keterangan");
   ok(await p.evaluate(() => [...document.querySelectorAll("#gpt-list .gl-row")].every(r => r.querySelector(".gl-info").textContent && !/1:\d/.test(r.querySelector("label").textContent) && r.querySelector("input").getAttribute("aria-describedby").split(" ").every(i => document.getElementById(i)))), "setiap layer menyebut pemilik data di bawah nama, dan skala tidak lagi di nama");
@@ -650,7 +650,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   const preqs = []; p.on("request", r => { if (/sigi\.pu\.go\.id.*\/export\?/.test(r.url())) preqs.push(r.url()); });
   await p.selectOption("#gpt-preset", "air");
   await bukaSemua();
-  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 20 && /Cekungan air tanah[\s\S]*Sungai ordo 1/.test(await p.locator("#gpt-list").innerText()), "tema Air: 20 layer dari ESDM, Satu Peta, PU, DKI, DIY, dan WWF");
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 23 && /Cekungan air tanah[\s\S]*Sungai ordo 1/.test(await p.locator("#gpt-list").innerText()), "tema Air: 23 layer dari ESDM, Satu Peta, PU, DKI, DIY, WWF, dan JRC");
   await p.selectOption("#gpt-preset", "prasarana");
   await bukaSemua();
   ok(await p.locator("#gpt-list input[type=checkbox]").count() === 32, "tema Prasarana dan tata ruang: 32 layer");
