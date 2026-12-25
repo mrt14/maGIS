@@ -12,8 +12,8 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/tokens.css?v=0.5.64">
-<link rel="stylesheet" href="css/app.css?v=0.5.64">
+<link rel="stylesheet" href="css/tokens.css?v=0.5.65">
+<link rel="stylesheet" href="css/app.css?v=0.5.65">
 </head>
 <body>
 <div id="app">
@@ -112,10 +112,10 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
     <!-- GEODATA -->
     <section class="tabpanel" id="tab-geodata" role="group" aria-labelledby="t-geodata" hidden>
       <div class="label-row">
-        <h2 class="section-label">Database geoportal</h2>
+        <h2 class="section-label">Layer per tema</h2>
         <details class="info-tip">
-          <summary aria-label="Tentang database geoportal">?</summary>
-          <p class="hint">Peta di sini dikirim langsung oleh server instansi pemilik data. maGIS tidak menyimpan salinannya atau mengubah isinya. Sifatnya informatif, bukan data resmi.</p>
+          <summary aria-label="Tentang layer per tema">?</summary>
+          <p class="hint">Peta dari instansi Indonesia dan lembaga internasional, disusun menurut tema. Sumbernya tertulis di bawah nama tiap layer. Isinya dibaca langsung dari layanan peta di internet, kecuali beberapa rekap yang disimpan di maGIS. Sifatnya informatif, bukan data resmi.</p>
         </details>
       </div>
       <div class="stack">
@@ -130,9 +130,9 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
       <input id="gpt-filter" type="search" placeholder="Cari nama layer" hidden>
       <div id="gpt-list" class="stack"></div>
       <div class="label-row">
-        <h2 class="section-label">Katalog data global</h2>
+        <h2 class="section-label">Iklim, lahan, tanah, dan udara</h2>
         <details class="info-tip">
-          <summary aria-label="Tentang katalog data global">?</summary>
+          <summary aria-label="Tentang iklim, lahan, tanah, dan udara">?</summary>
           <p class="hint">Data seluruh dunia dari NASA, Copernicus, Esri, dan ISRIC, dibaca langsung dari server pemiliknya. Bukan data pemerintah Indonesia. Deret waktu hanya diambil saat Anda menekan tombolnya; titik dikirim ke sumber yang dipilih, dibulatkan sekitar 1 km.</p>
         </details>
       </div>
@@ -595,34 +595,34 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
 <script src="vendor/turf.min.js"></script>
 <script src="vendor/shp.min.js"></script>
 <script src="vendor/togeojson.umd.js"></script>
-<script src="js/config.js?v=0.5.64"></script>
-<script src="js/katalog.js?v=0.5.64"></script>
-<script src="js/en.js?v=0.5.64"></script>
-<script src="js/i18n.js?v=0.5.64"></script>
-<script src="js/geo.js?v=0.5.64"></script>
-<script src="js/core.js?v=0.5.64"></script>
-<script src="js/layers.js?v=0.5.64"></script>
-<script src="js/vektor.js?v=0.5.64"></script>
-<script src="js/raster.js?v=0.5.64"></script>
-<script src="js/fitur.js?v=0.5.64"></script>
-<script src="js/geoportal.js?v=0.5.64"></script>
-<script src="js/context.js?v=0.5.64"></script>
-<script src="js/tiga.js?v=0.5.64"></script>
-<script src="js/tools.js?v=0.5.64"></script>
-<script src="js/bpswil.js?v=0.5.64"></script>
-<script src="js/bpsinti.js?v=0.5.64"></script>
-<script src="js/bps.js?v=0.5.64"></script>
-<script src="js/gem.js?v=0.5.64"></script>
-<script src="js/dem.js?v=0.5.64"></script>
-<script src="js/emisi.js?v=0.5.64"></script>
-<script src="js/silang.js?v=0.5.64"></script>
-<script src="js/banding.js?v=0.5.64"></script>
-<script src="js/iklim.js?v=0.5.64"></script>
-<script src="js/petastudi.js?v=0.5.64"></script>
-<script src="js/docx.js?v=0.5.64"></script>
-<script src="js/riset.js?v=0.5.64"></script>
-<script src="js/proyek.js?v=0.5.64"></script>
-<script src="js/tur.js?v=0.5.64"></script>
+<script src="js/config.js?v=0.5.65"></script>
+<script src="js/katalog.js?v=0.5.65"></script>
+<script src="js/en.js?v=0.5.65"></script>
+<script src="js/i18n.js?v=0.5.65"></script>
+<script src="js/geo.js?v=0.5.65"></script>
+<script src="js/core.js?v=0.5.65"></script>
+<script src="js/layers.js?v=0.5.65"></script>
+<script src="js/vektor.js?v=0.5.65"></script>
+<script src="js/raster.js?v=0.5.65"></script>
+<script src="js/fitur.js?v=0.5.65"></script>
+<script src="js/geoportal.js?v=0.5.65"></script>
+<script src="js/context.js?v=0.5.65"></script>
+<script src="js/tiga.js?v=0.5.65"></script>
+<script src="js/tools.js?v=0.5.65"></script>
+<script src="js/bpswil.js?v=0.5.65"></script>
+<script src="js/bpsinti.js?v=0.5.65"></script>
+<script src="js/bps.js?v=0.5.65"></script>
+<script src="js/gem.js?v=0.5.65"></script>
+<script src="js/dem.js?v=0.5.65"></script>
+<script src="js/emisi.js?v=0.5.65"></script>
+<script src="js/silang.js?v=0.5.65"></script>
+<script src="js/banding.js?v=0.5.65"></script>
+<script src="js/iklim.js?v=0.5.65"></script>
+<script src="js/petastudi.js?v=0.5.65"></script>
+<script src="js/docx.js?v=0.5.65"></script>
+<script src="js/riset.js?v=0.5.65"></script>
+<script src="js/proyek.js?v=0.5.65"></script>
+<script src="js/tur.js?v=0.5.65"></script>
 <script>App.start();</script>
 </body>
 </html>
