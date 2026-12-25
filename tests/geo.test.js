@@ -517,13 +517,18 @@ test("portal DKI dan DIY: kolom nama orang dan kode dibuang, kolom kawasan yang 
   assert.deepStrictEqual(nama({ namobj: "Nangsri", name: "Nangsri", altitudemo: "clampToGround", extrude: "0" }), ["Nama objek"]);
 });
 test("pewarnaan per kelas: dynamicLayers sah, tanpa garis tepi, dan tidak dicampur layerDefs", () => {
-  const { C } = muatI18n(), semua = C.geoportals.flatMap(p => p.items || []).filter(l => l.kelas); assert.strictEqual(semua.length, 3);
+  const { C } = muatI18n(), semua = C.geoportals.flatMap(p => p.items || []).filter(l => l.kelas); assert.strictEqual(semua.length, 4);
   const simbol = l => JSON.parse(G.dynLayers(l.kelas)).flatMap(d => { const r = d.drawingInfo.renderer; return r.uniqueValueInfos ? r.uniqueValueInfos.map(u => u.symbol) : [r.symbol]; });
-  for (const l of semua) { assert.ok(!l.where); assert.strictEqual(simbol(l).length, l.kelas.nilai.length); assert.ok(simbol(l).every(s => s.outline.style === "esriSLSNull")); }
+  for (const l of semua) { assert.ok(!l.where); assert.strictEqual(simbol(l).length, l.kelas.nilai.length); assert.ok(simbol(l).every(s => s.outline.style === (l.kelas.garis ? "esriSLSSolid" : "esriSLSNull"))); }
   assert.deepStrictEqual(simbol(semua.find(l => /RTRW/.test(l.name))).map(s => s.color), [[59, 130, 196, 255], [217, 142, 18, 255], [143, 29, 63, 255]]);
-  const cb = JSON.parse(G.dynLayers(semua.find(l => l.kelas.tumpuk).kelas));
+  const cb = JSON.parse(G.dynLayers(semua.find(l => /cagar budaya/.test(l.name)).kelas));
   assert.deepStrictEqual(cb.map(d => [d.source.mapLayerId, d.drawingInfo.renderer.label]), [[50, "Zona inti"], [50, "Zona penyangga"], [50, "Kawasan atau situs tanpa rincian zona"]]);
   assert.strictEqual(cb[0].definitionExpression, "ket IN ('ZONA INTI','KAWASAN INTI')");
+});
+test("kolomAttrs: hanya kolom terdaftar, satuan, kelas, dan kosong dilewati", () => {
+  assert.deepStrictEqual(G.kolomAttrs({ LINK_NAME: "A - B", PPK_NAME: "x", SK_LENGTH: "11.36", Lebar: "0", MEAN_PCI: "55", STATUS: "PRODUCTION", FROM_KM: "0", ket: "-" }, [["link_name", "Nama ruas"], ["sk_length", "Panjang", "km"], ["lebar", "Lebar", "m"], ["mean_pci", "PCI", [[55, "Rusak berat"], [1000, "Baik"]]], ["status", "Tahap", { PRODUCTION: "Produksi" }], ["from_km", "Mulai km", ""], ["ket", "Catatan"]]),
+    [["Nama ruas", "A - B"], ["Panjang", "11,36 km"], ["PCI", "55", "Rusak berat"], ["Tahap", "Produksi", true], ["Mulai km", "0"]]);
+  const { C } = muatI18n(); C.geoportals.flatMap(p => p.items || []).filter(l => l.kolom).forEach(l => l.kolom.forEach(k => { assert.strictEqual(k[0], k[0].toLowerCase()); assert.ok(!/ppk|approved|disetujui|satk/.test(k[0]), l.name); }));
 });
 test("pintu air: umur pembacaan dihitung dari teks tanggal dan jam WIB", () => {
   const now = new Date("2026-12-25T02:00:00Z"); // 09.00 WIB

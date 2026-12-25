@@ -5,7 +5,7 @@ App.DEM_CITE = { publisher: "Mapzen; U.S. Geological Survey; National Oceanic an
 // GEM-15 v1.1 (eksperimental, pracetak doi:10.31223/X55N75): dipakai profil garis dan statistik area. Atribusi wajib: "This dataset is produced by Google".
 App.GEM_CITE = { publisher: "Google Research", title: "GEM-15 v1.1: Near-Global Surface and Terrain Elevation Models (15 m). This dataset is produced by Google. CC BY 4.0", url: "https://doi.org/10.31223/X55N75" };
 App.config = {
-  version: "0.5.30",
+  version: "0.5.31",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -670,6 +670,44 @@ App.config = {
         { name: "Rute Transjakarta yang beroperasi", path: "Jaklingko/Rute_TJ", layers: [3], where: { 3: "STSOPRS='Beroperasi'" }, note: "Rute berstatus tidak beroperasi atau baru ber-SK disaring maGIS. Tanggal pembaruan tidak disebut server; periksa jadwal di Transjakarta." },
         { name: "Jalur sepeda Jakarta", path: "DISHUB/Jalur_Sepeda_Garis", note: "Sebagian ruas tidak punya tahun bangun atau tipe." },
         { name: "Bangunan cagar budaya Jakarta", path: "CAGAR_BUDAYA/Bangunan_Cagar_Budaya", layers: [1] }
+      ] },
+    // Bina Marga dan Data Migas ESDM (v0.5.31, 25 Des 2026): CORS memantulkan asal, tanpa kunci. kolom: hanya kolom ini yang tampil di klik titik (G.kolomAttrs), karena
+    // servernya memuat puluhan kolom teknis. Tidak dipakai: folder pentest, train, dan Support; Jalan_Tol_Konstruksi (data 2022-2023, sebagian ruas sudah beroperasi); AADT_VCR (tanpa kolom lalu lintas).
+    { id: "binamarga", theme: "prasarana", agency: "Kementerian PU", name: "Kementerian PU: Bina Marga", short: "Bina Marga", type: "map", publisher: "Kementerian Pekerjaan Umum, Direktorat Jenderal Bina Marga",
+      base: "https://gisportal.binamarga.pu.go.id/arcgis/rest/services", cakupan: [[-11.1, 94.9], [6.2, 141.1]],
+      note: "Data dari server GIS Bina Marga, yang tidak menyebut ketentuan pemakaiannya.",
+      items: [
+        { name: "Ruas jalan nasional, SK 2022 (Bina Marga)", path: "Jalan/Road_Network_National",
+          kolom: [["link_name", "Nama ruas"], ["linkid", "Nomor ruas"], ["road_status", "Status jalan"], ["road_function", "Fungsi jalan"], ["road_class", "Kelas jalan"], ["sk_length", "Panjang menurut SK", "km"], ["city_regency", "Kabupaten/kota"]], note: "Termasuk 736 ruas berstatus Non Status yang ditangani dengan anggaran negara; statusnya terbaca lewat klik titik." },
+        { name: "Kondisi permukaan jalan nasional, PCI 2026 (mulai zoom 9)", path: "Jalan/All_Data_PCI", layers: [4], zoom: 9,
+          kolom: [["mean_pci", "Kondisi rata-rata (PCI)", [[55, "Rusak berat"], [70, "Rusak ringan"], [85, "Sedang"], [1000, "Baik"]]], ["min_pci", "PCI terendah", ""], ["max_pci", "PCI tertinggi", ""], ["linkid", "Nomor ruas"], ["from_sta_km", "Mulai km", ""], ["to_sta_km", "Sampai km", ""]], note: "PCI adalah nilai kondisi perkerasan 0 sampai 100 per potongan sekitar 50 m; makin tinggi makin baik. Kelas dan warna dari Bina Marga. Tanggal survei tiap potongan tidak disebut server." },
+        { name: "Jalan daerah (cakupan terbatas, 10 provinsi)", path: "Jalan/Jalan_Daerah",
+          kolom: [["nm_ruas", "Nama ruas"], ["status", "Status jalan"], ["fungsi", "Fungsi jalan"], ["panjang", "Panjang", "km"], ["lbr_keras", "Lebar perkerasan", "m"], ["kon_mntp", "Kondisi mantap", "km"], ["kon_t_mntp", "Kondisi tidak mantap", "km"], ["thn_data", "Tahun data"], ["kab_kot", "Kabupaten/kota"]], note: "Hanya 10 provinsi, dan jumlah ruasnya timpang: Bali 5.962, Jawa Barat 297. Tidak ada ruas di peta bukan berarti tidak ada jalan. Tahun data bercampur, 2014 sampai 2026." },
+        { name: "Jalan tol beroperasi, sampai September 2026 (Bina Marga)", path: "Tol/Jalan_Tol_Operasi",
+          kolom: [["nama jalan tol", "Nama jalan tol"], ["nama ruas jalan", "Nama ruas"], ["status jalan tol", "Status jalan"], ["tanggal beroperasi", "Tanggal beroperasi"], ["panjang jalan tol", "Panjang", "km"], ["pengelola jalan tol", "Badan usaha"], ["km", "STA"]], note: "Ruas terbaru di data ini beroperasi 8 September 2026. Tiap arah digambar sebagai garis sendiri." },
+        { name: "Gerbang tol (titik)", path: "Tol/Tol_gate",
+          kolom: [["nama", "Nama gerbang"], ["ruas", "Nama ruas"], ["jenis_gerb", "Jenis gerbang"], ["sistem_tra", "Sistem transaksi"], ["jml_gardu", "Jumlah gardu", ""], ["status", "Status ruas"], ["bujt", "Badan usaha"]] },
+        { name: "Rest area jalan tol (titik)", path: "Tol/Tol_Rest_Area_Point",
+          kolom: [["nm_rest_ar", "Nama"], ["tipe_ra", "Tipe"], ["status", "Status"], ["lok_ruas", "Nama ruas"], ["lok_km", "Lokasi km", ""], ["spbu", "SPBU", ""], ["spklu", "SPKLU", ""], ["pkr_gol1", "Parkir mobil kecil", ""]], note: "Beberapa rest area masih berstatus desain atau konstruksi. Fasilitas yang tercatat 0 tidak ditampilkan, karena bisa berarti belum didata." },
+        { name: "Jembatan nasional, 2026 (titik)", path: "Jembatan/National_bridge_26",
+          kolom: [["nm_jbt_26", "Nama jembatan"], ["nm_ruas_26", "Nama ruas"], ["pjg_jbt_26", "Panjang", "m"], ["lbr_jbt_26", "Lebar", "m"], ["thn_bgn_26", "Tahun bangun"], ["tp_lnts_26", "Yang dilintasi"], ["aadt_26", "Lalu lintas harian rata-rata", ""], ["cadin_26", "Kabupaten/kota"]], note: "Nilai kondisi jembatan tidak ditampilkan, karena server tidak menjelaskan arti kodenya." },
+        { name: "Jembatan gantung menurut tahun bangun, 2015-2026 (titik)", path: "Jembatan/Jembatan_Gantung",
+          kolom: [["bridge_name", "Nama jembatan"], ["cons_year", "Tahun bangun"], ["bridge_length", "Panjang", "m"], ["bridge_width", "Lebar", "m"], ["superstr_type", "Tipe"], ["city_regency", "Kabupaten/kota"], ["province", "Provinsi"]] },
+        { name: "Lereng jalan nasional yang diinventarisasi, 2018-2026", path: "Lereng/All_Data_Lereng",
+          kolom: [["nomor lereng", "Nomor lereng"], ["tahun", "Tahun data"], ["panjang lereng", "Panjang", "m"], ["tinggi lereng", "Tinggi lereng", "m"], ["sudut lereng", "Sudut lereng", "derajat"]], note: "Daftar lereng yang didata, bukan peta rawan longsor. Tingkat risikonya tidak ada di layanan ini." }
+      ] },
+    { id: "datamigas", theme: "geologi", agency: "Kementerian ESDM", name: "Kementerian ESDM: Data Migas", short: "ESDM", type: "map", publisher: "Kementerian Energi dan Sumber Daya Mineral, Data Migas",
+      base: "https://datamigas.esdm.go.id/arcgis/rest/services",
+      note: "Server tidak menyebut ketentuan pemakaian datanya. Bukan dasar perizinan.",
+      items: [
+        { name: "Wilayah kerja migas konvensional menurut tahap, 2026", path: "WK_MIGAS_KONVENSIONAL", kelas: { field: "STATUS", id: 0, tumpuk: true, garis: true, nilai: [[["PRODUCTION"], "#3b82c4", "Produksi"], [["DEVELOPMENT"], "#8f1d3f", "Pengembangan"], [["EXPLORATION"], "#d98e12", "Eksplorasi"]] },
+          kolom: [["namobj", "Nama wilayah kerja"], ["oprblk", "Operator"], ["status", "Tahap", {"PRODUCTION": "Produksi", "DEVELOPMENT": "Pengembangan", "EXPLORATION": "Eksplorasi"}], ["effdat", "Mulai berlaku"], ["expdat", "Berakhir"]], note: "Warna tahap dari maGIS. Masa berlaku lima wilayah kerja di data ini sudah lewat, jadi periksa tanggalnya. Batas wilayah kerja bukan letak sumur atau cadangan." },
+        { name: "Wilayah kerja migas nonkonvensional, 2026 (8 wilayah)", path: "WK_MIGAS_NON_KONVENSIONAL",
+          kolom: [["namobj", "Nama wilayah kerja"], ["oprblk", "Operator"], ["status", "Tahap", {"PRODUCTION": "Produksi", "DEVELOPMENT": "Pengembangan", "EXPLORATION": "Eksplorasi"}], ["effdat", "Mulai berlaku"], ["expdat", "Berakhir"]], note: "Gas metana batubara (GMB) dan migas nonkonvensional (MNK)." },
+        { name: "Wilayah kerja migas yang ditawarkan, 2026 tahap I (13 wilayah)", path: "MDR2/WK_2026_TAHAP_1",
+          kolom: [["block_name", "Nama wilayah kerja"], ["type", "Cara penawaran", {"DIRECT OFFER": "Penawaran langsung", "REGULAR TENDER": "Lelang reguler"}], ["area", "Luas menurut server"]], note: "Hasil penawarannya tidak disebut server." },
+        { name: "Wilayah kerja migas yang ditawarkan, 2026 tahap II (8 wilayah)", path: "MDR2/WK_2026_TAHAP_2",
+          kolom: [["block_name", "Nama wilayah kerja"], ["type", "Cara penawaran", {"DIRECT OFFER": "Penawaran langsung", "REGULAR TENDER": "Lelang reguler"}], ["area", "Luas menurut server"]], note: "Hasil penawarannya tidak disebut server." }
       ] },
     { id: "diy", theme: "prasarana", agency: "Pemda DIY", name: "Pemda DIY", short: "DIY", type: "map",
       publisher: "Pemerintah Daerah Daerah Istimewa Yogyakarta, Geoportal DIY", base: "https://geoportal.jogjaprov.go.id/server/rest/services", cakupan: [[-8.21, 110], [-7.53, 110.84]],

@@ -255,6 +255,10 @@ App.config.katalog = {
     ]],
     ["Minyak dan gas", [
       ["Wilayah kerja migas, konvensional dan non konvensional", "Wilayah kerja migas", "konvensional dan non konvensional"],
+      ["Wilayah kerja migas konvensional menurut tahap, 2026", "Wilayah kerja migas konvensional", "Data Migas · menurut tahap, 2026"],
+      ["Wilayah kerja migas nonkonvensional, 2026 (8 wilayah)", "Wilayah kerja migas nonkonvensional", "Data Migas · 2026 · 8 wilayah"],
+      ["Wilayah kerja migas yang ditawarkan, 2026 tahap I (13 wilayah)", "Wilayah kerja migas yang ditawarkan, tahap I", "Data Migas · 2026 · 13 wilayah"],
+      ["Wilayah kerja migas yang ditawarkan, 2026 tahap II (8 wilayah)", "Wilayah kerja migas yang ditawarkan, tahap II", "Data Migas · 2026 · 8 wilayah"],
       ["Cadangan minyak dan gas, total per wilayah (11 wilayah, 2025)", "Cadangan minyak dan gas", "2025 · total per wilayah, 11 wilayah"],
       ["Kilang LNG hulu (2 kilang, status 2017)", "Kilang LNG hulu", "status 2017 · 2 kilang"]
     ]],
@@ -332,7 +336,18 @@ App.config.katalog = {
   prasarana: [
     ["Jalan", [
       ["Jalan nasional (segmen survei Bina Marga)", "Jalan nasional", "segmen survei Bina Marga"],
-      ["Jalan tol beroperasi (2019)", "Jalan tol", "2019 · beroperasi"]
+      ["Jalan tol beroperasi (2019)", "Jalan tol", "2019 · beroperasi"],
+      ["Ruas jalan nasional, SK 2022 (Bina Marga)", "Ruas jalan nasional", "Bina Marga · SK 2022"],
+      ["Kondisi permukaan jalan nasional, PCI 2026 (mulai zoom 9)", "Kondisi permukaan jalan nasional", "Bina Marga · PCI 2026 · mulai zoom 9"],
+      ["Jalan daerah (cakupan terbatas, 10 provinsi)", "Jalan daerah", "Bina Marga · cakupan terbatas, 10 provinsi"],
+      ["Jalan tol beroperasi, sampai September 2026 (Bina Marga)", "Jalan tol beroperasi", "Bina Marga · sampai September 2026"],
+      ["Gerbang tol (titik)", "Gerbang tol", "Bina Marga · titik"],
+      ["Rest area jalan tol (titik)", "Rest area jalan tol", "Bina Marga · titik"]
+    ]],
+    ["Jembatan dan lereng jalan", [
+      ["Jembatan nasional, 2026 (titik)", "Jembatan nasional", "Bina Marga · 2026 · titik"],
+      ["Jembatan gantung menurut tahun bangun, 2015-2026 (titik)", "Jembatan gantung", "Bina Marga · menurut tahun bangun, 2015-2026 · titik"],
+      ["Lereng jalan nasional yang diinventarisasi, 2018-2026", "Lereng jalan nasional", "Bina Marga · yang diinventarisasi, 2018-2026"]
     ]],
     ["Tata ruang nasional", [
       ["RTRWN: rencana pola ruang nasional (data ATR/BPN)", "Rencana pola ruang nasional (RTRWN)", "data ATR/BPN"],

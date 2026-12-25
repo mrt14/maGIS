@@ -324,10 +324,11 @@
   // (mis. Sawah Kemenhut: titik alpha 91).
   // Permintaan dynamicLayers ArcGIS: sublayer digambar menurut nilai satu kolom dengan warna maGIS. kelas: { field, id, nilai: [[nilai, "#rrggbb"], …] }.
   // tumpuk: true bila bidang antarkelas saling menutupi; nilai lalu [[daftar nilai], warna, nama kelas], tiap kelas digambar sendiri, yang pertama paling atas.
-  // Tanpa garis tepi, supaya bidang kecil tidak tertutup garis dan hitung luas membaca warna kelas saja.
+  // garis: true memberi garis tepi tipis, untuk bidang berdampingan yang batasnya penting (wilayah kerja migas); piksel garis masuk "tak terkelaskan".
+  // Selain itu tanpa garis tepi, supaya bidang kecil tidak tertutup garis dan hitung luas membaca warna kelas saja.
   G.dynLayers = function (kelas) {
     var id = kelas.id || 0, src = { type: "mapLayer", mapLayerId: id };
-    var sym = function (c) { return { type: "esriSFS", style: "esriSFSSolid", color: [1, 3, 5].map(function (i) { return parseInt(c.substr(i, 2), 16); }).concat(255), outline: { type: "esriSLS", style: "esriSLSNull", color: [0, 0, 0, 0], width: 0 } }; };
+    var sym = function (c) { return { type: "esriSFS", style: "esriSFSSolid", color: [1, 3, 5].map(function (i) { return parseInt(c.substr(i, 2), 16); }).concat(255), outline: kelas.garis ? { type: "esriSLS", style: "esriSLSSolid", color: [22, 34, 31, 255], width: 0.5 } : { type: "esriSLS", style: "esriSLSNull", color: [0, 0, 0, 0], width: 0 } }; };
     if (kelas.tumpuk) return JSON.stringify(kelas.nilai.map(function (v, i) {
       return { id: 1000 + i, source: src, definitionExpression: kelas.field + " IN ('" + v[0].join("','") + "')", drawingInfo: { renderer: { type: "simple", label: v[2], symbol: sym(v[1]) } } };
     }));
@@ -402,6 +403,21 @@
     if (/^(ket|keterangan tanggal)$/i.test(k) && (m = /^(20\d\d)(\d\d)(\d\d)$/.exec(v)) && +m[2] >= 1 && +m[2] <= 12) return +m[3] + " " + (en ? MONTHS : BULAN)[m[2] - 1] + " " + m[1];
     return v;
   }
+  // Atribut menurut daftar kolom di config: [nama kolom atau alias huruf kecil, label, bentuk]. bentuk: satuan ("" = angka tanpa satuan), { kode: arti }, atau
+  // [[batas atas, kelas], …]. Kosong, "-", Null, dan ukuran 0 (artinya belum didata) dilewati. Unsur ketiga hasil: teks buatan maGIS yang perlu diterjemahkan.
+  G.kolomAttrs = function (attrs, kolom) {
+    var a = {}; Object.keys(attrs || {}).forEach(function (k) { a[k.toLowerCase()] = String(attrs[k] == null ? "" : attrs[k]).trim(); });
+    return kolom.map(function (c) {
+      var v = a[c[0]], f = c[2], n = Number(v);
+      if (!v || /^(-|null|<null>)$/i.test(v)) return null;
+      if (f === undefined) return [c[1], v];
+      if (f && typeof f === "object" && !Array.isArray(f)) return f[v] ? [c[1], f[v], true] : [c[1], v];
+      if (!isFinite(n)) return [c[1], v];
+      if (n === 0 && !/km$/.test(c[0])) return null;
+      var t = G.fmtNum(n, n % 1 ? (Math.round(n * 100) % 10 ? 2 : 1) : 0);
+      return Array.isArray(f) ? [c[1], t, f.filter(function (b) { return n <= b[0]; })[0][1]] : [c[1], t + (f ? " " + f : "")];
+    }).filter(Boolean);
+  };
   G.cleanAttrs = function (attrs) {
     // Dua skema: Satu Peta (nmoprt, tipopr) dan geoportal ESDM (nama_usaha, badan_usah).
     var a = attrs || {}, tambang = "nmoprt" in a || "nama_usaha" in a, badan = tambang && BADAN_USAHA.test(String(a.tipopr || a.badan_usah || "").trim());
