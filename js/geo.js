@@ -358,6 +358,12 @@
   // Izin tambang (Satu Peta): pemegang izin bisa orang. Namanya hanya ditampilkan bila jenisnya badan usaha;
   // keterangan bebas dan lokasi teks ikut dibuang untuk rekaman semacam ini.
   var BADAN_USAHA = /^(PT|CV|PD|PERUM|KOPERASI|KUD|KSU)$/i;
+  var FIELD_DAERAH = { kelurahan: "Desa/kelurahan", kapanewon: "Kecamatan (kapanewon)", "tanggal kejadian": "Tanggal kejadian", "tinggi genangan": "Tinggi genangan", "tinggi minimum": "Tinggi minimum", "tinggi maksimum": "Tinggi maksimum", "durasi genangan": "Durasi genangan", "kategori penyebab": "Kategori penyebab", "penyebab genangan": "Penyebab genangan", "kategori genangan": "Kategori genangan", "daerah rawan banjir": "Daerah rawan banjir", "kategori tinggi genangan": "Kelas tinggi genangan", perulangan: "Jumlah kejadian", kewenangan: "Kewenangan",
+    bulantext: "Bulan data", "stretch.pixel value": "Nilai piksel (satuan tidak disebut server)", pintu_air: "Pintu air", sungai: "Sungai", ketinggian_air_cm: "Tinggi muka air (cm)",
+    kota: "Kabupaten/kota", "pusat penelitian": "Pusat penelitian", "pertambangan mineral": "Pertambangan mineral", "migrasi satwa": "Migrasi satwa", "ruang dalam bumi": "Ruang dalam bumi", "teknik pengaturan zonasi": "Teknik pengaturan zonasi", "cagar budaya": "Cagar budaya", "kode zona": "Kode zona", "nama zona": "Zona", "kode sub zona": "Kode subzona", "nama sub zona": "Subzona", kdb: "Koefisien dasar bangunan (KDB)", klb: "Koefisien lantai bangunan (KLB)", kdh: "Koefisien dasar hijau (KDH)", ktb: "Koefisien tapak basement (KTB)", gsb: "Garis sempadan bangunan (GSB)", "nomor tahun peraturan": "Nomor dan tahun peraturan", "kawasan penerbangan": "Kawasan keselamatan penerbangan", "lahan pertanian": "Lahan pertanian", "rawan bencana": "Rawan bencana", "kawasan tod": "Kawasan transit (TOD)", "evakuasi bencana": "Evakuasi bencana", "resapan air": "Resapan air", "pertahanan keamanan": "Pertahanan dan keamanan",
+    "tipe bus": "Tipe bus", km: "Panjang (km)", "kode rute": "Kode rute", "nama rute": "Nama rute", "tipe rute": "Tipe rute", "status operasi": "Status operasi", tipologi: "Tipe jalur", pelaksana: "Pelaksana", "tahun bangun": "Tahun dibangun", "panjang lintasan": "Panjang lintasan", pembagian: "Pembagian",
+    "nama cagar budaya": "Nama objek", "kriteria cagar budaya": "Jenis cagar budaya", "status penetapan cagar budaya": "Status penetapan", "tahun penetapan cagar budaya": "Tahun penetapan", "sumber data": "Sumber data", sbdata: "Sumber data", alamat: "Alamat",
+    pl_25: "Penggunaan lahan 2025", kesesuaian: "Kesesuaian dengan RTRW", kkop_1: "Kawasan keselamatan penerbangan", kp2b_2: "Kode pertanian pangan berkelanjutan (KP2B)", krb_03: "Rawan bencana", cagbud: "Cagar budaya", resair: "Resapan air", ksmpdn: "Sempadan", hankam: "Pertahanan dan keamanan", kkarst: "Karst", ptbgmb: "Pertambangan", mgrsat: "Migrasi satwa", kcb: "Kawasan cagar budaya", nama_objek: "Nama objek", zona: "Zona" };
   var FIELD_NAMES = { mikon_p1: "Minyak dan kondensat P1", mikon_p2: "Minyak dan kondensat P2", mikon_p3: "Minyak dan kondensat P3", gas_p1: "Gas P1", gas_p2: "Gas P2", gas_p3: "Gas P3", status_cad: "Status cadangan per", kode_khg: "Kode KHG", peat_thick: "Tebal gambut", tnh_gambut: "Jenis tanah", feg_peat: "Fungsi menurut tebal gambut", feg_50k: "Fungsi ekosistem gambut",
     namobj: "Nama objek", namaobj: "Nama objek", "nama objek": "Nama objek", "name object": "Nama objek", "nama object": "Nama objek", remark: "Catatan", catatan: "Catatan", wadmpr: "Provinsi", wadmkk: "Kabupaten/kota", wadmkc: "Kecamatan", wadmkd: "Desa/kelurahan", "nama wilayah administrasi propinsi": "Provinsi", "nama wilayah administrasi kebupaten/ kota": "Kabupaten/kota",
     nama_prov: "Provinsi", nprov: "Provinsi", provinsi: "Provinsi", nama_kab: "Kabupaten/kota", kota_kab: "Kabupaten/kota", kabupaten: "Kabupaten/kota", kecamatan: "Kecamatan", desa_kel: "Desa/kelurahan", lokasi: "Lokasi", keterangan: "Keterangan", ket: "Keterangan", pulau: "Pulau", status: "Status", kelas: "Kelas", kriteria: "Kriteria", komoditas: "Komoditas", kegiatan: "Kegiatan", jenis_izin: "Jenis izin", kode_wiup: "Kode WIUP", sk_iup: "Nomor SK izin", tgl_berlak: "Tanggal berlaku", tgl_akhir: "Tanggal berakhir", fungsikws: "Fungsi kawasan hutan", noskkws: "Nomor SK kawasan hutan", tglskkws: "Tanggal SK kawasan hutan", kode_prov: "Kode provinsi", "kode provinsi": "Kode provinsi", nkws: "Nama kawasan", zona_blok: "Zona atau blok", kode_das: "Kode DAS", nama_das: "Nama DAS", bpdashl: "BPDAS", kerentanan: "Kerentanan", laju_penur: "Laju penurunan", nama_patah: "Nama patahan", klspthn: "Kelas patahan", pjgpthn: "Panjang patahan", sjrhgempa: "Sejarah gempa", tahun: "Tahun", unsur: "Unsur",
@@ -370,7 +376,10 @@
   var PL_KODE = {"2001": "Hutan Lahan Kering Primer", "2002": "Hutan Lahan Kering Sekunder", "2005": "Hutan Rawa Primer", "20051": "Hutan Rawa Sekunder", "2004": "Hutan Mangrove Primer", "20041": "Hutan Mangrove Sekunder", "2007": "Semak/Belukar", "20071": "Semak/Belukar Rawa", "3000": "Savana", "2006": "Hutan Tanaman Industri (HTI)", "2010": "Perkebunan", "20091": "Pertanian Lahan Kering", "20092": "Pertanian Lahan Kering Bercampur dgn Semak", "20122": "Transmigrasi", "6000": "Transmigrasi", "20093": "Sawah", "20094": "Tambak", "2014": "Tanah Terbuka", "20141": "Pertambangan", "2012": "Permukiman", "5001": "Tubuh Air", "20121": "Pelabuhan Udara/Laut", "5011": "Rawa", "50011": "Rawa", "2500": "Awan"};
   var PL_FIELD = /^(pl20\d\d_id_?|kode_pl|kelas penutupan lahan|(id|kode) penutupan lahan .*)$/i;
   // Kolom yang isinya berguna hanya bila berupa kata; bila hanya angka, itu kode tanpa arti bagi pembaca.
-  var KODE_ANGKA = /^(zona|status|fungsi|jenis_lahan|teknologi|pola|media|tipeair|fungsikws)$/i;
+  var KODE_ANGKA = /^(zona|status|fungsi|jenis_lahan|teknologi|pola|media|tipeair|fungsikws|(fungsi|kondisi|kriteria|peringkat|golongan|status penetapan) cagar budaya)$/i;
+  // Portal DKI dan DIY (v0.5.27): kode wilayah, kode internal, daftar kegiatan RDTR yang sangat panjang, dan kolom nama orang.
+  var SKIP_DAERAH = /^(kode (rt|rw|kelurahan|kecamatan|wilayah|blok|sub blok|unik)|kode_(kelurahan|kecamatan|wilayah)|luas_wilayah_ha|referensi_spasial|kolom unik|lampiran .*|pelapor|pengelola cagar budaya|created_\w+|last_edited_\w+|join_\w+|altitudemo|tessellate|extrude|visibility|jnsrpr|pl_26_27|ktrwjdn3|ksmpdn_1|sdtptg|objectid_1|status_num|status_n|ketinggian_air)$/i;
+  var NIHIL = /^(tidak ada|\[-\])$/i;
   var AKURASI = { H: "Tinggi", M: "Sedang", L: "Rendah" };
   function attrValue(k, v) {
     var m;
@@ -385,18 +394,25 @@
   G.cleanAttrs = function (attrs) {
     // Dua skema: Satu Peta (nmoprt, tipopr) dan geoportal ESDM (nama_usaha, badan_usah).
     var a = attrs || {}, tambang = "nmoprt" in a || "nama_usaha" in a, badan = tambang && BADAN_USAHA.test(String(a.tipopr || a.badan_usah || "").trim());
-    var keys = Object.keys(a).filter(function (k) { return !SKIP_FIELD.test(k) && !(tambang && /^(remark|locate|lokasi|pejabat|nama_usaha)$/i.test(k)); });
+    // RDTR Jakarta dan RTRW DIY mengisi belasan kolom kawasan khusus dengan "Tidak Ada"; hanya yang berisi yang ditampilkan.
+    var rencana = "Kode Sub Zona" in a || "kp2b_2" in a;
+    var keys = Object.keys(a).filter(function (k) { return !SKIP_FIELD.test(k) && !SKIP_DAERAH.test(k) && !(rencana && (/^(zona|izn|tbt|bst|tbs)$/i.test(k) || NIHIL.test(String(a[k]).trim()))) && !("BULANTEXT" in a && k === "BULAN") && !(tambang && /^(remark|locate|lokasi|pejabat|nama_usaha)$/i.test(k)); });
     var rows = keys.map(function (k) { return [k, attrValue(k, String(a[k] == null ? "" : a[k]).trim())]; });
     if (badan) rows.unshift(["Pemegang izin", String(a.nmoprt || a.nama_usaha || "").trim()]);
     return rows
       .filter(function (r) { return r[1] !== "" && !/^(-|null|<null>|nodata)$/i.test(r[1]); })
       .map(function (r) {
-        var k = r[0].toLowerCase(), n = FIELD_NAMES[k] || r[0];
+        var k = r[0].toLowerCase(), n = FIELD_NAMES[k] || FIELD_DAERAH[k] || r[0];
         if (k === "datstr" && "SKKBAK" in a) n = "Tanggal SK"; // karst: tanggal SK, bukan tanggal mulai izin
         return [n, /^luas/i.test(n) && /^\d+(\.\d+)?$/.test(r[1]) ? G.fmtNum(+r[1], +r[1] % 1 === 0 ? 0 : +r[1] < 1 ? 4 : 2) : r[1]];
       })
       // Beberapa kolom sumber berarti sama (mis. nama objek dan nama kelompok); tampilkan sekali saja.
-      .filter(function (r, i, all) { return !(/^luas/i.test(r[0]) && r[1] === "0") && !all.slice(0, i).some(function (q) { return q[1] === r[1] && (q[0] === r[0] || r[0] === "Nama objek"); }); });
+      .filter(function (r, i, all) { return !(/^luas/i.test(r[0]) && r[1] === "0") && !all.slice(0, i).some(function (q) { return q[1] === r[1] && (q[0] === r[0] || r[0] === "Nama objek" || (r[0] === "Nama" && q[0] === "Nama objek")); }); });
+  };
+  // Umur pembacaan yang ditulis server sebagai teks "25/12/2026" dan "08:20" WIB. null bila tidak terbaca.
+  G.umurBaca = function (tgl, jam, now) {
+    var d = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(tgl || "").trim()), t = /^(\d{1,2})[:.](\d{2})/.exec(String(jam || "").trim()); if (!d || !t) return null;
+    return (now.getTime() - Date.UTC(+d[3], d[2] - 1, +d[1], t[1] - 7, +t[2])) / 3600000;
   };
   // Kolom bertipe tanggal dikirim server ArcGIS sebagai bulan/hari/tahun ("7/11/2023" = 11 Juli), yang di sini mudah terbaca terbalik.
   // Hanya kolom yang di metadata bertipe tanggal yang diubah; tanggal berupa teks dibiarkan seperti aslinya.

@@ -362,7 +362,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   const ireqs = []; p.on("request", r => { if (/exportImage\?/.test(r.url())) ireqs.push(r.url()); });
   await p.selectOption("#gpt-preset", "bencana");
   await bukaSemua();
-  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 50 && !(await p.locator("#gpt-manual").isVisible()), "tema Kebencanaan: 50 layer (4 InaRISK peta, 12 Jabodetabekpunjur, 12 bahaya dan 6 risiko InaRISK, 4 karhutla, 9 geologi, erosi, banjir, gempa) tampil tanpa membaca daftar dari server");
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 54 && !(await p.locator("#gpt-manual").isVisible()), "tema Kebencanaan: 54 layer (4 DKI Jakarta, 4 InaRISK peta, 12 Jabodetabekpunjur, 12 bahaya dan 6 risiko InaRISK, 4 karhutla, 9 geologi, erosi, banjir, gempa) tampil tanpa membaca daftar dari server");
   await p.locator('#gpt-list label[title="Bahaya banjir bandang"]').locator("input").check();
   await p.waitForFunction(() => /Aktif|Tidak ada gambar/.test(document.getElementById("gpt-list").innerText), null, { timeout: 8000 }).catch(() => {});
   const iu = ireqs[0] ? decodeURIComponent(ireqs[0]) : "";
@@ -370,6 +370,20 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok(await p.locator("#gpt-list .gl-legend").count() === 0 && /Rendah[\s\S]*Sedang[\s\S]*Tinggi/.test(await bagianLegenda("InaRISK: Bahaya banjir bandang").locator(".gl-legend").textContent()), "legenda InaRISK tampil di Layer aktif, bukan di daftar Geodata");
   ok(await gBadge(2), "lencana Geodata menghitung layer BIG dan InaRISK");
   ok((await p.evaluate(() => App.activeCites())).some(c => /Badan Nasional Penanggulangan Bencana\. \(t\.t\.\)\. InaRISK: Bahaya banjir bandang/.test(c)), "sitasi InaRISK masuk daftar aktif");
+
+  console.log("Portal daerah: batas zoom dan saringan tetap");
+  const dreqs = [], dreq = r => { if (/jakartasatu.*\/export\?/.test(r.url())) dreqs.push(decodeURIComponent(r.url())); }; p.on("request", dreq);
+  const lihat0 = await p.evaluate(() => [App.map.getCenter(), App.map.getZoom()]), stRdtr = () => p.locator("#gl-st-dki_GISTARU_RDTR_GISTARU").textContent();
+  await p.evaluate(() => { App.map.setView([-6.2, 106.82], 12, { animate: false }); App.geoportal.activate("prasarana", "RDTR Jakarta: rencana pola ruang, 2022 (perbesar peta)"); });
+  await p.waitForTimeout(400);
+  ok(dreqs.length === 0 && /^Perbesar peta .*mulai zoom 15/.test(await stRdtr()), "RDTR di zoom 12: tidak ada gambar yang diminta, pemakai diminta memperbesar");
+  await p.evaluate(() => App.map.setZoom(15, { animate: false }));
+  await p.waitForFunction(() => /^(Aktif|Tidak ada gambar)/.test(document.getElementById("gl-st-dki_GISTARU_RDTR_GISTARU").textContent), null, { timeout: 8000 }).catch(() => {});
+  ok(dreqs.length > 0 && /^(Aktif|Tidak ada gambar)/.test(await stRdtr()), "RDTR di zoom 15: gambar diminta dan ajakan memperbesar hilang");
+  await p.evaluate(() => { App.geoportal.activate("prasarana", "Rute Transjakarta yang beroperasi"); }); await p.waitForTimeout(400);
+  ok(dreqs.some(u => /Rute_TJ/.test(u) && /layerDefs=\{"3":"STSOPRS='Beroperasi'"\}/.test(u)), "rute Transjakarta disaring ke yang beroperasi di permintaan gambar");
+  for (const n of ["RDTR Jakarta: rencana pola ruang, 2022 (perbesar peta)", "Rute Transjakarta yang beroperasi"]) await p.locator(`#gpt-list label[title="${n}"] input`).uncheck();
+  await p.evaluate(([c, z]) => App.map.setView(c, z, { animate: false }), lihat0); p.off("request", dreq);
 
   console.log("Geoportal Kemenhut eks-KLHK (ArcGIS MapServer)");
   const kreqs = []; p.on("request", r => { if (/planologi.*\/export\?/.test(r.url())) kreqs.push(r.url()); });
@@ -517,7 +531,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   const stAwal = await p.locator("#gpt-status").textContent(), nBefore = await p.locator("#gpt-list input[type=checkbox]").count();
   await p.fill("#gpt-search", "banjir");
   const found = await p.locator("#gpt-list").innerText();
-  ok(/Bahaya banjir/.test(found) && /pengendali banjir/.test(found) && /BNPB/.test(found) && /PU\b/.test(found) && /dari 3 sumber/.test(await p.locator("#gpt-status").innerText()), "cari 'banjir': hasil lintas sumber dengan nama sumber");
+  ok(/Bahaya banjir/.test(found) && /pengendali banjir/.test(found) && /BNPB/.test(found) && /PU\b/.test(found) && /dari 4 sumber/.test(await p.locator("#gpt-status").innerText()), "cari 'banjir': hasil lintas sumber dengan nama sumber");
   ok(await p.locator("#gpt-preset").isHidden(), "pilihan sumber disembunyikan selama mencari");
   const row = p.locator('#gpt-list .gl-row:has(label[title="Bahaya banjir bandang"])');
   if (await row.locator("input").isChecked()) await row.locator("input").uncheck();
@@ -538,7 +552,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok(await p.locator("#gpt-list input[type=checkbox]").count() === 13 && /Penutupan lahan 2025[\s\S]*Penutupan lahan 2024[\s\S]*Pelepasan kawasan hutan/.test(await p.locator("#gpt-list").innerText()), "tema Penggunaan lahan: penutupan lahan 2025 dan 2024 serta pelepasan kawasan hutan");
   await p.selectOption("#gpt-preset", "batas");
   await bukaSemua();
-  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 17 && /ZEE[\s\S]*kewenangan/i.test(await p.locator("#gpt-list").innerText()) && /provinsi[\s\S]*kabupaten[\s\S]*kecamatan[\s\S]*1\.419 desa/i.test(await p.locator("#gpt-list").innerText()), "tema batas: 17 layer dari RBI dan Satu Peta, cakupan desa disebut");
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 19 && /ZEE[\s\S]*kewenangan/i.test(await p.locator("#gpt-list").innerText()) && /provinsi[\s\S]*kabupaten[\s\S]*kecamatan[\s\S]*1\.419 desa/i.test(await p.locator("#gpt-list").innerText()), "tema batas: 19 layer dari RBI, Satu Peta, dan DIY, cakupan desa disebut");
   ok(await p.evaluate(() => App.config.geoportals.reduce((n, g) => n + g.items.length, 0) === App.config.themes.concat(App.config.katalogGlobal).reduce((n, t) => n + App.config.geoportals.reduce((m, g) => m + g.items.filter(l => (l.theme || g.theme) === t.id).length, 0), 0)), "setiap layer masuk tepat satu tema atau kategori katalog global");
   const reqB = p.waitForRequest(r => /satupeta\/rest\/services\/PUBLIK\/BATAS_WILAYAH\/MapServer\/export/.test(r.url()) && /show(:|%3A)3(&|$)/.test(r.url()), { timeout: 8000 }).then(() => true, () => false);
   const kec = p.locator("#gpt-list").getByRole("checkbox", { name: /^Wilayah kecamatan/ });
@@ -583,7 +597,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   const ereqs = []; p.on("request", r => { if (/geoportal\.esdm\.go\.id.*\/export\?/.test(r.url())) ereqs.push(r.url()); });
   await p.selectOption("#gpt-preset", "geologi");
   await bukaSemua();
-  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 19, "tema Geologi dan energi: 19 layer");
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 20, "tema Geologi dan energi: 20 layer");
   await p.selectOption("#gpt-preset", "bencana");
   await bukaSemua();
   await p.locator('#gpt-list label[title*="Patahan aktif, skala besar"]').locator("input").check();
@@ -595,10 +609,10 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   const preqs = []; p.on("request", r => { if (/sigi\.pu\.go\.id.*\/export\?/.test(r.url())) preqs.push(r.url()); });
   await p.selectOption("#gpt-preset", "air");
   await bukaSemua();
-  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 16 && /Cekungan air tanah[\s\S]*Sungai ordo 1/.test(await p.locator("#gpt-list").innerText()), "tema Air: 16 layer dari ESDM, Satu Peta, dan PU");
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 18 && /Cekungan air tanah[\s\S]*Sungai ordo 1/.test(await p.locator("#gpt-list").innerText()), "tema Air: 18 layer dari ESDM, Satu Peta, PU, DKI, dan DIY");
   await p.selectOption("#gpt-preset", "prasarana");
   await bukaSemua();
-  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 8, "tema Prasarana dan tata ruang: 8 layer");
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 15, "tema Prasarana dan tata ruang: 15 layer");
   ok(!/pegawai|swadaya|stunting|miskin|vehicle/i.test(await p.locator("#gpt-list").innerText()), "tidak ada layanan data pribadi atau internal di preset PU");
   await p.locator('#gpt-list label[title*="RTRWN: rencana pola ruang"]').locator("input").check();
   await p.waitForTimeout(500);

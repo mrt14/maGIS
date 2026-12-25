@@ -4,7 +4,7 @@
  * Keterangan: skala, tahun atau edisi, cakupan, lalu petunjuk, dipisah " · ". Pemilik data ditambahkan otomatis di depannya.
  * Skala atau tahun yang tidak disebut server dikosongkan, tidak ditebak. tests/geo.test.js memeriksa tidak ada keterangan yang hilang. */
 App.config.agencyShort = { "Kementerian Kehutanan": "Kemenhut", "Satu Peta, Badan Informasi Geospasial": "Satu Peta BIG", "Kementerian KKP": "KKP", "Kementerian ESDM": "ESDM",
-  "Kementerian PU": "PU", "Global Forest Watch (WRI)": "GFW", "Protected Planet, UNEP-WCMC dan IUCN": "Protected Planet", "Impact Observatory dan Esri": "Impact Observatory, Esri" };
+  "Kementerian PU": "PU", "Pemprov DKI Jakarta": "DKI Jakarta", "Global Forest Watch (WRI)": "GFW", "Protected Planet, UNEP-WCMC dan IUCN": "Protected Planet", "Impact Observatory dan Esri": "Impact Observatory, Esri" };
 App.config.katalog = {
   udara: [
     ["Peta kualitas udara", [
@@ -37,6 +37,10 @@ App.config.katalog = {
       ["Wilayah kabupaten/kota, area (Satu Peta, edisi 2022)", "Wilayah kabupaten/kota", "edisi 2022 · area"],
       ["Wilayah kecamatan (Satu Peta, edisi 2022)", "Wilayah kecamatan", "edisi 2022"],
       ["Batas desa (Satu Peta, 2021; cakupan sangat terbatas, 1.419 desa)", "Batas desa", "2021 · cakupan sangat terbatas, 1.419 desa"]
+    ]],
+    ["Batas daerah DI Yogyakarta", [
+      ["Wilayah kapanewon, DIY", "Wilayah kapanewon", "DIY · setingkat kecamatan"],
+      ["Wilayah kalurahan, DIY", "Wilayah kalurahan", "DIY · setingkat desa"]
     ]],
     ["Batas negara dan laut", [
       ["Batas darat negara (Malaysia, Papua Nugini, Timor Leste)", "Batas darat negara", "Malaysia, Papua Nugini, Timor Leste"],
@@ -206,6 +210,12 @@ App.config.katalog = {
       ["Zona rawan hidrometeorologi tinggi (Sumatra bagian utara)", "Zona rawan hidrometeorologi tinggi", "Sumatra bagian utara"],
       ["Arah evakuasi (hanya Cilacap; perbesar peta)", "Arah evakuasi", "hanya Cilacap · perbesar peta"]
     ]],
+    ["Genangan dan gerakan tanah DKI Jakarta", [
+      ["Genangan Jakarta, 2016-2025", "Genangan Jakarta", "2016-2025 · tahun lewat klik titik"],
+      ["Genangan berulang Jakarta", "Genangan berulang Jakarta", ""],
+      ["Penurunan tanah Jakarta", "Penurunan tanah Jakarta", "satuan dan tahun tidak disebut server"],
+      ["Potensi gerakan tanah Jakarta, Desember 2024", "Potensi gerakan tanah Jakarta", "Desember 2024"]
+    ]],
     ["Kebakaran hutan dan lahan", [
       ["Rawan kebakaran hutan dan lahan", "Rawan kebakaran hutan dan lahan", ""],
       ["Areal terbakar periode berjalan", "Areal terbakar, periode berjalan", ""],
@@ -242,6 +252,9 @@ App.config.katalog = {
       ["Potensi panas bumi", "Potensi panas bumi", ""],
       ["Potensi energi angin", "Potensi energi angin", ""],
       ["Potensi energi matahari", "Potensi energi matahari", ""]
+    ]],
+    ["Warisan geologi", [
+      ["Warisan geologi (geoheritage) DIY, 2024", "Warisan geologi DIY", "2024 · geoheritage · zona lewat klik titik"]
     ]]
   ],
   laut: [
@@ -292,6 +305,10 @@ App.config.katalog = {
       ["Embung (titik)", "Embung", "titik"],
       ["Situ (titik)", "Situ", "titik"]
     ]],
+    ["Pintu air dan embung daerah", [
+      ["Pintu air Jakarta (tinggi muka air terkini, lewat klik titik)", "Pintu air Jakarta", "tinggi muka air terkini · lewat klik titik"],
+      ["Embung DIY (titik)", "Embung DIY", "titik"]
+    ]],
     ["Ketersediaan dan air minum", [
       ["Ketersediaan air: surplus atau defisit, 1:250.000", "Ketersediaan air", "1:250.000 · surplus atau defisit"],
       ["Daya dukung air, 2023 (perbesar peta)", "Daya dukung air", "2023 · perbesar peta"],
@@ -306,6 +323,17 @@ App.config.katalog = {
     ["Tata ruang nasional", [
       ["RTRWN: rencana pola ruang nasional (data ATR/BPN)", "Rencana pola ruang nasional (RTRWN)", "data ATR/BPN"],
       ["Kawasan andalan (RTRWN)", "Kawasan andalan (RTRWN)", ""]
+    ]],
+    ["DKI Jakarta", [
+      ["RDTR Jakarta: rencana pola ruang, 2022 (perbesar peta)", "RDTR Jakarta", "2022 · rencana pola ruang · perbesar peta"],
+      ["Rute Transjakarta yang beroperasi", "Rute Transjakarta", "yang beroperasi"],
+      ["Jalur sepeda Jakarta", "Jalur sepeda Jakarta", ""],
+      ["Bangunan cagar budaya Jakarta", "Bangunan cagar budaya Jakarta", ""]
+    ]],
+    ["DI Yogyakarta", [
+      ["Keterwujudan RTRW DIY, 2026", "Keterwujudan RTRW DIY", "2026 · kelas lewat klik titik"],
+      ["Kawasan strategis DIY (kasultanan dan kadipaten)", "Kawasan strategis DIY", "kasultanan dan kadipaten"],
+      ["Kawasan cagar budaya DIY, 1:250.000", "Kawasan cagar budaya DIY", "1:250.000 · zona lewat klik titik"]
     ]],
     ["Desa, budaya, dan sampah", [
       ["Potensi desa per kecamatan, 2020 (rincian lewat klik titik)", "Potensi desa", "2020 · per kecamatan · rincian lewat klik titik"],

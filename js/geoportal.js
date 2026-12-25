@@ -6,7 +6,10 @@
   var A = window.App, C = A.config, G = A.geo, esc = G.esc, $ = A.$;
   var svc = null, items = {}; // svc: {url, name, cite}; items[key]: {on, layer, cite, name}
 
+  // opts.where: saringan tetap per sublayer (layerDefs). opts.mulai: di bawah zoom ini gambar tidak diminta sama sekali.
+  // Bukan minZoom Leaflet, karena itu juga menutup pilihan zoom peta.
   var ArcExport = L.TileLayer.extend({
+    _isValidTile: function (c) { return c.z >= (this.options.mulai || 0) && L.TileLayer.prototype._isValidTile.call(this, c); },
     initialize: function (url, ids, opts) {
       this._svc = url.replace(/\/+$/, ""); this._ids = ids;
       L.TileLayer.prototype.initialize.call(this, "", opts);
@@ -15,6 +18,7 @@
       var b = this._tileCoordsToBounds(c), crs = this._map.options.crs, sw = crs.project(b.getSouthWest()), ne = crs.project(b.getNorthEast());
       var q = { bbox: [sw.x, sw.y, ne.x, ne.y].join(","), bboxSR: 3857, imageSR: 3857, size: "256,256", dpi: 96, format: "png32", transparent: "true", f: "image" };
       if (this._ids) q.layers = "show:" + this._ids.join(","); // tanpa ids: layer bawaan layanan
+      if (this.options.where) q.layerDefs = JSON.stringify(this.options.where);
       return this._svc + "/export?" + A.qs(q);
     }
   });
@@ -110,7 +114,9 @@
     if (cb && cb.checked) { cb.checked = false; cb.dispatchEvent(new Event("change", { bubbles: true })); } else turnOff(k);
   }
   // Cakupan dari metadata server: sublayer pertama bila ada, kalau tidak seluruh layanan. Hanya WGS84 dan Web Mercator.
+  // Layanan bersistem koordinat UTM memakai kotak cakupan dari config (cakupan).
   async function extentOf(it) {
+    if (it.cakupan) return L.latLngBounds(it.cakupan);
     if (it.kind === "wms" || it.kind === "xyz" || it.kind === "vektor" || it.kind === "raster" || it.kind === "gibs") return null;
     var j = await A.getJSON(it.url + (it.ids && it.ids.length === 1 ? "/" + it.ids[0] : "") + "?f=json", { timeout: 20000 }), e = j.extent || j.fullExtent; if (!e) return null;
     var id = e.spatialReference && (e.spatialReference.latestWkid || e.spatialReference.wkid), v = [e.xmin, e.ymin, e.xmax, e.ymax].map(Number);
@@ -137,16 +143,20 @@
     it.ref = (src && src.ref) || null;
     it.label = (src && src.label) || null; it.info = (src && src.info) || "";
     it.url = url; it.ids = ids || null; it.legendIds = (src && src.legend) || null; it.vektor = vek; it.raster = ras; it.classes = (src && src.classes) || null; it.skala = (src && src.skala) || null; it.time = (src && src.time) || null; it.kind = gib ? "gibs" : ras ? "raster" : vek ? "vektor" : view ? "view" : xyz ? "xyz" : wms ? "wms" : img ? "image" : "map"; it.name = label;
+    it.where = (src && src.where) || null; it.mulai = (src && src.mulai) || 0; it.segar = (src && src.segar) || null; it.cakupan = (src && src.cakupan) || null;
+    var jauh = function () { var j = A.map.getZoom() < it.mulai; if (j) state(key, "Perbesar peta untuk melihat layer ini (mulai zoom " + it.mulai + ")."); else if (/^Perbesar/.test(it.status)) state(key, "Memuat… server bisa lambat."); return j; };
     if (!it.layer) {
       var errs = 0, loads = 0, isi = false, lo = { zIndex: 6, maxZoom: 19, attribution: esc((src && src.credit) || pub) };
       it.layer = ras ? A.raster.layer(ras, lo) : vek ? A.vektor.layer(vek, lo) : gib ? L.tileLayer(url, Object.assign(lo, { maxNativeZoom: src.level })) : xyz ? L.tileLayer(url, Object.assign(lo, { maxNativeZoom: 12 }, src.tile)) : wms ? L.tileLayer.wms(url, Object.assign(lo, { layers: wms.layers, version: wms.version, format: "image/png", transparent: true }))
-        : img ? new ImgExport(img.url, img.fn, lo) : new ArcExport(url, ids, lo);
+        : img ? new ImgExport(img.url, img.fn, lo) : new ArcExport(url, ids, Object.assign(lo, { where: it.where, mulai: it.mulai }));
+      if (it.mulai) A.map.on("zoomend", function () { if (it.on) jauh(); });
       it.layer.on("tileload", function () { loads++; });
       it.layer.on("tileerror", function () { errs++; });
       if (gib || it.time) it.layer.on("loading", function () { errs = loads = 0; }); // periode baru yang gagal tidak boleh terbaca "Aktif"
       if (vek) it.layer.on("loading", function () { errs = 0; if (A.map.getZoom() >= vek.zoom) state(key, "Memuat… server melayani satu ubin pada satu waktu."); }).on("isi", function () { isi = true; }).on("viewreset", function () { isi = false; });
       if (ras) it.layer.on("loading", function () { errs = 0; isi = false; }).on("isi", function () { isi = true; });
       it.layer.on("load", function () {
+        if (it.mulai && jauh()) return;
         if (ras) return state(key, errs ? "Sebagian peta gagal dimuat. Geser atau perbesar peta untuk mencoba lagi." : isi ? "Aktif." : "Aktif. Tidak ada data di tampilan ini.", errs > 0);
         if (vek) return state(key, A.map.getZoom() < vek.zoom ? "Perbesar peta untuk melihat layer ini (mulai zoom " + vek.zoom + ")." : errs ? "Sebagian peta gagal dimuat. Geser atau perbesar peta untuk mencoba lagi." : isi ? "Aktif." : "Aktif. Tidak ada terumbu yang dipetakan di tampilan ini.", errs > 0 && A.map.getZoom() >= vek.zoom);
         if (!loads && errs) state(key, "Tidak ada gambar yang termuat. Layer ini bisa kosong pada zoom atau area tertentu, atau server sedang gangguan.", true);
@@ -158,7 +168,7 @@
     if (ras) it.layer.options.raster = ras;
     if (gib) it.layer.setUrl(url, true); else if (it.time) it.layer.time = it.time;
     it.legend = (src && src.fillLegend) || (it.kind === "map" ? function (b) { fillServerLegend(b, url, label, ids); } : null);
-    it.on = true; state(key, "Memuat… server bisa lambat.");
+    it.on = true; if (!it.mulai || !jauh()) state(key, "Memuat… server bisa lambat.");
     A.layers.mount("geo-" + key, it.layer, 1, 0.8); if (ulang) it.layer.redraw(); A.updateBadges(); ovFill();
     A.log("layer", "Mengaktifkan " + label, { sumber: pub, layanan: url });
     picked(key);
@@ -278,7 +288,7 @@
     // Legenda tampil di Layer aktif, di samping petanya, bukan di daftar ini.
     var fillLegend = function (box) { box.innerHTML = legendHTML(p, l); if (p.type === "map" && !l.maks) fillServerLegend(box.firstChild, url, l.name, l.legend || l.layers); };
     // v: periode terpilih untuk layer berwaktu, kosong untuk layer lain.
-    var add = function (v) { addLayer(k, p.short + ": " + l.name + (v ? " · " + periodName(v) : ""), l.layers || null, { kind: p.type === "gibs" ? "gibs" : p.type === "map" ? "map" : p.type === "xyz" ? "xyz" : p.type === "view" ? "view" : p.type === "vektor" ? "vektor" : p.type === "raster" ? "raster" : "image", url: v && p.type === "gibs" ? C.gibs + l.path + "/default/" + (v.length === 4 ? v + "-01" : v) + "-01/GoogleMapsCompatible_Level" + l.level + "/{z}/{y}/{x}.png" : url, level: l.level, classes: p.type === "image" && l.keys ? l.keys : null, time: v && p.type === "image" ? Date.UTC(+v, 0, 1) + "," + Date.UTC(+v, 11, 31) : null, vektor: p.type === "vektor" ? vektorOf(l) : null, raster: p.type === "raster" ? rasterOf(l, v) : null, fn: l.warna ? G.colormapRule(p.palettes[l.pal]) : l.fn, skala: l.maks ? { maks: l.maks, pal: p.palettes.j } : null, tile: l.tile, legend: p.type === "raster" ? null : l.legend || null, fillLegend: fillLegend, label: x.label + (v ? " · " + periodName(v) : ""), info: x.info, ref: [x.theme, l.name, v || null], publisher: l.publisher || p.publisher, credit: p.credit }); };
+    var add = function (v) { addLayer(k, p.short + ": " + l.name + (v ? " · " + periodName(v) : ""), l.layers || null, { kind: p.type === "gibs" ? "gibs" : p.type === "map" ? "map" : p.type === "xyz" ? "xyz" : p.type === "view" ? "view" : p.type === "vektor" ? "vektor" : p.type === "raster" ? "raster" : "image", url: v && p.type === "gibs" ? C.gibs + l.path + "/default/" + (v.length === 4 ? v + "-01" : v) + "-01/GoogleMapsCompatible_Level" + l.level + "/{z}/{y}/{x}.png" : url, level: l.level, classes: p.type === "image" && l.keys ? l.keys : null, time: v && p.type === "image" ? Date.UTC(+v, 0, 1) + "," + Date.UTC(+v, 11, 31) : null, vektor: p.type === "vektor" ? vektorOf(l) : null, raster: p.type === "raster" ? rasterOf(l, v) : null, fn: l.warna ? G.colormapRule(p.palettes[l.pal]) : l.fn, skala: l.maks ? { maks: l.maks, pal: p.palettes.j } : null, tile: l.tile, where: l.where, mulai: p.type === "map" ? l.zoom : 0, segar: l.segar, cakupan: p.cakupan, legend: p.type === "raster" ? null : l.legend || null, fillLegend: fillLegend, label: x.label + (v ? " · " + periodName(v) : ""), info: x.info, ref: [x.theme, l.name, v || null], publisher: l.publisher || p.publisher, credit: p.credit }); };
     var time = null, ask = async function () {
       var list, me = {}; time.token = me; if (!(items[k] && items[k].on)) note("gl-st-" + k, "Mencari periode terbaru…");
       try { list = await periods(p, l, url); } catch (e) { if (time.token === me && cb.checked && !(items[k] && items[k].on)) { cb.checked = false; cb.dispatchEvent(new Event("change", { bubbles: true })); var m = "Gagal dimuat: " + e.message + ". Layer lain tidak terpengaruh."; note("gl-st-" + k, m, true); A.say(A.t(x.label) + ": " + A.t(m)); } return; }
@@ -635,6 +645,7 @@
   async function bacaPeta(it, fc, k) {
     var pal = await ovPalette(it), q = { bbox: [k.sw.x, k.y0, k.x1, k.ne.y].join(","), bboxSR: 3857, imageSR: 3857, size: k.w + "," + k.h, dpi: 96, format: "png32", transparent: "true", f: "image" };
     if (it.ids) q.layers = "show:" + it.ids.join(",");
+    if (it.where) q.layerDefs = JSON.stringify(it.where);
     var im = await loadImg(it.url + "/export?" + A.qs(q), 90000), res = G.tallyPixels(pixels(im, k.w, k.h), maskOf(fc, k.sw.x, k.ne.y, k.px, k.w, k.h), k.w, k.h, pal, G.mercRowAreas(k.y0, k.ne.y, k.h, k.px));
     if (!res.n) throw new Error("batas wilayah terlalu kecil untuk resolusi gambar");
     var rows = res.classes.filter(function (c) { return c.m2 > 0; }).map(function (c) { return [c.label, c.m2, "rgb(" + c.rgb.join(",") + ")"]; }), cv = document.createElement("canvas");
@@ -742,6 +753,7 @@
     var N = 64, res4 = 4, c = L.CRS.EPSG3857.project(L.latLng(lat, lon)), half = N * res4 / 2;
     var q = { bbox: [c.x - half, c.y - half, c.x + half, c.y + half].join(","), bboxSR: 3857, imageSR: 3857, size: N + "," + N, dpi: 96, format: "png32", transparent: "true", f: "image" };
     if (it.ids) q.layers = "show:" + it.ids.join(",");
+    if (it.where) q.layerDefs = JSON.stringify(it.where);
     var im = await loadImg(it.url.replace(/\/+$/, "") + "/export?" + A.qs(q), 30000), data = pixels(im, N, N);
     var mask = new Uint8ClampedArray(N * N * 4), rowArea = [];
     for (var y = 0; y < N; y++) { rowArea.push(1); for (var x = 0; x < N; x++) if (Math.abs(x - 31.5) < 3 && Math.abs(y - 31.5) < 3) mask[(y * N + x) * 4 + 3] = 255; }
@@ -752,10 +764,18 @@
     return { status: "ok", head: hit[0].label, rows: [], note: note };
   }
   function without(attrs, names) { var o = {}; Object.keys(attrs).forEach(function (k) { if (names.indexOf(k.toLowerCase()) < 0) o[k] = attrs[k]; }); return o; }
+  // Data yang berubah tiap menit (pintu air): umur pembacaan tertua di titik itu disebut, dan diberi peringatan bila lebih dari 3 jam.
+  function catatanUmur(it, hasil) {
+    var u = hasil.map(function (f) { return G.umurBaca(f.attributes[it.segar[0]], f.attributes[it.segar[1]], new Date()); });
+    if (u.some(function (x) { return x === null; })) return "Jam pembacaan tidak bisa dibaca; jangan anggap data ini terkini.";
+    var h = Math.max.apply(null, u);
+    return h > 3 ? "Peringatan: pembacaan terakhir sudah lebih dari " + (h < 48 ? Math.floor(h) + " jam" : Math.floor(h / 24) + " hari") + " lalu, jangan anggap sebagai keadaan sekarang." : "Pembacaan kurang dari " + Math.max(1, Math.ceil(h)) + " jam lalu, waktu WIB. Bukan dasar keputusan evakuasi.";
+  }
   async function pointMap(it, lat, lon) {
+    if (A.map.getZoom() < it.mulai) return { status: "none", text: "Perbesar peta untuk melihat layer ini (mulai zoom " + it.mulai + ")." };
     var url = it.url.replace(/\/+$/, ""), ids = it.legendIds || it.ids;
     var j = await A.getJSON(url + "/identify?" + A.qs({ geometry: lon + "," + lat, geometryType: "esriGeometryPoint", sr: 4326, layers: "all" + (ids ? ":" + ids.join(",") : ""),
-      tolerance: 3, mapExtent: [lon - 0.005, lat - 0.005, lon + 0.005, lat + 0.005].join(","), imageDisplay: "400,400,96", returnGeometry: false, f: "json" }), { timeout: 30000 });
+      tolerance: 3, mapExtent: [lon - 0.005, lat - 0.005, lon + 0.005, lat + 0.005].join(","), imageDisplay: "400,400,96", returnGeometry: false, layerDefs: it.where ? JSON.stringify(it.where) : "", f: "json" }), { timeout: 30000 });
     if (j.error) {
       if (/not supported/i.test([j.error.message].concat(j.error.details || []).join(" "))) return pointColor(it, lat, lon);
       throw new Error(srvErr(j.error));
@@ -777,7 +797,7 @@
       var head = G.rendererLabel(meta, f.attributes), drop = head ? G.rendererFields(meta) : [];
       records.push({ head: head, rows: G.cleanAttrs(without(G.dateAttrs(meta, f.attributes), drop)).filter(function (r) { return r[1] !== head; }) });
     }
-    return { status: "ok", records: records, more: Object.keys(seen).length - records.length };
+    return { status: "ok", records: records, more: Object.keys(seen).length - records.length, note: it.segar ? catatanUmur(it, j.results) : "" };
   }
   // Semua layer geoportal yang tampil, dari yang paling atas di peta. can = false: hanya gambar, atributnya tidak bisa dibaca.
   function shownLayers() {

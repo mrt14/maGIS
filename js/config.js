@@ -5,7 +5,7 @@ App.DEM_CITE = { publisher: "Mapzen; U.S. Geological Survey; National Oceanic an
 // GEM-15 v1.1 (eksperimental, pracetak doi:10.31223/X55N75): dipakai profil garis dan statistik area. Atribusi wajib: "This dataset is produced by Google".
 App.GEM_CITE = { publisher: "Google Research", title: "GEM-15 v1.1: Near-Global Surface and Terrain Elevation Models (15 m). This dataset is produced by Google. CC BY 4.0", url: "https://doi.org/10.31223/X55N75" };
 App.config = {
-  version: "0.5.26",
+  version: "0.5.27",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -184,6 +184,10 @@ App.config = {
     ["gambut", "khg", "feg"],
     ["emisi", "karbon", "gas rumah kaca", "grk", "co2", "n2o", "drainase"],
     ["sawit", "perkebunan", "kebun"],
+    ["genangan", "banjir"],
+    ["yogyakarta", "jogja", "yogya", "diy"],
+    ["rute", "bus", "transjakarta", "busway"],
+    ["rdtr", "zonasi", "pola ruang"],
     ["izin", "perizinan", "persetujuan", "pbph", "ppkh"],
     ["perhutanan sosial", "hutan sosial", "hutan adat", "piaps", "pphkm"],
     ["kelautan", "laut", "pelayaran", "terumbu"],
@@ -620,6 +624,36 @@ App.config = {
         { name: "Tempat pemrosesan akhir sampah (2019)", path: "IGT_2019/TPA_2019" },
         { name: "RTRWN: rencana pola ruang nasional (data ATR/BPN)", path: "RTRWN" },
         { name: "Kawasan andalan (RTRWN)", path: "Kawasan_Andalan" }
+      ] },
+    // Portal daerah (v0.5.27). Kedua server tidak menyebut ketentuan pemakaian; pemilik selalu disebut. where: saringan tetap (layerDefs)
+    // dikirim ke gambar, klik titik, dan hitung luas; zoom: gambar baru diminta mulai zoom itu; segar: kolom tanggal dan jam pembacaan (WIB).
+    // cakupan: kotak untuk tombol perbesar ke layer, karena metadata kedua server memakai UTM.
+    // Layer di kedua server yang memuat data warga, bantuan sosial, kesehatan, persil, atau nama petugas sengaja tidak dipasang.
+    { id: "dki", theme: "prasarana", agency: "Pemprov DKI Jakarta", name: "Pemprov DKI Jakarta", short: "Jakarta", type: "map",
+      publisher: "Pemerintah Provinsi DKI Jakarta, Jakarta Satu", base: "https://jakartasatu.jakarta.go.id/server/rest/services", cakupan: [[-6.38, 106.68], [-6.07, 106.98]], // daratan, tanpa Kepulauan Seribu
+      note: "Data dari server Jakarta Satu, hanya wilayah DKI Jakarta. Server tidak menyebut skala dan ketentuan pemakaiannya.",
+      items: [
+        { theme: "air", name: "Pintu air Jakarta (tinggi muka air terkini, lewat klik titik)", path: "BPBD/Data_Pintu_Air", segar: ["Tanggal", "Waktu"], note: "Titik pantau BPBD DKI Jakarta. Status siaga hanya terbaca lewat klik titik, tidak dari warna. Periksa jam datanya; bukan dasar keputusan evakuasi." },
+        { theme: "bencana", name: "Genangan Jakarta, 2016-2025", path: "DSDA/Genangan", note: "Catatan kejadian per RT dari Dinas Sumber Daya Air; semua tahun digambar sekaligus dan tahunnya terbaca lewat klik titik. Tempat tanpa catatan belum tentu bebas genangan. Satuan tinggi tidak disebut server." },
+        { theme: "bencana", name: "Genangan berulang Jakarta", path: "DSDA/Genangan_Berulang", layers: [1], note: "Kawasan yang tercatat tergenang lebih dari sekali. Tahun datanya tidak disebut server." },
+        { theme: "bencana", name: "Penurunan tanah Jakarta", path: "DPE/Peta_Penurunan_Tanah_Jakarta", layers: [1], note: "Server tidak menyebut satuan, tahun, atau periode pengukurannya; pakai untuk melihat pola, bukan besarannya." },
+        { theme: "bencana", name: "Potensi gerakan tanah Jakarta, Desember 2024", path: "Gerakan_Tanah/Potensi_Gerakan_Tanah", layers: [0], where: { 0: "BULANTEXT='DESEMBER 2024'" }, note: "Server menyimpan peta bulanan 2020 sampai 2024; maGIS hanya menampilkan bulan terakhir, Desember 2024, supaya tidak bertumpuk." },
+        { name: "RDTR Jakarta: rencana pola ruang, 2022 (perbesar peta)", path: "GISTARU/RDTR_GISTARU", zoom: 15, note: "Lebih dari 100 ribu bidang, jadi baru digambar mulai zoom 15 dan bisa lambat. Daftar kegiatan yang diizinkan tidak ditampilkan. Bukan dasar perizinan; rujukannya naskah peraturan yang berlaku." },
+        { name: "Rute Transjakarta yang beroperasi", path: "Jaklingko/Rute_TJ", layers: [3], where: { 3: "STSOPRS='Beroperasi'" }, note: "Rute berstatus tidak beroperasi atau baru ber-SK disaring maGIS. Tanggal pembaruan tidak disebut server; periksa jadwal di Transjakarta." },
+        { name: "Jalur sepeda Jakarta", path: "DISHUB/Jalur_Sepeda_Garis", note: "Sebagian ruas tidak punya tahun bangun atau tipe." },
+        { name: "Bangunan cagar budaya Jakarta", path: "CAGAR_BUDAYA/Bangunan_Cagar_Budaya", layers: [1] }
+      ] },
+    { id: "diy", theme: "prasarana", agency: "Pemda DIY", name: "Pemda DIY", short: "DIY", type: "map",
+      publisher: "Pemerintah Daerah Daerah Istimewa Yogyakarta, Geoportal DIY", base: "https://geoportal.jogjaprov.go.id/server/rest/services", cakupan: [[-8.21, 110], [-7.53, 110.84]],
+      note: "Data dari Geoportal DIY, hanya wilayah Daerah Istimewa Yogyakarta. Server menggambar tiap layer dengan satu warna dan tidak menyebut ketentuan pemakaiannya.",
+      items: [
+        { theme: "batas", name: "Wilayah kapanewon, DIY", path: "ADMIN_BATASWILAYAH/_34_ADMINISTRASIKEC_AR", note: "Batas indikatif dari Geoportal DIY; bukan dasar penegasan batas." },
+        { theme: "batas", name: "Wilayah kalurahan, DIY", path: "ADMIN_BATASWILAYAH/_34_PPIDS_ADMINISTRASIDESA_AR", note: "Menurut catatan di datanya, bukan referensi resmi mengenai garis batas administrasi." },
+        { name: "Keterwujudan RTRW DIY, 2026", path: "DISPERTARU/34_DISPERTARU_KETERWUJUDANRTRWDIY2026_AR", note: "Kesesuaian penggunaan lahan 2025 dengan RTRW. Server menggambar semua kelas dengan satu warna; kelasnya terbaca lewat klik titik, jadi hitung luas per kelas belum bisa. Bukan dasar perizinan." },
+        { name: "Kawasan strategis DIY (kasultanan dan kadipaten)", path: "DISPERTARU/34_DISPERTARU_KAWASANSTRATEGIS_AR", note: "Satuan ruang strategis menurut Pergub DIY Nomor 9 Tahun 2023." },
+        { name: "Kawasan cagar budaya DIY, 1:250.000", path: "DISBUD/34_DINASKEBUDAYAAN_KAWASANCAGARBUDAYA_AR_250K", note: "Zona inti dan penyangga digambar satu warna; zonanya terbaca lewat klik titik." },
+        { theme: "geologi", name: "Warisan geologi (geoheritage) DIY, 2024", path: "BIROPIWPP/34_BIROPIWPP_GEOHERITAGE_AR_2024", note: "Zona inti dan penyangga digambar satu warna; zonanya terbaca lewat klik titik." },
+        { theme: "air", name: "Embung DIY (titik)", path: "DPUPESDM/34_DPUPESDM_EMBUNG_PT", note: "Hanya nama dan letak embung." }
       ] }
   ],
 

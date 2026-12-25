@@ -307,7 +307,7 @@ test("bahasa: bawaan Indonesia, App.t tidak mengubah apa pun", () => {
 test("bahasa: tiap nama, kelompok, keterangan, dan catatan layer punya padanan Inggris", () => {
   const { A, C, t } = muatI18n(), exact = A.en.exact, kurang = new Set();
   // Potongan tanpa padanan hanya boleh berupa nama diri, singkatan, angka, tahun, atau skala.
-  const NAMA = /^(NASA|Copernicus|Sentinel-5P|MERRA-2|MODIS Aqua|GLDAS|IGBP|0-10 cm|°C|Terrain Tiles|SRTM|BNPB|GFW|Allen Coral Atlas|GBIF|BMKG|USGS|RainViewer|NASA GIBS|OpenStreetMap|OpenTopoMap|Esri|PuSGeN 2024|PetaBencana\.id|CEPF 2016|MODIS Terra|VIIRS SNPP|WDPA|Global Forest Watch \(WRI\)|Global Mangrove Watch v3|Protected Planet|Sentinel-2, EOX|UNEP-WCMC|Global|Indonesia|Mangrove|\d+ k?m|Hansen\/UMD|VIIRS|1:[\d.]+|[\d.,:\/ -]+)$/;
+  const NAMA = /^(DKI Jakarta|DIY|NASA|Copernicus|Sentinel-5P|MERRA-2|MODIS Aqua|GLDAS|IGBP|0-10 cm|°C|Terrain Tiles|SRTM|BNPB|GFW|Allen Coral Atlas|GBIF|BMKG|USGS|RainViewer|NASA GIBS|OpenStreetMap|OpenTopoMap|Esri|PuSGeN 2024|PetaBencana\.id|CEPF 2016|MODIS Terra|VIIRS SNPP|WDPA|Global Forest Watch \(WRI\)|Global Mangrove Watch v3|Protected Planet|Sentinel-2, EOX|UNEP-WCMC|Global|Indonesia|Mangrove|\d+ k?m|Hansen\/UMD|VIIRS|1:[\d.]+|[\d.,:\/ -]+)$/;
   const cek = s => String(s || "").split(" · ").forEach(x => { if (x && !(x in exact) && t(x) === x && !NAMA.test(x)) kurang.add(x); });
   const kalimat = s => String(s || "").replace(/([.?!])\s+(?=[A-Z]|maGIS )/g, "$1\n").split("\n").forEach(x => { if (x && t(x) === x) kurang.add(x); });
   for (const th of C.themes.concat(C.katalogGlobal)) cek(th.name);
@@ -508,6 +508,20 @@ test("Jabodetabekpunjur: warna gradasi kembali ke kelas indeks yang benar menuru
   const kelas = (hex, maks) => { const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)), r = G.tallyPixels([...c, 255], [0, 0, 0, 255], 1, 1, G.paletIndeks(p.palettes.j, maks, N), [1]); return r.classes.filter(k => k.n).map(k => k.label).join(); };
   // Pasangan warna dan nilai dari server: 1/3, 2/3, dan 1 di layer bahaya longsor; 0,659 dan 0,676 di risiko banjir; 0,713 di risiko longsor.
   assert.deepStrictEqual([["#147218", 1], ["#a4cf22", 1], ["#fdc820", 1], ["#fe3c19", 1], ["#feb91f", 0.93], ["#feb31c", 0.93], ["#ff9f10", 0.909]].map(x => kelas(...x)), ["R", "R", "S", "T", "S", "T", "T"]);
+});
+test("portal DKI dan DIY: kolom nama orang dan kode dibuang, kolom kawasan yang kosong tidak ditampilkan", () => {
+  const nama = a => G.cleanAttrs(a).map(r => r[0]);
+  assert.deepStrictEqual(nama({ "Nama Zona": "Zona Perumahan", "Kode Sub Zona": "R-3", "Kode Blok": "1", KDB: "60", "Rawan Bencana": "Tidak Ada", "Resapan Air": "Tidak Ada", IZN: "Rumah Tapak ; Masjid", TBS: "[-]", ZONA: "R-3" }), ["Zona", "Kode subzona", "Koefisien dasar bangunan (KDB)"]);
+  assert.deepStrictEqual(nama({ namobj: "Kawasan Permukiman", kesesuaian: "Sesuai - Terwujud", kp2b_2: "Tidak Ada", krb_03: "KRB Banjir Tingkat Tinggi", jnsrpr: "32000000", ktrwjdn3: "Sesuai" }), ["Nama objek", "Kesesuaian dengan RTRW", "Rawan bencana"]);
+  assert.deepStrictEqual(nama({ PELAPOR: "Seseorang", "Pengelola Cagar Budaya": "Seseorang", CREATED_USER: "a", LAST_EDITED_USER: "b", "Kode RT": "31.75", Tahun: "2025" }), ["Tahun"]);
+  assert.deepStrictEqual(nama({ namobj: "Nangsri", name: "Nangsri", altitudemo: "clampToGround", extrude: "0" }), ["Nama objek"]);
+});
+test("pintu air: umur pembacaan dihitung dari teks tanggal dan jam WIB", () => {
+  const now = new Date("2026-12-25T02:00:00Z"); // 09.00 WIB
+  assert.strictEqual(G.umurBaca("25/12/2026", "08:30", now), 0.5); assert.strictEqual(G.umurBaca("24/12/2026", "09:00", now), 24);
+  assert.strictEqual(G.umurBaca("", "08:30", now), null); assert.strictEqual(G.umurBaca("2026-12-25", "08:30", now), null);
+  const { t } = muatI18n(); assert.strictEqual(t("Pembacaan kurang dari 1 jam lalu, waktu WIB. Bukan dasar keputusan evakuasi."), "Read less than 1 h ago, Jakarta time (WIB). Not a basis for evacuation decisions.");
+  assert.match(t("Peringatan: pembacaan terakhir sudah lebih dari 5 jam lalu, jangan anggap sebagai keadaan sekarang."), /^Warning: .* 5 hours/);
 });
 test("kelas indeks InaRISK di klik titik sama dengan kelas di hitung luas", () => {
   const b = [0, 1 / 3, 2 / 3]; assert.deepStrictEqual([0, 0.2, 0.33, 0.34, 0.5, 0.66, 0.67, 1, -1].map(v => G.classOf(v, b)), [0, 0, 0, 1, 1, 1, 2, 2, -1]);
