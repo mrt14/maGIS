@@ -809,11 +809,11 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok(/index\.html#/.test(np.url()) && await np.evaluate(() => !document.getElementById("disclaimer").open), "muat ulang peta tetap di peta, tanpa dialog");
   await np.goto(base + "index.html?tugas=bahaya#-2.5/118/5/osm"); await np.waitForTimeout(500);
   ok(/Geodata/.test(await np.locator("#panel-title").innerText()) && await np.inputValue("#gpt-preset") === "bencana" && !/tugas/.test(np.url()), "pintasan beranda menjalankan tugas lalu hilang dari alamat");
-  for (const [k, re] of [["lahan", /Tutupan lahan Sentinel-2/], ["hutan", /Kawasan hutan/], ["longsor", /Bahaya tanah longsor/], ["banjir", /Risiko banjir/]]) {
+  for (const [k, re] of [["lahan", /Tutupan lahan Sentinel-2/], ["tanah", /Karbon organik tanah/], ["penduduk", /Kepadatan penduduk/], ["banjir", /Risiko banjir/]]) {
     const minta = []; const catat = r => minta.push(r.url()); np.on("request", catat);
     await np.goto(base + "beranda.html"); await np.click("[data-p=" + k + "]"); await np.click("#h-buka"); await np.waitForFunction(() => window.App && App.map); await np.waitForTimeout(900); np.off("request", catat);
-    // Server Esri tidak ditiru di uji ini, jadi untuk tutupan lahan cukup diperiksa bahwa layer yang benar diminta.
-    const nyala = k === "lahan" ? minta.some(u => /Sentinel2_10m_LandCover/.test(u)) && await np.locator("#fold-tutupan").getAttribute("open") !== null : await np.evaluate(re => App.geoportal.activeLayers().length === 1 && new RegExp(re).test(App.geoportal.activeLayers()[0].label), re.source);
+    // Server Esri tidak ditiru di uji ini, jadi untuk tutupan lahan cukup diperiksa bahwa layer yang benar diminta. Peta penduduk hanya gambar, jadi tidak masuk activeLayers (layer yang bisa diklik).
+    const nyala = k === "lahan" ? minta.some(u => /Sentinel2_10m_LandCover/.test(u)) && await np.locator("#fold-tutupan").getAttribute("open") !== null : k === "penduduk" ? minta.some(u => /GPW_Population_Density_2020/.test(u)) && await np.evaluate(() => App.geoportal.count() === 1): await np.evaluate(re => App.geoportal.activeLayers().length === 1 && new RegExp(re).test(App.geoportal.activeLayers()[0].label), re.source);
     ok(nyala && /Geodata/.test(await np.locator("#panel-title").innerText()) && await np.evaluate(() => !App.region && App.map.getZoom() === 5), "Buka peta ini menyalakan layer yang sedang tampil: " + k);
   }
   await np.goto(base + "beranda.html"); await np.click(".h-aksi a:not(.cta)"); await np.waitForFunction(() => window.App && App.map); await np.waitForTimeout(300);
@@ -933,7 +933,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   const petaH = () => bp.evaluate(() => { const c = document.getElementById("h-peta"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data, n = {}; for (let i = 0; i < d.length; i += 4) if (d[i + 3] === 255) { const k = "rgb(" + d[i] + ", " + d[i + 1] + ", " + d[i + 2] + ")"; n[k] = (n[k] || 0) + 1; }
     const l = [...document.querySelectorAll("[data-l]")].filter(x => !x.hidden); return { l: l.map(x => x.dataset.l) + "", tampil: [...l[0].querySelectorAll("i")].every(i => n[i.style.backgroundColor] > 5), h: document.getElementById("h-buka").getAttribute("href") }; });
   await bp.setViewportSize({ width: 1280, height: 720 }); ok(await bp.locator("form").count() === 0, "beranda tanpa isian");
-  for (const k of ["hutan", "longsor", "banjir", "lahan"]) {
+  for (const k of ["tanah", "penduduk", "banjir", "lahan"]) {
     await bp.click("[data-p=" + k + "]"); await bp.waitForTimeout(1100); const h = await petaH();
     ok(h.l === k && h.tampil && h.h.includes("data=" + k + "#") && await bp.locator("[data-p][aria-pressed=true]").count() === 1, "ganti data di peta titik, semua kelas legenda tergambar: " + k + " " + JSON.stringify(h));
   }

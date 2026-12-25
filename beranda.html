@@ -9,8 +9,8 @@
 <title>maGIS</title>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<link rel="stylesheet" href="css/tokens.css?v=0.5.41">
-<link rel="stylesheet" href="css/home.css?v=0.5.41">
+<link rel="stylesheet" href="css/tokens.css?v=0.5.42">
+<link rel="stylesheet" href="css/home.css?v=0.5.42">
 </head>
 <body>
 <main class="hero">
@@ -29,21 +29,21 @@
       <h2 id="h-ganti">Ganti data di peta</h2>
       <div class="pilih" role="group" aria-labelledby="h-ganti">
         <button type="button" data-p="lahan" data-alt="Peta tutupan lahan Indonesia dari titik-titik" data-href="index.html?tugas=layer&amp;data=lahan#-2.50000/118.00000/5/osm" aria-pressed="true">Tutupan lahan</button>
-        <button type="button" data-p="hutan" data-alt="Peta kawasan hutan Indonesia dari titik-titik" data-href="index.html?tugas=layer&amp;data=hutan#-2.50000/118.00000/5/osm" aria-pressed="false">Kawasan hutan</button>
-        <button type="button" data-p="longsor" data-alt="Peta bahaya longsor Indonesia dari titik-titik" data-href="index.html?tugas=layer&amp;data=longsor#-2.50000/118.00000/5/osm" aria-pressed="false">Bahaya longsor</button>
+        <button type="button" data-p="tanah" data-alt="Peta karbon organik tanah Indonesia dari titik-titik" data-href="index.html?tugas=layer&amp;data=tanah#-2.50000/118.00000/5/osm" aria-pressed="false">Karbon tanah</button>
+        <button type="button" data-p="penduduk" data-alt="Peta kepadatan penduduk Indonesia dari titik-titik" data-href="index.html?tugas=layer&amp;data=penduduk#-2.50000/118.00000/5/osm" aria-pressed="false">Penduduk</button>
         <button type="button" data-p="banjir" data-alt="Peta risiko banjir Indonesia dari titik-titik" data-href="index.html?tugas=layer&amp;data=banjir#-2.50000/118.00000/5/osm" aria-pressed="false">Risiko banjir</button>
       </div>
       <div class="leg" data-l="lahan"><ul><li><i data-k="0" style="background:#1f6e2e"></i>Pohon</li><li><i data-k="1" style="background:#dba92a"></i>Pertanian</li><li><i data-k="3" style="background:#c8203a"></i>Terbangun</li><li><i data-k="2" style="background:#c58ad0"></i>Semak</li><li><i data-k="4" style="background:#2a6fc8"></i>Air dan lainnya</li></ul><p>Sentinel-2 Land Cover: Impact Observatory, Esri. <span>Tiap titik sekitar 25.000 hektare.</span></p></div>
-      <div class="leg" data-l="hutan" hidden><ul><li><i data-k="0" style="background:#8d35d6"></i>Konservasi</li><li><i data-k="1" style="background:#0a8f1a"></i>Lindung</li><li><i data-k="2" style="background:#d0ae00"></i>Produksi</li><li><i data-k="3" style="background:#a9b6b1"></i>Luar kawasan</li></ul><p>Kementerian Kehutanan. <span>Tiap titik sekitar 25.000 hektare.</span></p></div>
-      <div class="leg" data-l="longsor" hidden><ul><li><i data-k="2" style="background:#dbad3a"></i>Rendah</li><li><i data-k="1" style="background:#db6214"></i>Sedang</li><li><i data-k="0" style="background:#9c1010"></i>Tinggi</li><li><i data-k="3" style="background:#a9b6b1"></i>Tidak terpetakan</li></ul><p>BNPB InaRISK. <span>Tiap titik sekitar 25.000 hektare.</span></p></div>
+      <div class="leg" data-l="tanah" hidden><ul><li><i data-k="0" style="background:#d9a050"></i>Di bawah 60</li><li><i data-k="1" style="background:#bb7426"></i>60-90</li><li><i data-k="2" style="background:#8a4a14"></i>90-130</li><li><i data-k="3" style="background:#47250b"></i>130 g/kg ke atas</li></ul><p>Perkiraan model, kedalaman 0-5 cm. ISRIC SoilGrids 2.0. <span>Tiap titik sekitar 25.000 hektare.</span></p></div>
+      <div class="leg" data-l="penduduk" hidden><ul><li><i data-k="0" style="background:#dc9c80"></i>Di bawah 10</li><li><i data-k="1" style="background:#cf6a3c"></i>10-50</li><li><i data-k="2" style="background:#a8301f"></i>50-250</li><li><i data-k="3" style="background:#5a0c24"></i>250 jiwa/km² ke atas</li></ul><p>Tahun 2020. CIESIN GPWv4. <span>Tiap titik sekitar 25.000 hektare.</span></p></div>
       <div class="leg" data-l="banjir" hidden><ul><li><i data-k="2" style="background:#dbad3a"></i>Rendah</li><li><i data-k="1" style="background:#db6214"></i>Sedang</li><li><i data-k="0" style="background:#9c1010"></i>Tinggi</li><li><i data-k="3" style="background:#a9b6b1"></i>Tidak terpetakan</li></ul><p>BNPB InaRISK. <span>Tiap titik sekitar 25.000 hektare.</span></p></div>
     </div>
   </div>
 </main>
 
-<script src="js/en.js?v=0.5.41"></script>
-<script src="js/i18n.js?v=0.5.41"></script>
-<script src="js/titik.js?v=0.5.41"></script>
-<script src="js/home.js?v=0.5.41"></script>
+<script src="js/en.js?v=0.5.42"></script>
+<script src="js/i18n.js?v=0.5.42"></script>
+<script src="js/titik.js?v=0.5.42"></script>
+<script src="js/home.js?v=0.5.42"></script>
 </body>
 </html>

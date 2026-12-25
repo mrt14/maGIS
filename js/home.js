@@ -5,8 +5,8 @@
   var T = App.titik, cv = document.getElementById("h-peta"), cx = cv.getContext("2d"), buka = document.getElementById("h-buka");
   var tombol = Array.prototype.slice.call(document.querySelectorAll("[data-p]")), legenda = Array.prototype.slice.call(document.querySelectorAll("[data-l]"));
   var AMBIL = {
-    lahan: function (i) { return T.K.charCodeAt(i) - 35 >> 4; }, longsor: function (i) { return T.K.charCodeAt(i) - 35 >> 2 & 3; },
-    hutan: function (i) { return T.K.charCodeAt(i) - 35 & 3; }, banjir: function (i) { return +T.B[i]; }
+    lahan: function (i) { return T.K.charCodeAt(i) - 35 >> 4; }, tanah: function (i) { return T.K.charCodeAt(i) - 35 >> 2 & 3; },
+    penduduk: function (i) { return T.K.charCodeAt(i) - 35 & 3; }, banjir: function (i) { return +T.B[i]; }
   };
   var gx = [], gy = [], sel = 0, warna = {}, diam = window.matchMedia("(prefers-reduced-motion: reduce)");
   T.D.split(",").forEach(function (d, k) { for (var i = 0; i < +d; i++, sel++) if (k % 2) { gx.push(sel % T.w); gy.push(Math.floor(sel / T.w)); } });
