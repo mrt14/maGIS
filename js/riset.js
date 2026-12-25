@@ -80,7 +80,8 @@
   function batas(k) {
     var v = k.rawan || { gabung: [], mirip: [] }, n = function (s) { return A.geoportal.kelasTeks(s); };
     return batasJenis(k).concat(v.gabung.length ? [t("Kelas yang digabung karena warnanya sama di gambar server: {k}.", { k: v.gabung.map(n).join("; ") })] : [],
-      v.mirip.length ? [t("Kelas yang bisa tertukar karena warnanya hampir sama: {k}.", { k: v.mirip.map(function (m) { return m.map(n).join(" " + t("dan") + " "); }).join("; ") })] : []);
+      v.mirip.length ? [t("Kelas yang bisa tertukar karena warnanya hampir sama: {k}.", { k: v.mirip.map(function (m) { return m.map(n).join(" " + t("dan") + " "); }).join("; ") })] : [])
+      .concat((v.pisah || []).length ? [t("Kelas yang dipisahkan lewat arsiran, jadi perkiraan: {k}.", { k: v.pisah.map(function (m) { return m.map(n).join(" " + t("dan") + " "); }).join("; ") })] : []);
   }
   function batasJenis(k) {
     if (k.jenis === "emisi") return (k.kecil ? ["Area ini kurang dari 100 piksel data. Pakai sebagai gambaran kasar saja."] : []).concat("Hasil model FAO, bukan pengukuran.", "Kebakaran gambut dan hutan tanaman tidak dihitung.", "Tidak cukup untuk laporan inventarisasi emisi atau klaim karbon.");

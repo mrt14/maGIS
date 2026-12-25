@@ -598,11 +598,12 @@
   function tepiHtml(v) { return v > 0 ? "<p class='meta'>Piksel tepi: " + tepiTeks(v) + " luas dibagikan ke kelas dengan warna terdekat.</p>" : ""; }
   function rawanHtml(v) {
     var ul = function (j, l) { return l.length ? "<p class='meta'>" + j + "</p><ul class='meta kelas-rawan'>" + l.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>" : ""; };
-    return ul("Kelas ini digabung karena warnanya sama di gambar server:", v.gabung.map(kelasHtml)) + ul("Warna kelas ini hampir sama, jadi bisa tertukar:", v.mirip.map(function (m) { return kelasHtml(m[0]) + " <span>dan</span> " + kelasHtml(m[1]); }));
+    return ul("Kelas ini digabung karena warnanya sama di gambar server:", v.gabung.map(kelasHtml)) + ul("Warna kelas ini hampir sama, jadi bisa tertukar:", v.mirip.map(function (m) { return kelasHtml(m[0]) + " <span>dan</span> " + kelasHtml(m[1]); })) +
+      ul("Kelas ini warnanya sama dan dipisahkan lewat arsiran, jadi perkiraan. Luas kelas yang berarsir cenderung sedikit terlalu kecil:", (v.pisah || []).map(function (m) { return kelasHtml(m[0]) + " <span>dan</span> " + kelasHtml(m[1]); }));
   }
   function rawanCsv(v, n) { // catatan untuk satu kelas
     var l = v.mirip.filter(function (m) { return m.indexOf(n) >= 0; }).map(function (m) { return kelasTeks(m[m[0] === n ? 1 : 0]); });
-    return (v.gabung.indexOf(n) >= 0 ? [kelasTeks(n) + ": " + A.t("digabung karena warnanya sama")] : []).concat(l.length ? [kelasTeks(n) + ": " + A.t("bisa tertukar dengan") + " " + l.join(", ")] : []).join("; ");
+    return (v.gabung.indexOf(n) >= 0 ? [kelasTeks(n) + ": " + A.t("digabung karena warnanya sama")] : []).concat(l.length ? [kelasTeks(n) + ": " + A.t("bisa tertukar dengan") + " " + l.join(", ")] : []).concat((v.pisah || []).some(function (m) { return m.indexOf(n) >= 0; }) ? [kelasTeks(n) + ": " + A.t("dipisahkan lewat arsiran (perkiraan)")] : []).join("; ");
   }
   function judulHasil() { var o = ovLast; return "<h3 class='ov-judul'>" + esc(o.it.label || o.layer) + "</h3><p class='meta'>" + esc(areaName(o.region)) + "</p>"; }
   // Area hitung: batas wilayah dari tab Cari, data impor atau hasil geoproses yang berisi poligon, dan objek gambar poligon atau lingkaran.
@@ -673,8 +674,8 @@
         var x = lg[b];
         if (x.contentType !== "image/png" || !/^[A-Za-z0-9+/=]+$/.test(x.imageData || "")) continue;
         try {
-          var im = await loadImg("data:image/png;base64," + x.imageData, 5000), sw = im.naturalWidth || 20, sh = im.naturalHeight || 20, d = pixels(im, sw, sh), rgb = G.dominantColor(d);
-          if (rgb) out.push({ label: String(x.label || ly[a].layerName || "Tanpa nama"), rgb: rgb, pattern: G.isPatternSwatch(d, sw, sh), garis: G.warnaGaris(d, sw, sh, rgb) });
+          var im = await loadImg("data:image/png;base64," + x.imageData, 5000), sw = im.naturalWidth || 20, sh = im.naturalHeight || 20, d = pixels(im, sw, sh), rgb = G.dominantColor(d), garis = rgb && G.warnaGaris(d, sw, sh, rgb);
+          if (rgb) out.push({ label: String(x.label || ly[a].layerName || "Tanpa nama"), rgb: rgb, pattern: G.isPatternSwatch(d, sw, sh), garis: garis, rapat: !!garis && G.garisRapat(d, sw, sh, garis) });
         } catch (e) { /* simbol rusak dilewati */ }
       }
     }
@@ -766,7 +767,7 @@
     try { b = await baca(k); } catch (e) { k = ovKisi(fc); kurang = true; b = await baca(k); }
     return { w: k.w, h: k.h, baris: G.mercRowAreas(k.y0, k.ne.y, k.h, k.px), kurang: kurang, l: b.map(function (x, i) {
       var t = it[i], warna = {}, img = t.kind === "image"; x.rows.forEach(function (r) { if (r[2]) warna[r[0]] = r[2]; });
-      return { key: keys[i], nama: t.label || t.name, url: t.url, periode: periode(keys[i]), cite: t.cite, akhir: x.res.akhir, tepi: t.skala ? 0 : (x.res.tepi || 0) / x.res.total, kelas: x.res.nama, gabung: t.skala ? [] : x.res.gabung, mirip: t.skala ? [] : x.res.mirip || [], warna: warna, bahan: bahan(x, t, fc),
+      return { key: keys[i], nama: t.label || t.name, url: t.url, periode: periode(keys[i]), cite: t.cite, akhir: x.res.akhir, tepi: t.skala ? 0 : (x.res.tepi || 0) / x.res.total, kelas: x.res.nama, gabung: t.skala ? [] : x.res.gabung, mirip: t.skala ? [] : x.res.mirip || [], pisah: t.skala ? [] : x.res.pisah || [], warna: warna, bahan: bahan(x, t, fc),
         tahun: (/^\d{4}/.exec(periode(keys[i]) || "") || [""])[0] || G.yearOf(t.name), skala: G.scaleOf(t.name) || (img ? (t.classes ? "10 m" : "100 m") : "") };
     }) };
   }
@@ -775,8 +776,8 @@
     var t = items[key]; if (!t || !t.on) throw new Error("layernya sudah dimatikan");
     var baca = t.kind === "image" ? bacaCitra : bacaPeta, P = L.CRS.EPSG3857, semua = { type: "FeatureCollection", features: daftar.reduce(function (s, a) { return s.concat(a.fc.features); }, []) };
     var kotak = function (fc) { var b = turf.bbox(fc), p = P.project(L.latLng(b[1], b[0])), q = P.project(L.latLng(b[3], b[2])); return { x0: p.x, y0: p.y, x1: q.x, y1: q.y, m2: (q.x - p.x) * (q.y - p.y) }; };
-    var kb = daftar.map(function (a) { return kotak(a.fc); }), u = kotak(semua), k = ovKisi(semua, 2 * OV_MAX), kurang = false, area = [], res = { gabung: [], mirip: [] }, leg = {}, b, terpisah = k.px > 30 && kb.reduce(function (s, x) { return s + x.m2; }, 0) < 0.2 * u.m2;
-    var tepi = 0, luas = 0, catat = function (b) { tepi += b.res.tepi || 0; luas += b.res.total; b.rows.forEach(function (r) { if (r[2]) leg[r[0]] = r[2]; }); if (!t.skala) ["gabung", "mirip"].forEach(function (n) { (b.res[n] || []).forEach(function (v) { if (!res[n].some(function (w) { return String(w) === String(v); })) res[n].push(v); }); }); };
+    var kb = daftar.map(function (a) { return kotak(a.fc); }), u = kotak(semua), k = ovKisi(semua, 2 * OV_MAX), kurang = false, area = [], res = { gabung: [], mirip: [], pisah: [] }, leg = {}, b, terpisah = k.px > 30 && kb.reduce(function (s, x) { return s + x.m2; }, 0) < 0.2 * u.m2;
+    var tepi = 0, luas = 0, catat = function (b) { tepi += b.res.tepi || 0; luas += b.res.total; b.rows.forEach(function (r) { if (r[2]) leg[r[0]] = r[2]; }); if (!t.skala) ["gabung", "mirip", "pisah"].forEach(function (n) { (b.res[n] || []).forEach(function (v) { if (!res[n].some(function (w) { return String(w) === String(v); })) res[n].push(v); }); }); };
     daftar.forEach(function (a) { area.push({ nama: a.nama, total: 0, n: 0, m: {}, res: 0 }); });
     var satu = function (b, k, i) { // jendela area di gambar, dibulatkan ke piksel supaya kisinya tetap sama
       var q = kb[i], a = area[i], x = Math.max(0, Math.floor((q.x0 - k.sw.x) / k.px)), y = Math.max(0, Math.floor((k.ne.y - q.y1) / k.px)), j = { x: x, y: y, w: Math.min(k.w, Math.ceil((q.x1 - k.sw.x) / k.px)) - x, h: Math.min(k.h, Math.ceil((k.ne.y - q.y0) / k.px)) - y };
@@ -804,7 +805,7 @@
     area.forEach(function (a) { a.res = a.n ? Math.sqrt(a.total / a.n) : 0; });
     var img = t.kind === "image", isi = area.filter(function (a) { return a.n; }), bh = { fc: semua, kredit: t.cite.publisher, legNote: "", leg: Object.keys(leg).map(function (n) { return [leg[n], n]; }), lapis: async function () { var c = b, kc = k; if (!c) { kc = ovKisi(semua); c = await baca(t, semua, kc); } return { cv: c.cv, x0: kc.sw.x, y1: kc.ne.y, px: kc.px }; } };
     if (!isi.length) throw new Error("semua area terlalu kecil untuk resolusi gambar");
-    return { area: area, tepi: t.skala || !luas ? 0 : tepi / luas, gabung: res.gabung, mirip: res.mirip, terpisah: terpisah, kurang: kurang, res: Math.max.apply(null, isi.map(function (a) { return a.res; })), nama: t.label || t.name, url: t.url, cite: t.cite, bahan: bh,
+    return { area: area, tepi: t.skala || !luas ? 0 : tepi / luas, gabung: res.gabung, mirip: res.mirip, pisah: res.pisah, terpisah: terpisah, kurang: kurang, res: Math.max.apply(null, isi.map(function (a) { return a.res; })), nama: t.label || t.name, url: t.url, cite: t.cite, bahan: bh,
       tahun: (/^\d{4}/.exec(periode(key) || "") || [""])[0] || G.yearOf(t.name), skala: G.scaleOf(t.name) || (img ? (t.classes ? "10 m" : "100 m") : "") };
   }
   function periode(k) { var t = items[k]; return (t && t.ref && t.ref[2]) || null; }

@@ -506,14 +506,22 @@
     return top && c[top] >= 0.08 * n ? top.split(",").map(Number) : null;
   };
 
+  // Arsiran cukup rapat untuk mengenali kelasnya di mana saja: di tiap kolom simbol, jarak tegak antargaris paling jauh 6 piksel.
+  G.garisRapat = function (d, w, h, garis) {
+    for (var x = 3; x < w - 3; x++) {
+      for (var y = 3, jeda = 0; y < h - 3; y++) { var i = 4 * (y * w + x), a = d[i] - garis[0], b = d[i + 1] - garis[1], e = d[i + 2] - garis[2]; if (a * a + b * b + e * e <= 576) jeda = 0; else if (++jeda > 5) return false; }
+    }
+    return true;
+  };
+
   G.tallyPixels = function (img, mask, w, h, palette, rowArea, tol) {
     var cls = [], byKey = {}, tt = tol == null ? 24 : tol, t2 = tt * tt;
     palette.forEach(function (p) {
       var k = p.rgb.slice(0, 3).join(",");
-      if (byKey[k]) { if (byKey[k].labels.indexOf(p.label) < 0) byKey[k].labels.push(p.label); if (p.pattern) { byKey[k].pattern = true; byKey[k].minA = 24; } if (p.garis) byKey[k].garis = p.garis; return; }
+      if (byKey[k]) { if (byKey[k].labels.indexOf(p.label) < 0) byKey[k].labels.push(p.label); if (p.pattern) { byKey[k].pattern = true; byKey[k].minA = 24; } if (p.garis) byKey[k].garis = p.garis; if (p.rapat && byKey[k].arsir.indexOf(p.label) < 0) byKey[k].arsir.push(p.label); return; }
       // Kelas non-pola: piksel harus hampir sepekat simbolnya. Campuran semitransparan di tepi (mis. titik sawah di atas
       // permukiman) bisa berwarna mirip kelas lain, tetapi alphanya lebih rendah.
-      byKey[k] = { labels: [p.label], rgb: p.rgb.slice(0, 3), pattern: !!p.pattern, garis: p.garis || null, minA: p.pattern ? 24 : 0.8 * (p.rgb.length > 3 ? p.rgb[3] : 255), m2: 0, n: 0 }; cls.push(byKey[k]);
+      byKey[k] = { labels: [p.label], rgb: p.rgb.slice(0, 3), pattern: !!p.pattern, garis: p.garis || null, arsir: p.rapat ? [p.label] : [], minA: p.pattern ? 24 : 0.8 * (p.rgb.length > 3 ? p.rgb[3] : 255), m2: 0, n: 0 }; cls.push(byKey[k]);
     });
     var lab = new Int16Array(w * h), NONE = -1, OTHER = -2;
     for (var i = 0, j = 0; j < w * h; j++, i += 4) {
@@ -538,6 +546,22 @@
       for (var z0 = 0; z0 < isi.length; z0 += 2) lab[isi[z0]] = isi[z0 + 1];
       ant = sisa;
     }
+    // Dua kelas berwarna sama, yang satu berarsir (rawa) dan yang lain polos (kering), dipisah lewat arsirannya. Di dalam kelas berarsir selalu ada garis sampai
+    // 5 piksel di atas dan di bawah; lalu mayoritas 9 x 9 piksel. Diuji ke server di 285 titik (Riau, Jambi, Sumsel, Kalbar): sekitar 98% luasnya benar, rawa sedikit terlalu kecil.
+    var pisah = [], asli = cls.length, jml = function (f) { // jumlah f di jendela 9 x 9 lewat tabel kumulatif
+      var W1 = w + 1, t = new Int32Array(W1 * (h + 1)); for (var y = 0; y < h; y++) for (var x = 0, s = 0; x < w; x++) { s += f(y * w + x); t[(y + 1) * W1 + x + 1] = t[y * W1 + x + 1] + s; }
+      return function (x, y) { var x0 = Math.max(0, x - 4), x1 = Math.min(w, x + 5), y0 = Math.max(0, y - 4) * W1, y1 = Math.min(h, y + 5) * W1; return t[y1 + x1] - t[y0 + x1] - t[y1 + x0] + t[y0 + x0]; };
+    };
+    for (var ci = 0; ci < asli; ci++) (function (ci) {
+      var k = cls[ci], polos = k.labels.filter(function (n) { return k.arsir.indexOf(n) < 0; }); if (!k.arsir.length || !polos.length || k.pattern) return;
+      var tanda = new Uint8Array(w * h), g = k.garis, r2 = t2; // 1 isi polos, 2 isi rawa, 3 garis
+      for (var p = 0; p < w * h; p++) if (lab[p] === ci) { var a = img[4 * p] - g[0], b = img[4 * p + 1] - g[1], e = img[4 * p + 2] - g[2]; tanda[p] = a * a + b * b + e * e <= r2 ? 3 : 1; }
+      var cari = function (p, dw) { for (var n = 1, q = p + dw; n <= 5; n++, q += dw) { if (q < 0 || q >= w * h || !tanda[q]) return 0; if (tanda[q] === 3) return 1; } return -1; }; // 1 ada garis, 0 kelasnya berakhir, -1 tidak ada garis
+      for (p = 0; p < w * h; p++) if (tanda[p] === 1) { var u = cari(p, -w), v = cari(p, w); if (u + v > 0 || (u >= 0 && v >= 0 && u + v)) tanda[p] = 2; }
+      var isi = jml(function (p) { return tanda[p] === 1 || tanda[p] === 2 ? 1 : 0; }), rawa = jml(function (p) { return tanda[p] === 2 ? 1 : 0; }), baru = cls.length;
+      cls.push({ labels: k.arsir, rgb: k.rgb, pattern: false, garis: g, arsir: [], minA: k.minA, m2: 0, n: 0 }); k.labels = polos; k.garis = null; pisah.push([ci, baru]);
+      for (p = 0; p < w * h; p++) if (tanda[p]) { var x = p % w, y = (p - x) / w, j = isi(x, y); if (j ? 2 * rawa(x, y) > j : tanda[p] === 3) lab[p] = baru; }
+    })(ci);
     // Piksel tepi berwarna campuran dua kelas di sekitarnya (sampai 2 piksel): diberi kelas yang warnanya lebih dekat. Bila dibuang, kelas yang terpecah kecil-kecil
     // menjadi terlalu kecil (Riau 2024: hutan 5% di bawah angka Kemenhut, 1,4% setelah dibagikan). Warna yang bukan campuran, seperti garis, tetap sisa.
     var tepi = new Uint8Array(w * h), bagi = [], near = [];
@@ -546,6 +570,7 @@
       var ox = o % w, oy = (o - ox) / w, best = 30 * 30, pick = -1; near.length = 0;
       for (var ny = Math.max(0, oy - 2); ny <= Math.min(h - 1, oy + 2); ny++) for (var nx = Math.max(0, ox - 2); nx <= Math.min(w - 1, ox + 2); nx++) { var nl = lab[ny * w + nx]; if (nl >= 0 && near.indexOf(nl) < 0) near.push(nl); }
       for (var n1 = 0; n1 < near.length; n1++) for (var n2 = n1 + 1; n2 < near.length; n2++) {
+        if (cls[near[n1]].rgb === cls[near[n2]].rgb) continue; // pasangan yang baru dipisah, warnanya sama
         var A1 = cls[near[n1]].rgb, B1 = cls[near[n2]].rgb, r0 = img[4 * o] - A1[0], g0 = img[4 * o + 1] - A1[1], b0 = img[4 * o + 2] - A1[2], r1 = B1[0] - A1[0], g1 = B1[1] - A1[1], b1 = B1[2] - A1[2];
         var T = Math.max(0, Math.min(1, (r0 * r1 + g0 * g1 + b0 * b1) / (r1 * r1 + g1 * g1 + b1 * b1))), D = Math.pow(r0 - T * r1, 2) + Math.pow(g0 - T * g1, 2) + Math.pow(b0 - T * b1, 2);
         if (D < best) { best = D; pick = T < 0.5 ? near[n1] : near[n2]; }
@@ -576,7 +601,8 @@
       }
     }
     // Pasangan kelas yang warnanya di dalam toleransi: pikselnya bisa tertukar.
-    res.mirip = []; cls.forEach(function (c, i) { cls.slice(i + 1).forEach(function (e, j) { if (c.rgb.reduce(function (s, v, z) { return s + (v - e.rgb[z]) * (v - e.rgb[z]); }, 0) <= t2) res.mirip.push([res.nama[i], res.nama[i + 1 + j]]); }); });
+    res.pisah = pisah.map(function (p) { return [res.nama[p[0]], res.nama[p[1]]]; });
+    res.mirip = []; cls.forEach(function (c, i) { cls.slice(i + 1).forEach(function (e, j) { if (c.rgb !== e.rgb && c.rgb.reduce(function (s, v, z) { return s + (v - e.rgb[z]) * (v - e.rgb[z]); }, 0) <= t2) res.mirip.push([res.nama[i], res.nama[i + 1 + j]]); }); });
     res.classes = cls.map(function (c) { return { label: c.labels.join(" / "), rgb: c.rgb, pattern: c.pattern, m2: c.m2, n: c.n }; })
       .sort(function (p, q) { return q.m2 - p.m2; });
     return res;
@@ -711,7 +737,7 @@
   // Kelas yang tidak bisa dipisah (gabung) atau bisa tertukar (mirip) karena warnanya, hanya yang ada di hasil (nama).
   G.kelasRawan = function (l, nama) {
     var ada = function (n) { return nama.indexOf(n) >= 0; };
-    return { gabung: (l.gabung || []).filter(ada), mirip: (l.mirip || []).filter(function (m) { return ada(m[0]) || ada(m[1]); }) };
+    return { gabung: (l.gabung || []).filter(ada), mirip: (l.mirip || []).filter(function (m) { return ada(m[0]) || ada(m[1]); }), pisah: (l.pisah || []).filter(function (m) { return ada(m[0]) || ada(m[1]); }) };
   };
   G.silangKelompok = function (x) {
     var g = {}, akhir = function (n) { return n === G.SILANG_RAGU ? 2 : n === G.SILANG_KOSONG ? 1 : 0; }, urut = function (p, q) { return akhir(p.nama) - akhir(q.nama) || q.m2 - p.m2; };
@@ -918,7 +944,8 @@
     var rawan = function (v) {
       v = v && typeof v === "object" ? v : {}; var teks = function (s) { return typeof s === "string" && s; };
       return { gabung: (Array.isArray(v.gabung) ? v.gabung : []).filter(teks).slice(0, 20).map(function (s) { return s.slice(0, 300); }),
-        mirip: (Array.isArray(v.mirip) ? v.mirip : []).filter(function (m) { return Array.isArray(m) && m.length === 2 && m.every(teks); }).slice(0, 20).map(function (m) { return m.map(function (s) { return s.slice(0, 300); }); }) };
+        mirip: (Array.isArray(v.mirip) ? v.mirip : []).filter(function (m) { return Array.isArray(m) && m.length === 2 && m.every(teks); }).slice(0, 20).map(function (m) { return m.map(function (s) { return s.slice(0, 300); }); }),
+        pisah: (Array.isArray(v.pisah) ? v.pisah : []).filter(function (m) { return Array.isArray(m) && m.length === 2 && m.every(teks); }).slice(0, 20).map(function (m) { return m.map(function (s) { return s.slice(0, 300); }); }) };
     };
     // Gambar peta dan legendanya. pid menamai gambar di IndexedDB, jadi harus tetap sama selama kartunya ada.
     var peta = function (k) {

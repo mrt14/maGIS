@@ -656,10 +656,10 @@ test("tabel silang: luas berpasangan, tepi dipisah, kelas bernama sama digabung"
 });
 
 test("peringatan kelas: hanya kelas yang ada di hasil, dan aman disimpan di Lembar Studi", () => {
-  const l = { gabung: ["A / B", "C / D"], mirip: [["E", "F"], ["G", "H"]] };
-  assert.deepStrictEqual(G.kelasRawan(l, ["A / B", "F"]), { gabung: ["A / B"], mirip: [["E", "F"]] }); assert.deepStrictEqual(G.kelasRawan({}, ["A"]), { gabung: [], mirip: [] });
+  const l = { gabung: ["A / B", "C / D"], mirip: [["E", "F"], ["G", "H"]], pisah: [["K", "R"], ["S", "T"]] };
+  assert.deepStrictEqual(G.kelasRawan(l, ["A / B", "F", "R"]), { gabung: ["A / B"], mirip: [["E", "F"]], pisah: [["K", "R"]] }); assert.deepStrictEqual(G.kelasRawan({}, ["A"]), { gabung: [], mirip: [], pisah: [] });
   const k = { jenis: "luas", judul: "X", area: "A", sumber: { publisher: "P", title: "T", url: "U" }, res: 5, date: "2026-12-24T00:00:00Z", total: 3, baris: [["a", 1]], bbox: [1, 2, 3, 4] }, f = r => G.studiClean({ kartu: [Object.assign({ rawan: r }, k)] }).kartu[0].rawan;
-  assert.deepStrictEqual(f({ gabung: ["A / B", 3], mirip: [["E", "F"], ["G"], "x"] }), { gabung: ["A / B"], mirip: [["E", "F"]] }); for (const r of [undefined, null, "x", { gabung: 1 }]) assert.deepStrictEqual(f(r), { gabung: [], mirip: [] });
+  assert.deepStrictEqual(f({ gabung: ["A / B", 3], mirip: [["E", "F"], ["G"], "x"], pisah: [["K", "R"], ["S"]] }), { gabung: ["A / B"], mirip: [["E", "F"]], pisah: [["K", "R"]] }); for (const r of [undefined, null, "x", { gabung: 1 }]) assert.deepStrictEqual(f(r), { gabung: [], mirip: [], pisah: [] });
 });
 
 test("olah data: kolom, kelompok nilai, dan gabungan atribut", () => {
@@ -705,4 +705,15 @@ test("piksel tepi campuran dibagi ke kelas terdekat, luasnya mendekati sebenarny
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let c = 0; for (let i = 0; i < 25; i++) if (Math.hypot(x + (i % 5 + .5) / 5 - 30, y + (Math.floor(i / 5) + .5) / 5 - 30) < R0) c++; c /= 25; benar += c; img.push(200 * c + 255 * (1 - c), 255 * (1 - c), 60 * c + 255 * (1 - c), 255); mask.push(0, 0, 0, 255); }
   const r = G.tallyPixels(img, mask, n, n, [{ label: "M", rgb: [200, 0, 60] }, { label: "P", rgb: [255, 255, 255] }], new Array(n).fill(1)), m = r.classes.find(c => c.label === "M").m2;
   assert.ok(Math.abs(m / benar - 1) < 0.01, m + " " + benar); assert.strictEqual(r.other, 0); assert.ok(r.tepi > 80);
+});
+
+test("kelas sewarna dipisah lewat arsiran", () => {
+  const hj = [114, 255, 0], ht = [0, 0, 0], kb = [229, 210, 152], w = 90, h = 60, grs = (x, y) => y % 3 === 2 && (x + (y % 6 === 2 ? 0 : 9)) % 19 < 13, img = [], mask = [];
+  // Kolom 0-29 rawa berarsir, 30-59 kering sewarna, 60-89 kebun.
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { img.push(...(x < 30 ? (grs(x, y) ? ht : hj) : x < 60 ? hj : kb), 255); mask.push(0, 0, 0, 255); }
+  const sw = f => { const d = []; for (let y = 0; y < 20; y++) for (let x = 0; x < 20; x++) d.push(...f(x, y), 255); return d; };
+  assert.ok(G.garisRapat(sw((x, y) => grs(x, y) ? ht : hj), 20, 20, ht)); assert.ok(!G.garisRapat(sw((x, y) => y === 10 ? ht : hj), 20, 20, ht));
+  const pal = [{ label: "Kering", rgb: hj }, { label: "Rawa", rgb: hj, garis: ht, rapat: true }, { label: "Kebun", rgb: kb }], r = G.tallyPixels(img, mask, w, h, pal, new Array(h).fill(1)), m = n => r.classes.find(c => c.label === n).m2;
+  assert.ok(Math.abs(m("Rawa") - 1800) < 60, "rawa " + m("Rawa")); assert.ok(Math.abs(m("Kering") - 1800) < 60); assert.strictEqual(m("Kebun"), 1800); assert.deepStrictEqual(r.pisah, [["Kering", "Rawa"]]); assert.deepStrictEqual(r.gabung, []); assert.deepStrictEqual(r.mirip, []);
+  const s = G.tallyPixels(img, mask, w, h, pal.map(p => ({ ...p, rapat: false })), new Array(h).fill(1)); assert.deepStrictEqual(s.gabung, ["Kering / Rawa"]); assert.deepStrictEqual(s.pisah, []);
 });

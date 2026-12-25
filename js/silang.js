@@ -55,7 +55,7 @@
   }
 
   function rawan(l, sisi) { return G.kelasRawan(l, hasil.x.pasang.map(function (p) { return p[sisi]; })); }
-  function gabungRawan(p, q) { return { gabung: p.gabung.concat(q.gabung), mirip: p.mirip.concat(q.mirip) }; }
+  function gabungRawan(p, q) { return { gabung: p.gabung.concat(q.gabung), mirip: p.mirip.concat(q.mirip), pisah: p.pisah.concat(q.pisah) }; }
   function kelompok() { return G.silangKelompok(hasil.x); }
   function sw(l, n) { return l.warna[n] ? "<span class='ov-sw' style='background:" + l.warna[n] + "'></span>" : ""; }
   function tampil() {
