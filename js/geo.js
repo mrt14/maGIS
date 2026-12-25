@@ -329,7 +329,7 @@
   // where: saringan tetap ikut ditulis di sini, karena server mengabaikan layerDefs bila dynamicLayers dikirim.
   G.dynLayers = function (kelas, where) {
     var id = kelas.id || 0, src = { type: "mapLayer", mapLayerId: id };
-    // bentuk "garis" untuk layer garis (titik lebih baik lewat js/fitur.js, karena server bisa mencampur warna yang bertumpuk); tanpa field, semua objek satu warna.
+    // bentuk "garis" untuk layer garis (titik lebih baik lewat js/fitur.js, karena server bisa mencampur warna yang bertumpuk).
     var sym = function (c) {
       var rgb = [1, 3, 5].map(function (i) { return parseInt(c.substr(i, 2), 16); }).concat(255);
       if (kelas.bentuk === "garis") return { type: "esriSLS", style: "esriSLSSolid", color: rgb, width: 1.5 };
@@ -338,7 +338,7 @@
     if (kelas.tumpuk) return JSON.stringify(kelas.nilai.map(function (v, i) {
       return { id: 1000 + i, source: src, definitionExpression: kelas.field + " IN ('" + v[0].join("','") + "')", drawingInfo: { renderer: { type: "simple", label: v[2], symbol: sym(v[1]) } } };
     }));
-    return JSON.stringify([{ id: id, source: src, definitionExpression: (where && where[id]) || undefined, drawingInfo: { renderer: !kelas.field ? { type: "simple", label: kelas.nilai[0][2], symbol: sym(kelas.nilai[0][1]) } : { type: "uniqueValue", field1: kelas.field, uniqueValueInfos: kelas.nilai.map(function (v) { return { value: v[0], label: v[2] || v[0], symbol: sym(v[1]) }; }) } } }]);
+    return JSON.stringify([{ id: id, source: src, definitionExpression: (where && where[id]) || undefined, drawingInfo: { renderer: { type: "uniqueValue", field1: kelas.field, uniqueValueInfos: kelas.nilai.map(function (v) { return { value: v[0], label: v[2] || v[0], symbol: sym(v[1]) }; }) } } }]);
   };
   // Layer berpilihan: satu nilai kolom berwarna penuh, atau (nilai kosong) semua area tembus pandang supaya tumpukannya terlihat.
   G.dynPilih = function (p, nilai, label) {

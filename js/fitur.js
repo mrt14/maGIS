@@ -1,4 +1,4 @@
-/* maGIS — layer poligon atau titik dari ArcGIS FeatureServer, digambar di peramban. Dipakai data WWF di ArcGIS Online, yang tidak menyediakan gambar peta.
+/* maGIS — layer poligon, garis, atau titik dari ArcGIS FeatureServer, digambar di peramban. Dipakai data WWF di ArcGIS Online, yang tidak menyediakan gambar peta.
  * Satu permintaan per layer; hanya kolom yang ditampilkan yang diminta. Data tidak disimpan di repo.
  * berkas: rekap statik di data/ dengan bentuk jawaban yang sama, untuk data yang aslinya tidak boleh dibuka di peta publik.
  * f=json, bukan f=geojson: server itu mengubah lubang poligon menjadi area penuh bila garisnya disederhanakan. Lubang digambar dengan aturan evenodd. */
@@ -9,26 +9,51 @@
   function muat(o) {
     var p = cache.get(o.url); if (p) return p;
     p = (async function () {
-      var j = await A.getJSON(o.berkas ? o.url : o.url + "/query?" + A.qs({ where: o.where || "1=1", geometry: "94.5,-11.2,141.05,6.2", geometryType: "esriGeometryEnvelope", inSR: 4326, spatialRel: "esriSpatialRelIntersects",
-        outFields: o.fields.join(","), outSR: 4326, geometryPrecision: 4, maxAllowableOffset: o.toleransi || 0.002, f: "json" }), { timeout: 45000 });
-      if (j.error) throw new Error("server menolak: " + (j.error.message || j.error.code));
-      if (!Array.isArray(j.features) || j.exceededTransferLimit) throw new Error("respons server tidak lengkap");
+      var j, semua = [], q = { where: o.where || "1=1", outFields: o.fields.join(","), f: "json" };
+      if (o.batas) q.returnGeometry = false; // geometri dari berkas ringan di data/, nilainya tetap langsung dari server
+      else Object.assign(q, { geometry: "94.5,-11.2,141.05,6.2", geometryType: "esriGeometryEnvelope", inSR: 4326, spatialRel: "esriSpatialRelIntersects", outSR: 4326, geometryPrecision: 4, maxAllowableOffset: o.toleransi || 0.002 });
+      if (o.urut) q.orderByFields = o.urut; // perlu bila barisnya melebihi batas sekali kirim
+      for (var hal = 0; ; hal++) {
+        j = await A.getJSON(o.berkas ? o.url : o.url + "/query?" + A.qs(q), { timeout: 45000 });
+        if (j.error) throw new Error("server menolak: " + (j.error.message || j.error.code));
+        if (!Array.isArray(j.features)) throw new Error("respons server tidak lengkap");
+        semua = semua.concat(j.features);
+        if (!j.exceededTransferLimit) break;
+        if (!o.urut || !j.features.length || hal >= 4) throw new Error("respons server tidak lengkap");
+        q.resultOffset = semua.length;
+      }
+      if (o.batas) {
+        var bt = await A.getJSON(new URL(o.batas, location.href).href, { timeout: 45000 }), kunci = o.fields[0];
+        semua.forEach(function (f) { var g = bt[f.attributes[kunci]]; f.geometry = g && { rings: g }; });
+        if (!semua.some(function (f) { return f.geometry; })) throw new Error("nama wilayah dari server tidak dikenali");
+      }
       // Koordinat piksel dunia pada zoom 0, supaya tiap ubin cukup mengalikan dan menggeser. Area besar digambar lebih dulu, jadi yang kecil tetap terlihat.
-      return j.features.filter(function (f) { return f.geometry && (f.geometry.rings || isFinite(f.geometry.x)); }).map(function (f) {
-        if (!f.geometry.rings) { // titik: jari-jari dalam piksel layar mengikuti akar nilai kolom o.besar
+      return semua.filter(function (f) { return f.geometry && (f.geometry.rings || f.geometry.paths || isFinite(f.geometry.x)); }).map(function (f) {
+        if (!f.geometry.rings && !f.geometry.paths) { // titik: jari-jari dalam piksel layar mengikuti akar nilai kolom o.besar
           var t = L.CRS.EPSG3857.latLngToPoint(L.latLng(f.geometry.y, f.geometry.x), 0), n = o.besar ? Math.max(0, +f.attributes[o.besar] || 0) : 0;
           return { a: f.attributes, rings: [{ q: [], b: [t.x, t.y, t.x, t.y] }], titik: t, r: o.besar ? Math.min(12, 3.5 + Math.sqrt(n) / 8) : 5, luas: n };
         }
-        var luas = 0, rings = f.geometry.rings.map(function (r) {
+        var luas = 0, rings = (f.geometry.rings || f.geometry.paths).map(function (r) {
           var b = [Infinity, Infinity, -Infinity, -Infinity], s = 0, q = r.map(function (c) { var p = L.CRS.EPSG3857.latLngToPoint(L.latLng(c[1], c[0]), 0); b = [Math.min(b[0], p.x), Math.min(b[1], p.y), Math.max(b[2], p.x), Math.max(b[3], p.y)]; return [p.x, p.y]; });
           for (var i = 1; i < q.length; i++) s += q[i - 1][0] * q[i][1] - q[i][0] * q[i - 1][1];
           luas += s; return { q: q, b: b };
         });
-        return { a: f.attributes, rings: rings, luas: Math.abs(luas) };
+        return { a: f.attributes, rings: rings, garis: !f.geometry.rings, luas: Math.abs(luas) };
       }).sort(function (x, y) { return y.luas - x.luas; });
     })();
     cache.set(o.url, p); p.catch(function () { cache.delete(o.url); });
     return p;
+  }
+  // Jarak terdekat ke garis, dalam piksel dunia zoom 0.
+  function jarakGaris(f, x, y) {
+    var d = Infinity;
+    f.rings.forEach(function (r) {
+      for (var i = 1; i < r.q.length; i++) {
+        var a = r.q[i - 1], b = r.q[i], vx = b[0] - a[0], vy = b[1] - a[1], n = vx * vx + vy * vy, t = n ? Math.max(0, Math.min(1, ((x - a[0]) * vx + (y - a[1]) * vy) / n)) : 0;
+        d = Math.min(d, Math.hypot(a[0] + t * vx - x, a[1] + t * vy - y));
+      }
+    });
+    return d;
   }
   function dalam(f, x, y) {
     var ya = false;
@@ -48,7 +73,8 @@
       }
       var rs = f.rings.filter(function (r) { return r.b[0] < b[2] && r.b[2] > b[0] && r.b[1] < b[3] && r.b[3] > b[1]; }); if (!rs.length) return;
       cx.beginPath();
-      rs.forEach(function (r) { r.q.forEach(function (p, i) { cx[i ? "lineTo" : "moveTo"](p[0] * k - x0, p[1] * k - y0); }); cx.closePath(); });
+      rs.forEach(function (r) { r.q.forEach(function (p, i) { cx[i ? "lineTo" : "moveTo"](p[0] * k - x0, p[1] * k - y0); }); if (!f.garis) cx.closePath(); });
+      if (f.garis) { cx.save(); cx.strokeStyle = o.color(f.a); cx.lineWidth = 2; cx.stroke(); cx.restore(); ada = true; return; }
       cx.fillStyle = o.color(f.a); cx.fill("evenodd"); cx.stroke(); ada = true;
     });
     return ada;
@@ -67,6 +93,7 @@
       var p = L.CRS.EPSG3857.latLngToPoint(L.latLng(lat, lon), 0);
       var fs = await muat(o), jauh = function (f) { return Math.hypot(f.titik.x - p.x, f.titik.y - p.y); };
       if (fs.length && fs[0].titik) return fs.filter(function (f) { return jauh(f) <= (zoom == null ? 0.0005 : Math.max(10, f.r) / Math.pow(2, zoom)); }).sort(function (a, b) { return jauh(a) - jauh(b); }).map(function (f) { return f.a; });
+      if (fs.length && fs[0].garis) return fs.map(function (f) { return [jarakGaris(f, p.x, p.y), f.a]; }).filter(function (v) { return v[0] <= (zoom == null ? 0.0005 : 10 / Math.pow(2, zoom)); }).sort(function (a, b) { return a[0] - b[0]; }).map(function (v) { return v[1]; });
       return fs.filter(function (f) { return dalam(f, p.x, p.y); }).map(function (f) { return f.a; }).reverse();
     },
     bounds: async function (o) {

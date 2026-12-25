@@ -378,8 +378,11 @@ App.config.katalog = {
       ["Lereng jalan nasional yang diinventarisasi, 2018-2026", "Lereng jalan nasional", "Bina Marga · yang diinventarisasi, 2018-2026"]
     ]],
     ["Listrik", [
-      ["Pembangkit listrik, 2018 (titik)", "Pembangkit listrik", "2018 · titik"],
-      ["Jaringan kabel listrik, 2021 (OpenStreetMap)", "Jaringan kabel listrik", "OpenStreetMap · 2021"]
+      ["Pembangkit listrik, Desember 2021 (ESDM)", "Pembangkit listrik", "Desember 2021"],
+      ["Jaringan transmisi listrik, Desember 2021 (ESDM)", "Jaringan transmisi listrik", "Desember 2021"],
+      ["Gardu induk listrik, 2021 (ESDM)", "Gardu induk listrik", "2021"],
+      ["Stasiun pengisian kendaraan listrik (SPKLU), April 2025 (ESDM)", "Stasiun pengisian kendaraan listrik (SPKLU)", "April 2025"],
+      ["Rasio elektrifikasi per provinsi, triwulan II 2026 (ESDM)", "Rasio elektrifikasi", "per provinsi · triwulan II 2026"]
     ]],
     ["Kereta api, bandara, dan pelabuhan", [
       ["Jalur kereta api, 2021 (OpenStreetMap)", "Jalur kereta api", "OpenStreetMap · 2021"],

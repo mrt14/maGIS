@@ -5,7 +5,7 @@ App.DEM_CITE = { publisher: "Mapzen; U.S. Geological Survey; National Oceanic an
 // GEM-15 v1.1 (eksperimental, pracetak doi:10.31223/X55N75): dipakai profil garis dan statistik area. Atribusi wajib: "This dataset is produced by Google".
 App.GEM_CITE = { publisher: "Google Research", title: "GEM-15 v1.1: Near-Global Surface and Terrain Elevation Models (15 m). This dataset is produced by Google. CC BY 4.0", url: "https://doi.org/10.31223/X55N75" };
 App.config = {
-  version: "0.5.40",
+  version: "0.5.41",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -218,7 +218,9 @@ App.config = {
     ["danau", "waduk", "situ", "lake", "hydrolakes"],
     ["ekoregion air tawar", "ikan air tawar", "feow", "freshwater"],
     ["lanskap", "landscape", "koridor", "wwf"],
-    ["listrik", "pembangkit", "pltu", "plta", "pltp", "power plant", "sutet", "transmisi"],
+    ["listrik", "pembangkit", "pltu", "plta", "pltp", "power plant", "sutet", "transmisi", "gardu"],
+    ["spklu", "mobil listrik", "kendaraan listrik", "charging"],
+    ["elektrifikasi", "rumah berlistrik"],
     ["kereta", "rel kereta", "railway", "krl", "mrt", "lrt"],
     ["bandara", "bandar udara", "airport", "lapangan terbang", "landasan"],
     ["pelabuhan", "seaport", "dermaga"],
@@ -826,11 +828,7 @@ App.config = {
         { theme: "prasarana", name: "Jalur kereta api, 2021 (OpenStreetMap)", path: "Global/Global_Railways", layers: [0], where: { 0: "railway IN ('rail','light_rail','subway','monorail','construction','disused','abandoned')" }, publisher: "Kontributor OpenStreetMap, lewat WWF SIGHT", credit: "WWF SIGHT", cakupan: [[-11, 95], [6, 119]],
           kelas: { field: "railway", id: 0, bentuk: "garis", nilai: [["rail", "#16221f", "Kereta api"], ["light_rail", "#3b82c4", "LRT"], ["subway", "#8f1d3f", "MRT"], ["monorail", "#7a4a8c", "Monorel"], ["construction", "#d98e12", "Dalam pembangunan"], ["disused", "#8a9994", "Tidak dipakai"], ["abandoned", "#c2ccc8", "Terbengkalai"]] },
           kolom: [["name", "Nama jalur"], ["railway", "Jenis", { "rail": "Kereta api", "light_rail": "LRT", "subway": "MRT", "monorail": "Monorel", "construction": "Dalam pembangunan", "disused": "Tidak dipakai", "abandoned": "Terbengkalai" }], ["operator", "Operator"]],
-          note: "Peta urun-daya OpenStreetMap yang disalin WWF pada 2021, jadi jalur yang dibuka sesudahnya, seperti kereta cepat Jakarta-Bandung dan LRT Jabodebek, belum ada atau tertulis masih dibangun. Banyak jalur tidak bernama. Lisensi menurut WWF CC BY-NC 4.0; data asal ODbL." },
-        { theme: "prasarana", name: "Jaringan kabel listrik, 2021 (OpenStreetMap)", path: "Global/Global_Powerlines", layers: [0], publisher: "Kontributor OpenStreetMap, lewat WWF SIGHT", credit: "WWF SIGHT", cakupan: [[-11, 95], [6, 141]],
-          kelas: { id: 0, bentuk: "garis", nilai: [["", "#d98e12", "Kabel listrik"]] },
-          kolom: [["length_km_powerlines", "Panjang potongan", "km"], ["voltage", "Tegangan"]],
-          note: "Peta urun-daya OpenStreetMap yang disalin WWF pada 2021, jadi kabel baru belum ada dan tempat kosong belum tentu tanpa listrik. Tegangan di Indonesia tidak terisi. Bukan data PLN; jangan dipakai untuk jarak aman atau pekerjaan galian. Lisensi menurut WWF CC BY-NC 4.0; data asal ODbL." }
+          note: "Peta urun-daya OpenStreetMap yang disalin WWF pada 2021, jadi jalur yang dibuka sesudahnya, seperti kereta cepat Jakarta-Bandung dan LRT Jabodebek, belum ada atau tertulis masih dibangun. Banyak jalur tidak bernama. Lisensi menurut WWF CC BY-NC 4.0; data asal ODbL." }
       ] },
     // WWF di ArcGIS Online (25 Des 2026), FeatureServer tanpa gambar peta, digambar js/fitur.js. Diambil langsung dari server, tidak disalin ke repo.
     // Sengaja tidak dipasang: konflik satwa (nama, telepon, korban), patroli dan jerat (nama petugas, jalur), titik orangutan (lokasi persis), bidang lahan (nama pengklaim).
@@ -883,14 +881,31 @@ App.config = {
           kolom: [["port_name", "Nama pelabuhan"], ["harborsize", "Ukuran", { "L": "Besar", "M": "Menengah", "S": "Kecil", "V": "Sangat kecil" }], ["harbortype", "Jenis", { "CN": "Pesisir alami", "CB": "Pesisir dengan pemecah gelombang", "CT": "Pesisir dengan pintu pasang", "RN": "Sungai alami", "RB": "Sungai dengan dermaga kolam", "RT": "Sungai dengan pintu pasang", "LC": "Danau atau kanal", "OR": "Tempat labuh terbuka", "TH": "Tempat berlindung dari topan" }]],
           note: "Hanya 123 pelabuhan yang tercatat di World Port Index, jadi sebagian besar pelabuhan rakyat dan penyeberangan tidak ada. Letaknya bisa meleset beberapa ratus meter. Tahun data tidak disebut. NGA tidak mendukung atau mengesahkan peta ini. Bukan untuk navigasi." }
       ] },
-    // Pembangkit listrik dunia (WRI), FeatureServer titik. Kolom pemilik sengaja tidak diminta.
-    { id: "wri-listrik", theme: "prasarana", agency: "World Resources Institute", name: "WRI: pembangkit listrik", short: "WRI", type: "fitur", publisher: "World Resources Institute (WRI), Global Power Plant Database 1.1 (2018)", credit: "WRI, Global Power Plant Database",
-      base: "https://services.arcgis.com/AgwDJMQH12AGieWa/arcgis/rest/services",
+    // Ketenagalistrikan ESDM (gis5), 25 Des 2026: menggantikan pembangkit WRI 2018 dan kabel OpenStreetMap 2021. Digambar js/fitur.js karena gambar dari server butuh sekitar 10 detik per ubin.
+    // Tidak diminta: alamat pembangkit (sebagian menyebut RT), kapasitas gardu (satuannya campur MVA dan VA), panjang jaringan (jumlahnya tidak masuk akal), dan tahun operasi (ratusan berisi tahun pencatatan).
+    // Tidak dipasang: PLTM/PLTMH di bawah 10 MW (nama pemilik), produsen elektronik (email).
+    { id: "esdm-listrik", theme: "prasarana", agency: "Kementerian ESDM", name: "ESDM: ketenagalistrikan", short: "ESDM", type: "fitur", server: "MapServer", publisher: "Kementerian ESDM, Ditjen Ketenagalistrikan",
+      base: "https://geoportal.esdm.go.id/gis5/rest/services",
       items: [
-        { name: "Pembangkit listrik, 2018 (titik)", path: "global_power_plant_database_June_2018", layers: [1], where: "country='IDN'", titik: true, fields: ["name", "capacity_mw", "fuel1"], besar: "capacity_mw",
-          kelas: { field: "fuel1", nilai: [["Coal", "#4a5250", "Batubara"], ["Gas", "#d98e12", "Gas"], ["Oil", "#7a4a8c", "Minyak"], ["Hydro", "#3b82c4", "Tenaga air"], ["Geothermal", "#8f1d3f", "Panas bumi"]] },
-          kolom: [["name", "Nama pembangkit"], ["fuel1", "Sumber energi", { "Coal": "Batubara", "Gas": "Gas", "Oil": "Minyak", "Hydro": "Tenaga air", "Geothermal": "Panas bumi" }], ["capacity_mw", "Kapasitas", "MW"]],
-          note: "Makin besar lingkarannya, makin besar kapasitasnya. Hanya 158 pembangkit dan datanya terbit 2018, jadi pembangkit baru, surya, dan angin tidak ada. Kapasitas beberapa pembangkit bisa berisi angka gabungan satu kompleks, seperti Paiton. Letak titik adalah perkiraan. Bukan data PLN atau ESDM." }
+        { name: "Pembangkit listrik, Desember 2021 (ESDM)", path: "Sebaran_Pembangkit_Listrik", layers: [0], titik: true, urut: "objectid_1", besar: "daya", fields: ["namobj", "jnspls", "daya", "enrgprmr", "statmlk"],
+          kelas: { field: "jnspls", nilai: [[["PLTU", "Pemba"], "#4a5250", "Uap, kebanyakan batubara (PLTU)"], [["PLTG", "PLTGU", "PLTMG", "Steam"], "#d98e12", "Gas (PLTG, PLTGU, PLTMG)"], [["PLTD", "PLTDG"], "#7a4a8c", "Diesel (PLTD)"], [["PLTA", "PLTM", "PLTMH", "PLTMh"], "#3b82c4", "Air (PLTA, PLTM, PLTMH)"], [["PLTP"], "#8f1d3f", "Panas bumi (PLTP)"], [["PLTS", "PLTB", "PLHS"], "#e6c84f", "Surya dan angin (PLTS, PLTB)"], [["PLTBg", "PLTBm", "PLTBn", "PLTSa"], "#4f9d69", "Biogas, biomassa, dan sampah"]] },
+          kolom: [["namobj", "Nama pembangkit"], ["jnspls", "Jenis"], ["daya", "Kapasitas", "MW"], ["enrgprmr", "Energi primer"], ["statmlk", "Pemilik atau skema"]],
+          note: "Keadaan Desember 2021. Satu titik adalah satu unit mesin, jadi satu pembangkit bisa punya banyak titik di tempat yang sama. Makin besar lingkarannya, makin besar kapasitasnya. Jangan dijumlahkan: 89 catatan kembar dan 633 tanpa kapasitas." },
+        { name: "Jaringan transmisi listrik, Desember 2021 (ESDM)", path: "Jaringan_Listrik", layers: [0], garis: true, toleransi: 0.001, fields: ["namobj", "tegjar", "regpln"],
+          kelas: { field: "tegjar", nilai: [[500, "#8f1d3f", "SUTET 500 kV"], [275, "#7a4a8c", "SUTET 275 kV"], [150, "#d98e12", "SUTT 150 kV"], [70, "#3b82c4", "SUTT 70 kV"], [[20, 30], "#4f9d69", "SUTM 20 dan 30 kV"]] },
+          kolom: [["namobj", "Nama jaringan"], ["tegjar", "Tegangan", "kV"], ["regpln", "Wilayah PLN"]],
+          note: "Keadaan 31 Desember 2021, jaringan PLN yang beroperasi. Jaringan distribusi ke rumah hampir tidak ada di data ini. Garis di layar disederhanakan sekitar 100 m, jadi jangan dipakai untuk jarak aman, ruang bebas, atau pekerjaan galian." },
+        { name: "Gardu induk listrik, 2021 (ESDM)", path: "Sebaran_Lokasi_Gardu_Induk", layers: [0], titik: true, urut: "objectid_1", where: "statopr='Operasi'", fields: ["namobj", "teggi", "statmlk"],
+          kelas: { field: "teggi", nilai: [[["500 KV", "500 kV"], "#8f1d3f", "500 kV"], [["275 kV", "275/150 kV"], "#7a4a8c", "275 kV"], [["150", "150  kV", "150 KV", "150 k V", "150 kA", "150 kV", "150 kV/70 kV", "150/20 KV", "150/20 kV", "150/22kV", "150/70 KV", "150/70 kV", "150kV", "150kV/22kV", "159 kV", "170 KV", "170 kV"], "#d98e12", "150 kV"], [["66/20 KV", "66/22 kV", "70 KV", "70 kV", "70/20 kV", "70kV"], "#3b82c4", "66 dan 70 kV"], [["25 kV", "30 kV"], "#4f9d69", "25 dan 30 kV"]] },
+          kolom: [["namobj", "Nama gardu"], ["teggi", "Tegangan"], ["statmlk", "Pemilik"]],
+          note: "Status peta menurut server Desember 2020 atau 2021. Hanya yang berstatus beroperasi. Satu gardu bisa tercatat beberapa kali, jadi jangan dihitung sebagai jumlah gardu. Kapasitas tidak ditampilkan karena satuannya di server tidak seragam." },
+        { name: "Stasiun pengisian kendaraan listrik (SPKLU), April 2025 (ESDM)", path: "SPKLU", layers: [0], titik: true, urut: "objectid", color: "#0f5c4d", legend: "SPKLU", publisher: "Kementerian ESDM", fields: ["namobj", "nmoprt", "adoprt", "wadmkk", "wadmpr"],
+          kolom: [["namobj", "Nama lokasi"], ["nmoprt", "Operator"], ["adoprt", "Alamat"], ["wadmkk", "Kabupaten/kota"], ["wadmpr", "Provinsi"]],
+          note: "Verifikasi terakhir di data ini April 2025, jadi stasiun baru belum ada. Satu lokasi bisa punya beberapa catatan, kemungkinan satu untuk tiap alat pengisi. Data ini tidak menunjukkan apakah alatnya sedang berfungsi." },
+        { name: "Rasio elektrifikasi per provinsi, triwulan II 2026 (ESDM)", path: "Rasio_Elektrifikasi", layers: [0], batas: "data/provinsi-ringkas.json", publisher: "Kementerian ESDM", fields: ["wadmpr", "re"],
+          kelas: { field: "re", batas: true, nilai: [[100, "#0f5c4d", "100%"], [99.5, "#4f9d69", "99,5% sampai di bawah 100%"], [98, "#e9cf8f", "98% sampai di bawah 99,5%"], [95, "#d98e12", "95% sampai di bawah 98%"], [0, "#8f1d3f", "Di bawah 95%"]] },
+          kolom: [["wadmpr", "Provinsi"], ["re", "Rasio elektrifikasi", "%"]],
+          note: "Persen rumah tangga yang berlistrik menurut ESDM. Angka 100% bukan berarti listriknya menyala 24 jam atau dari PLN. Nilainya dibaca langsung dari server; batas provinsinya disederhanakan. Kelas dan warna dari maGIS." }
       ] }
   ],
 

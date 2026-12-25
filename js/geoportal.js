@@ -237,8 +237,10 @@
   }
   // Pilihan untuk js/fitur.js. kelas: [nilai, warna, label]; tanpa kelas, satu warna (l.color).
   function fiturOf(l, url) {
-    var w = {}; if (l.kelas) l.kelas.nilai.forEach(function (v) { w[v[0]] = v[1]; });
-    return { url: url, berkas: l.berkas, where: l.where, toleransi: l.toleransi, besar: l.besar, fields: l.fields, color: function (a) { return l.kelas ? w[a[l.kelas.field]] || "#8a9994" : l.color; } };
+    // Nilai kelas boleh berupa daftar, supaya beberapa ejaan masuk satu kelas. kelas.batas: nilai adalah batas bawah, dari yang tertinggi.
+    var w = {}, kl = l.kelas; if (kl && !kl.batas) kl.nilai.forEach(function (v) { [].concat(v[0]).forEach(function (n) { w[n] = v[1]; }); });
+    var warna = function (a) { var n = a[kl.field], b = kl.batas && kl.nilai.filter(function (v) { return n != null && +n >= v[0]; })[0]; return (kl.batas ? b && b[1] : w[n]) || "#8a9994"; };
+    return { url: url, berkas: l.berkas, batas: l.batas, urut: l.urut, where: l.where, toleransi: l.toleransi, besar: l.besar, fields: l.fields, color: function (a) { return kl ? warna(a) : l.color; } };
   }
   async function pointFitur(it, lat, lon, klik) {
     var r = await A.fitur.at(it.fitur, lat, lon, klik ? A.map.getZoom() : null); if (!r.length) return { status: "none", text: "Tidak ada objek di titik ini." };
@@ -309,7 +311,7 @@
     if (l.ramp) return "<div class='gl-legend'><div class='gl-ramp' style='background:linear-gradient(to right," + l.ramp.join(",") + ")'></div><div class='gl-ticks'>" + l.ticks.map(function (t) { return "<span>" + esc(G.fmtNum(t, t % 1 ? (t * 10 % 1 ? 2 : 1) : 0)) + "</span>"; }).join("") + "</div><p class='meta'>" + esc(l.unit) + "</p></div>";
     if (l.keys && l.step && p.type !== "raster") return "<div class='gl-legend'>" + l.keys.map(function (k) { return "<div class='gl-sym'><span class='gl-nosym' style='background:" + esc(k[0]) + "'></span><span>" + esc(k[1]) + "</span></div>"; }).join("") + "</div>";
     if (p.type === "raster") return "<div class='gl-legend'>" + l.keys.map(function (k) { return "<div class='gl-sym'><span class='gl-nosym' style='background:" + esc(k[0]) + "'></span><span>" + esc(k[1]) + "</span></div>"; }).join("") + "<p class='meta'>" + esc(l.legend) + "</p></div>";
-    if (p.type === "fitur") return "<div class='gl-legend'>" + (l.kelas ? l.kelas.nilai : [[0, l.color, l.legend]]).map(function (v) { return "<div class='gl-sym'><span class='gl-nosym' style='background:" + esc(v[1]) + (l.titik ? ";border-radius:50%" : "") + "'></span><span>" + esc(v[2]) + "</span></div>"; }).join("") + "<p class='meta'>" + (l.berkas ? "Rekap, kelas, dan warna dari maGIS." : "Kelas dari pemilik data, warna dari maGIS.") + "</p></div>";
+    if (p.type === "fitur") return "<div class='gl-legend'>" + (l.kelas ? l.kelas.nilai : [[0, l.color, l.legend]]).map(function (v) { return "<div class='gl-sym'><span class='gl-nosym' style='background:" + esc(v[1]) + (l.titik ? ";border-radius:50%" : l.garis ? ";height:3px;border:0;align-self:center" : "") + "'></span><span>" + esc(v[2]) + "</span></div>"; }).join("") + "<p class='meta'>" + (l.berkas ? "Rekap, kelas, dan warna dari maGIS." : l.kelas && (l.kelas.batas || l.kelas.nilai.some(function (v) { return Array.isArray(v[0]); })) ? "Kelas dan warna dari maGIS." : "Kelas dari pemilik data, warna dari maGIS.") + "</p></div>";
     if (p.type === "view" || p.type === "vektor") return "<div class='gl-legend'>" + l.keys.map(function (k) { return "<div class='gl-sym'><span class='gl-nosym' style='background:" + esc(k[0]) + "'></span><span>" + esc(k[1]) + "</span></div>"; }).join("") + "</div>";
     if (p.type === "xyz") return "<div class='gl-legend'><div class='gl-sym'><span class='gl-nosym' style='background:" + esc(l.color) + "'></span><span>" + esc(l.legend) + "</span></div></div>";
     if (p.type === "map" && !l.maks) return "<div class='gl-legend'></div>";

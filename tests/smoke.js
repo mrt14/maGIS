@@ -405,8 +405,13 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
     ok(!(await p.locator("#ov-layer2 option").allInnerTexts()).some(t => /Katingan/.test(t)), "layer fitur tidak ditawarkan untuk hitung luas");
     { // titik: warna, jangkauan klik 10 piksel, dan yang terdekat lebih dulu
       await p.route(/global_power_plant_database/, r => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ features: [{ attributes: { name: "Uji A", capacity_mw: 5000, fuel1: "Coal" }, geometry: { x: 113, y: -1 } }, { attributes: { name: "Uji B", capacity_mw: 10, fuel1: "Hydro" }, geometry: { x: 113.1, y: -1 } }] }) }));
-      const T = await p.evaluate(async () => { const l = App.config.geoportals.find(g => g.id === "wri-listrik").items[0], o = { url: "https://services.arcgis.com/x/global_power_plant_database/FeatureServer/1", fields: l.fields, besar: "capacity_mw", color: () => "#f00" }, n = async (a, b, z) => (await App.fitur.at(o, a, b, z)).map(x => x.name).join(); return [await n(-1, 113.09, 7), await n(-1, 114, 7), await n(-1, 113, null), await n(-1, 113.05, null)]; });
+      const T = await p.evaluate(async () => { const o = { url: "https://services.arcgis.com/x/global_power_plant_database/FeatureServer/1", fields: ["name"], besar: "capacity_mw", color: () => "#f00" }, n = async (a, b, z) => (await App.fitur.at(o, a, b, z)).map(x => x.name).join(); return [await n(-1, 113.09, 7), await n(-1, 114, 7), await n(-1, 113, null), await n(-1, 113.05, null)]; });
       ok(T.join("|") === "Uji B,Uji A||Uji A|", "layer titik: terdekat lebih dulu dan jangkauan klik terbatas (" + T.join("|") + ")"); await p.unroute(/global_power_plant_database/);
+      // Garis, halaman kedua, dan geometri dari berkas batas.
+      const jw = (r, o) => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(o) }), hal = [];
+      await p.route(/uji-fitur\.test/, r => { const u = new URL(r.request().url()), o = u.searchParams.get("resultOffset"); if (/garis/.test(u.pathname)) { hal.push(o); return jw(r, o ? { features: [{ attributes: { n: "B" }, geometry: { paths: [[[113, -2], [115, -2]]] } }] } : { exceededTransferLimit: true, features: [{ attributes: { n: "A" }, geometry: { paths: [[[113, -1], [115, -1]]] } }] }); } hal.push(u.searchParams.get("returnGeometry")); return jw(r, { features: [{ attributes: { wadmpr: "Bali", re: 100 } }] }); });
+      const Z = await p.evaluate(async () => { const g = { url: "https://uji-fitur.test/garis", fields: ["n"], urut: "id", color: () => "#f00" }, b = { url: "https://uji-fitur.test/batas", fields: ["wadmpr", "re"], batas: "data/provinsi-ringkas.json", color: () => "#f00" }; return [(await App.fitur.at(g, -1.01, 114, 7)).map(x => x.n).join(), (await App.fitur.at(g, -1.99, 114, 7)).map(x => x.n).join(), (await App.fitur.at(g, -1.5, 114, 7)).length, (await App.fitur.at(b, -8.4, 115.2)).map(x => x.re).join(), await App.fitur.at({ url: "https://uji-fitur.test/garis?x", fields: ["n"], color: () => "" }, -1, 114, 7).then(() => "lolos", e => e.message)]; });
+      ok(Z.join("|") === "A|B|0|100|respons server tidak lengkap" && hal[1] === "1" && hal.includes("false"), "layer garis, halaman kedua, dan batas dari berkas (" + Z.join("|") + ")"); await p.unroute(/uji-fitur\.test/);
     }
     await tik(); await p.evaluate(v => App.map.setView(v[0], v[1], { animate: false }), semula); await p.unroute(/New_Katingan_Corridor_04012018\/FeatureServer/, jawab);
   }
@@ -648,7 +653,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok(await p.locator("#gpt-list input[type=checkbox]").count() === 20 && /Cekungan air tanah[\s\S]*Sungai ordo 1/.test(await p.locator("#gpt-list").innerText()), "tema Air: 20 layer dari ESDM, Satu Peta, PU, DKI, DIY, dan WWF");
   await p.selectOption("#gpt-preset", "prasarana");
   await bukaSemua();
-  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 29, "tema Prasarana dan tata ruang: 29 layer");
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 32, "tema Prasarana dan tata ruang: 32 layer");
   ok(!/pegawai|swadaya|stunting|miskin|vehicle/i.test(await p.locator("#gpt-list").innerText()), "tidak ada layanan data pribadi atau internal di preset PU");
   await p.locator('#gpt-list label[title*="RTRWN: rencana pola ruang"]').locator("input").check();
   await p.waitForTimeout(500);
