@@ -12,8 +12,8 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/tokens.css?v=0.5.67">
-<link rel="stylesheet" href="css/app.css?v=0.5.67">
+<link rel="stylesheet" href="css/tokens.css?v=0.5.68">
+<link rel="stylesheet" href="css/app.css?v=0.5.68">
 </head>
 <body>
 <div id="app">
@@ -559,12 +559,60 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
 <dialog id="cetak" aria-labelledby="cetak-t">
   <form method="dialog" class="stack">
     <h2 id="cetak-t" class="card-title">Cetak peta</h2>
+    <label class="field-label" for="print-bentuk">Bentuk</label>
+    <select id="print-bentuk"><option value="a4">Lembar peta A4 mendatar</option><option value="a3">Lembar peta A3 mendatar</option><option value="biasa">Cetak sederhana</option></select>
     <label class="field-label" for="print-title">Judul peta cetak</label>
     <input id="print-title" type="text" placeholder="Judul peta" maxlength="120" autocomplete="off">
+    <div id="print-lembar" class="stack">
+      <label class="field-label" for="print-uraian">Uraian (boleh kosong)</label>
+      <textarea id="print-uraian" rows="2" maxlength="200"></textarea>
+      <label class="field-label" for="print-catatan">Catatan (boleh kosong)</label>
+      <textarea id="print-catatan" rows="2" maxlength="300"></textarea>
+      <label class="field-label" for="print-penyusun">Disusun oleh (boleh kosong)</label>
+      <input id="print-penyusun" type="text" maxlength="60" autocomplete="off">
+      <label class="field-label" for="print-nomor">Nomor peta (boleh kosong)</label>
+      <input id="print-nomor" type="text" maxlength="30" autocomplete="off">
+    </div>
     <p class="meta">Yang tercetak: judul, peta yang sedang tampil, legenda, sumber, dan penafian.</p>
-    <div class="row"><button class="btn-primary" value="cetak">Cetak</button><button value="batal" formnovalidate>Batal</button></div>
+    <div class="row"><button class="btn-primary" value="cetak">Lanjut</button><button value="batal" formnovalidate>Batal</button></div>
   </form>
 </dialog>
+
+<div id="lembar-wrap" hidden role="region" aria-label="Pratinjau lembar peta">
+  <div class="lb-alat">
+    <button id="lb-cetak" type="button" class="btn-primary">Cetak atau simpan PDF</button>
+    <button id="lb-tutup" type="button">Tutup pratinjau</button>
+    <p class="meta">Geser atau perbesar peta untuk mengatur cakupan. Tunggu sampai peta terisi penuh sebelum mencetak. Skala berlaku bila dicetak 100%.</p>
+    <p id="lb-penuh" class="meta error" role="status" hidden>Legenda terlalu panjang untuk lembar ini. Matikan sebagian layer atau pakai A3.</p>
+  </div>
+  <div id="lembar-ruang"><div id="lembar-bingkai">
+    <div id="lembar">
+      <div class="lb-kiri">
+        <div class="lb-label lb-h" id="lb-atas"></div>
+        <div class="lb-label lb-v" id="lb-kiri"></div>
+        <div class="lb-frame"><div id="lb-peta"></div><svg id="lb-silang" aria-hidden="true" preserveAspectRatio="none"></svg></div>
+        <div class="lb-label lb-v" id="lb-kanan"></div>
+        <div class="lb-label lb-h" id="lb-bawah"></div>
+      </div>
+      <div class="lb-kolom">
+        <p id="lb-nomor" translate="no"></p>
+        <div class="lb-kotak lb-logo"><span><img src="assets/mark.svg" alt="">maGIS</span></div>
+        <div class="lb-kotak"><h2 id="lb-judul" translate="no"></h2></div>
+        <div class="lb-kotak" id="lb-uraian" translate="no"></div>
+        <div class="lb-kotak"><h3>Skala</h3><div id="lb-skala"></div>
+          <svg class="lb-utara" viewBox="0 0 20 30" aria-label="Utara" role="img"><text x="10" y="8">N</text><path d="M10 10 16 29 10 24 4 29Z" fill="#000"/></svg>
+          <p>Koordinat: WGS 1984. Proyeksi: Web Mercator. Skala berlaku di sekitar pusat peta.</p></div>
+        <div id="lb-fleks">
+          <div class="lb-kotak"><h3>Legenda</h3><div id="lb-legenda"></div></div>
+          <div class="lb-kotak lb-rata"><h3>Sumber</h3><ul id="lb-sumber"></ul><p id="lb-akses"></p></div>
+        </div>
+        <div class="lb-kotak lb-rata"><h3>Catatan</h3><p id="lb-catatan" translate="no"></p><p>Informatif dan tidak resmi; bukan dasar keputusan hukum, perizinan, atau batas tanah.</p></div>
+        <div class="lb-kotak"><h3>Peta indeks</h3><div id="lb-indeks"></div></div>
+        <div class="lb-kotak lb-kaki"><span id="lb-penyusun" translate="no"></span><span id="lb-tahun"></span></div>
+      </div>
+    </div>
+  </div></div>
+</div>
 
 <dialog id="tiga" aria-labelledby="tiga-t">
   <div class="tiga-head"><h2 id="tiga-t" class="card-title">Bangunan 3D di sekitar titik</h2><button id="tiga-close" type="button" class="small">Tutup</button></div>
@@ -598,34 +646,35 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
 <script src="vendor/turf.min.js"></script>
 <script src="vendor/shp.min.js"></script>
 <script src="vendor/togeojson.umd.js"></script>
-<script src="js/config.js?v=0.5.67"></script>
-<script src="js/katalog.js?v=0.5.67"></script>
-<script src="js/en.js?v=0.5.67"></script>
-<script src="js/i18n.js?v=0.5.67"></script>
-<script src="js/geo.js?v=0.5.67"></script>
-<script src="js/core.js?v=0.5.67"></script>
-<script src="js/layers.js?v=0.5.67"></script>
-<script src="js/vektor.js?v=0.5.67"></script>
-<script src="js/raster.js?v=0.5.67"></script>
-<script src="js/fitur.js?v=0.5.67"></script>
-<script src="js/geoportal.js?v=0.5.67"></script>
-<script src="js/context.js?v=0.5.67"></script>
-<script src="js/tiga.js?v=0.5.67"></script>
-<script src="js/tools.js?v=0.5.67"></script>
-<script src="js/bpswil.js?v=0.5.67"></script>
-<script src="js/bpsinti.js?v=0.5.67"></script>
-<script src="js/bps.js?v=0.5.67"></script>
-<script src="js/gem.js?v=0.5.67"></script>
-<script src="js/dem.js?v=0.5.67"></script>
-<script src="js/emisi.js?v=0.5.67"></script>
-<script src="js/silang.js?v=0.5.67"></script>
-<script src="js/banding.js?v=0.5.67"></script>
-<script src="js/iklim.js?v=0.5.67"></script>
-<script src="js/petastudi.js?v=0.5.67"></script>
-<script src="js/docx.js?v=0.5.67"></script>
-<script src="js/riset.js?v=0.5.67"></script>
-<script src="js/proyek.js?v=0.5.67"></script>
-<script src="js/tur.js?v=0.5.67"></script>
+<script src="js/config.js?v=0.5.68"></script>
+<script src="js/katalog.js?v=0.5.68"></script>
+<script src="js/en.js?v=0.5.68"></script>
+<script src="js/i18n.js?v=0.5.68"></script>
+<script src="js/geo.js?v=0.5.68"></script>
+<script src="js/core.js?v=0.5.68"></script>
+<script src="js/layers.js?v=0.5.68"></script>
+<script src="js/vektor.js?v=0.5.68"></script>
+<script src="js/raster.js?v=0.5.68"></script>
+<script src="js/fitur.js?v=0.5.68"></script>
+<script src="js/geoportal.js?v=0.5.68"></script>
+<script src="js/context.js?v=0.5.68"></script>
+<script src="js/tiga.js?v=0.5.68"></script>
+<script src="js/tools.js?v=0.5.68"></script>
+<script src="js/bpswil.js?v=0.5.68"></script>
+<script src="js/bpsinti.js?v=0.5.68"></script>
+<script src="js/bps.js?v=0.5.68"></script>
+<script src="js/gem.js?v=0.5.68"></script>
+<script src="js/dem.js?v=0.5.68"></script>
+<script src="js/emisi.js?v=0.5.68"></script>
+<script src="js/silang.js?v=0.5.68"></script>
+<script src="js/banding.js?v=0.5.68"></script>
+<script src="js/iklim.js?v=0.5.68"></script>
+<script src="js/petastudi.js?v=0.5.68"></script>
+<script src="js/docx.js?v=0.5.68"></script>
+<script src="js/riset.js?v=0.5.68"></script>
+<script src="js/proyek.js?v=0.5.68"></script>
+<script src="js/lembar.js?v=0.5.68"></script>
+<script src="js/tur.js?v=0.5.68"></script>
 <script>App.start();</script>
 </body>
 </html>

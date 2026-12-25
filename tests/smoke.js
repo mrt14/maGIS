@@ -947,10 +947,19 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   console.log("F-12 cetak, F-04 lokasi");
   await p.evaluate(() => { window.__cetak = 0; window.print = () => window.__cetak++; }); await p.click("#btn-print"); await p.keyboard.press("Escape"); await p.waitForTimeout(250);
   ok(await p.evaluate(() => window.__cetak === 0 && !document.getElementById("cetak").open), "Escape membatalkan cetak"); await p.click("#btn-print");
-  await p.fill("#print-title", "Uji Cetak"); await p.keyboard.press("Enter"); await p.waitForTimeout(250); ok(await p.evaluate(() => window.__cetak === 1 && !document.getElementById("cetak").open), "Cetak menanyakan judul, lalu mencetak");
+  await p.selectOption("#print-bentuk", "biasa"); await p.fill("#print-title", "Uji Cetak"); await p.focus("#print-title"); await p.keyboard.press("Enter"); await p.waitForTimeout(250); ok(await p.evaluate(() => window.__cetak === 1 && !document.getElementById("cetak").open), "Cetak menanyakan judul, lalu mencetak");
   await p.emulateMedia({ media: "print" }); await p.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
   ok(await p.locator("#print-header").isVisible() && /Uji Cetak/.test(await p.locator("#print-h1").innerText()) && !(await p.locator("#panel").isVisible()), "gaya cetak: judul dan penafian tampil, panel tersembunyi");
   await p.emulateMedia({ media: "screen" });
+  // Lembar peta: peta dipinjam ke bingkai, skala bulat, koordinat, legenda, sumber, lalu semuanya kembali.
+  const semulaL = await p.evaluate(() => { const c = App.map.getCenter(); return [c.lat, c.lng, App.map.getZoom()]; });
+  await p.click("#btn-print"); await p.selectOption("#print-bentuk", "a4"); await p.fill("#print-title", "Lembar Uji"); await p.fill("#print-penyusun", "Penyusun Uji"); await p.click("#cetak button[value=cetak]"); await p.waitForSelector("#lb-indeks svg");
+  const lb = await p.evaluate(() => ({ di: !!document.querySelector("#lb-peta #map"), judul: document.getElementById("lb-judul").textContent, skala: document.querySelector("#lb-skala p").textContent, k: document.querySelectorAll("#lb-atas span").length, v: document.querySelectorAll("#lb-kiri span").length, sumber: document.querySelectorAll("#lb-sumber li").length, oleh: document.getElementById("lb-penyusun").textContent }));
+  ok(lb.di && lb.judul === "Lembar Uji" && /^1:(1|2|25|5)0*(\.0{3})*$/.test(lb.skala.replace(/^1:2\.500/, "1:2500").replace(/(\d)\.(?=\d{3})/g, "$1")) && lb.k >= 1 && lb.v >= 1 && lb.sumber >= 1 && lb.oleh === "Penyusun Uji", "lembar peta: bingkai, skala bulat, koordinat, sumber " + JSON.stringify(lb));
+  await p.emulateMedia({ media: "print" });
+  ok(await p.locator("#lembar").isVisible() && !(await p.locator("#panel").isVisible()) && !(await p.locator(".lb-alat").isVisible()), "cetak lembar: hanya lembarnya yang tercetak");
+  await p.emulateMedia({ media: "screen" }); await p.keyboard.press("Escape");
+  ok(await p.evaluate(s => { const c = App.map.getCenter(); return !!document.querySelector("#app #mapwrap #map") && !document.body.classList.contains("lembar-mode") && Math.abs(c.lat - s[0]) < 1e-6 && Math.abs(c.lng - s[1]) < 1e-6 && App.map.getZoom() === s[2]; }, semulaL), "tutup pratinjau: peta dan tampilan kembali");
   await p.evaluate(() => App.map.fire("locationerror", { code: 1, message: "denied" }));
   ok(/Izin lokasi ditolak/.test(await p.locator("#toast").innerText()), "izin lokasi ditolak: pesan, bukan galat diam");
 

@@ -1047,8 +1047,15 @@
     window.addEventListener("beforeprint", fill);
     window.addEventListener("afterprint", function () { A.map.invalidateSize(); });
     var dlg = $("#cetak");
-    $("#btn-print").addEventListener("click", function () { dlg.returnValue = ""; dlg.showModal(); $("#print-title").focus(); });
-    dlg.addEventListener("close", function () { if (dlg.returnValue === "cetak") { fill(); setTimeout(function () { window.print(); }, 150); } });
+    var bentuk = $("#print-bentuk"), isian = function () { $("#print-lembar").hidden = bentuk.value === "biasa"; };
+    bentuk.addEventListener("change", isian);
+    $("#btn-print").addEventListener("click", function () { dlg.returnValue = ""; isian(); dlg.showModal(); $("#print-title").focus(); });
+    dlg.addEventListener("close", function () {
+      if (dlg.returnValue !== "cetak") return;
+      var v = function (id) { return $(id).value.trim(); };
+      if (bentuk.value === "biasa") { fill(); setTimeout(function () { window.print(); }, 150); }
+      else A.lembar.buka({ kertas: bentuk.value, judul: v("#print-title"), uraian: v("#print-uraian"), catatan: v("#print-catatan"), penyusun: v("#print-penyusun"), nomor: v("#print-nomor") });
+    });
   }
 
   /* ---------- penafian (F-14) ---------- */
@@ -1092,7 +1099,7 @@
     G.setProj(window.proj4);
     initTabs(); initMap(); initLocate(); initSearch(); initRegions();
     buildBaseUI(); A.layers.init(); A.layers.provide(monitorEntries); buildLayerUI(); buildInfo(); initResearch(); initPrint();
-    A.context.init(); A.tiga.init(); A.tools.init(); A.geoportal.init(); A.dem.init(); A.emisi.init(); A.silang.init(); A.banding.init(); A.iklim.init(); A.riset.init(); A.bps.init(); A.proyek.init(); A.tur.init();
+    A.context.init(); A.tiga.init(); A.tools.init(); A.geoportal.init(); A.dem.init(); A.emisi.init(); A.silang.init(); A.banding.init(); A.iklim.init(); A.riset.init(); A.bps.init(); A.proyek.init(); A.tur.init(); A.lembar.init();
     initHome();
     A.showTab("cari", { open: false });
     if (!resume() && linkLayers) A.proyek.openHash(linkLayers);
