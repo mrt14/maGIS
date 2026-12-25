@@ -596,6 +596,8 @@
   function kelasTeks(n) { return n.split(" / ").map(function (s) { return A.t(s); }).join(" / "); }
   function tepiTeks(v) { return v < 0.001 ? "<" + G.fmtNum(0.1, 1) + "%" : G.fmtNum(100 * v, 1) + "%"; }
   function tepiHtml(v) { return v > 0 ? "<p class='meta'>Piksel tepi: " + tepiTeks(v) + " luas dibagikan ke kelas dengan warna terdekat.</p>" : ""; }
+  function kosongHtml(l) { return (l || []).map(function (n) { return "<p class='meta error kosong-semua'><b>" + esc(n) + "</b> <span>kosong di seluruh area ini.</span> <span>Mungkin memang tidak ada datanya di sini, mungkin juga servernya sedang bermasalah. Jangan dibaca sebagai luas nol.</span></p>"; }).join(""); }
+  function denganKosong(v, l) { return Object.assign({ gabung: [], mirip: [], pisah: [] }, v, { kosong: l }); }
   function rawanHtml(v) {
     var ul = function (j, l) { return l.length ? "<p class='meta'>" + j + "</p><ul class='meta kelas-rawan'>" + l.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>" : ""; };
     return ul("Kelas ini digabung karena warnanya sama di gambar server:", v.gabung.map(kelasHtml)) + ul("Warna kelas ini hampir sama, jadi bisa tertukar:", v.mirip.map(function (m) { return kelasHtml(m[0]) + " <span>dan</span> " + kelasHtml(m[1]); })) +
@@ -603,7 +605,7 @@
   }
   function rawanCsv(v, n) { // catatan untuk satu kelas
     var l = v.mirip.filter(function (m) { return m.indexOf(n) >= 0; }).map(function (m) { return kelasTeks(m[m[0] === n ? 1 : 0]); });
-    return (v.gabung.indexOf(n) >= 0 ? [kelasTeks(n) + ": " + A.t("digabung karena warnanya sama")] : []).concat(l.length ? [kelasTeks(n) + ": " + A.t("bisa tertukar dengan") + " " + l.join(", ")] : []).concat((v.pisah || []).some(function (m) { return m.indexOf(n) >= 0; }) ? [kelasTeks(n) + ": " + A.t("dipisahkan lewat arsiran (perkiraan)")] : []).join("; ");
+    return (v.gabung.indexOf(n) >= 0 ? [kelasTeks(n) + ": " + A.t("digabung karena warnanya sama")] : []).concat(l.length ? [kelasTeks(n) + ": " + A.t("bisa tertukar dengan") + " " + l.join(", ")] : []).concat((v.pisah || []).some(function (m) { return m.indexOf(n) >= 0; }) ? [kelasTeks(n) + ": " + A.t("dipisahkan lewat arsiran (perkiraan)")] : []).concat(G.namaKosong(n) && (v.kosong || []).length ? [v.kosong.map(function (s) { return A.t(s); }).join(", ") + ": " + A.t("kosong di seluruh area, mungkin server bermasalah")] : []).join("; ");
   }
   function judulHasil() { var o = ovLast; return "<h3 class='ov-judul'>" + esc(o.it.label || o.layer) + "</h3><p class='meta'>" + esc(areaName(o.region)) + "</p>"; }
   // Area hitung: batas wilayah dari tab Cari, data impor atau hasil geoproses yang berisi poligon, dan objek gambar poligon atau lingkaran.
@@ -827,8 +829,8 @@
     var kl = it.classes; // layer berkelas (tutupan lahan): kode kelas dibaca apa adanya
     note(st, (kl ? "Membaca kelas " : "Membaca nilai indeks ") + k.w + "×" + k.h + " piksel dari server… bisa sampai satu menit.");
     var b = await bacaCitra(it, r.fc, k), res = b.res, rows = b.rows, geo = G.luas(r.fc), mpx = Math.sqrt(res.total / res.n), pct = function (m2) { return G.fmtNum(100 * m2 / res.total, 1); };
-    ovLast = { region: r, it: it, periode: it.ref && it.ref[2], layer: it.name, url: it.url, rows: rows, total: res.total, geo: geo, mpx: mpx, date: new Date(), bahan: bahan(b, it, r.fc), metode: kl ? "kode kelas mentah ImageServer (tidak resmi)" : "nilai indeks mentah ImageServer (tidak resmi)" };
-    box.innerHTML = judulHasil() + "<table class='ov-table'><thead><tr><th>" + (kl ? "Kelas" : "Kelas indeks") + "</th><th>Luas (ha)</th><th>%</th></tr></thead><tbody>" +
+    ovLast = { region: r, it: it, periode: it.ref && it.ref[2], layer: it.name, url: it.url, rows: rows, total: res.total, geo: geo, mpx: mpx, date: new Date(), bahan: bahan(b, it, r.fc), metode: kl ? "kode kelas mentah ImageServer (tidak resmi)" : "nilai indeks mentah ImageServer (tidak resmi)", rawan: denganKosong(null, G.semuaKosong(rows) ? [it.label || it.name] : []) };
+    box.innerHTML = judulHasil() + kosongHtml(ovLast.rawan.kosong) + "<table class='ov-table'><thead><tr><th>" + (kl ? "Kelas" : "Kelas indeks") + "</th><th>Luas (ha)</th><th>%</th></tr></thead><tbody>" +
       rows.map(function (x) { return "<tr><td>" + (x[2] ? "<span class='ov-sw' style='background:" + x[2] + "'></span>" : "") + kelasHtml(x[0]) + "</td><td>" + ha(x[1]) + "</td><td>" + pct(x[1]) + "</td></tr>"; }).join("") +
       "</tbody></table><p class='meta'>" + esc(it.name) + " di dalam " + esc(r.desc) + "." +
       (res.mean != null ? " Rata-rata indeks di piksel bernilai: " + G.fmtNum(res.mean, 2) + "." : "") + " Luas batas " + ha(res.total) + " ha dari piksel, " + ha(geo) +
@@ -850,8 +852,8 @@
       if (it.kind === "image") { await ovRunImage(it, r, st, box, k); return; }
       note(st, "Membaca legenda dan gambar " + w + "×" + h + " piksel dari server… bisa sampai satu menit.");
       var b = await bacaPeta(it, r.fc, k), res = b.res, rows = b.rows, geo = G.luas(r.fc), mpx = Math.sqrt(res.total / res.n), pct = function (m2) { return G.fmtNum(100 * m2 / res.total, 1); };
-      ovLast = { region: r, it: it, periode: it.ref && it.ref[2], layer: it.name, url: it.url, rows: rows, total: res.total, geo: geo, mpx: mpx, date: new Date(), bahan: bahan(b, it, r.fc), rawan: G.kelasRawan(it.skala ? {} : res, rows.map(function (x) { return x[0]; })) };
-      box.innerHTML = judulHasil() + "<table class='ov-table'><thead><tr><th>Kelas</th><th>Luas (ha)</th><th>%</th></tr></thead><tbody>" +
+      ovLast = { region: r, it: it, periode: it.ref && it.ref[2], layer: it.name, url: it.url, rows: rows, total: res.total, geo: geo, mpx: mpx, date: new Date(), bahan: bahan(b, it, r.fc), rawan: denganKosong(G.kelasRawan(it.skala ? {} : res, rows.map(function (x) { return x[0]; })), G.semuaKosong(rows) ? [it.label || it.name] : []) };
+      box.innerHTML = judulHasil() + kosongHtml(ovLast.rawan.kosong) + "<table class='ov-table'><thead><tr><th>Kelas</th><th>Luas (ha)</th><th>%</th></tr></thead><tbody>" +
         rows.map(function (x) { return "<tr><td>" + (x[2] ? "<span class='ov-sw' style='background:" + x[2] + "'></span>" : "") + kelasHtml(x[0]) + "</td><td>" + ha(x[1]) + "</td><td>" + pct(x[1]) + "</td></tr>"; }).join("") +
         "</tbody></table>" + rawanHtml(ovLast.rawan) + tepiHtml(it.skala ? 0 : res.tepi / res.total) + "<p class='meta'>" + esc(it.name) + " di dalam " + esc(r.desc) + ". Luas batas " + ha(res.total) + " ha dari piksel, " + ha(geo) +
         " ha geodesik. Resolusi sekitar " + G.fmtNum(mpx, mpx < 10 ? 1 : 0) + " m per piksel. Perkiraan dari warna gambar server, bukan data vektor; ketelitian dibatasi skala data sumber." + (it.skala ? " Warna gradasi diubah ke nilai indeks, lalu dikelompokkan dengan batas 1/3 dan 2/3." : "") + " Informatif dan tidak resmi; bukan dasar keputusan hukum, perizinan, atau batas tanah.</p>" +
@@ -1045,7 +1047,7 @@
     count: function () { return Object.keys(items).filter(function (k) { return items[k].on; }).length; },
     _ovRun: ovRun,
     silang: { pilihan: function () { return terhitung().map(function (k) { return { id: k, label: namaPilihan(k) }; }); }, baca: bacaDua, nyala: nyala, periode: periode },
-    bacaArea: bacaArea, tepiHtml: tepiHtml, tepiTeks: tepiTeks, kelasHtml: kelasHtml, kelasTeks: kelasTeks, rawanHtml: rawanHtml, rawanCsv: rawanCsv,
+    bacaArea: bacaArea, tepiHtml: tepiHtml, tepiTeks: tepiTeks, kelasHtml: kelasHtml, kelasTeks: kelasTeks, rawanHtml: rawanHtml, kosongHtml: kosongHtml, denganKosong: denganKosong, rawanCsv: rawanCsv,
     activeCites: function () { return Object.keys(items).filter(function (k) { return items[k].on; }).map(function (k) { return G.cite(items[k].cite, new Date()); }); },
     init: function () {
       A.layers.provide(entries);

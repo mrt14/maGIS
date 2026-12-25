@@ -54,13 +54,13 @@
     finally { btn.disabled = false; berganti(A.geoportal.area()); }
   }
 
-  function rawan(l, sisi) { return G.kelasRawan(l, hasil.x.pasang.map(function (p) { return p[sisi]; })); }
-  function gabungRawan(p, q) { return { gabung: p.gabung.concat(q.gabung), mirip: p.mirip.concat(q.mirip), pisah: p.pisah.concat(q.pisah) }; }
+  function rawan(l, sisi) { return A.geoportal.denganKosong(G.kelasRawan(l, hasil.x.pasang.map(function (p) { return p[sisi]; })), G.semuaKosong(hasil.x.pasang.map(function (p) { return [p[sisi], p.m2]; })) ? [l.nama] : []); }
+  function gabungRawan(p, q) { return { gabung: p.gabung.concat(q.gabung), mirip: p.mirip.concat(q.mirip), pisah: p.pisah.concat(q.pisah), kosong: p.kosong.concat(q.kosong) }; }
   function kelompok() { return G.silangKelompok(hasil.x); }
   function sw(l, n) { return l.warna[n] ? "<span class='ov-sw' style='background:" + l.warna[n] + "'></span>" : ""; }
   function tampil() {
     var o = hasil, x = o.x, box = $("#ts-result"), ragu = x.ragu / x.total;
-    box.innerHTML = "<h3 class='ov-judul'><span>" + esc(o.a.nama) + "</span> × <span>" + esc(o.b.nama) + "</span></h3><p class='meta'>" + esc(A.geoportal.areaName(o.area)) + "</p>" +
+    box.innerHTML = "<h3 class='ov-judul'><span>" + esc(o.a.nama) + "</span> × <span>" + esc(o.b.nama) + "</span></h3><p class='meta'>" + esc(A.geoportal.areaName(o.area)) + "</p>" + A.geoportal.kosongHtml(gabungRawan(rawan(o.a, "a"), rawan(o.b, "b")).kosong) +
       (ragu > RAGU ? "<p class='hasil-lama meta'>" + pct(ragu) + " luas area tidak terkelaskan. Pakai area yang lebih kecil supaya lebih teliti.</p>" : "") +
       kelompok().map(function (g, i) {
         var besar = g.isi.filter(function (r) { return r.m2 >= KECIL * g.m2; }), sisa = g.isi.filter(function (r) { return besar.indexOf(r) < 0; }), s = sisa.reduce(function (t, r) { return t + r.m2; }, 0);

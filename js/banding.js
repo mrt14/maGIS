@@ -69,7 +69,7 @@
   function bagian(a, k) { return a.total ? (a.m[k] || 0) / a.total : 0; }
   function urut(k) { return hasil.x.area.filter(function (a) { return a.n; }).sort(function (a, b) { return bagian(b, k) - bagian(a, k) || (a.nama < b.nama ? -1 : 1); }); }
   function raguMaks() { return Math.max.apply(null, hasil.x.area.map(function (a) { return bagian(a, G.SILANG_RAGU); })); }
-  function rawan() { return G.kelasRawan(hasil.x, hasil.kelas); }
+  function rawan() { var b = []; hasil.x.area.forEach(function (a) { Object.keys(a.m).forEach(function (k) { b.push([k, a.m[k]]); }); }); return A.geoportal.denganKosong(G.kelasRawan(hasil.x, hasil.kelas), G.semuaKosong(b) ? [hasil.x.nama] : []); }
   function tabel() {
     var o = hasil, l = urut(kelasPilih), maks = Math.max.apply(null, l.map(function (a) { return bagian(a, kelasPilih); })) || 1, tot = l.reduce(function (s, a) { return s + a.total; }, 0), isi = l.reduce(function (s, a) { return s + (a.m[kelasPilih] || 0); }, 0);
     $("#bd-tabel").innerHTML = "<table class='ov-table bd-tabel'><thead><tr><th>Area</th><th>Luas (ha)</th><th>% area</th></tr></thead><tbody>" + l.map(function (a) {
@@ -79,7 +79,7 @@
   }
   function tampil() {
     var o = hasil, x = o.x, box = $("#bd-result"), ragu = raguMaks(), kecil = x.area.filter(function (a) { return a.n && a.n < KASAR; }).length, kosong = x.area.filter(function (a) { return !a.n; });
-    box.innerHTML = "<h3 class='ov-judul'>" + esc(x.nama) + "</h3><p class='meta'>" + esc(o.d.label) + "</p>" +
+    box.innerHTML = "<h3 class='ov-judul'>" + esc(x.nama) + "</h3><p class='meta'>" + esc(o.d.label) + "</p>" + A.geoportal.kosongHtml(rawan().kosong) +
       "<label class='field-label' for='bd-kelas'>Kelas yang dibandingkan</label><select id='bd-kelas'>" + o.kelas.map(function (k) { return "<option value='" + esc(k) + "'" + (k === kelasPilih ? " selected" : "") + ">" + esc(A.geoportal.kelasTeks(k)) + "</option>"; }).join("") + "</select><div id='bd-tabel'></div>" +
       (kecil ? "<p class='meta'>* Area ini hanya beberapa ratus piksel. Pakai sebagai gambaran kasar saja.</p>" : "") +
       (kosong.length ? "<p class='meta error'><span>Terlalu kecil untuk dihitung:</span> " + esc(kosong.map(function (a) { return a.nama; }).join(", ")) + "</p>" : "") +

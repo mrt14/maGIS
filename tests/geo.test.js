@@ -517,7 +517,7 @@ test("portal DKI dan DIY: kolom nama orang dan kode dibuang, kolom kawasan yang 
   assert.deepStrictEqual(nama({ namobj: "Nangsri", name: "Nangsri", altitudemo: "clampToGround", extrude: "0" }), ["Nama objek"]);
 });
 test("pewarnaan per kelas: dynamicLayers sah, tanpa garis tepi, dan membawa saringannya sendiri", () => {
-  const { C } = muatI18n(), semua = C.geoportals.filter(p => p.type !== "fitur").flatMap(p => p.items || []).filter(l => l.kelas); assert.strictEqual(semua.length, 9);
+  const { C } = muatI18n(), semua = C.geoportals.filter(p => p.type !== "fitur").flatMap(p => p.items || []).filter(l => l.kelas); assert.strictEqual(semua.length, 10);
   const simbol = l => JSON.parse(G.dynLayers(l.kelas)).flatMap(d => { const r = d.drawingInfo.renderer; return r.uniqueValueInfos ? r.uniqueValueInfos.map(u => u.symbol) : [r.symbol]; });
   for (const l of semua) { if (l.where) { assert.ok(!l.kelas.tumpuk); assert.strictEqual(JSON.parse(G.dynLayers(l.kelas, l.where))[0].definitionExpression, l.where[l.kelas.id]); } assert.strictEqual(simbol(l).length, l.kelas.nilai.length); if (l.kelas.bentuk) { assert.ok(simbol(l).every(s => s.type === "esriSLS")); continue; } assert.ok(simbol(l).every(s => s.outline.style === (l.kelas.garis ? "esriSLSSolid" : "esriSLSNull"))); }
   assert.deepStrictEqual(simbol(semua.find(l => /RTRW/.test(l.name))).map(s => s.color), [[59, 130, 196, 255], [217, 142, 18, 255], [143, 29, 63, 255]]);
@@ -659,7 +659,8 @@ test("peringatan kelas: hanya kelas yang ada di hasil, dan aman disimpan di Lemb
   const l = { gabung: ["A / B", "C / D"], mirip: [["E", "F"], ["G", "H"]], pisah: [["K", "R"], ["S", "T"]] };
   assert.deepStrictEqual(G.kelasRawan(l, ["A / B", "F", "R"]), { gabung: ["A / B"], mirip: [["E", "F"]], pisah: [["K", "R"]] }); assert.deepStrictEqual(G.kelasRawan({}, ["A"]), { gabung: [], mirip: [], pisah: [] });
   const k = { jenis: "luas", judul: "X", area: "A", sumber: { publisher: "P", title: "T", url: "U" }, res: 5, date: "2026-12-24T00:00:00Z", total: 3, baris: [["a", 1]], bbox: [1, 2, 3, 4] }, f = r => G.studiClean({ kartu: [Object.assign({ rawan: r }, k)] }).kartu[0].rawan;
-  assert.deepStrictEqual(f({ gabung: ["A / B", 3], mirip: [["E", "F"], ["G"], "x"], pisah: [["K", "R"], ["S"]] }), { gabung: ["A / B"], mirip: [["E", "F"]], pisah: [["K", "R"]] }); for (const r of [undefined, null, "x", { gabung: 1 }]) assert.deepStrictEqual(f(r), { gabung: [], mirip: [], pisah: [] });
+  assert.deepStrictEqual(f({ gabung: ["A / B", 3], mirip: [["E", "F"], ["G"], "x"], pisah: [["K", "R"], ["S"]] }), { gabung: ["A / B"], mirip: [["E", "F"]], pisah: [["K", "R"]], kosong: [] }); for (const r of [undefined, null, "x", { gabung: 1 }]) assert.deepStrictEqual(f(r), { gabung: [], mirip: [], pisah: [], kosong: [] });
+  assert.deepStrictEqual(f({ kosong: ["L", 4] }).kosong, ["L"]); assert.ok(G.semuaKosong([["Tanpa data", 9999], ["A", 1]])); assert.ok(!G.semuaKosong([["Tanpa data", 9], ["A", 1]])); assert.ok(!G.semuaKosong([])); assert.ok(G.semuaKosong([["Tanpa simbol (di luar cakupan data layer)", 5]]));
 });
 
 test("olah data: kolom, kelompok nilai, dan gabungan atribut", () => {

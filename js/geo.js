@@ -734,6 +734,9 @@
     area.forEach(function (a) { Object.keys(a.m).forEach(function (k) { s[k] = (s[k] || 0) + a.m[k]; }); });
     return Object.keys(s).sort(function (p, q) { return akhir(p) - akhir(q) || s[q] - s[p]; });
   };
+  // Layer tanpa satu simbol pun di area: bisa memang tidak ada datanya, bisa juga servernya mengirim gambar kosong. baris: [[kelas, m2]].
+  G.namaKosong = function (n) { return n === G.SILANG_KOSONG || /^Tanpa (simbol|nilai) \(di luar cakupan/.test(n); }; // Hitung luas memakai nama yang lebih panjang
+  G.semuaKosong = function (baris) { var t = 0, k = 0; baris.forEach(function (r) { t += r[1]; if (G.namaKosong(r[0])) k += r[1]; }); return t > 0 && k >= 0.999 * t; };
   // Kelas yang tidak bisa dipisah (gabung) atau bisa tertukar (mirip) karena warnanya, hanya yang ada di hasil (nama).
   G.kelasRawan = function (l, nama) {
     var ada = function (n) { return nama.indexOf(n) >= 0; };
@@ -945,6 +948,7 @@
       v = v && typeof v === "object" ? v : {}; var teks = function (s) { return typeof s === "string" && s; };
       return { gabung: (Array.isArray(v.gabung) ? v.gabung : []).filter(teks).slice(0, 20).map(function (s) { return s.slice(0, 300); }),
         mirip: (Array.isArray(v.mirip) ? v.mirip : []).filter(function (m) { return Array.isArray(m) && m.length === 2 && m.every(teks); }).slice(0, 20).map(function (m) { return m.map(function (s) { return s.slice(0, 300); }); }),
+        kosong: (Array.isArray(v.kosong) ? v.kosong : []).filter(teks).slice(0, 2).map(function (s) { return s.slice(0, 300); }),
         pisah: (Array.isArray(v.pisah) ? v.pisah : []).filter(function (m) { return Array.isArray(m) && m.length === 2 && m.every(teks); }).slice(0, 20).map(function (m) { return m.map(function (s) { return s.slice(0, 300); }); }) };
     };
     // Gambar peta dan legendanya. pid menamai gambar di IndexedDB, jadi harus tetap sama selama kartunya ada.

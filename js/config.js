@@ -5,7 +5,7 @@ App.DEM_CITE = { publisher: "Mapzen; U.S. Geological Survey; National Oceanic an
 // GEM-15 v1.1 (eksperimental, pracetak doi:10.31223/X55N75): dipakai profil garis dan statistik area. Atribusi wajib: "This dataset is produced by Google".
 App.GEM_CITE = { publisher: "Google Research", title: "GEM-15 v1.1: Near-Global Surface and Terrain Elevation Models (15 m). This dataset is produced by Google. CC BY 4.0", url: "https://doi.org/10.31223/X55N75" };
 App.config = {
-  version: "0.5.51",
+  version: "0.5.52",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -662,8 +662,8 @@ App.config = {
       items: [
         { name: "Cekungan sedimen menurut status eksplorasi migas, 2022", path: "BGS_MG/Cekungan_Sedimen", kelas: { field: "stat2022", id: 0, garis: true, nilai: [["Producing basin", "#b3261e", "Sudah berproduksi"], ["Discovery basin", "#e07a1f", "Sudah ada penemuan"], ["Prospect basin with proven petroleum system", "#f2c230", "Prospek, sistem migas terbukti"], ["Prospect basin with hydrocarbon indication", "#7fb069", "Prospek, ada indikasi hidrokarbon"], ["Unexplored basin with geology and geophysics data", "#4a90c2", "Belum dieksplorasi, ada data geologi dan geofisika"], ["Unexplored basin with no and/or limited data available", "#8a94a6", "Belum dieksplorasi, data sedikit atau tidak ada"]] },
           kolom: [["basin_name", "Nama cekungan"], ["stat2022", "Status eksplorasi", {"Producing basin": "Sudah berproduksi", "Discovery basin": "Sudah ada penemuan", "Prospect basin with proven petroleum system": "Prospek, sistem migas terbukti", "Prospect basin with hydrocarbon indication": "Prospek, ada indikasi hidrokarbon", "Unexplored basin with geology and geophysics data": "Belum dieksplorasi, ada data geologi dan geofisika", "Unexplored basin with no and/or limited data available": "Belum dieksplorasi, data sedikit atau tidak ada"}], ["area_sqkm", "Luas", "km²"]], note: "Status eksplorasi 2022; warnanya dari maGIS. Batas cekungan bukan letak cadangan." },
-        { name: "Sebaran tanah lunak dan gambut", path: "BGE_GT/Sebaran_Tanah_Lunak_Indonesia",
-          kolom: [["jenis_tana", "Jenis tanah"], ["sifat_fisi", "Kekerasan"], ["ketebalan_", "Ketebalan"], ["geologi", "Geologi"], ["morfologi", "Bentuk lahan"]], note: "Tanah lunak mudah memampat di bawah bangunan atau timbunan. Tahun dan skala peta tidak disebut server; bukan pengganti penyelidikan tanah." }
+        { name: "Sebaran tanah lunak dan gambut", path: "BGE_GT/Sebaran_Tanah_Lunak_Indonesia", kelas: { field: "jenis_tana", nilai: [["Gambut", "#7a4b8c"], ["Tanah berbutir halus (lempung dan lanau)", "#d9b44a"]] },
+          kolom: [["jenis_tana", "Jenis tanah"], ["sifat_fisi", "Kekerasan"], ["ketebalan_", "Ketebalan"], ["geologi", "Geologi"], ["morfologi", "Bentuk lahan"]], note: "Tanah lunak mudah memampat di bawah bangunan atau timbunan. Tahun dan skala peta tidak disebut server; bukan pengganti penyelidikan tanah. Warna kelas dari maGIS, karena server menggambarnya satu warna." }
       ] },
     { id: "gibs-udara", theme: "udara", agency: "NASA", name: "NASA GIBS: kualitas udara bulanan", short: "NASA", type: "gibs", publisher: "NASA Global Imagery Browse Services (GIBS), EOSDIS",
       note: "Hasil model MERRA-2 berkotak sekitar 50 km, bukan pengukuran stasiun. Menunjukkan seluruh kolom udara, bukan kadar yang dihirup, dan tidak bisa dibandingkan dengan baku mutu udara.",

@@ -79,7 +79,7 @@
   // Batas pakai per jenis hitungan. Ini pembatas dari caranya dihitung; pembatas dari data ada di tahun dan skala.
   function batas(k) {
     var v = k.rawan || { gabung: [], mirip: [] }, n = function (s) { return A.geoportal.kelasTeks(s); };
-    return batasJenis(k).concat(v.gabung.length ? [t("Kelas yang digabung karena warnanya sama di gambar server: {k}.", { k: v.gabung.map(n).join("; ") })] : [],
+    return ((v.kosong || []).length ? [t("Layer ini kosong di seluruh area, mungkin karena servernya bermasalah: {k}.", { k: v.kosong.map(function (s) { return t(s); }).join("; ") })] : []).concat(batasJenis(k), v.gabung.length ? [t("Kelas yang digabung karena warnanya sama di gambar server: {k}.", { k: v.gabung.map(n).join("; ") })] : [],
       v.mirip.length ? [t("Kelas yang bisa tertukar karena warnanya hampir sama: {k}.", { k: v.mirip.map(function (m) { return m.map(n).join(" " + t("dan") + " "); }).join("; ") })] : [])
       .concat((v.pisah || []).length ? [t("Kelas yang dipisahkan lewat arsiran, jadi perkiraan: {k}.", { k: v.pisah.map(function (m) { return m.map(n).join(" " + t("dan") + " "); }).join("; ") })] : []);
   }
