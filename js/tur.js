@@ -13,7 +13,7 @@
     { tab: "geotools", sorot: ["#area-kerja"], judul: "Hitung di dalam satu area", isi: "Pilih area kerja dahulu, lalu buka alat di bawahnya: luas per kelas, tabel silang, perbandingan area, lereng, atau emisi gambut." },
     { tab: "riset", sorot: ["#tab-riset > .section-label", "#rs-tanya"], judul: "Susun laporan", isi: "Tekan Simpan ke Riset di bawah hasil hitungan. Kartunya terkumpul di sini dan bisa diunduh sebagai laporan PDF atau Word. Menggambar, Data BPS, dan menyimpan proyek dijelaskan di petunjuk." }
   ];
-  var dlg, ring, kartu, ke = 0, semula = null, jeda = 0, lanjutan = null;
+  var dlg, ring, kartu, ke = 0, semula = null, jeda = 0, lanjutan = null, VERSI = "v2"; // naikkan bila isi tur berubah besar, supaya tampil sekali lagi
 
   function kotak(l) { // gabungan kotak semua sasaran, dipotong di tepi layar dan di tepi panel
     var r = null, p = l.tab ? $("#panel").getBoundingClientRect() : { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
@@ -50,11 +50,11 @@
   function mulai() {
     if (dlg.open || !dlg.showModal) return;
     semula = { tab: A.activeTab(), tutup: $("#app").classList.contains("panel-closed"), fokus: document.activeElement };
-    A.store.set("magis.tur", "v1"); dlg.showModal(); tampil(0); $("#tur-lanjut").focus();
+    dlg.showModal(); tampil(0); $("#tur-lanjut").focus();
   }
   function selesai() { // juga lewat Escape
     clearTimeout(jeda); if (!semula) return;
-    var s = semula; semula = null;
+    var s = semula; semula = null; A.store.set("magis.tur", VERSI); // baru dicatat setelah ditutup: tur yang terputus karena halaman dimuat ulang masih muncul lagi
     if (s.tab) A.showTab(s.tab, { open: false }); A.openPanel(!s.tutup);
     if (s.fokus && s.fokus.isConnected && s.fokus.getClientRects().length) s.fokus.focus(); else $("#map").focus({ preventScroll: true });
     var f = lanjutan; lanjutan = null; if (f) f();
@@ -63,7 +63,7 @@
   function mundur() { if (ke) { tampil(ke - 1); if (!ke) $("#tur-lanjut").focus(); } }
   A.tur = {
     langkah: LANGKAH, mulai: function (sesudah) { lanjutan = typeof sesudah === "function" ? sesudah : null; mulai(); },
-    pernah: function () { return A.store.get("magis.tur", null) === "v1"; },
+    pernah: function () { return A.store.get("magis.tur", null) === VERSI; },
     init: function () {
       dlg = $("#tur"); ring = $("#tur-sorot"); kartu = $("#tur-kartu");
       $("#tur-lanjut").addEventListener("click", maju); $("#tur-balik").addEventListener("click", mundur);
