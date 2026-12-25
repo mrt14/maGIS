@@ -786,11 +786,11 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await np.goto(base); await np.waitForURL(/beranda\.html$/);
   ok(/Jelajahi Indonesia/.test(await np.locator("h1").textContent()), "alamat utama tanpa lokasi membuka beranda");
   await np.locator("#h-buka").click(); await np.waitForSelector("#map.leaflet-container"); await np.waitForTimeout(600);
+  ok(await np.locator("#tur").isVisible() && !await np.locator("#disclaimer").isVisible(), "masuk dari beranda pertama kali: tur dulu"); await np.click("#tur-lewati"); await np.waitForSelector("#disclaimer[open]");
   ok(/index\.html#/.test(np.url()) && await np.locator("#disc-list").isVisible() && !(await np.locator("#disc-home").isVisible()), "kunjungan pertama ke peta: penafian saja");
   await np.keyboard.press("Escape");
   ok(await np.evaluate(() => document.getElementById("disclaimer").open), "kunjungan pertama: Escape tidak menutup");
   await np.click("#btn-accept");
-  await np.click("#tur-lewati"); ok(!await np.locator("#tur").isVisible(), "masuk dari beranda pertama kali: tur muncul dan bisa dilewati");
   await np.click("#btn-home");
   ok(!(await np.locator("#disc-list").isVisible()) && await np.locator("#disc-home").isVisible() && /tidak resmi/.test(await np.locator("#disc-home").innerText()), "logo membuka layar sapaan");
   await np.click("#home-status"); await np.waitForTimeout(500);

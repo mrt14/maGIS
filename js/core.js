@@ -340,7 +340,7 @@
     A.store.set(RECENT, [p].concat(recentList().filter(function (q) { return q.name !== p.name; })).slice(0, 5));
   }
   // Layar sapaan berada di dialog penafian. mode: "home" (dibuka lewat logo), "rules" (penafian saja).
-  function openWelcome(mode) {
+  function openWelcome(mode, sudahTur) {
     var dlg = $("#disclaimer"), home = mode === "home";
     if (dlg.open || !dlg.showModal) return;
     $("#disc-title").textContent = mode === "home" ? "maGIS" : "Sebelum memakai maGIS";
@@ -348,7 +348,7 @@
     $("#disc-home").hidden = !home;
     $("#home-disc").hidden = mode !== "home";
     $("#btn-accept").textContent = mode === "home" ? "Langsung ke peta" : "Saya mengerti";
-    $("#btn-accept-tur").hidden = /[?&]tugas=/.test(location.search); // pintasan dari beranda berjalan lebih dulu
+    $("#btn-accept-tur").hidden = !!sudahTur || /[?&]tugas=/.test(location.search); // pintasan dari beranda berjalan lebih dulu
     dlg.returnValue = "";
     if (home) renderRecent();
     dlg.showModal();
@@ -389,14 +389,14 @@
     // Tombol "Buka peta ini" di beranda: menyalakan layer yang sedang tampil di sana.
     layer: function (q) {
       var d = Object.prototype.hasOwnProperty.call(C.beranda, q.get("data")) ? C.beranda[q.get("data")] : null;
-      if (d) { A.geoportal.activate(d[0], d[1]); A.showTab("geodata"); A.tur.sekali(); }
+      if (d) { A.geoportal.activate(d[0], d[1]); A.showTab("geodata"); if (turDulu) A.tur.mulai(function () { openWelcome("rules", true); }); }
     }
   };
   function runTask() {
     var q = new URLSearchParams(location.search), t = q.get("tugas"), run = function () { TASKS[t](q); }; if (!t) return;
     history.replaceState(null, "", location.pathname + location.hash);
     if (!Object.prototype.hasOwnProperty.call(TASKS, t)) return;
-    if (accepted()) run(); else $("#disclaimer").addEventListener("close", run, { once: true });
+    if (accepted() || turDulu) run(); else $("#disclaimer").addEventListener("close", run, { once: true });
   }
   function initSearch() {
     $("#search-form").addEventListener("submit", async function (e) {
@@ -1041,12 +1041,16 @@
 
   /* ---------- penafian (F-14) ---------- */
   function accepted() { return A.store.get("magis.disclaimer", null) === "v1"; }
+  // Pengunjung baru yang datang dari "Buka peta ini" di beranda: tur dulu, penafian sesudahnya. Tur menutup seluruh layar, jadi peta belum bisa dipakai sebelum penafian disetujui.
+  var turDulu = false;
   function initDisclaimer() {
+    var q = new URLSearchParams(location.search);
+    turDulu = !accepted() && q.get("tugas") === "layer" && Object.prototype.hasOwnProperty.call(C.beranda, q.get("data")) && !A.tur.pernah() && !!$("#tur").showModal;
     var dlg = $("#disclaimer");
     dlg.addEventListener("cancel", function (e) { if (!accepted()) e.preventDefault(); }); // sebelum setuju, Escape tidak menutup
     dlg.addEventListener("close", function () { A.store.set("magis.disclaimer", "v1"); if (dlg.returnValue === "tur") A.tur.mulai(); });
     $("#btn-show-disclaimer").addEventListener("click", function () { openWelcome("rules"); });
-    if (!accepted()) openWelcome("rules");
+    if (!accepted() && !turDulu) openWelcome("rules");
   }
 
   /* ---------- ganti bahasa: halaman dimuat ulang, jadi layer, data impor, tab, dan titik dititipkan ke sessionStorage ---------- */

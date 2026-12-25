@@ -67,13 +67,19 @@ const POS = "#-6.2/106.8/10/osm", SHOT = process.env.SHOT;
     const r = await buka("index.html?tugas=tab&data=%22%5D" + POS, 1280, 800, true); await r.waitForFunction(() => window.App && App.map); ok(await r.evaluate(() => document.getElementById("app").classList.contains("panel-closed")), "nama tab tak dikenal diabaikan");
   };
   const beranda = async () => {
-    for (const [w, h, setuju] of [[1280, 800, false], [390, 664, true]]) {
-      const p = await buka("beranda.html", w, h, setuju), n = "beranda " + w + ": "; await p.click("[data-p=penduduk]"); await p.click("#h-buka");
-      if (!setuju) { await p.waitForSelector("#disclaimer[open]"); ok(!await p.locator("#tur").isVisible(), n + "penafian lebih dulu"); await p.click("#btn-accept"); }
-      await p.waitForSelector("#tur[open]"); ok(await p.evaluate(() => App.geoportal.count() === 1), n + "Buka peta ini menyalakan layer lalu memulai tur"); await susuri(p, "beranda" + w);
-      await p.click("#tur-lanjut"); ok(await p.innerText("#panel-title") === "Geodata" && await p.evaluate(() => App.geoportal.count() === 1), n + "sesudah tur kembali ke Geodata, layer tetap menyala");
-      await p.goto(base + "beranda.html"); await p.click("[data-p=penduduk]"); await p.click("#h-buka"); await p.waitForFunction(() => window.App && App.geoportal && App.geoportal.count() === 1); await p.waitForTimeout(200); ok(!await p.locator("#tur").isVisible(), n + "kunjungan berikutnya tanpa tur");
-    }
+    const klik = async p => { await p.goto(base + "beranda.html"); await p.click("[data-p=penduduk]"); await p.click("#h-buka"); await p.waitForFunction(() => window.App && App.geoportal && App.geoportal.count() === 1).catch(() => {}); await p.waitForTimeout(200); };
+    const buka1 = p => p.evaluate(() => ["tur", "disclaimer"].filter(x => document.getElementById(x).open).join());
+    await Promise.all([[1280, 800], [390, 664]].map(async ([w, h]) => {
+      const p = await buka("beranda.html", w, h), n = "beranda " + w + ": "; await klik(p);
+      ok(await buka1(p) === "tur" && await p.evaluate(() => App.geoportal.count() === 1), n + "pengunjung baru: tur langsung tampil, layernya menyala"); await susuri(p, "beranda" + w);
+      await p.click("#tur-lanjut"); await p.waitForSelector("#disclaimer[open]"); ok(await buka1(p) === "disclaimer" && !await p.locator("#btn-accept-tur").isVisible(), n + "penafian menyusul setelah tur, tanpa tawaran tur lagi");
+      await p.keyboard.press("Escape"); ok(await buka1(p) === "disclaimer", n + "penafian tetap wajib disetujui"); await p.click("#btn-accept");
+      ok(await buka1(p) === "" && await p.innerText("#panel-title") === "Geodata" && await p.evaluate(() => App.geoportal.count() === 1), n + "sesudahnya di Geodata, layer tetap menyala");
+      await klik(p); ok(await buka1(p) === "", n + "klik berikutnya tanpa tur dan penafian");
+    }));
+    const l = await buka("beranda.html", 1280, 800, true); await klik(l); ok(await buka1(l) === "", "pengunjung lama: tanpa tur otomatis");
+    const m = await buka("beranda.html", 1280, 800); await klik(m); await m.reload(); await m.waitForSelector("#disclaimer[open]"); ok(await buka1(m) === "disclaimer", "dimuat ulang di tengah tur: penafian tetap muncul"); await klik(m); ok(await buka1(m) === "disclaimer", "tur tidak diulang walau penafian belum disetujui");
+    await m.click("#btn-accept"); await m.waitForFunction(() => App.geoportal.count() === 1); ok(await buka1(m) === "", "tugas beranda tetap berjalan setelah penafian");
   };
   await Promise.all([lebar(), sempit(), petunjuk(), beranda()]);
   ok(!jsErrors.length, "tanpa galat JavaScript " + jsErrors.join(" | "));

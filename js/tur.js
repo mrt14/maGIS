@@ -1,6 +1,6 @@
 /* maGIS: tur singkat. Menyorot bagian asli di layar satu per satu; tidak menyalakan layer, tidak memilih titik, dan tidak meminta data luar.
- * Dimulai dari tombol di penafian, layar sapaan, tab Info, atau ?tugas=tur. Berjalan sendiri hanya sekali per peramban, sesudah
- * "Buka peta ini" di beranda (sekali). Tab dan panel dikembalikan sesudahnya. */
+ * Dimulai dari tombol di penafian, layar sapaan, tab Info, atau ?tugas=tur. Berjalan sendiri hanya sekali, untuk
+ * pengunjung baru yang menekan "Buka peta ini" di beranda; penafian menyusul setelah tur (initDisclaimer di core.js). Tab dan panel dikembalikan sesudahnya. */
 (function () {
   "use strict";
   var A = window.App, $ = A.$ || function (s) { return document.querySelector(s); }, SELA = 6, TEPI = 12;
@@ -16,7 +16,7 @@
     { tab: "riset", sorot: ["#tab-riset > .section-label", "#rs-tanya"], judul: "Susun laporan", isi: "Tekan Simpan ke Riset di bawah hasil hitungan. Kartunya terkumpul di sini dan bisa diunduh sebagai laporan PDF atau Word." },
     { tab: "cari", sorot: [".pj-label", "#pj-link", "#pj-form"], judul: "Simpan pekerjaan Anda", isi: "Proyek disimpan di peramban ini. Tautan hanya memuat posisi peta dan layer, tanpa gambar atau data impor Anda." }
   ];
-  var dlg, ring, kartu, ke = 0, semula = null, jeda = 0;
+  var dlg, ring, kartu, ke = 0, semula = null, jeda = 0, lanjutan = null;
 
   function kotak(l) { // gabungan kotak semua sasaran, dipotong di tepi layar dan di tepi panel
     var r = null, p = l.tab ? $("#panel").getBoundingClientRect() : { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
@@ -60,12 +60,13 @@
     var s = semula; semula = null;
     if (s.tab) A.showTab(s.tab, { open: false }); A.openPanel(!s.tutup);
     if (s.fokus && s.fokus.isConnected && s.fokus.getClientRects().length) s.fokus.focus(); else $("#map").focus({ preventScroll: true });
+    var f = lanjutan; lanjutan = null; if (f) f();
   }
   function maju() { if (ke < LANGKAH.length - 1) tampil(ke + 1); else dlg.close(); }
   function mundur() { if (ke) { tampil(ke - 1); if (!ke) $("#tur-lanjut").focus(); } }
   A.tur = {
-    langkah: LANGKAH, mulai: mulai,
-    sekali: function () { if (A.store.get("magis.tur", null) !== "v1") mulai(); },
+    langkah: LANGKAH, mulai: function (sesudah) { lanjutan = typeof sesudah === "function" ? sesudah : null; mulai(); },
+    pernah: function () { return A.store.get("magis.tur", null) === "v1"; },
     init: function () {
       dlg = $("#tur"); ring = $("#tur-sorot"); kartu = $("#tur-kartu");
       $("#tur-lanjut").addEventListener("click", maju); $("#tur-balik").addEventListener("click", mundur);
