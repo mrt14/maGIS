@@ -607,6 +607,26 @@
     return res;
   };
 
+  // Olah data: nama kolom sebuah data, kelompok objek menurut satu kolom, dan gabungan atribut dua data.
+  G.LUAS_HASIL = "luas_hasil_ha";
+  G.kolomData = function (features) {
+    var out = [], ada = new Set(); features.forEach(function (f) { Object.keys(f.properties || {}).forEach(function (k) { if (!ada.has(k) && k !== G.LUAS_HASIL) { ada.add(k); out.push(k); } }); });
+    return out;
+  };
+  // Nilai kosong menjadi satu kelompok tersendiri (nilai null), tidak dibuang.
+  G.kelompokKolom = function (features, kol) {
+    var m = new Map(); features.forEach(function (f) {
+      var v = (f.properties || {})[kol]; if (v === undefined || v === null || String(v).trim() === "") v = null; else if (typeof v === "string") v = v.trim(); else if (typeof v === "object") v = JSON.stringify(v);
+      var k = v === null ? "" : "v" + String(v); if (!m.has(k)) m.set(k, { nilai: v, isi: [] }); m.get(k).isi.push(f);
+    });
+    return Array.from(m.values());
+  };
+  // Kolom B yang namanya sama dengan kolom A diberi akhiran _B supaya nilai A tidak tertimpa.
+  G.gabungAtribut = function (a, b) {
+    var out = Object.assign({}, a); Object.keys(b || {}).forEach(function (k) { if (k === G.LUAS_HASIL) return; var n = k; while (Object.prototype.hasOwnProperty.call(out, n)) n += "_B"; out[n] = b[k]; });
+    return out;
+  };
+
   // Tabel silang: a dan b = { akhir, nama } dari kisi yang sama. Nama yang sama digabung (layer indeks punya banyak warna per kelas).
   G.SILANG_KOSONG = "Tanpa data"; G.SILANG_RAGU = "Tak terkelaskan";
   G.silang = function (a, b, w, rowArea) {

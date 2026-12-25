@@ -360,83 +360,125 @@
   }
   function refreshSelects() {
     var l = srcList(), html = l.map(function (s) { return "<option value='" + esc(s.id) + "'>" + esc(s.name) + " (" + s.fc.features.length + ")</option>"; }).join("") || "<option value=''>Belum ada data</option>";
-    ["#gp-a", "#gp-b"].forEach(function (sel) { var el = $(sel), v = el.value; el.innerHTML = html; if (v) el.value = v; });
+    ["#gp-a", "#gp-b"].forEach(function (sel) { var el = $(sel), v = el.value; el.innerHTML = html; if (v && l.some(function (s) { return s.id === v; })) el.value = v; });
+    isiKolom();
     if (A.geoportal && A.geoportal.areasChanged) A.geoportal.areasChanged();
   }
   function fcOf(id) { var s = srcList().filter(function (x) { return x.id === id; })[0]; return s || null; }
   function isPoly(f) { return f.geometry && /^(Multi)?Polygon$/.test(f.geometry.type); }
   var fc2 = function (a) { return turf.featureCollection(a); };
 
+  // Sekaligus jauh lebih cepat; satu per satu hanya bila ada geometri yang bermasalah, supaya yang rusak bisa dilewati.
   function unionAll(polys, stat) {
+    if (polys.length < 2) return polys[0] ? Object.assign({}, polys[0]) : null;
+    try { return turf.union(fc2(polys)); } catch (e) { /* cari yang rusak */ }
     var acc = null;
     polys.forEach(function (p) {
       try { acc = acc ? turf.union(fc2([acc, p])) : p; } catch (e) { stat.skipped++; }
     });
-    return acc;
+    return acc && Object.assign({}, acc);
+  }
+  function pecah(f) { return f.geometry.type === "Polygon" ? [f] : f.geometry.coordinates.map(function (c) { return { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: c } }; }); }
+  function kenaBbox(a, b) { return a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3]; }
+  // Tiap pasangan poligon A dan B yang bertemu menjadi satu objek dengan kolom keduanya. Yang luasnya di bawah 1 m2 dibuang (tepi yang hanya bersentuhan).
+  async function irisan(polysA, polysB, stat, st) {
+    var out = [], bb = polysB.map(function (f) { return turf.bbox(f); }), mulai = Date.now();
+    for (var i = 0; i < polysA.length; i++) {
+      var a = polysA[i], ba = turf.bbox(a), rusak = false;
+      for (var j = 0; j < polysB.length; j++) {
+        if (!kenaBbox(ba, bb[j])) continue;
+        if (Date.now() - mulai > 200) { st.textContent = "Memproses objek " + (i + 1) + " dari " + polysA.length + "…"; await A.sleep(0); mulai = Date.now(); }
+        try {
+          var r = turf.intersect(fc2([a, polysB[j]])); if (!r) continue;
+          if (turf.area(r) < 1) { stat.tipis++; continue; }
+          r.properties = G.gabungAtribut(a.properties, polysB[j].properties); out.push(r);
+        } catch (e) { rusak = true; }
+      }
+      if (rusak) stat.skipped++;
+    }
+    return out;
   }
 
   function salah(id, msg) { var e = new Error(msg); e.field = id; return e; }
   async function runGP() {
     var op = $("#gp-op").value, st = $("#gp-status"), A_ = fcOf($("#gp-a").value), B_ = fcOf($("#gp-b").value);
-    var dist = parseFloat($("#gp-dist").value), needB = /^(union|intersect|erase|merge)$/.test(op), stat = { skipped: 0, notPoly: 0 };
+    var dist = parseFloat($("#gp-dist").value), unit = $("#gp-unit").value, needB = /^(union|intersect|erase|merge)$/.test(op), stat = { skipped: 0, notPoly: 0, tipis: 0 }, btn = $("#gp-run"), catatan = "";
     st.className = "meta";
     try {
       if (!A_) throw salah("gp-a", "pilih Data A lebih dulu");
       if (needB && !B_) throw salah("gp-b", "operasi ini butuh Data B");
       if (needB && B_ && A_.id === B_.id && op !== "merge") throw salah("gp-b", "Data A dan B sama; pilih data lain");
       if (op === "buffer" && !(dist > 0)) throw salah("gp-dist", "jarak harus lebih dari nol");
-      st.textContent = "Memproses…"; await A.sleep(30);
+      btn.disabled = true; st.textContent = "Memproses…"; await A.sleep(30);
       var out = [], polysA = A_.fc.features.filter(isPoly), name, params = { operasi: op, A: A_.name };
       if (op === "buffer") {
-        A_.fc.features.forEach(function (f) { try { var b = turf.buffer(f, dist, { units: "kilometers" }); if (b) { b.properties = f.properties; out.push(b); } else stat.skipped++; } catch (e) { stat.skipped++; } });
-        name = "Buffer " + dist + " km " + A_.name; params.jarak_km = dist;
+        var meter = unit === "km" ? dist * 1000 : dist; if (meter > 500000) throw salah("gp-dist", "jarak paling jauh 500 km");
+        A_.fc.features.forEach(function (f) { try { var b = turf.buffer(f, meter, { units: "meters", steps: 16 }); if (b) { b.properties = Object.assign({}, f.properties); out.push(b); } else stat.skipped++; } catch (e) { stat.skipped++; } });
+        if ($("#gp-satu").checked && out.length) { var z = unionAll(out, stat); out = z ? pecah(z).map(function (f) { f.properties = {}; return f; }) : []; params.disatukan = "ya"; }
+        name = "Buffer " + G.fmtNum(dist, dist % 1 ? 2 : 0) + " " + unit + " " + A_.name; params.jarak_m = meter;
       } else if (op === "merge") {
         out = A_.fc.features.concat(B_.fc.features); name = "Kumpulan " + A_.name + " dan " + B_.name; params.B = B_.name;
       } else {
         stat.notPoly = A_.fc.features.length - polysA.length;
         if (!polysA.length) throw salah("gp-a", "Data A tidak berisi poligon");
-        if (op === "dissolve") { var d = unionAll(polysA, stat); if (d) { d.properties = {}; out = [d]; } name = "Leburan " + A_.name; }
+        if (op === "dissolve") {
+          var kol = $("#gp-kol").value, klp = kol ? G.kelompokKolom(polysA, kol.slice(1)) : [{ isi: polysA }];
+          for (var n = 0; n < klp.length; n++) {
+            var d = unionAll(klp[n].isi, stat); if (!d) continue;
+            d.properties = {}; if (kol) d.properties[kol.slice(1)] = klp[n].nilai; d.properties.jumlah_objek = klp[n].isi.length; out.push(d);
+            if (n % 20 === 19) { st.textContent = "Memproses objek " + (n + 1) + " dari " + klp.length + "…"; await A.sleep(0); }
+          }
+          name = "Leburan " + A_.name + (kol ? " menurut " + kol.slice(1) : ""); if (kol) params.kolom = kol.slice(1);
+          if (kol && klp.length === polysA.length && klp.length > 1) catatan = " Tiap objek punya nilai berbeda di kolom ini, jadi tidak ada yang dilebur.";
+        }
         else {
           var polysB = B_.fc.features.filter(isPoly); if (!polysB.length) throw salah("gp-b", "Data B tidak berisi poligon");
           params.B = B_.name;
           if (op === "union") { var u = unionAll(polysA.concat(polysB), stat); if (u) { u.properties = {}; out = [u]; } name = "Gabungan " + A_.name + " dan " + B_.name; }
           else {
-            var bu = unionAll(polysB, stat); if (!bu) throw new Error("Data B tidak bisa digabung (geometri bermasalah)");
-            polysA.forEach(function (a) {
-              try {
-                var r = op === "intersect" ? turf.intersect(fc2([a, bu])) : turf.difference(fc2([a, bu]));
-                if (r) { r.properties = a.properties; out.push(r); }
-              } catch (e) { stat.skipped++; }
-            });
+            if (op === "intersect") out = await irisan(polysA, polysB, stat, st);
+            else {
+              var bu = unionAll(polysB, stat); if (!bu) throw new Error("Data B tidak bisa digabung (geometri bermasalah)");
+              polysA.forEach(function (a) { try { var r = turf.difference(fc2([a, bu])); if (r) { r.properties = Object.assign({}, a.properties); out.push(r); } } catch (e) { stat.skipped++; } });
+            }
             name = op === "intersect" ? "Irisan " + A_.name + " dan " + B_.name : A_.name + " di luar " + B_.name;
           }
         }
       }
       if (!out.length) { st.textContent = "Hasil kosong" + (stat.skipped ? ", " + stat.skipped + " objek dilewati karena geometri bermasalah" : "") + ". Tidak ada data baru dibuat."; return; }
+      // Kolom luas bawaan data asal tidak berlaku lagi setelah bentuknya berubah, jadi luas hasilnya ditulis di kolom sendiri.
+      if (op !== "merge") out.forEach(function (f) { f.properties[G.LUAS_HASIL] = +(turf.area(f) / 1e4).toFixed(4); });
       params.dilewati = stat.skipped; params.bukan_poligon = stat.notPoly;
       addSource(name, fc2(out), "geoproses", params);
       st.textContent = "Selesai: " + out.length + " objek di data baru “" + name + "”. Data asal tidak diubah. Hasilnya ada di Data saya." +
-        (stat.skipped ? " " + stat.skipped + " objek dilewati (geometri bermasalah)." : "") + (stat.notPoly ? " " + stat.notPoly + " objek bukan poligon diabaikan." : "");
+        (stat.skipped ? " " + stat.skipped + " objek dilewati (geometri bermasalah)." : "") + (stat.notPoly ? " " + stat.notPoly + " objek bukan poligon diabaikan." : "") + (stat.tipis ? " " + stat.tipis + " irisan di bawah 1 m² dibuang." : "") + catatan;
     } catch (e) { st.className = "meta error"; st.textContent = "Gagal: " + e.message + ". Data lain tidak terpengaruh."; if (e.field) A.invalid(e.field, "gp-status"); }
+    finally { btn.disabled = false; }
   }
-  // Keterangan mengikuti yang dikerjakan runGP: union dan dissolve menghasilkan satu objek tanpa atribut.
+  // Keterangan mengikuti yang dikerjakan runGP. Semua operasi selain merge menambah kolom luas_hasil_ha.
   var GP_INFO = {
-    buffer: "Area sampai jarak tertentu di sekeliling tiap objek Data A.",
-    intersect: "Bagian poligon A yang berada di dalam B. Atribut A dibawa, atribut B tidak.",
+    buffer: "Area sampai jarak tertentu di sekeliling tiap objek Data A. Bila zonanya disatukan, atributnya hilang.",
+    intersect: "Bagian yang tertutup poligon A dan B sekaligus, satu objek per pasangan. Kolom A dan B dibawa; kolom B yang namanya sama diberi akhiran _B.",
     erase: "Bagian poligon A yang berada di luar B. Atribut A dibawa.",
     union: "Semua poligon A dan B dijadikan satu wilayah. Batas di dalamnya dan atributnya hilang.",
-    dissolve: "Semua poligon di A dijadikan satu wilayah. Batas di dalamnya dan atributnya hilang.",
+    dissolve: "Poligon A yang nilainya sama di satu kolom dijadikan satu objek. Kolom lain hilang.",
     merge: "Objek A dan B dikumpulkan dalam satu data. Bentuk dan atribut tidak berubah."
   };
+  // Nilai pilihan diawali "k" supaya kolom bernama kosong tidak tertukar dengan "Semua jadi satu".
+  function isiKolom() {
+    var s = $("#gp-kol"), v = s.value, a = fcOf($("#gp-a").value), l = a ? G.kolomData(a.fc.features.filter(isPoly)).slice(0, 200) : [];
+    s.innerHTML = "<option value=''>Semua jadi satu</option>" + l.map(function (k) { return "<option value='" + esc("k" + k) + "' translate='no'>" + esc(k) + "</option>"; }).join("");
+    s.value = l.indexOf(v.slice(1)) >= 0 && v ? v : "";
+  }
   function initGP() {
     $("#src-simpan").addEventListener("click", async function () { if (await A.proyek.simpan()) { A.toast("Proyek tersimpan di peramban ini. Buka lagi dari tab Cari.", 6000); $("#import-drop").focus(); } });
     window.addEventListener("beforeunload", function (e) { if (!A.pindahBahasa && belumAman().length) { e.preventDefault(); e.returnValue = ""; } });
     var sync = function () {
       var op = $("#gp-op").value, needB = /^(union|intersect|erase|merge)$/.test(op);
       $("#gp-info").textContent = GP_INFO[op];
-      $("#gp-b").hidden = $("#gp-b-label").hidden = !needB; $("#gp-dist").hidden = $("#gp-dist-label").hidden = op !== "buffer";
+      $("#gp-b").hidden = $("#gp-b-label").hidden = !needB; $("#gp-dist-row").hidden = op !== "buffer"; $("#gp-kol-row").hidden = op !== "dissolve"; isiKolom();
     };
-    $("#gp-op").addEventListener("change", sync); sync();
+    $("#gp-op").addEventListener("change", sync); $("#gp-a").addEventListener("change", isiKolom); sync();
     $("#gp-run").addEventListener("click", runGP); refreshSelects();
   }
 

@@ -661,3 +661,10 @@ test("peringatan kelas: hanya kelas yang ada di hasil, dan aman disimpan di Lemb
   const k = { jenis: "luas", judul: "X", area: "A", sumber: { publisher: "P", title: "T", url: "U" }, res: 5, date: "2026-12-24T00:00:00Z", total: 3, baris: [["a", 1]], bbox: [1, 2, 3, 4] }, f = r => G.studiClean({ kartu: [Object.assign({ rawan: r }, k)] }).kartu[0].rawan;
   assert.deepStrictEqual(f({ gabung: ["A / B", 3], mirip: [["E", "F"], ["G"], "x"] }), { gabung: ["A / B"], mirip: [["E", "F"]] }); for (const r of [undefined, null, "x", { gabung: 1 }]) assert.deepStrictEqual(f(r), { gabung: [], mirip: [] });
 });
+
+test("olah data: kolom, kelompok nilai, dan gabungan atribut", () => {
+  const f = p => ({ properties: p }), l = [f({ a: "x ", b: 1 }), f({ a: "x", luas_hasil_ha: 2 }), f(null), f({ a: 1 }), f({ a: "1" })];
+  assert.deepStrictEqual(G.kolomData(l), ["a", "b"]);
+  assert.deepStrictEqual(G.kelompokKolom(l, "a").map(g => [g.nilai, g.isi.length]), [["x", 2], [null, 1], [1, 2]]);
+  assert.deepStrictEqual(G.gabungAtribut({ n: 1, n_B: 2 }, { n: 3, m: 4, luas_hasil_ha: 9 }), { n: 1, n_B: 2, n_B_B: 3, m: 4 }); assert.deepStrictEqual(G.gabungAtribut(null, { q: 1 }), { q: 1 });
+});

@@ -12,8 +12,8 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/tokens.css?v=0.5.45">
-<link rel="stylesheet" href="css/app.css?v=0.5.45">
+<link rel="stylesheet" href="css/tokens.css?v=0.5.46">
+<link rel="stylesheet" href="css/app.css?v=0.5.46">
 </head>
 <body>
 <div id="app">
@@ -355,8 +355,15 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
         <select id="gp-a"></select>
         <label class="field-label" for="gp-b" id="gp-b-label">Data B</label>
         <select id="gp-b"></select>
-        <label class="field-label" for="gp-dist" id="gp-dist-label">Jarak (km)</label>
-        <input id="gp-dist" type="number" min="0" step="any" value="1" inputmode="decimal">
+        <div id="gp-dist-row" class="stack">
+          <label class="field-label" for="gp-dist">Jarak</label>
+          <div class="gp-jarak"><input id="gp-dist" type="number" min="0" step="any" value="500" inputmode="decimal"><select id="gp-unit" aria-label="Satuan jarak"><option value="m">meter</option><option value="km">kilometer</option></select></div>
+          <label class="check"><input id="gp-satu" type="checkbox"> Satukan zona yang saling tumpang</label>
+        </div>
+        <div id="gp-kol-row" class="stack" hidden>
+          <label class="field-label" for="gp-kol">Lebur menurut kolom</label>
+          <select id="gp-kol"></select>
+        </div>
         <button id="gp-run" type="button" class="btn-primary">Jalankan</button>
       </div>
       <p id="gp-status" class="meta" aria-live="polite"></p>
@@ -535,32 +542,32 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
 <script src="vendor/turf.min.js"></script>
 <script src="vendor/shp.min.js"></script>
 <script src="vendor/togeojson.umd.js"></script>
-<script src="js/config.js?v=0.5.45"></script>
-<script src="js/katalog.js?v=0.5.45"></script>
-<script src="js/en.js?v=0.5.45"></script>
-<script src="js/i18n.js?v=0.5.45"></script>
-<script src="js/geo.js?v=0.5.45"></script>
-<script src="js/core.js?v=0.5.45"></script>
-<script src="js/layers.js?v=0.5.45"></script>
-<script src="js/vektor.js?v=0.5.45"></script>
-<script src="js/raster.js?v=0.5.45"></script>
-<script src="js/fitur.js?v=0.5.45"></script>
-<script src="js/geoportal.js?v=0.5.45"></script>
-<script src="js/context.js?v=0.5.45"></script>
-<script src="js/tiga.js?v=0.5.45"></script>
-<script src="js/tools.js?v=0.5.45"></script>
-<script src="js/bpswil.js?v=0.5.45"></script>
-<script src="js/bpsinti.js?v=0.5.45"></script>
-<script src="js/bps.js?v=0.5.45"></script>
-<script src="js/gem.js?v=0.5.45"></script>
-<script src="js/dem.js?v=0.5.45"></script>
-<script src="js/emisi.js?v=0.5.45"></script>
-<script src="js/silang.js?v=0.5.45"></script>
-<script src="js/iklim.js?v=0.5.45"></script>
-<script src="js/petastudi.js?v=0.5.45"></script>
-<script src="js/docx.js?v=0.5.45"></script>
-<script src="js/riset.js?v=0.5.45"></script>
-<script src="js/proyek.js?v=0.5.45"></script>
+<script src="js/config.js?v=0.5.46"></script>
+<script src="js/katalog.js?v=0.5.46"></script>
+<script src="js/en.js?v=0.5.46"></script>
+<script src="js/i18n.js?v=0.5.46"></script>
+<script src="js/geo.js?v=0.5.46"></script>
+<script src="js/core.js?v=0.5.46"></script>
+<script src="js/layers.js?v=0.5.46"></script>
+<script src="js/vektor.js?v=0.5.46"></script>
+<script src="js/raster.js?v=0.5.46"></script>
+<script src="js/fitur.js?v=0.5.46"></script>
+<script src="js/geoportal.js?v=0.5.46"></script>
+<script src="js/context.js?v=0.5.46"></script>
+<script src="js/tiga.js?v=0.5.46"></script>
+<script src="js/tools.js?v=0.5.46"></script>
+<script src="js/bpswil.js?v=0.5.46"></script>
+<script src="js/bpsinti.js?v=0.5.46"></script>
+<script src="js/bps.js?v=0.5.46"></script>
+<script src="js/gem.js?v=0.5.46"></script>
+<script src="js/dem.js?v=0.5.46"></script>
+<script src="js/emisi.js?v=0.5.46"></script>
+<script src="js/silang.js?v=0.5.46"></script>
+<script src="js/iklim.js?v=0.5.46"></script>
+<script src="js/petastudi.js?v=0.5.46"></script>
+<script src="js/docx.js?v=0.5.46"></script>
+<script src="js/riset.js?v=0.5.46"></script>
+<script src="js/proyek.js?v=0.5.46"></script>
 <script>App.start();</script>
 </body>
 </html>
