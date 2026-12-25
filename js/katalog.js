@@ -80,7 +80,10 @@ App.config.katalog = {
     ["Konservasi", [
       ["Blok kawasan konservasi, 1:50.000", "Blok kawasan konservasi", "1:50.000"],
       ["Zona taman nasional, 1:50.000", "Zona taman nasional", "1:50.000"],
-      ["Kawasan lindung dunia (WDPA, poligon)", "Kawasan lindung dunia (WDPA)", "poligon"]
+      ["Kawasan lindung dunia (WDPA, poligon)", "Kawasan lindung dunia (WDPA)", "poligon"],
+      ["Ekosistem kerja WWF Indonesia, 2021", "Ekosistem kerja WWF Indonesia", "2021 · wilayah program"],
+      ["Lanskap dan bentang laut prioritas WWF Indonesia, 2018", "Lanskap dan bentang laut prioritas", "WWF Indonesia · 2018"],
+      ["Koridor Katingan, zona inti dan penyangga, 2018 (WWF)", "Koridor Katingan", "WWF · 2018 · zona inti dan penyangga"]
     ]],
     ["Izin dan pemanfaatan hutan", [
       ["PBPH: areal kerja perizinan berusaha pemanfaatan hutan, 1:50.000 (10/2026)", "Izin pemanfaatan hutan (PBPH)", "1:50.000 · 10/2026 · areal kerja perizinan berusaha"],
@@ -137,6 +140,8 @@ App.config.katalog = {
     ]],
     ["Satwa dan tumbuhan", [
       ["Sebaran satwa dilindungi, 1:250.000", "Sebaran satwa dilindungi", "1:250.000 · bisa dipilih per satwa"],
+      ["Blok metapopulasi orangutan (WWF)", "Blok metapopulasi orangutan", "WWF · kawasan, bukan titik temuan"],
+      ["Lanskap konservasi harimau, 2006 (WWF)", "Lanskap konservasi harimau", "WWF · 2006 · data lama"],
       ["Catatan satwa dan tumbuhan (semua)", "Semua catatan satwa dan tumbuhan", ""],
       ["Catatan mamalia", "Catatan mamalia", ""],
       ["Catatan burung", "Catatan burung", ""]
@@ -339,6 +344,7 @@ App.config.katalog = {
       ["Pos duga air", "Pos duga air", ""],
       ["Prasarana pengendali banjir", "Prasarana pengendali banjir", ""],
       ["Bendungan eksisting (2019)", "Bendungan", "2019 · eksisting"],
+      ["Ekoregion air tawar (FEOW 2008)", "Ekoregion air tawar", "FEOW 2008 · skala global"],
       ["Danau dan waduk (HydroLAKES)", "Danau dan waduk", "HydroLAKES · area · citra sekitar 2000"],
       ["Danau (titik)", "Danau", "titik"],
       ["Embung (titik)", "Embung", "titik"],

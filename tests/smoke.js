@@ -390,7 +390,21 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.selectOption("#gpt-preset", "hutan");
   ok(await p.locator("#gpt-list details[open]").count() === 0 && await p.locator("#gpt-list .gl-fold > summary").count() > 5 && await p.locator("#gpt-list input[type=checkbox]:visible").count() === 0, "kelompok layer tertutup sejak awal");
   await bukaSemua();
-  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 54, "tema Kehutanan: 54 layer tampil");
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 59, "tema Kehutanan: 59 layer tampil");
+  {
+    console.log("Layer fitur (WWF)");
+    const K = "wwf-fitur_New_Katingan_Corridor_04012018_l0", kotak = (x0, y0, x1, y1) => [[x0, y0], [x0, y1], [x1, y1], [x1, y0], [x0, y0]]; let url = "", gagal = true;
+    const jawab = route => { url = decodeURIComponent(route.request().url()); if (gagal) return route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: '{"error":{"code":500,"message":"uji"}}' });
+      route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ features: [{ attributes: { zonasi: "Zona Inti", Luas_ha: 10 }, geometry: { rings: [kotak(113, -2, 114, -1)] } }, { attributes: { zonasi: "Zona <b>x</b>", Luas_ha: 90 }, geometry: { rings: [kotak(112, -3, 115, 0), kotak(114.2, -0.8, 114.8, -0.2).reverse()] } }] }) }); };
+    await p.route(/New_Katingan_Corridor_04012018\/FeatureServer/, jawab);
+    const st = re => p.waitForFunction(([k, r]) => new RegExp(r).test((document.getElementById("gl-st-" + k) || {}).textContent || ""), [K, re], { timeout: 10000 }).then(() => true, () => false), tik = () => p.evaluate(k => document.getElementById("gl-in-" + k).closest(".gl-row").querySelector("input").click(), K), tanya = (a, b) => p.evaluate(([k, a, b]) => App.geoportal.pointQuery(k, a, b), [K, a, b]);
+    const semula = await p.evaluate(() => [App.map.getCenter(), App.map.getZoom()]); await p.evaluate(() => App.map.setView([-1.5, 113.5], 6, { animate: false }));
+    await tik(); ok(await st("^Gagal dimuat"), "layer fitur: jawaban galat server dilaporkan"); await tik(); gagal = false; await tik(); ok(await st("^Aktif"), "layer fitur: dicoba lagi setelah gagal");
+    ok(/outFields=zonasi,Luas_ha&/.test(url) && /f=json/.test(url), "layer fitur: hanya kolom yang ditampilkan yang diminta");
+    const dua = await tanya(-1.5, 113.5), lubang = await tanya(-0.5, 114.5); ok(dua.records.length === 2 && dua.records[0].rows[0][1] === "Zona Inti" && lubang.status === "none", "layer fitur: area kecil lebih dulu, lubang poligon kosong");
+    ok(!(await p.locator("#ov-layer2 option").allInnerTexts()).some(t => /Katingan/.test(t)), "layer fitur tidak ditawarkan untuk hitung luas");
+    await tik(); await p.evaluate(v => App.map.setView(v[0], v[1], { animate: false }), semula); await p.unroute(/New_Katingan_Corridor_04012018\/FeatureServer/, jawab);
+  }
   {
     console.log("Satwa dilindungi dan ekoregion");
     const K = "kemenhut-ipsdh_SATWA_DILINDUNGI_AR_250K_l0", eks = []; const catat = r => { if (/SATWA_DILINDUNGI_AR_250K\/MapServer\/export/.test(r.url())) eks.push(decodeURIComponent(r.url())); }; p.on("request", catat);
@@ -626,7 +640,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   const preqs = []; p.on("request", r => { if (/sigi\.pu\.go\.id.*\/export\?/.test(r.url())) preqs.push(r.url()); });
   await p.selectOption("#gpt-preset", "air");
   await bukaSemua();
-  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 19 && /Cekungan air tanah[\s\S]*Sungai ordo 1/.test(await p.locator("#gpt-list").innerText()), "tema Air: 19 layer dari ESDM, Satu Peta, PU, DKI, DIY, dan WWF");
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 20 && /Cekungan air tanah[\s\S]*Sungai ordo 1/.test(await p.locator("#gpt-list").innerText()), "tema Air: 20 layer dari ESDM, Satu Peta, PU, DKI, DIY, dan WWF");
   await p.selectOption("#gpt-preset", "prasarana");
   await bukaSemua();
   ok(await p.locator("#gpt-list input[type=checkbox]").count() === 24, "tema Prasarana dan tata ruang: 24 layer");

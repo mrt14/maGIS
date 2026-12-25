@@ -5,7 +5,7 @@ App.DEM_CITE = { publisher: "Mapzen; U.S. Geological Survey; National Oceanic an
 // GEM-15 v1.1 (eksperimental, pracetak doi:10.31223/X55N75): dipakai profil garis dan statistik area. Atribusi wajib: "This dataset is produced by Google".
 App.GEM_CITE = { publisher: "Google Research", title: "GEM-15 v1.1: Near-Global Surface and Terrain Elevation Models (15 m). This dataset is produced by Google. CC BY 4.0", url: "https://doi.org/10.31223/X55N75" };
 App.config = {
-  version: "0.5.36",
+  version: "0.5.37",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -216,6 +216,8 @@ App.config = {
     ["tanah lunak", "lempung", "soft soil", "geoteknik"],
     ["sungai", "das", "bendungan"],
     ["danau", "waduk", "situ", "lake", "hydrolakes"],
+    ["ekoregion air tawar", "ikan air tawar", "feow", "freshwater"],
+    ["lanskap", "landscape", "koridor", "wwf"],
     ["deforestasi", "pembabatan hutan", "kehilangan hutan", "deforestation"],
     ["tanah", "soil", "soilgrids", "kesuburan", "hara"],
     ["ktk", "cec", "kapasitas tukar kation"],
@@ -812,6 +814,36 @@ App.config = {
           kelas: { field: "Lake_type", id: 0, nilai: [["1", "#3b82c4", "Danau"], ["2", "#0f5c4d", "Waduk"]] },
           kolom: [["lake_name", "Nama"], ["lake_type", "Jenis", { "1": "Danau", "2": "Waduk" }], ["lake_area", "Luas", "km2"], ["depth_avg", "Kedalaman rata-rata", "m"], ["vol_total", "Volume", "juta m3"], ["vol_src", "Asal angka volume", { "1": "Laporan atau literatur", "2": "Laporan atau literatur", "3": "Perkiraan model" }], ["elevation", "Ketinggian", "m"], ["wshd_area", "Luas daerah tangkapan air", "km2"]],
           note: "Batas danau dari citra sekitar tahun 2000, jadi waduk baru seperti Jatigede belum ada. Hanya 17 yang tercatat sebagai waduk; sebagian waduk kecil mungkin tertulis danau. Kebanyakan danau tidak bernama. Lisensi CC BY 4.0." }
+      ] },
+    // WWF di ArcGIS Online (25 Des 2026), FeatureServer tanpa gambar peta, digambar js/fitur.js. Diambil langsung dari server, tidak disalin ke repo.
+    // Sengaja tidak dipasang: konflik satwa (nama, telepon, korban), patroli dan jerat (nama petugas, jalur), titik orangutan (lokasi persis), bidang lahan (nama pengklaim).
+    { id: "wwf-fitur", theme: "hutan", agency: "WWF", name: "WWF: lanskap dan ekoregion air tawar", short: "WWF", type: "fitur", publisher: "WWF Indonesia, ArcGIS Online",
+      base: "https://services1.arcgis.com/RTK5Unh1Z71JKIiR/arcgis/rest/services",
+      note: "Data organisasi nonpemerintah, bukan data pemerintah Indonesia. Bukan batas kawasan hutan atau konservasi.",
+      items: [
+        { name: "Ekosistem kerja WWF Indonesia, 2021", path: "Ecosystems_Indonesia_WWF_Indonesia_2021", layers: [0], fields: ["Ecosystem", "Focus", "Hectares"], color: "#0f5c4d", legend: "Ekosistem kerja",
+          kolom: [["ecosystem", "Nama ekosistem"], ["focus", "Fokus kerja"], ["hectares", "Luas menurut WWF", "ha"]],
+          note: "Tiga belas wilayah kerja program WWF Indonesia, bukan peta tipe ekosistem. Server tidak menyebut ketentuan pemakaian datanya, jadi mintalah izin WWF Indonesia sebelum dipublikasikan." },
+        { name: "Lanskap dan bentang laut prioritas WWF Indonesia, 2018", path: "Priority_Landscapes_Seascapes_Double", layers: [3], toleransi: 0.005, fields: ["name", "status", "Ha"],
+          kelas: { field: "status", nilai: [["Priority Landscapes", "#4f9d69", "Lanskap prioritas"], ["Priority Seascapes", "#3b82c4", "Bentang laut prioritas"], ["Project Sites", "#d98e12", "Lokasi proyek"]] },
+          kolom: [["name", "Nama"], ["status", "Jenis", { "Priority Landscapes": "Lanskap prioritas", "Priority Seascapes": "Bentang laut prioritas", "Project Sites": "Lokasi proyek" }], ["ha", "Luas menurut WWF", "ha"]],
+          note: "Prioritas program WWF pada 2018 dan bisa sudah berubah. Server tidak menyebut ketentuan pemakaian datanya, jadi mintalah izin WWF Indonesia sebelum dipublikasikan." },
+        { name: "Koridor Katingan, zona inti dan penyangga, 2018 (WWF)", path: "New_Katingan_Corridor_04012018", layers: [0], fields: ["zonasi", "Luas_ha"],
+          kelas: { field: "zonasi", nilai: [["Zona Inti", "#8f1d3f", "Zona inti"], ["Zona Penyangga", "#d98e12", "Zona penyangga"]] },
+          kolom: [["zonasi", "Zona"], ["luas_ha", "Luas menurut WWF", "ha"]],
+          note: "Rancangan koridor dari WWF di Kalimantan Tengah, bukan penetapan pemerintah. Server tidak menyebut ketentuan pemakaian datanya, jadi mintalah izin WWF Indonesia sebelum dipublikasikan." },
+        { name: "Blok metapopulasi orangutan (WWF)", path: "OrangUtan_Metapopulation", layers: [0], fields: ["MetaP_Name", "Species"],
+          kelas: { field: "Species", nilai: [["Pongo abelii", "#d98e12", "Sumatera"], ["Pongo pygmaeus", "#8f1d3f", "Kalimantan"]] },
+          kolom: [["metap_name", "Nama blok"], ["species", "Nama ilmiah"]],
+          note: "Kawasan luas tempat orangutan tersebar, bukan titik temuan. Populasi Batang Toru masih tertulis Pongo abelii, padahal sejak 2017 diakui sebagai orangutan Tapanuli. Tahun data tidak disebut. Server tidak menyebut ketentuan pemakaian datanya, jadi mintalah izin WWF Indonesia sebelum dipublikasikan." },
+        { name: "Lanskap konservasi harimau, 2006 (WWF)", path: "TCL_data", layers: [3], publisher: "WWF, Dinerstein dkk. (2007), Tiger Conservation Landscapes", fields: ["TCL_NAME", "PRIORITYNM", "Area_km2"],
+          kelas: { field: "PRIORITYNM", nilai: [["Global", "#8f1d3f", "Prioritas global"], ["Regional", "#d98e12", "Prioritas regional"], ["Long-Term", "#e9cf8f", "Prioritas jangka panjang"], ["Insufficient Data", "#9aa8a3", "Data belum cukup"]] },
+          kolom: [["tcl_name", "Nama lanskap"], ["prioritynm", "Prioritas", { "Global": "Prioritas global", "Regional": "Prioritas regional", "Long-Term": "Prioritas jangka panjang", "Insufficient Data": "Data belum cukup" }], ["area_km2", "Luas menurut WWF", "km2"]],
+          note: "Keadaan sekitar 2006, jadi banyak hutannya sudah berubah. Untuk data lebih baru, pilih harimau di Sebaran satwa dilindungi. Lisensi CC BY-NC-SA 4.0, non-komersial." },
+        { theme: "air", name: "Ekoregion air tawar (FEOW 2008)", path: "Global_Fresh_Water_Ecoregions", layers: [0], toleransi: 0.005, publisher: "Freshwater Ecoregions of the World (FEOW), Abell dkk. (2008)", credit: "FEOW © WWF/TNC, www.feow.org", sitasi: "http://www.feow.org", fields: ["ECO_ID", "ECOREGION", "MHT_TXT"],
+          kelas: { field: "MHT_TXT", nilai: [["tropical and subtropical floodplain rivers and wetland complexes", "#3b82c4", "Sungai dataran banjir dan lahan basah"], ["tropical and subtropical coastal rivers", "#4f9d69", "Sungai pesisir"], ["tropical and subtropical upland rivers", "#d98e12", "Sungai dataran tinggi"], ["montane freshwaters", "#7a4a8c", "Perairan tawar pegunungan"], ["oceanic islands", "#e9cf8f", "Pulau samudra"]] },
+          kolom: [["ecoregion", "Nama ekoregion"], ["mht_txt", "Tipe habitat"], ["eco_id", "Kode FEOW"]],
+          note: "Pembagian sungai dan danau menurut kelompok ikan air tawar. Skala global. Hak cipta WWF dan TNC: hanya untuk pemakaian non-komersial, pendidikan, atau ilmiah, dan datanya tidak boleh diubah. Garis di layar disederhanakan sekitar 500 m." }
       ] }
   ],
 
