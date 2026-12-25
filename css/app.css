@@ -467,3 +467,6 @@ dialog ul { padding-left: 1.2rem; margin: var(--space-md) 0; display: flex; flex
 .bd-bar { display: block; height: 6px; margin-top: 3px; }
 .bd-bar > span { display: block; height: 100%; background: var(--brand); border-radius: 0 3px 3px 0; print-color-adjust: exact; }
 .bd-tabel td:first-child { width: 60%; }
+/* Info koordinat */
+#fold-koordinat h3 { font-size: 1em; margin: var(--space-md) 0 2px; }
+#fold-koordinat h3:first-child { margin-top: 0; }

@@ -12,8 +12,8 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/tokens.css?v=0.5.48">
-<link rel="stylesheet" href="css/app.css?v=0.5.48">
+<link rel="stylesheet" href="css/tokens.css?v=0.5.49">
+<link rel="stylesheet" href="css/app.css?v=0.5.49">
 </head>
 <body>
 <div id="app">
@@ -458,6 +458,21 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
       <h2 class="section-label">Ke mana koordinat dikirim</h2>
       <p>Berkas yang Anda impor diproses di peramban dan tidak diunggah. Titik yang Anda klik dikirim ke layanan pihak ketiga: Nominatim (alamat), Overpass (fasilitas), Open-Meteo (cuaca, ketinggian, udara), dan USGS (gempa). Alat ketinggian meminta potongan data yang memuat garis atau area Anda dari server Google (GEM-15) atau Amazon (SRTM); garis dan batasnya sendiri tidak dikirim. Deret waktu iklim mengirim titiknya ke NASA POWER atau Open-Meteo saat Anda menekan Ambil data. Kata pencarian di tab Data BPS dan kunci API Anda dikirim ke BPS. Tombol Lihat 3D meminta potongan peta di sekitar titik itu dari OpenFreeMap. Layanan ubin dan API tetap melihat alamat IP Anda.</p>
       <p><b>Jangan masukkan data responden atau lokasi pribadi.</b> Repositori maGIS publik dan aplikasi tidak bisa mendeteksi data sensitif.</p>
+      <details class="fold" id="fold-koordinat">
+        <summary><h2>Sistem koordinat dan cara menghitung</h2></summary>
+        <div class="fold-body">
+          <h3>Penyimpanan dan ekspor</h3>
+          <p>Semua data disimpan dan diekspor dalam lintang dan bujur WGS84 (EPSG:4326).</p>
+          <h3>Tampilan peta</h3>
+          <p>Peta memakai Web Mercator (EPSG:3857), seperti kebanyakan peta web. Proyeksi ini hanya untuk tampilan karena membesarkan luas.</p>
+          <h3>Luas dan panjang</h3>
+          <p>Dihitung di elipsoid WGS84, jadi tidak bergantung pada zona atau proyeksi. Angkanya bisa berbeda sedikit dari dokumen yang memakai cara hitung lain.</p>
+          <h3>Zona jarak dan lingkaran</h3>
+          <p>Bentuknya memakai model bumi bola, jadi jaraknya bisa meleset sampai 0,6%.</p>
+          <h3>Berkas impor</h3>
+          <p>GeoJSON dan CSV harus memakai lintang dan bujur WGS84. Shapefile harus menyertakan berkas .prj. Data dengan datum lama seperti ID74 atau Batavia bisa bergeser ratusan meter, jadi ubah dahulu ke WGS84.</p>
+        </div>
+      </details>
       <details class="fold" id="fold-sumber">
         <summary><h2>Sumber data</h2></summary>
         <div class="fold-body">
@@ -562,33 +577,33 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
 <script src="vendor/turf.min.js"></script>
 <script src="vendor/shp.min.js"></script>
 <script src="vendor/togeojson.umd.js"></script>
-<script src="js/config.js?v=0.5.48"></script>
-<script src="js/katalog.js?v=0.5.48"></script>
-<script src="js/en.js?v=0.5.48"></script>
-<script src="js/i18n.js?v=0.5.48"></script>
-<script src="js/geo.js?v=0.5.48"></script>
-<script src="js/core.js?v=0.5.48"></script>
-<script src="js/layers.js?v=0.5.48"></script>
-<script src="js/vektor.js?v=0.5.48"></script>
-<script src="js/raster.js?v=0.5.48"></script>
-<script src="js/fitur.js?v=0.5.48"></script>
-<script src="js/geoportal.js?v=0.5.48"></script>
-<script src="js/context.js?v=0.5.48"></script>
-<script src="js/tiga.js?v=0.5.48"></script>
-<script src="js/tools.js?v=0.5.48"></script>
-<script src="js/bpswil.js?v=0.5.48"></script>
-<script src="js/bpsinti.js?v=0.5.48"></script>
-<script src="js/bps.js?v=0.5.48"></script>
-<script src="js/gem.js?v=0.5.48"></script>
-<script src="js/dem.js?v=0.5.48"></script>
-<script src="js/emisi.js?v=0.5.48"></script>
-<script src="js/silang.js?v=0.5.48"></script>
-<script src="js/banding.js?v=0.5.48"></script>
-<script src="js/iklim.js?v=0.5.48"></script>
-<script src="js/petastudi.js?v=0.5.48"></script>
-<script src="js/docx.js?v=0.5.48"></script>
-<script src="js/riset.js?v=0.5.48"></script>
-<script src="js/proyek.js?v=0.5.48"></script>
+<script src="js/config.js?v=0.5.49"></script>
+<script src="js/katalog.js?v=0.5.49"></script>
+<script src="js/en.js?v=0.5.49"></script>
+<script src="js/i18n.js?v=0.5.49"></script>
+<script src="js/geo.js?v=0.5.49"></script>
+<script src="js/core.js?v=0.5.49"></script>
+<script src="js/layers.js?v=0.5.49"></script>
+<script src="js/vektor.js?v=0.5.49"></script>
+<script src="js/raster.js?v=0.5.49"></script>
+<script src="js/fitur.js?v=0.5.49"></script>
+<script src="js/geoportal.js?v=0.5.49"></script>
+<script src="js/context.js?v=0.5.49"></script>
+<script src="js/tiga.js?v=0.5.49"></script>
+<script src="js/tools.js?v=0.5.49"></script>
+<script src="js/bpswil.js?v=0.5.49"></script>
+<script src="js/bpsinti.js?v=0.5.49"></script>
+<script src="js/bps.js?v=0.5.49"></script>
+<script src="js/gem.js?v=0.5.49"></script>
+<script src="js/dem.js?v=0.5.49"></script>
+<script src="js/emisi.js?v=0.5.49"></script>
+<script src="js/silang.js?v=0.5.49"></script>
+<script src="js/banding.js?v=0.5.49"></script>
+<script src="js/iklim.js?v=0.5.49"></script>
+<script src="js/petastudi.js?v=0.5.49"></script>
+<script src="js/docx.js?v=0.5.49"></script>
+<script src="js/riset.js?v=0.5.49"></script>
+<script src="js/proyek.js?v=0.5.49"></script>
 <script>App.start();</script>
 </body>
 </html>
