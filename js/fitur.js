@@ -1,5 +1,6 @@
 /* maGIS — layer poligon dari ArcGIS FeatureServer, digambar di peramban. Dipakai data WWF di ArcGIS Online, yang tidak menyediakan gambar peta.
  * Satu permintaan per layer; hanya kolom yang ditampilkan yang diminta. Data tidak disimpan di repo.
+ * berkas: rekap statik di data/ dengan bentuk jawaban yang sama, untuk data yang aslinya tidak boleh dibuka di peta publik.
  * f=json, bukan f=geojson: server itu mengubah lubang poligon menjadi area penuh bila garisnya disederhanakan. Lubang digambar dengan aturan evenodd. */
 (function () {
   "use strict";
@@ -8,7 +9,7 @@
   function muat(o) {
     var p = cache.get(o.url); if (p) return p;
     p = (async function () {
-      var j = await A.getJSON(o.url + "/query?" + A.qs({ where: o.where || "1=1", geometry: "94.5,-11.2,141.05,6.2", geometryType: "esriGeometryEnvelope", inSR: 4326, spatialRel: "esriSpatialRelIntersects",
+      var j = await A.getJSON(o.berkas ? o.url : o.url + "/query?" + A.qs({ where: o.where || "1=1", geometry: "94.5,-11.2,141.05,6.2", geometryType: "esriGeometryEnvelope", inSR: 4326, spatialRel: "esriSpatialRelIntersects",
         outFields: o.fields.join(","), outSR: 4326, geometryPrecision: 4, maxAllowableOffset: o.toleransi || 0.002, f: "json" }), { timeout: 45000 });
       if (j.error) throw new Error("server menolak: " + (j.error.message || j.error.code));
       if (!Array.isArray(j.features) || j.exceededTransferLimit) throw new Error("respons server tidak lengkap");

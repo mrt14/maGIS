@@ -526,9 +526,14 @@ test("pewarnaan per kelas: dynamicLayers sah, tanpa garis tepi, dan membawa sari
   assert.strictEqual(cb[0].definitionExpression, "ket IN ('ZONA INTI','KAWASAN INTI')");
 });
 test("layer fitur WWF: kolom dibatasi, kelas diminta, dan data peka tidak pernah masuk", () => {
-  const { C } = muatI18n(), p = C.geoportals.find(g => g.type === "fitur"); assert.strictEqual(p.items.length, 6);
+  const { C } = muatI18n(), p = C.geoportals.find(g => g.type === "fitur"); assert.strictEqual(p.items.length, 8);
   for (const l of p.items) { const f = l.fields.map(x => x.toLowerCase()); assert.ok(l.kolom.every(k => f.includes(k[0])), l.name); assert.ok(l.kelas ? l.fields.includes(l.kelas.field) : l.color && l.legend); }
   for (const g of C.geoportals) for (const l of g.items || []) assert.ok(!/Wildlife_Conflicts|Patroli|SMART_Patrol|Jerat|Parcel|parcel|Orangutan_Katingan|Sialang|survey123/.test(l.path || ""), l.path);
+  // Rekap statik: hanya kolom jumlah yang disetujui, dan alamat server aslinya tidak ikut terbit.
+  const fs = require("node:fs"), path = require("node:path");
+  for (const l of p.items.filter(l => l.berkas)) { const j = JSON.parse(fs.readFileSync(path.join(__dirname, "..", l.berkas), "utf8")); for (const f of j.features) { assert.deepStrictEqual(Object.keys(f.attributes).sort(), [...l.fields].sort()); assert.ok(f.geometry.rings.length); } }
+  const kf = JSON.parse(fs.readFileSync(path.join(__dirname, "../data/konflik-satwa-kab.json"), "utf8")).features.map(f => f.attributes); assert.ok(kf.every(a => a.jumlah === a.gajah + a.harimau));
+  for (const f of ["js/config.js", "docs/DATA_SOURCES.md"]) assert.ok(!/Wildlife_Conflicts|Patroli_|SMART_Patrol/.test(fs.readFileSync(path.join(__dirname, "..", f), "utf8")), f);
   assert.match(p.items.find(l => /FEOW/.test(l.name)).credit, /WWF\/TNC.*feow\.org/);
 });
 test("layer berpilihan: token tautan, saringan aman, tumpukan tembus pandang", () => {

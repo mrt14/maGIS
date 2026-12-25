@@ -5,7 +5,7 @@ App.DEM_CITE = { publisher: "Mapzen; U.S. Geological Survey; National Oceanic an
 // GEM-15 v1.1 (eksperimental, pracetak doi:10.31223/X55N75): dipakai profil garis dan statistik area. Atribusi wajib: "This dataset is produced by Google".
 App.GEM_CITE = { publisher: "Google Research", title: "GEM-15 v1.1: Near-Global Surface and Terrain Elevation Models (15 m). This dataset is produced by Google. CC BY 4.0", url: "https://doi.org/10.31223/X55N75" };
 App.config = {
-  version: "0.5.37",
+  version: "0.5.38",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -218,6 +218,9 @@ App.config = {
     ["danau", "waduk", "situ", "lake", "hydrolakes"],
     ["ekoregion air tawar", "ikan air tawar", "feow", "freshwater"],
     ["lanskap", "landscape", "koridor", "wwf"],
+    ["konflik satwa", "konflik gajah", "konflik harimau"],
+    ["perburuan", "patroli", "jerat", "poaching"],
+    ["klaim lahan", "sengketa lahan", "tenurial", "penguasaan tanah", "hutan adat", "perhutanan sosial"],
     ["deforestasi", "pembabatan hutan", "kehilangan hutan", "deforestation"],
     ["tanah", "soil", "soilgrids", "kesuburan", "hara"],
     ["ktk", "cec", "kapasitas tukar kation"],
@@ -840,6 +843,14 @@ App.config = {
           kelas: { field: "PRIORITYNM", nilai: [["Global", "#8f1d3f", "Prioritas global"], ["Regional", "#d98e12", "Prioritas regional"], ["Long-Term", "#e9cf8f", "Prioritas jangka panjang"], ["Insufficient Data", "#9aa8a3", "Data belum cukup"]] },
           kolom: [["tcl_name", "Nama lanskap"], ["prioritynm", "Prioritas", { "Global": "Prioritas global", "Regional": "Prioritas regional", "Long-Term": "Prioritas jangka panjang", "Insufficient Data": "Data belum cukup" }], ["area_km2", "Luas menurut WWF", "km2"]],
           note: "Keadaan sekitar 2006, jadi banyak hutannya sudah berubah. Untuk data lebih baru, pilih harimau di Sebaran satwa dilindungi. Lisensi CC BY-NC-SA 4.0, non-komersial." },
+        // Rekap statik: hanya jumlah per kabupaten/kota dan per taman nasional. Alamat server aslinya sengaja tidak ditulis, karena memuat data orang dan titik lokasi.
+        { name: "Konflik gajah dan harimau per kabupaten/kota, 1998-2018 (rekap WWF)", path: "konflik_satwa_kab", layers: [0], berkas: "data/konflik-satwa-kab.json", publisher: "Rekap maGIS dari catatan konflik satwa WWF Indonesia, 1998-2018", fields: ["nama", "provinsi", "jumlah", "gajah", "harimau", "tahun", "kelas"],
+          kelas: { field: "kelas", nilai: [["1-2", "#f3dfae", "1-2 kejadian"], ["3-9", "#e3a94a", "3-9 kejadian"], ["10-24", "#c05a3c", "10-24 kejadian"], ["25+", "#8f1d3f", "25 kejadian atau lebih"]] },
+          kolom: [["nama", "Kabupaten/kota"], ["provinsi", "Provinsi"], ["jumlah", "Jumlah kejadian tercatat"], ["gajah", "Gajah"], ["harimau", "Harimau"], ["tahun", "Rentang tahun"]],
+          note: "Jumlah kejadian yang tercatat, bukan tingkat kerawanan: tempat WWF aktif bekerja, seperti Riau, tercatat lebih banyak. Tempat tanpa warna berarti tidak ada catatan, bukan berarti aman. Hanya Sumatera dan Nunukan. Pesisir Barat digabung ke Lampung Barat. Tidak memuat titik lokasi atau data orang." },
+        { name: "Temuan perburuan TN Bukit Barisan Selatan, 2018-2020 (rekap patroli)", path: "patroli_tnbbs", layers: [0], berkas: "data/patroli-tnbbs.json", publisher: "Rekap maGIS dari catatan patroli SMART di TN Bukit Barisan Selatan, WWF Indonesia", fields: ["nama", "periode", "perburuan", "jerat", "alat", "kawasan", "jalan", "balak"], color: "#c05a3c", legend: "Taman nasional yang direkap",
+          kolom: [["nama", "Taman nasional"], ["periode", "Masa patroli"], ["perburuan", "Temuan perburuan satwa"], ["jerat", "Catatan di layer jerat"], ["alat", "Temuan alat kerja dan transportasi"], ["kawasan", "Temuan penggunaan kawasan"], ["jalan", "Temuan pembuatan akses jalan"], ["balak", "Temuan pembalakan"]],
+          note: "Angka untuk seluruh taman nasional, karena lokasi temuan dan jalur patroli tidak boleh dibuka ke publik. Temuan bergantung pada seberapa sering patroli dilakukan, jadi bukan ukuran tekanan perburuan sebenarnya. Hanya satu taman nasional." },
         { theme: "air", name: "Ekoregion air tawar (FEOW 2008)", path: "Global_Fresh_Water_Ecoregions", layers: [0], toleransi: 0.005, publisher: "Freshwater Ecoregions of the World (FEOW), Abell dkk. (2008)", credit: "FEOW © WWF/TNC, www.feow.org", sitasi: "http://www.feow.org", fields: ["ECO_ID", "ECOREGION", "MHT_TXT"],
           kelas: { field: "MHT_TXT", nilai: [["tropical and subtropical floodplain rivers and wetland complexes", "#3b82c4", "Sungai dataran banjir dan lahan basah"], ["tropical and subtropical coastal rivers", "#4f9d69", "Sungai pesisir"], ["tropical and subtropical upland rivers", "#d98e12", "Sungai dataran tinggi"], ["montane freshwaters", "#7a4a8c", "Perairan tawar pegunungan"], ["oceanic islands", "#e9cf8f", "Pulau samudra"]] },
           kolom: [["ecoregion", "Nama ekoregion"], ["mht_txt", "Tipe habitat"], ["eco_id", "Kode FEOW"]],

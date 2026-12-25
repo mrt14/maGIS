@@ -83,7 +83,7 @@ App.config.katalog = {
       ["Kawasan lindung dunia (WDPA, poligon)", "Kawasan lindung dunia (WDPA)", "poligon"],
       ["Ekosistem kerja WWF Indonesia, 2021", "Ekosistem kerja WWF Indonesia", "2021 · wilayah program"],
       ["Lanskap dan bentang laut prioritas WWF Indonesia, 2018", "Lanskap dan bentang laut prioritas", "WWF Indonesia · 2018"],
-      ["Koridor Katingan, zona inti dan penyangga, 2018 (WWF)", "Koridor Katingan", "WWF · 2018 · zona inti dan penyangga"]
+      ["Koridor Katingan, zona inti dan penyangga, 2018 (WWF)", "Koridor Katingan", "2018 · zona inti dan penyangga"]
     ]],
     ["Izin dan pemanfaatan hutan", [
       ["PBPH: areal kerja perizinan berusaha pemanfaatan hutan, 1:50.000 (10/2026)", "Izin pemanfaatan hutan (PBPH)", "1:50.000 · 10/2026 · areal kerja perizinan berusaha"],
@@ -140,8 +140,10 @@ App.config.katalog = {
     ]],
     ["Satwa dan tumbuhan", [
       ["Sebaran satwa dilindungi, 1:250.000", "Sebaran satwa dilindungi", "1:250.000 · bisa dipilih per satwa"],
-      ["Blok metapopulasi orangutan (WWF)", "Blok metapopulasi orangutan", "WWF · kawasan, bukan titik temuan"],
-      ["Lanskap konservasi harimau, 2006 (WWF)", "Lanskap konservasi harimau", "WWF · 2006 · data lama"],
+      ["Blok metapopulasi orangutan (WWF)", "Blok metapopulasi orangutan", "kawasan, bukan titik temuan"],
+      ["Lanskap konservasi harimau, 2006 (WWF)", "Lanskap konservasi harimau", "2006 · data lama"],
+      ["Konflik gajah dan harimau per kabupaten/kota, 1998-2018 (rekap WWF)", "Konflik gajah dan harimau", "rekap · 1998-2018 · per kabupaten/kota"],
+      ["Temuan perburuan TN Bukit Barisan Selatan, 2018-2020 (rekap patroli)", "Temuan perburuan TN Bukit Barisan Selatan", "rekap patroli · 2018-2020"],
       ["Catatan satwa dan tumbuhan (semua)", "Semua catatan satwa dan tumbuhan", ""],
       ["Catatan mamalia", "Catatan mamalia", ""],
       ["Catatan burung", "Catatan burung", ""]

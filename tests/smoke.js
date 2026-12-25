@@ -390,7 +390,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.selectOption("#gpt-preset", "hutan");
   ok(await p.locator("#gpt-list details[open]").count() === 0 && await p.locator("#gpt-list .gl-fold > summary").count() > 5 && await p.locator("#gpt-list input[type=checkbox]:visible").count() === 0, "kelompok layer tertutup sejak awal");
   await bukaSemua();
-  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 59, "tema Kehutanan: 59 layer tampil");
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 61, "tema Kehutanan: 61 layer tampil");
   {
     console.log("Layer fitur (WWF)");
     const K = "wwf-fitur_New_Katingan_Corridor_04012018_l0", kotak = (x0, y0, x1, y1) => [[x0, y0], [x0, y1], [x1, y1], [x1, y0], [x0, y0]]; let url = "", gagal = true;
