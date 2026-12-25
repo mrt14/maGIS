@@ -449,6 +449,7 @@ dialog ul { padding-left: 1.2rem; margin: var(--space-md) 0; display: flex; flex
 #area-kerja { border-color: var(--brand); }
 #area-kerja .row { margin: 0; }
 .hasil-lama { margin: var(--space-sm) 0; border-left: 3px solid var(--accent); padding: var(--space-xs) var(--space-sm); background: var(--bg); }
+.hasil-lama p { margin: 0 0 var(--space-xs); }
 .hasil-lama[hidden] { display: none; }
 #src-belum p { margin: 0 0 var(--space-xs); }
 #cetak form { gap: var(--space-sm); }

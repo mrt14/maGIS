@@ -91,15 +91,26 @@
     $("#bd-kelas").addEventListener("change", function (e) { kelasPilih = e.target.value; tabel(); });
     $("#bd-riset").addEventListener("click", riset); $("#bd-csv").addEventListener("click", csv); tabel();
   }
-  function riset() {
+  function riset() { A.riset.add.apply(null, kartu()); }
+  // Hanya untuk "semua wilayah di bawah wilayah terpilih": daftar poligon dan area pilihan tidak tersimpan di kartu.
+  async function ulang(k) {
+    var r = A.region; if (!/^Semua /.test(k.area)) throw new Error("daftar areanya tidak tersimpan di kartu; hitung lagi di GeoTools, lalu simpan");
+    if (!r || !r.jalur || !ANAK[r.level] || k.area !== "Semua " + ANAK[r.level] + " di " + A.geoportal.areaName(r)) throw new Error("pilih lagi wilayahnya di tab Cari, lalu tekan Hitung ulang");
+    var key = A.geoportal.kunciNama(k.judul.replace(/^Perbandingan area: /, ""), k.sumber.title); await A.geoportal.nyalaKunci(key);
+    var a = await A.wilayahAnak(r), x = await A.geoportal.bacaArea(key, a.area), lama = [hasil, kelasPilih], kelas = G.kelasArea(x.area), mau = k.ket[0] && k.ket[0][1];
+    hasil = { d: { label: k.area, src: a.src, area: a.area }, x: x, date: new Date(), kelas: kelas };
+    kelasPilih = kelas.indexOf(mau) >= 0 ? mau : kelas.filter(function (n) { return mau && mau.split(" / ").indexOf(n) >= 0; })[0] || kelas[0] || G.SILANG_KOSONG;
+    try { return kartu(); } finally { hasil = lama[0]; kelasPilih = lama[1]; }
+  }
+  function kartu() {
     var o = hasil, x = o.x, l = urut(kelasPilih), kl = [kelasPilih].concat(o.kelas.filter(function (k) { return k !== kelasPilih && k !== G.SILANG_RAGU; })).slice(0, 8), sisa = o.kelas.filter(function (k) { return kl.indexOf(k) < 0; });
     var fc = { type: "FeatureCollection", features: o.d.area.reduce(function (s, a) { return s.concat(a.fc.features); }, []) };
-    A.riset.add({ jenis: "banding", judul: "Perbandingan area: " + x.nama, area: o.d.label, areaSrc: o.d.src, tahun: x.tahun, skala: x.skala, date: o.date.toISOString(), sumber: x.cite,
+    return [{ jenis: "banding", judul: "Perbandingan area: " + x.nama, area: o.d.label, areaSrc: o.d.src, tahun: x.tahun, skala: x.skala, date: o.date.toISOString(), sumber: x.cite,
       kol: [["Area", ""], ["Luas area", "ha"]].concat(kl.map(function (k) { return [k, "%", 1]; }), sisa.length ? [["Kelas lain", "%", 1]] : []),
       isi: l.map(function (a) { return [a.nama, a.total / 1e4].concat(kl.map(function (k) { return 100 * bagian(a, k); }), sisa.length ? [100 * sisa.reduce(function (s, k) { return s + bagian(a, k); }, 0)] : []); }),
       utama: l.slice(0, 3).map(function (a) { return [100 * bagian(a, kelasPilih), "% " + a.nama, 1]; }),
       ket: [["Kelas yang dibandingkan", kelasPilih], ["Area", String(l.length)], ["Tak terkelaskan paling besar", pct(raguMaks())], ["Piksel tepi dibagikan", A.geoportal.tepiTeks(x.tepi)], ["Resolusi", G.fmtNum(x.res, x.res < 10 ? 1 : 0) + " m"]],
-      bbox: window.turf.bbox(fc).slice(0, 4), rawan: rawan(), catatan: "" }, x.bahan);
+      bbox: window.turf.bbox(fc).slice(0, 4), rawan: rawan(), catatan: "" }, x.bahan];
   }
   function csv() {
     var o = hasil, x = o.x, v = rawan(), q = function (s) { s = String(s); return /[",\n;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
@@ -110,7 +121,7 @@
   }
 
   A.banding = {
-    refresh: refresh, fold: "#fold-banding", masuk: "masuk ke Bandingkan area.",
+    ulang: ulang,    refresh: refresh, fold: "#fold-banding", masuk: "masuk ke Bandingkan area.",
     pilih: function (k) { refresh(); $("#bd-layer").value = k; berganti(); },
     open: function () { A.showTab("geotools"); var f = $("#fold-banding"); f.open = true; A.reveal(f); },
     init: function () {

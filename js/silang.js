@@ -38,6 +38,17 @@
     catch (e) { note("Layer belum bisa dinyalakan: " + e.message + ".", true); }
     finally { b.disabled = false; }
   }
+  async function hitung(a, b, r) {
+    var d = await A.geoportal.silang.baca([a, b], r.fc), kls = function (l) { return { akhir: l.akhir, nama: l.kelas }; }, x = G.silang(kls(d.l[0]), kls(d.l[1]), d.w, d.baris);
+    d.l.forEach(function (l) { delete l.akhir; }); // jutaan piksel, tidak dipakai lagi
+    return { d: d, h: { area: r, a: d.l[0], b: d.l[1], x: x, res: Math.sqrt(x.total / x.n), geo: G.luas(r.fc), kurang: d.kurang, date: new Date() } };
+  }
+  // Kartu Riset dihitung ulang tanpa mengubah hasil yang sedang tampil di sini.
+  async function ulang(k, r) {
+    var ks = [k.ket[0][0], k.ket[1][0]].map(function (n) { return A.geoportal.kunciNama(n, k.sumber.title); }); await A.geoportal.nyalaKunci(ks[0]); await A.geoportal.nyalaKunci(ks[1]);
+    var y = await hitung(ks[0], ks[1], r), lama = hasil; hasil = y.h;
+    try { return kartu(); } finally { hasil = lama; }
+  }
   async function run() {
     var r = A.geoportal.area(), a = $("#ts-a").value, b = $("#ts-b").value, box = $("#ts-result"), btn = $("#ts-run");
     box.innerHTML = ""; hasil = null; $("#ts-basi").hidden = true;
@@ -45,9 +56,7 @@
     if (!a || !b || a === b) { note("Nyalakan dan pilih dua layer yang berbeda.", true); A.invalid("ts-b", "ts-status"); return; }
     btn.disabled = true; note("Membaca dua layer pada piksel yang sama… bisa sampai satu menit.");
     try {
-      var d = await A.geoportal.silang.baca([a, b], r.fc), kls = function (l) { return { akhir: l.akhir, nama: l.kelas }; }, x = G.silang(kls(d.l[0]), kls(d.l[1]), d.w, d.baris);
-      d.l.forEach(function (l) { delete l.akhir; }); // jutaan piksel, tidak dipakai lagi
-      hasil = { area: r, a: d.l[0], b: d.l[1], x: x, res: Math.sqrt(x.total / x.n), geo: G.luas(r.fc), kurang: d.kurang, date: new Date() };
+      var y = await hitung(a, b, r), d = y.d, x = y.h.x; hasil = y.h;
       tampil(); note("Selesai. Diakses " + G.formatDateTimeID(hasil.date) + ".");
       A.log("analisis", "Tabel silang " + hasil.a.nama + " × " + hasil.b.nama + " di " + r.name, { layanan: hasil.a.url + " ; " + hasil.b.url, batas: r.src, piksel: d.w + "x" + d.h, tak_terkelaskan_persen: +(100 * x.ragu / x.total).toFixed(1) });
     } catch (e) { note("Gagal dihitung: " + e.message + ". Layer dan alat lain tidak terpengaruh.", true); }
@@ -81,19 +90,20 @@
     var o = hasil; hasil = Object.assign({}, o, { a: o.b, b: o.a, x: Object.assign({}, o.x, { pasang: o.x.pasang.map(function (p) { return { a: p.b, b: p.a, m2: p.m2 }; }) }) });
     tampil(); berganti(A.geoportal.area());
   }
-  function riset() {
+  function riset() { A.riset.add.apply(null, kartu()); }
+  function kartu() {
     var o = hasil, x = o.x, grup = {}, kel = kelompok(), thn = [o.a.tahun, o.b.tahun], skl = [o.a.skala, o.b.skala];
     kel.forEach(function (g) { grup[g.nama] = g.m2; });
     var isi = x.pasang.slice(0, 25).map(function (p) { return [p.b, p.a, p.m2 / 1e4, 100 * p.m2 / grup[p.b]]; }), sisa = x.pasang.slice(25).reduce(function (t, p) { return t + p.m2; }, 0);
     if (sisa > 0) isi.push(["Pasangan lain", "", sisa / 1e4, null]);
     var ket = function (l) { return [l.nama, [l.tahun, l.skala].filter(Boolean).join(", ") || "tidak diketahui"]; };
     var gab = function (v) { return v[0] && v[1] ? v[0] === v[1] ? v[0] : v.join("; ") : ""; };
-    A.riset.add({ jenis: "silang", judul: "Tabel silang: " + o.a.nama + " × " + o.b.nama, area: A.geoportal.areaName(o.area), areaSrc: o.area.src, tahun: gab(thn), skala: gab(skl), date: o.date.toISOString(),
+    return [{ jenis: "silang", judul: "Tabel silang: " + o.a.nama + " × " + o.b.nama, area: A.geoportal.areaName(o.area), areaSrc: o.area.src, tahun: gab(thn), skala: gab(skl), date: o.date.toISOString(),
       sumber: { publisher: o.a.cite.publisher === o.b.cite.publisher ? o.a.cite.publisher : o.a.cite.publisher + "; " + o.b.cite.publisher, title: o.a.cite.title + "; " + o.b.cite.title, url: o.a.cite.url },
       kol: [["Kelompok", ""], ["Kelas", ""], ["Luas", "ha"], ["Bagian kelompok", "%", 1]], isi: isi,
       utama: kel.slice(0, 3).map(function (g) { return [100 * g.m2 / x.total, "% " + g.nama, 1]; }),
       ket: [ket(o.a), ket(o.b), ["Tak terkelaskan", pct(x.ragu / x.total)], ["Piksel tepi dibagikan", A.geoportal.tepiTeks(Math.max(o.a.tepi, o.b.tepi))], ["Resolusi", G.fmtNum(o.res, o.res < 10 ? 1 : 0) + " m"]], bbox: window.turf.bbox(o.area.fc).slice(0, 4), rawan: gabungRawan(rawan(o.a, "a"), rawan(o.b, "b")), catatan: "" },
-    Object.assign({}, o.a.bahan, { legNote: o.a.nama }));
+    Object.assign({}, o.a.bahan, { legNote: o.a.nama })];
   }
   function csv() {
     var o = hasil, x = o.x, grup = {}, q = function (s) { s = String(s); return /[",\n;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
@@ -107,7 +117,7 @@
   }
 
   A.silang = {
-    refresh: refresh, areaBerganti: berganti, pilih: pilih, open: open, masuk: "masuk ke Tabel silang.",
+    ulang: ulang, refresh: refresh, areaBerganti: berganti, pilih: pilih, open: open, masuk: "masuk ke Tabel silang.",
     init: function () {
       $("#ts-run").addEventListener("click", run); $("#ts-tukar").addEventListener("click", tukar); $("#ts-contoh").addEventListener("click", contoh);
       ["#ts-a", "#ts-b"].forEach(function (s) { $(s).addEventListener("change", function () { berganti(A.geoportal.area()); }); });

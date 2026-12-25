@@ -940,6 +940,14 @@
     return out;
   };
   // Lembar Studi dari simpanan atau berkas: tidak tepercaya. Kartu yang rusak dilewati dan dihitung di lost.
+  // Kartu luas dari warna gambar yang dihitung sebelum v0.5.51: piksel tepi masih dibuang dan kelas rawa masih tergabung.
+  G.HITUNG_SEJAK = "0.5.51";
+  G.kartuLama = function (k) {
+    if (!(k.jenis === "silang" || k.jenis === "banding" || (k.jenis === "luas" && k.gambar))) return false;
+    var a = String(k.versi || "0").split(".").map(Number), b = G.HITUNG_SEJAK.split(".").map(Number);
+    for (var i = 0; i < 3; i++) if ((a[i] || 0) !== b[i]) return (a[i] || 0) < b[i];
+    return false;
+  };
   G.studiClean = function (s) {
     var out = { tanya: "", kartu: [] }, lost = 0; s = s && typeof s === "object" ? s : {};
     var str = function (v, n) { return typeof v === "string" ? v.slice(0, n) : ""; }, num = function (v, a, b) { return typeof v === "number" && v >= a && v <= b; };
@@ -954,7 +962,7 @@
     // Gambar peta dan legendanya. pid menamai gambar di IndexedDB, jadi harus tetap sama selama kartunya ada.
     var peta = function (k) {
       var p = typeof k.peta === "string" && k.peta.length < 3e6 && /^data:image\/jpeg;base64,[A-Za-z0-9+\/]+={0,2}$/.test(k.peta) ? k.peta : "";
-      return { pid: typeof k.pid === "string" && /^[a-z0-9]{8,24}$/.test(k.pid) ? k.pid : Date.now().toString(36) + Math.random().toString(36).slice(2, 10), peta: p, petaAt: isFinite(Date.parse(k.petaAt)) ? new Date(k.petaAt).toISOString() : "",
+      return { versi: /^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(k.versi) ? k.versi : "", pid: typeof k.pid === "string" && /^[a-z0-9]{8,24}$/.test(k.pid) ? k.pid : Date.now().toString(36) + Math.random().toString(36).slice(2, 10), peta: p, petaAt: isFinite(Date.parse(k.petaAt)) ? new Date(k.petaAt).toISOString() : "",
         leg: (Array.isArray(k.leg) ? k.leg : []).slice(0, 60).filter(function (l) { return Array.isArray(l) && /^(#[0-9a-f]{6}|rgb\(\d{1,3},\d{1,3},\d{1,3}\))$/i.test(l[0]) && typeof l[1] === "string"; }).map(function (l) { return [l[0], l[1].slice(0, 200)]; }), legNote: str(k.legNote, 200) };
     };
     (Array.isArray(s.kartu) ? s.kartu : []).slice(0, 50).forEach(function (k, i) {

@@ -79,7 +79,7 @@
   // Batas pakai per jenis hitungan. Ini pembatas dari caranya dihitung; pembatas dari data ada di tahun dan skala.
   function batas(k) {
     var v = k.rawan || { gabung: [], mirip: [] }, n = function (s) { return A.geoportal.kelasTeks(s); };
-    return ((v.kosong || []).length ? [t("Layer ini kosong di seluruh area, mungkin karena servernya bermasalah: {k}.", { k: v.kosong.map(function (s) { return t(s); }).join("; ") })] : []).concat(batasJenis(k), v.gabung.length ? [t("Kelas yang digabung karena warnanya sama di gambar server: {k}.", { k: v.gabung.map(n).join("; ") })] : [],
+    return ((v.kosong || []).length ? [t("Layer ini kosong di seluruh area, mungkin karena servernya bermasalah: {k}.", { k: v.kosong.map(function (s) { return t(s); }).join("; ") })] : []).concat(G.kartuLama(k) ? [t("Dihitung dengan cara lama. Luas kelasnya bisa berbeda dari hitungan sekarang.")] : [], batasJenis(k), v.gabung.length ? [t("Kelas yang digabung karena warnanya sama di gambar server: {k}.", { k: v.gabung.map(n).join("; ") })] : [],
       v.mirip.length ? [t("Kelas yang bisa tertukar karena warnanya hampir sama: {k}.", { k: v.mirip.map(function (m) { return m.map(n).join(" " + t("dan") + " "); }).join("; ") })] : [])
       .concat((v.pisah || []).length ? [t("Kelas yang dipisahkan lewat arsiran, jadi perkiraan: {k}.", { k: v.pisah.map(function (m) { return m.map(n).join(" " + t("dan") + " "); }).join("; ") })] : []);
   }
@@ -112,6 +112,7 @@
   function kartuHtml(k) {
     var top = isi(k).top;
     return "<div class='rs-h'><h3 class='card-title'>" + esc(teksK(k, k.judul)) + "</h3><p class='meta'>" + esc((k.area ? teksK(k, k.area) + " · " : "") + hari(k)) + "</p></div>" +
+      "<div class='rs-lama'>" + lamaHtml(k) + "</div>" +
       (top.length ? "<ul class='rs-top'>" + top.map(function (r) { return "<li><b>" + esc(r[0]) + "</b> " + esc(r[1]) + "</li>"; }).join("") + "</ul>" : "") +
       "<div class='rs-peta'>" + petaHtml(k) + "</div>" +
       "<details" + (top.length ? "" : " open") + "><summary>" + esc(t("Semua angka")) + "</summary>" + tabel(k) + "</details>" +
@@ -209,11 +210,35 @@
   function add(k, bahan) {
     if (S.kartu.some(function (x) { return x.jenis === k.jenis && x.judul === k.judul && x.area === k.area && x.date === k.date; })) { A.toast("Hasil ini sudah ada di tab Riset."); return; }
     if (S.kartu.length >= MAX) { A.toast("Lembar Studi sudah penuh (" + MAX + " kartu). Simpan sebagai proyek, lalu kosongkan."); return; }
-    var c = G.studiClean({ kartu: [k] }).kartu[0]; if (!c) { A.toast("Hasil ini tidak bisa disimpan."); return; }
+    var c = G.studiClean({ kartu: [Object.assign({ versi: C.version }, k)] }).kartu[0]; if (!c) { A.toast("Hasil ini tidak bisa disimpan."); return; }
     S.kartu.push(c); render();
     if (keep()) A.toast("Tersimpan di tab Riset.");
     if (bahan) { kerja[c.pid] = { bahan: bahan }; gambar(c); }
   }
+  // Kartu lama dihitung lagi dengan cara sekarang. Angka lama baru diganti setelah hasil barunya lengkap dan memang layer yang sama.
+  async function ulang(k) {
+    var w = kerja[k.pid] = kerja[k.pid] || {}; if (w.hitung) return; w.hitung = true; w.salahHitung = ""; pasangLama(k);
+    try {
+      var r = k.jenis !== "banding" && A.geoportal.areas().filter(function (x) { return x.fc && x.fc.features.length && window.turf.bbox(x.fc).slice(0, 4).every(function (v, i) { return Math.abs(v - k.bbox[i]) < 0.0005; }); })[0];
+      if (k.jenis !== "banding" && !r) throw new Error("pilih lagi batas area ini di tab Cari, lalu tekan Hitung ulang");
+      if (k.jenis === "luas" && (!k.layer || !A.geoportal.has(k.layer))) throw new Error("layer ini bukan dari daftar maGIS; hitung ulang di GeoTools, lalu simpan lagi");
+      var b = await (k.jenis === "luas" ? A.geoportal.ulang(k.layer, k.periode, r) : k.jenis === "silang" ? A.silang.ulang(k, r) : A.banding.ulang(k)), n = b[0];
+      if (n.sumber.title !== k.sumber.title || (n.tahun && k.tahun && !k.tahunIsi && n.tahun !== k.tahun)) throw new Error("datanya sudah berganti di server, jadi angka lama dibiarkan");
+      if (n.rawan.kosong.length && !(k.rawan.kosong || []).length) throw new Error("layernya sekarang terkirim kosong dari server, jadi angka lama dibiarkan");
+      var c = G.studiClean({ kartu: [Object.assign({}, n, { versi: C.version, area: k.area, catatan: k.catatan }, k.tahunIsi ? { tahun: k.tahun, tahunIsi: true } : {}, k.skalaIsi ? { skala: k.skala, skalaIsi: true } : {})] }).kartu[0], i = S.kartu.indexOf(k);
+      if (!c) throw new Error("hasil barunya tidak bisa disimpan"); if (i < 0) return; // kartunya sudah dihapus
+      c.catatan = k.catatan; S.kartu[i] = c; delete kerja[k.pid]; keep(); render(); muatPeta(); A.toast("Kartu sudah dihitung ulang. Catatan Anda tetap.");
+      kerja[c.pid] = { bahan: b[1] }; gambar(c); var li = A.$$(".rs-card")[i]; if (li) { li.setAttribute("tabindex", "-1"); li.focus(); }
+      return;
+    } catch (e) { w.salahHitung = e.message; }
+    w.hitung = false; pasangLama(k);
+  }
+  function lamaHtml(k) {
+    var w = kerja[k.pid] || {}; if (!G.kartuLama(k)) return "";
+    return "<div class='hasil-lama meta'><p>" + esc(t("Dihitung dengan cara lama. Luas kelasnya bisa berbeda dari hitungan sekarang.")) + "</p>" + (w.salahHitung ? "<p class='error' role='status'>" + esc(t("Belum dihitung ulang: {e}.", { e: t(w.salahHitung) })) + "</p>" : "") +
+      (w.hitung ? "<p role='status'>" + esc(t("Menghitung ulang… bisa sampai satu menit.")) + "</p>" : "<button type='button' class='small' data-a='ulang'>" + esc(t("Hitung ulang")) + "</button>") + "</div>";
+  }
+  function pasangLama(k) { var li = A.$$(".rs-card").filter(function (x) { return x.getAttribute("data-id") === k.id; })[0]; if (li) li.querySelector(".rs-lama").innerHTML = lamaHtml(k); }
   function buka(k) {
     var b = k.bbox; if (!b) return; if (k.layer && A.geoportal.has(k.layer)) A.geoportal.turnOn(k.layer, k.periode);
     if (window.innerWidth <= 820) A.closePanel();
@@ -236,6 +261,7 @@
         var k = S.kartu.filter(function (x) { return x.id === li.getAttribute("data-id"); })[0];
         if (a === "peta") buka(k);
         else if (a === "gambar") gambar(k);
+        else if (a === "ulang") { if (confirm(t("Hitung ulang kartu ini? Angka lamanya diganti, catatan Anda tetap."))) ulang(k); }
         else if (confirm(t("Hapus kartu ini dan catatannya?"))) { S.kartu.splice(S.kartu.indexOf(k), 1); keep(); render(); muatPeta(); $("#rs-tanya").focus(); }
       });
       $("#rs-geotools").addEventListener("click", function () { A.geoportal.openCalc(); });

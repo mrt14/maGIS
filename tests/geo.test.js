@@ -718,3 +718,10 @@ test("kelas sewarna dipisah lewat arsiran", () => {
   assert.ok(Math.abs(m("Rawa") - 1800) < 60, "rawa " + m("Rawa")); assert.ok(Math.abs(m("Kering") - 1800) < 60); assert.strictEqual(m("Kebun"), 1800); assert.deepStrictEqual(r.pisah, [["Kering", "Rawa"]]); assert.deepStrictEqual(r.gabung, []); assert.deepStrictEqual(r.mirip, []);
   const s = G.tallyPixels(img, mask, w, h, pal.map(p => ({ ...p, rapat: false })), new Array(h).fill(1)); assert.deepStrictEqual(s.gabung, ["Kering / Rawa"]); assert.deepStrictEqual(s.pisah, []);
 });
+
+test("kartu yang dihitung dengan cara lama dikenali dari versinya", () => {
+  const f = (jenis, versi, gambar) => G.kartuLama({ jenis, versi, gambar });
+  assert.ok(f("silang", "")); assert.ok(f("banding", "0.5.50")); assert.ok(f("luas", "0.4.99", true)); assert.ok(!f("silang", "0.5.51")); assert.ok(!f("silang", "0.6.0")); assert.ok(!f("silang", "1.0.0")); assert.ok(!f("luas", "", false)); assert.ok(!f("lereng", ""));
+  const k = { jenis: "luas", judul: "X", area: "A", sumber: { publisher: "P", title: "T", url: "U" }, res: 5, date: "2026-12-24T00:00:00Z", total: 3, baris: [["a", 1]], bbox: [1, 2, 3, 4] }, v = x => G.studiClean({ kartu: [Object.assign({ versi: x }, k)] }).kartu[0].versi;
+  assert.strictEqual(v("0.5.54"), "0.5.54"); for (const x of ["<b>", 5, null, undefined]) assert.strictEqual(v(x), "");
+});

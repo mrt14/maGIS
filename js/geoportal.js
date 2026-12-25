@@ -743,14 +743,16 @@
     cx.putImageData(im, 0, 0);
     return { res: res, rows: rows, cv: cv, k: k };
   }
+  var pernahHampa = {}; // alamat gambar yang pernah kosong: diminta baru lain kali, bukan diambil dari cache peramban
   async function bacaPeta(it, fc, k) {
     var pal = await ovPalette(it), q = { bbox: [k.sw.x, k.y0, k.x1, k.ne.y].join(","), bboxSR: 3857, imageSR: 3857, size: k.w + "," + k.h, dpi: 96, format: "png32", transparent: "true", f: "image" };
     if (it.ids) q.layers = "show:" + it.ids.join(",");
     if (it.where) q.layerDefs = JSON.stringify(it.where);
     if (it.dyn) q.dynamicLayers = it.dyn;
-    var im = await loadImg(it.url + "/export?" + A.qs(q), 90000);
+    var alamat = it.url + "/export?" + A.qs(q), im = await loadImg(alamat + (pernahHampa[alamat] ? "&ulang=" + pernahHampa[alamat] : ""), 90000);
     if (Math.max(k.w, k.h) > OV_MAX && (im.naturalWidth !== k.w || im.naturalHeight !== k.h)) throw new Error("server mengecilkan gambar"); // gambar yang diperbesar lagi mengaburkan kelas
     var res = G.tallyPixels(pixels(im, k.w, k.h), maskOf(fc, k.sw.x, k.ne.y, k.px, k.w, k.h), k.w, k.h, pal, G.mercRowAreas(k.y0, k.ne.y, k.h, k.px));
+    if (res.n && res.none >= 0.999 * res.total) pernahHampa[alamat] = Date.now(); else delete pernahHampa[alamat];
     if (!res.n && !k.ubin) throw new Error("batas wilayah terlalu kecil untuk resolusi gambar");
     var rows = res.classes.filter(function (c) { return c.m2 > 0; }).map(function (c) { return [c.label, c.m2, "rgb(" + c.rgb.join(",") + ")"]; }), cv = document.createElement("canvas");
     // Layer indeks: 97 warna gradasi digabung menjadi tiga kelas.
@@ -818,11 +820,15 @@
     throw new Error("server belum menjawab");
   }
   // Kartu lama tanpa gambar: layernya dinyalakan lalu dibaca lagi dari server.
-  async function lukis(key, periode, fc) {
+  async function nyalaKunci(key, periode) {
     A.geoportal.turnOn(key, periode);
     for (var i = 0; i < 100 && !(items[key] && items[key].on); i++) await new Promise(function (ok) { setTimeout(ok, 200); });
     var it = items[key]; if (!it || !it.on) throw new Error("layernya tidak bisa dinyalakan");
     if (periode && it.ref && it.ref[2] !== periode) throw new Error("periode yang sama tidak tersedia lagi");
+    return it;
+  }
+  async function lukis(key, periode, fc) {
+    var it = await nyalaKunci(key, periode);
     return bahan(await (it.kind === "image" ? bacaCitra : bacaPeta)(it, fc, ovKisi(fc)), it, fc);
   }
   async function ovRunImage(it, r, st, box, k) {
@@ -867,10 +873,22 @@
   }
   var OV_AKSI = "<div class='row'><button id='ov-riset' type='button' class='small btn-primary'>Simpan ke Riset</button><button id='ov-csv' type='button' class='small'>Unduh CSV</button></div>";
   function areaName(r) { return r.level === "kab" && /^(Kota|Kab)/i.test(r.name) ? r.name : ((LVL[r.level] || "") + " " + r.name).trim(); }
-  function ovRiset() {
-    var o = ovLast; if (!o) return; var it = o.it, img = it.kind === "image", k = Object.keys(items).filter(function (x) { return items[x] === it; })[0];
-    A.riset.add({ jenis: "luas", judul: o.layer, area: areaName(o.region), areaSrc: o.region.src, gambar: !img, sumber: it.cite, tahun: (/^\d{4}/.exec(o.periode || "") || [""])[0] || G.yearOf(o.layer), skala: G.scaleOf(o.layer) || (img ? (it.classes ? "10 m" : "100 m") : ""),
-      res: o.mpx, date: o.date.toISOString(), total: o.total, baris: o.rows.map(function (r) { return [r[0], r[1]]; }), ringkas: [], bbox: turf.bbox(o.region.fc).slice(0, 4), layer: byKey(k) ? k : "", periode: o.periode || null, rawan: o.rawan, catatan: "" }, o.bahan);
+  function ovRiset() { if (ovLast) A.riset.add.apply(null, ovKartu(ovLast)); }
+  // Untuk kartu Riset yang dihitung ulang: hasilnya sama dengan Hitung luas, tanpa mengubah yang sedang tampil di sana.
+  async function ovUlang(key, periode, r) {
+    var it = await nyalaKunci(key, periode), b = await bacaPeta(it, r.fc, ovKisi(r.fc));
+    return ovKartu({ region: r, it: it, periode: it.ref && it.ref[2], layer: it.name, url: it.url, rows: b.rows, total: b.res.total, mpx: Math.sqrt(b.res.total / b.res.n), date: new Date(), bahan: bahan(b, it, r.fc),
+      rawan: denganKosong(G.kelasRawan(it.skala ? {} : b.res, b.rows.map(function (x) { return x[0]; })), G.semuaKosong(b.rows) ? [it.label || it.name] : []) });
+  }
+  // Kunci layer dari nama yang tertulis di kartu. judul (judul sumber) dipakai bila namanya kembar.
+  function kunciNama(nama, judul) {
+    var l = allItems().filter(function (x) { return (x.label || x.l.name) === nama; }); if (l.length > 1) l = l.filter(function (x) { return judul.indexOf(x.l.name) >= 0; });
+    if (l.length !== 1) throw new Error("layernya tidak ada lagi di daftar maGIS"); return rowKey(l[0]);
+  }
+  function ovKartu(o) {
+    var it = o.it, img = it.kind === "image", k = Object.keys(items).filter(function (x) { return items[x] === it; })[0];
+    return [{ jenis: "luas", judul: o.layer, area: areaName(o.region), areaSrc: o.region.src, gambar: !img, sumber: it.cite, tahun: (/^\d{4}/.exec(o.periode || "") || [""])[0] || G.yearOf(o.layer), skala: G.scaleOf(o.layer) || (img ? (it.classes ? "10 m" : "100 m") : ""),
+      res: o.mpx, date: o.date.toISOString(), total: o.total, baris: o.rows.map(function (r) { return [r[0], r[1]]; }), ringkas: [], bbox: turf.bbox(o.region.fc).slice(0, 4), layer: byKey(k) ? k : "", periode: o.periode || null, rawan: o.rawan, catatan: "" }, o.bahan];
   }
   function ovCsv() {
     var o = ovLast; if (!o) return;
@@ -1046,6 +1064,7 @@
     selaras: selaras, areaFocused: function (id) { var s = $("#ov-area"); if (ovAreas().some(function (a) { return a.id === id; })) { s.value = id; hasilCocok(); } }, showAll: function () { semua = true; selaras(); }, areasChanged: ovAreasFill, useArea: useArea, area: ovArea, areaBeda: areaBeda, openCalc: openCalc, cancelPick: function () { if (memilih) pickLayer(false); },
     count: function () { return Object.keys(items).filter(function (k) { return items[k].on; }).length; },
     _ovRun: ovRun,
+    ulang: ovUlang, kunciNama: kunciNama, nyalaKunci: nyalaKunci,
     silang: { pilihan: function () { return terhitung().map(function (k) { return { id: k, label: namaPilihan(k) }; }); }, baca: bacaDua, nyala: nyala, periode: periode },
     bacaArea: bacaArea, tepiHtml: tepiHtml, tepiTeks: tepiTeks, kelasHtml: kelasHtml, kelasTeks: kelasTeks, rawanHtml: rawanHtml, kosongHtml: kosongHtml, denganKosong: denganKosong, rawanCsv: rawanCsv,
     activeCites: function () { return Object.keys(items).filter(function (k) { return items[k].on; }).map(function (k) { return G.cite(items[k].cite, new Date()); }); },
