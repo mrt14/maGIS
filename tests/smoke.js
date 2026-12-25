@@ -942,6 +942,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   bp.on("request", r => { if (!r.url().startsWith(base)) bext.push(r.url()); });
   await bp.setViewportSize({ width: 360, height: 740 }); await bp.goto(base + "beranda.html");
   ok(bext.length === 0 && await bp.locator("[data-p]").count() === 4, "beranda.html: tanpa permintaan luar, empat pilihan peta");
+  const vs = /version: "([\d.]+)"/.exec(fs.readFileSync(path.join(__dirname, "../js/config.js"), "utf8"))[1]; ok(await bp.innerText("#h-versi") === "v" + vs && (await bp.getAttribute("#h-buka", "href")).includes("&v=" + vs + "#"), "beranda menampilkan versi yang sama dengan peta: " + vs);
   for (const [w, h] of [[1878, 895], [1366, 657], [1280, 600], [390, 664], [360, 740], [820, 1100]]) for (const l of ["id", "en"]) {
     await bp.setViewportSize({ width: w, height: h }); await bp.click(".lang [data-lang=" + l + "]"); await bp.waitForFunction(l => document.documentElement.lang === l, l); await bp.waitForTimeout(80);
     const g = await bp.evaluate(() => [document.documentElement.scrollHeight - innerHeight, document.documentElement.scrollWidth - innerWidth]); ok(g[0] <= 0 && g[1] <= 0, "beranda satu layar tanpa gulir " + w + "x" + h + " " + l + ": " + g);
@@ -953,7 +954,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await bp.setViewportSize({ width: 1280, height: 720 }); ok(await bp.locator("form").count() === 0, "beranda tanpa isian");
   for (const k of ["tanah", "penduduk", "banjir", "lahan"]) {
     await bp.click("[data-p=" + k + "]"); await bp.waitForTimeout(1100); const h = await petaH();
-    ok(h.l === k && h.tampil && h.h.includes("data=" + k + "#") && await bp.locator("[data-p][aria-pressed=true]").count() === 1, "ganti data di peta titik, semua kelas legenda tergambar: " + k + " " + JSON.stringify(h));
+    ok(h.l === k && h.tampil && h.h.includes("data=" + k + "&v=" + vs + "#") && await bp.locator("[data-p][aria-pressed=true]").count() === 1, "ganti data di peta titik, semua kelas legenda tergambar: " + k + " " + JSON.stringify(h));
   }
   await bp.setViewportSize({ width: 360, height: 740 });
   await bp.locator("#h-buka").click(); await bp.waitForSelector("#map.leaflet-container");

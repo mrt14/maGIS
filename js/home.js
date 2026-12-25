@@ -2,6 +2,7 @@
  * Peta digambar dari titik di js/titik.js. Warnanya diambil dari legenda di HTML ([data-l] i[data-k]), jadi hanya diatur di satu tempat. */
 (function () {
   "use strict";
+  var versi = (/[?&]v=([\d.]+)/.exec(document.currentScript.src) || [])[1] || ""; // dari ?v= di beranda.html, jadi tidak ditulis dua kali
   var T = App.titik, cv = document.getElementById("h-peta"), cx = cv.getContext("2d"), buka = document.getElementById("h-buka");
   var tombol = Array.prototype.slice.call(document.querySelectorAll("[data-p]")), legenda = Array.prototype.slice.call(document.querySelectorAll("[data-l]"));
   var AMBIL = {
@@ -29,15 +30,18 @@
     });
     if (maju < 1) minta(); else lama = null;
   }
+  // Nomor versi ikut di alamat supaya peramban tidak memakai halaman peta lama dari cache; index.html menghapusnya lagi.
+  function tujuan(h) { return versi ? h.replace("#", "&v=" + versi + "#") : h; }
   function minta() { if (!raf) raf = requestAnimationFrame(gambar); }
   function pilih(b) {
     var k = b.getAttribute("data-p"); if (k === data) return;
     lama = diam.matches ? null : data; data = k; mulai = performance.now();
     tombol.forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
     legenda.forEach(function (l) { l.hidden = l.getAttribute("data-l") !== k; });
-    buka.setAttribute("href", b.getAttribute("data-href")); cv.setAttribute("aria-label", App.t(b.getAttribute("data-alt"))); minta();
+    buka.setAttribute("href", tujuan(b.getAttribute("data-href"))); cv.setAttribute("aria-label", App.t(b.getAttribute("data-alt"))); minta();
   }
   tombol.forEach(function (b) { b.addEventListener("click", function () { pilih(b); }); });
   window.addEventListener("resize", minta);
+  if (versi) { document.getElementById("h-versi").textContent = "v" + versi; buka.setAttribute("href", tujuan(buka.getAttribute("href"))); }
   minta();
 })();
