@@ -604,7 +604,7 @@
     if (r && r.fc !== akFc) { akFc = r.fc; akLuas = G.fmtArea(G.luas(r.fc)); }
     if (A.dem && A.silang) { A.dem.areaBerganti(r); A.silang.areaBerganti(r); }
     var k = r ? r.id + "|" + areaName(r) + "|" + akLuas : ""; if (k === akKunci) return; akKunci = k; // tidak diumumkan ulang bila sama
-    $("#ak-ket").textContent = r ? "Luas " + akLuas + ". Dipakai semua alat di Analisis area." : "Pilih sekali, lalu pakai di semua alat di Analisis area.";
+    $("#ak-ket").textContent = r ? "Luas " + akLuas + ". Dipakai semua alat di bawah ini." : "Pilih sekali, lalu pakai di semua alat di bawah ini.";
     document.querySelectorAll(".ak-nama").forEach(function (p) { p.innerHTML = r ? "<span>Area kerja:</span> <b>" + esc(areaName(r)) + "</b>" : "<span>Area kerja belum dipilih.</span>"; });
   }
   // Hasil lereng tetap tampak bila areanya diganti, dengan keterangan. Hasil dari proyek tidak membawa batasnya (fc kosong), jadi dicocokkan dari nama.
