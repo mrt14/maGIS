@@ -9,6 +9,7 @@
   // opts.where: saringan tetap per sublayer (layerDefs). opts.mulai: di bawah zoom ini gambar tidak diminta sama sekali.
   // Bukan minZoom Leaflet, karena itu juga menutup pilihan zoom peta.
   var ArcExport = L.TileLayer.extend({
+    createTile: A.warna.createTile,
     _isValidTile: function (c) { return c.z >= (this.options.mulai || 0) && L.TileLayer.prototype._isValidTile.call(this, c); },
     initialize: function (url, ids, opts) {
       this._svc = url.replace(/\/+$/, ""); this._ids = ids;
@@ -26,6 +27,7 @@
 
   // ImageServer (mis. InaRISK BNPB): /exportImage dengan fungsi raster penyaji warna dari server.
   var ImgExport = L.TileLayer.extend({
+    createTile: A.warna.createTile,
     initialize: function (url, fn, opts) {
       this._svc = url.replace(/\/+$/, ""); this._fn = fn;
       L.TileLayer.prototype.initialize.call(this, "", opts);
@@ -131,7 +133,7 @@
   function entries() {
     return Object.keys(items).filter(function (k) { return items[k].on; }).map(function (k) {
       var it = items[k];
-      return { id: "geo-" + k, name: it.name, label: it.label, info: it.info, rank: 1, layer: it.layer, source: it.cite.publisher, status: it.status === "Aktif." ? "" : it.status, error: it.error, legend: it.legend,
+      return { id: "geo-" + k, name: it.name, label: it.label, info: it.info, rank: 1, layer: it.layer, source: it.cite.publisher, status: it.status === "Aktif." ? "" : it.status, error: it.error, legend: it.legend && (it.kind === "map" || it.kind === "image") ? function (box) { it.legend(box); A.warna.pasang(box, k, it.layer); } : it.legend,
         bounds: function () { return extentOf(it); }, off: function () { switchOff(k); },
         calc: dihitung(it) ? function () { useLayer(k); } : null, calcText: null };
     });
@@ -170,6 +172,7 @@
         else if (loads) state(key, "Aktif." + (it.tanggal ? " Data sampai " + it.tanggal + "." : ""));
       });
     }
+    if (it.kind === "map" || it.kind === "image") it.layer.options.warna = A.warna.peta(key);
     // Layer berperiode: objek layer yang sama dipakai lagi dengan tanggal baru, lalu dimuat ulang bila sudah di peta.
     if (it.pilih) { it.layer.options.where = it.where; it.layer.options.dyn = it.dyn; }
     var ulang = (gib || it.time || it.pilih || (ras && !ras.emisi)) && A.map.hasLayer(it.layer);
@@ -340,6 +343,7 @@
     row.className = "gl-row";
     row.innerHTML = "<label title='" + esc(l.name) + "'><input type='checkbox' aria-describedby='gl-in-" + k + " gl-st-" + k + "' " + (items[k] && items[k].on ? "checked" : "") + "> " + esc(x.label) + "</label><span class='meta gl-info' id='gl-in-" + k + "' title='" + esc(x.from) + "'>" + esc(x.info) + "</span><span class='meta' id='gl-st-" + k + "'></span>";
     var cb = row.querySelector("input");
+    row.dataset.kunci = k;
     var url = l.berkas ? new URL(l.berkas, location.href).href : l.index ? new URL(l.index, location.href).href : p.type === "gibs" ? C.gibs : p.type === "wms" ? p.url.replace("{m}", l.path.split("_")[0]) : p.type === "xyz" || p.type === "vektor" || p.type === "raster" ? l.url : (l.base || p.base) + "/" + l.path + (p.type === "fitur" ? "/" + (p.server || "FeatureServer") + "/" + l.layers[0] : p.type === "map" || p.type === "view" ? "/MapServer" : "/ImageServer");
     var nama = {}; // token pilihan -> nama satwa, terisi setelah daftar dari server terbaca
     // Legenda tampil di Layer aktif, di samping petanya, bukan di daftar ini.
@@ -378,6 +382,20 @@
     return row;
   }
 
+  // Layer yang cakupannya terbatas (kotak wilayah di config) dan tidak menyentuh wilayah dari tab Cari disembunyikan.
+  // Yang sedang menyala tetap tampil. Cakupan nasional atau global tidak disaring: ada tidaknya data di sana tidak diketahui dari daftar.
+  function saringWilayah() {
+    var r = A.region, kotak = $("#gpt-saring-cb"), n = 0, pakai = !!(r && r.fc) && kotak.checked, batas = {}, sudah = {};
+    if (pakai) allItems().forEach(function (x) { var w = x.l.wilayah || x.p.wilayah; if (w) batas[rowKey(x)] = w; });
+    Array.prototype.forEach.call(document.querySelectorAll(".gl-row[data-kunci]"), function (row) {
+      var k = row.dataset.kunci, w = batas[k], cb = row.querySelector("input"), luar = false;
+      if (w && !cb.checked) { if (!(k in sudah)) sudah[k] = !A.warna.menyentuh(w, r.fc); luar = sudah[k]; }
+      row.classList.toggle("gl-luar", luar); if (luar) n++;
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("#gpt-list .gl-fold"), function (d) { d.classList.toggle("gl-luar", !d.querySelector(".gl-row:not(.gl-luar)")); });
+    $("#gpt-saring").hidden = !(r && r.fc);
+    $("#gpt-saring-ket").textContent = pakai ? A.t("Wilayah") + ": " + r.name + ". " + A.t("Layer di luar cakupan disembunyikan") + ": " + n + "." : "";
+  }
   // Daftar tetap di config (tanpa membaca ?f=json, jadi tidak butuh CORS), ditampilkan per tema. Sumber tiap layer disebut
   // di bawah nama layer, dan catatan batasan sumbernya muncul begitu layer dinyalakan.
   var view = null; // tema yang sedang tampil
@@ -444,6 +462,7 @@
       d.addEventListener("toggle", function () { opened[key] = d.open; });
       box.appendChild(d);
     });
+    saringWilayah();
   }
 
   /* ---------- cari layer di semua tema ---------- */
@@ -483,6 +502,7 @@
     A.tataRujukan(pantau.map(function (l) { return l.id; }), "Layer pantauan");
     pantau.forEach(function (l) { from[l.cite.publisher] = 1; });
     var n = hits.length + pantau.length;
+    saringWilayah();
     note("gpt-status", n ? n + " layer cocok dari " + Object.keys(from).length + " sumber." + (alts.length ? " Termasuk istilah serupa: " + alts.join(", ") + "." : "") : "Tidak ada layer yang cocok.");
   }
   function endSearch() {
@@ -1094,7 +1114,8 @@
     },
     activeLayers: activeLayers, pointQuery: pointQuery,
     areas: ovAreas, areaName: areaName, lukis: lukis, mask: maskOf, // dipakai juga oleh dem.js
-    selaras: selaras, areaFocused: function (id) { var s = $("#ov-area"); if (ovAreas().some(function (a) { return a.id === id; })) { s.value = id; hasilCocok(); } }, showAll: function () { semua = true; selaras(); }, areasChanged: ovAreasFill, useArea: useArea, area: ovArea, areaBeda: areaBeda, openCalc: openCalc, cancelPick: function () { if (memilih) pickLayer(false); },
+    selaras: selaras, areaFocused: function (id) { var s = $("#ov-area"); if (ovAreas().some(function (a) { return a.id === id; })) { s.value = id; hasilCocok(); } }, showAll: function () { semua = true; selaras(); }, areasChanged: function (p) { ovAreasFill(p); saringWilayah(); }, useArea: useArea, area: ovArea, areaBeda: areaBeda, openCalc: openCalc, cancelPick: function () { if (memilih) pickLayer(false); },
+    warnaHasil: function () { return ovLast ? A.warna.peta(String(ovLast.layer)) || A.warna.peta($("#ov-layer2").value) : null; },
     count: function () { return Object.keys(items).filter(function (k) { return items[k].on; }).length; },
     _ovRun: ovRun,
     ulang: ovUlang, kunciNama: kunciNama, nyalaKunci: nyalaKunci,
@@ -1103,6 +1124,7 @@
     activeCites: function () { return Object.keys(items).filter(function (k) { return items[k].on; }).map(function (k) { return G.cite(items[k].cite, new Date()); }); },
     init: function () {
       A.layers.provide(entries);
+      $("#gpt-saring-cb").addEventListener("change", saringWilayah);
       C.katalogGlobal.forEach(function (t) { var b = $("#kat-" + t.id); allItems().forEach(function (x) {
         if (x.theme !== t.id) return;
         var r = noteRow(x); b.appendChild(r);
@@ -1132,7 +1154,7 @@
       $("#gpt-pilih-batal").addEventListener("click", function () { var m = memilih; pickLayer(false); if (A[m]) A[m].open(); else openCalc(); $({ silang: "#ts-pick-layer", banding: "#bd-pick-layer" }[m] || "#ov-pick-layer").focus(); });
       $("#bd-pick-layer").addEventListener("click", function () { A.showTab("geodata"); pickLayer("banding"); $("#gpt-search").focus(); });
       $("#ts-pick-layer").addEventListener("click", function () { A.showTab("geodata"); pickLayer("silang"); $("#gpt-search").focus(); });
-      ovFill(); ovAreasFill();
+      ovFill(); ovAreasFill(); saringWilayah();
     }
   };
 })();

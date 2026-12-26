@@ -633,3 +633,9 @@ body.lembar-mode #toast { z-index: 3100; }
 .lb-satuan { bottom: 0.9mm; transform: translateY(50%); margin-left: 3mm; }
 .lb-skalakotak { gap: 4mm; }
 .lb-skalakotak .lb-utara { width: 5.2mm; height: 8mm; }
+/* saring wilayah dan ubah warna */
+.gl-row.gl-luar, .gl-fold.gl-luar { display: none; }
+.lp-warna summary { cursor: pointer; color: var(--brand); padding: var(--space-xs) 0; }
+.lp-warna label { display: flex; align-items: center; gap: var(--space-sm); margin-bottom: 2px; }
+.lp-warna input[type="color"] { flex: none; width: 40px; height: 28px; padding: 1px; }
+#lembar .lp-warna { display: none; }

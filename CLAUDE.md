@@ -4,7 +4,7 @@ maGIS: webgis pribadi, situs statik. Acuan: PRD dan TRD maGIS (20 Desember 2026)
 
 ## Aturan keras
 - HTML, CSS, JS biasa. Tanpa build, tanpa modul ES, tanpa CDN. Pustaka di `vendor/` dikunci versinya.
-- Urutan muat skrip: config, katalog, en, i18n, geo, core, layers, vektor, raster, geoportal, context, tools, bpswil, bpsinti, bps, gem, dem, silang, banding, iklim, proyek, tur. Yang akhir boleh memakai yang awal, tidak sebaliknya. Semua berbagi objek global `App`.
+- Urutan muat skrip: config, katalog, en, i18n, geo, core, layers, vektor, raster, warna, geoportal, context, tools, bpswil, bpsinti, bps, gem, dem, silang, banding, iklim, proyek, tur. Yang akhir boleh memakai yang awal, tidak sebaliknya. Semua berbagi objek global `App`.
 - Bahasa ID/EN: teks di kode dan HTML selalu ditulis dalam bahasa Indonesia. `js/i18n.js` menerjemahkan teks yang masuk ke halaman memakai kamus `js/en.js` (`exact` untuk teks utuh, `rules` untuk teks berpola). Teks baru wajib diberi padanan di `js/en.js`; uji unit dan bagian "Bahasa Inggris" di uji asap memeriksanya. Teks di luar halaman (salinan, konfirmasi, CSV) lewat `App.t()`. Nama tempat, isian pemakai, dan judul data asli diberi `translate="no"`. Ganti bahasa memuat ulang halaman; keadaan peta dititipkan lewat `A.beforeLang` di core.js.
 - ID elemen di `index.html` adalah kontrak dengan JS dan `tests/smoke.js`. Mengganti ID berarti mengubah keduanya.
 - Setiap teks dari layanan luar atau berkas impor wajib lewat `esc()` sebelum masuk `innerHTML`.
@@ -84,3 +84,5 @@ GeoTools (v0.2.86): judul bagian punya satu baris keterangan (`.fold-head`); ope
 Kartu Sekitar (v0.2.87): judul pendek ditambah `info` (sumber singkat, model atau pengukuran, radius) di `CARDS`; sumber lengkap tetap di kaki kartu.
 
 Pencarian layer: `#gpt-search` mencari di semua tema; catatan batasan sumber muncul saat layer dinyalakan. Sublayer layanan kustom tidak ikut dicari. Padanan istilah di `C.searchSynonyms` (v0.2.52), dicocokkan `G.matchTerms`.
+
+Ubah warna dan saring wilayah (v0.5.90, `js/warna.js`): warna kelas layer `map` dan `image` diganti di peramban per piksel (`magis.warna`, kunci = rowKey, isi {warna asli: warna baru}); hitung luas tetap membaca warna asli, tabel di lembar peta mengikuti warna pilihan. Layer bercakupan terbatas diberi `wilayah` [[S,B],[U,T]] di config (item atau sumber) dan disembunyikan bila tidak menyentuh `A.region`. Layer baru yang hanya meliput sebagian Indonesia wajib diberi `wilayah`; kotaknya dibuat longgar, karena layer yang salah tersembunyi lebih buruk daripada yang salah tampil.

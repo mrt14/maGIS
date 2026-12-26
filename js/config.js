@@ -5,7 +5,7 @@ App.DEM_CITE = { publisher: "Mapzen; U.S. Geological Survey; National Oceanic an
 // GEM-15 v1.1 (eksperimental, pracetak doi:10.31223/X55N75): dipakai profil garis dan statistik area. Atribusi wajib: "This dataset is produced by Google".
 App.GEM_CITE = { publisher: "Google Research", title: "GEM-15 v1.1: Near-Global Surface and Terrain Elevation Models (15 m). This dataset is produced by Google. CC BY 4.0", url: "https://doi.org/10.31223/X55N75" };
 App.config = {
-  version: "0.5.89",
+  version: "0.5.90",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -328,7 +328,7 @@ App.config = {
       ] },
     // Kajian Jabodetabekpunjur: MapServer raster bergradasi, legendanya kosong di server. Warna palet j dari 0 sampai nilai maks tiap layer;
     // maks diukur 24 Des 2026 dari pasangan warna piksel dan nilai identify. Versi layer_* berisi gambar yang sama, jadi tidak dipasang.
-    { id: "bnpb-jbtbpj", theme: "bencana", agency: "BNPB", name: "BNPB: Jabodetabekpunjur", short: "InaRISK", type: "map", publisher: "Badan Nasional Penanggulangan Bencana",
+    { id: "bnpb-jbtbpj", wilayah: [[-6.85, 106.3], [-5.9, 107.4]], theme: "bencana", agency: "BNPB", name: "BNPB: Jabodetabekpunjur", short: "InaRISK", type: "map", publisher: "Badan Nasional Penanggulangan Bencana",
       base: "https://gis.bnpb.go.id/server/rest/services/inarisk",
       note: "Kajian Risiko Bencana Jabodetabekpunjur, BNPB 2021, skala minimal 1:25.000. Bukan peta zona resmi untuk perizinan.",
       palettes: { j: ["#147218", "#147e19", "#1e891c", "#3b951b", "#50a015", "#67ac0d", "#7db815", "#90c31e", "#a4cf22", "#b8dc1e", "#cbe719", "#dff325", "#f3fd2a", "#f6f226", "#fae418", "#fbd718", "#fdc820", "#feb91f", "#ffac18", "#fe9c0e", "#ff8e0c", "#fe7d17", "#ff6a1c", "#fe571c", "#fe3c19"] },
@@ -353,9 +353,9 @@ App.config = {
       note: "Layanan peta InaRISK tanpa keterangan edisi atau metode di server. Jangan dipakai sebagai petunjuk evakuasi; ikuti rambu dan arahan BPBD setempat.",
       items: [
         { name: "Patahan aktif kerak dangkal, PuSGeN 2024", path: "Faults_new", layers: [1] },
-        { name: "Zona rawan multibahaya Sumatra utara (hijau 1, kuning 2, merah 3; arti kelas tidak disebut server)", path: "ZRB_Multibahaya", layers: [1] },
-        { name: "Zona rawan hidrometeorologi tinggi (Sumatra bagian utara)", path: "ZRB_Multibahaya", layers: [0] },
-        { name: "Arah evakuasi (hanya Cilacap; perbesar peta)", path: "Arah_jalur_evakuasi", layers: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], legend: [0] }
+        { wilayah: [[-3.6, 95], [6.1, 104]], name: "Zona rawan multibahaya Sumatra utara (hijau 1, kuning 2, merah 3; arti kelas tidak disebut server)", path: "ZRB_Multibahaya", layers: [1] },
+        { wilayah: [[-3.6, 95], [6.1, 104]], name: "Zona rawan hidrometeorologi tinggi (Sumatra bagian utara)", path: "ZRB_Multibahaya", layers: [0] },
+        { wilayah: [[-7.85, 108.5], [-7.1, 109.45]], name: "Arah evakuasi (hanya Cilacap; perbesar peta)", path: "Arah_jalur_evakuasi", layers: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], legend: [0] }
       ] },
     { id: "kemenhut-ipsdh", theme: "hutan", agency: "Kementerian Kehutanan", name: "Kementerian Kehutanan", short: "Kemenhut", type: "map",
       publisher: "Kementerian Kehutanan, Direktorat Jenderal Planologi Kehutanan",
@@ -561,9 +561,9 @@ App.config = {
       note: "IGT dari Kebijakan Satu Peta. Cakupan dan tahun data tidak lengkap; area kosong tidak berarti tanpa izin atau tanpa hak. Bukan dasar perizinan, jual beli, atau batas tanah.",
       items: [
         { theme: "geologi", name: "Wilayah izin usaha pertambangan (WIUP)", path: "PERIZINAN_DAN_PERTANAHAN", layers: [4] },
-        { theme: "hutan", name: "Perhutanan sosial di Jawa (IPHPS)", path: "PERIZINAN_DAN_PERTANAHAN", layers: [9] },
+        { wilayah: [[-8.9, 105], [-5.8, 116]], theme: "hutan", name: "Perhutanan sosial di Jawa (IPHPS)", path: "PERIZINAN_DAN_PERTANAHAN", layers: [9] },
         { name: "Izin lokasi sawit (sebagian kabupaten)", path: "PERIZINAN_DAN_PERTANAHAN", layers: [28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49], legend: [28] },
-        { name: "Izin usaha sawit (7 kabupaten di Papua)", path: "PERIZINAN_DAN_PERTANAHAN", layers: [51, 52, 53, 54, 55, 56, 57], legend: [51] },
+        { wilayah: [[-9.2, 129], [0.6, 141.1]], name: "Izin usaha sawit (7 kabupaten di Papua)", path: "PERIZINAN_DAN_PERTANAHAN", layers: [51, 52, 53, 54, 55, 56, 57], legend: [51] },
         { name: "Bidang tanah hak milik (15 provinsi, tidak lengkap; perbesar peta)", path: "PERIZINAN_DAN_PERTANAHAN", layers: [11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25], legend: [11] },
         { name: "Neraca penatagunaan tanah, 1:50.000", path: "PERIZINAN_DAN_PERTANAHAN", layers: [58] },
         { name: "Penetapan lokasi pengadaan tanah (5 lokasi)", path: "PERIZINAN_DAN_PERTANAHAN", layers: [59] },
@@ -783,7 +783,7 @@ App.config = {
     // dikirim ke gambar, klik titik, dan hitung luas; zoom: gambar baru diminta mulai zoom itu; kelas: warna per nilai kolom (dynamicLayers) untuk layer satu warna; segar: kolom tanggal dan jam pembacaan (WIB).
     // cakupan: kotak untuk tombol perbesar ke layer, karena metadata kedua server memakai UTM.
     // Layer di kedua server yang memuat data warga, bantuan sosial, kesehatan, persil, atau nama petugas sengaja tidak dipasang.
-    { id: "dki", theme: "prasarana", agency: "Pemprov DKI Jakarta", name: "Pemprov DKI Jakarta", short: "Jakarta", type: "map",
+    { id: "dki", wilayah: [[-6.4, 106.3], [-5.1, 107.05]], theme: "prasarana", agency: "Pemprov DKI Jakarta", name: "Pemprov DKI Jakarta", short: "Jakarta", type: "map",
       publisher: "Pemerintah Provinsi DKI Jakarta, Jakarta Satu", base: "https://jakartasatu.jakarta.go.id/server/rest/services", cakupan: [[-6.38, 106.68], [-6.07, 106.98]], // daratan, tanpa Kepulauan Seribu
       note: "Data dari server Jakarta Satu, hanya wilayah DKI Jakarta. Server tidak menyebut skala dan ketentuan pemakaiannya.",
       items: [
@@ -835,7 +835,7 @@ App.config = {
         { name: "Wilayah kerja migas yang ditawarkan, 2026 tahap II (8 wilayah)", path: "MDR2/WK_2026_TAHAP_2",
           kolom: [["block_name", "Nama wilayah kerja"], ["type", "Cara penawaran", {"DIRECT OFFER": "Penawaran langsung", "REGULAR TENDER": "Lelang reguler"}], ["area", "Luas menurut server"]], note: "Hasil penawarannya tidak disebut server." }
       ] },
-    { id: "diy", theme: "prasarana", agency: "Pemda DIY", name: "Pemda DIY", short: "DIY", type: "map",
+    { id: "diy", wilayah: [[-8.25, 109.95], [-7.5, 110.9]], theme: "prasarana", agency: "Pemda DIY", name: "Pemda DIY", short: "DIY", type: "map",
       publisher: "Pemerintah Daerah Daerah Istimewa Yogyakarta, Geoportal DIY", base: "https://geoportal.jogjaprov.go.id/server/rest/services", cakupan: [[-8.21, 110], [-7.53, 110.84]],
       note: "Data dari Geoportal DIY, hanya wilayah Daerah Istimewa Yogyakarta. Server tidak menyebut ketentuan pemakaiannya.",
       items: [
@@ -883,24 +883,24 @@ App.config = {
           kelas: { field: "status", nilai: [["Priority Landscapes", "#4f9d69", "Lanskap prioritas"], ["Priority Seascapes", "#3b82c4", "Bentang laut prioritas"], ["Project Sites", "#d98e12", "Lokasi proyek"]] },
           kolom: [["name", "Nama"], ["status", "Jenis", { "Priority Landscapes": "Lanskap prioritas", "Priority Seascapes": "Bentang laut prioritas", "Project Sites": "Lokasi proyek" }], ["ha", "Luas menurut WWF", "ha"]],
           note: "Prioritas program WWF pada 2018 dan bisa sudah berubah. Server tidak menyebut ketentuan pemakaian datanya, jadi mintalah izin WWF Indonesia sebelum dipublikasikan." },
-        { name: "Koridor Katingan, zona inti dan penyangga, 2018 (WWF)", path: "New_Katingan_Corridor_04012018", layers: [0], fields: ["zonasi", "Luas_ha"],
+        { wilayah: [[-3.6, 112], [-0.5, 114.6]], name: "Koridor Katingan, zona inti dan penyangga, 2018 (WWF)", path: "New_Katingan_Corridor_04012018", layers: [0], fields: ["zonasi", "Luas_ha"],
           kelas: { field: "zonasi", nilai: [["Zona Inti", "#8f1d3f", "Zona inti"], ["Zona Penyangga", "#d98e12", "Zona penyangga"]] },
           kolom: [["zonasi", "Zona"], ["luas_ha", "Luas menurut WWF", "ha"]],
           note: "Rancangan koridor dari WWF di Kalimantan Tengah, bukan penetapan pemerintah. Server tidak menyebut ketentuan pemakaian datanya, jadi mintalah izin WWF Indonesia sebelum dipublikasikan." },
-        { name: "Blok metapopulasi orangutan (WWF)", path: "OrangUtan_Metapopulation", layers: [0], fields: ["MetaP_Name", "Species"],
+        { wilayah: [[-4.5, 95], [7.5, 119.5]], name: "Blok metapopulasi orangutan (WWF)", path: "OrangUtan_Metapopulation", layers: [0], fields: ["MetaP_Name", "Species"],
           kelas: { field: "Species", nilai: [["Pongo abelii", "#d98e12", "Sumatera"], ["Pongo pygmaeus", "#8f1d3f", "Kalimantan"]] },
           kolom: [["metap_name", "Nama blok"], ["species", "Nama ilmiah"]],
           note: "Kawasan luas tempat orangutan tersebar, bukan titik temuan. Populasi Batang Toru masih tertulis Pongo abelii, padahal sejak 2017 diakui sebagai orangutan Tapanuli. Tahun data tidak disebut. Server tidak menyebut ketentuan pemakaian datanya, jadi mintalah izin WWF Indonesia sebelum dipublikasikan." },
-        { name: "Lanskap konservasi harimau, 2006 (WWF)", path: "TCL_data", layers: [3], publisher: "WWF, Dinerstein dkk. (2007), Tiger Conservation Landscapes", fields: ["TCL_NAME", "PRIORITYNM", "Area_km2"],
+        { wilayah: [[-6.2, 95], [6.1, 106.6]], name: "Lanskap konservasi harimau, 2006 (WWF)", path: "TCL_data", layers: [3], publisher: "WWF, Dinerstein dkk. (2007), Tiger Conservation Landscapes", fields: ["TCL_NAME", "PRIORITYNM", "Area_km2"],
           kelas: { field: "PRIORITYNM", nilai: [["Global", "#8f1d3f", "Prioritas global"], ["Regional", "#d98e12", "Prioritas regional"], ["Long-Term", "#e9cf8f", "Prioritas jangka panjang"], ["Insufficient Data", "#9aa8a3", "Data belum cukup"]] },
           kolom: [["tcl_name", "Nama lanskap"], ["prioritynm", "Prioritas", { "Global": "Prioritas global", "Regional": "Prioritas regional", "Long-Term": "Prioritas jangka panjang", "Insufficient Data": "Data belum cukup" }], ["area_km2", "Luas menurut WWF", "km2"]],
           note: "Keadaan sekitar 2006, jadi banyak hutannya sudah berubah. Untuk data lebih baru, pilih harimau di Sebaran satwa dilindungi. Lisensi CC BY-NC-SA 4.0, non-komersial." },
         // Rekap statik: hanya jumlah per kabupaten/kota dan per taman nasional. Alamat server aslinya sengaja tidak ditulis, karena memuat data orang dan titik lokasi.
-        { name: "Konflik gajah dan harimau per kabupaten/kota, 1998-2018 (rekap WWF)", path: "konflik_satwa_kab", layers: [0], berkas: "data/konflik-satwa-kab.json", publisher: "Rekap maGIS dari catatan konflik satwa WWF Indonesia, 1998-2018", fields: ["nama", "provinsi", "jumlah", "gajah", "harimau", "tahun", "kelas"],
+        { wilayah: [[-6.2, 95], [6.1, 106.6]], name: "Konflik gajah dan harimau per kabupaten/kota, 1998-2018 (rekap WWF)", path: "konflik_satwa_kab", layers: [0], berkas: "data/konflik-satwa-kab.json", publisher: "Rekap maGIS dari catatan konflik satwa WWF Indonesia, 1998-2018", fields: ["nama", "provinsi", "jumlah", "gajah", "harimau", "tahun", "kelas"],
           kelas: { field: "kelas", nilai: [["1-2", "#f3dfae", "1-2 kejadian"], ["3-9", "#e3a94a", "3-9 kejadian"], ["10-24", "#c05a3c", "10-24 kejadian"], ["25+", "#8f1d3f", "25 kejadian atau lebih"]] },
           kolom: [["nama", "Kabupaten/kota"], ["provinsi", "Provinsi"], ["jumlah", "Jumlah kejadian tercatat"], ["gajah", "Gajah"], ["harimau", "Harimau"], ["tahun", "Rentang tahun"]],
           note: "Jumlah kejadian yang tercatat, bukan tingkat kerawanan; jangan dipakai untuk memberi peringkat. Riau tampak tinggi, mungkin karena WWF lebih aktif mencatat di sana. Tempat tanpa warna berarti tidak ada catatan, bukan berarti aman. Hanya Sumatera dan Nunukan. Pesisir Barat digabung ke Lampung Barat. Tidak memuat titik lokasi atau data orang. Belum ada izin tertulis dari WWF Indonesia; mintalah izin sebelum dipublikasikan." },
-        { name: "Temuan perburuan TN Bukit Barisan Selatan, 2018-2020 (rekap patroli)", path: "patroli_tnbbs", layers: [0], berkas: "data/patroli-tnbbs.json", publisher: "Rekap maGIS dari catatan patroli SMART di TN Bukit Barisan Selatan, WWF Indonesia", fields: ["nama", "periode", "perburuan", "jerat", "alat", "kawasan", "jalan", "balak"], color: "#c05a3c", legend: "Taman nasional yang direkap",
+        { wilayah: [[-6.0, 103.2], [-4.3, 104.9]], name: "Temuan perburuan TN Bukit Barisan Selatan, 2018-2020 (rekap patroli)", path: "patroli_tnbbs", layers: [0], berkas: "data/patroli-tnbbs.json", publisher: "Rekap maGIS dari catatan patroli SMART di TN Bukit Barisan Selatan, WWF Indonesia", fields: ["nama", "periode", "perburuan", "jerat", "alat", "kawasan", "jalan", "balak"], color: "#c05a3c", legend: "Taman nasional yang direkap",
           kolom: [["nama", "Taman nasional"], ["periode", "Masa patroli"], ["perburuan", "Temuan perburuan satwa"], ["jerat", "Catatan di layer jerat"], ["alat", "Temuan alat kerja dan transportasi"], ["kawasan", "Temuan penggunaan kawasan"], ["jalan", "Temuan pembuatan akses jalan"], ["balak", "Temuan pembalakan"]],
           note: "Angka untuk seluruh taman nasional, karena lokasi temuan dan jalur patroli tidak boleh dibuka ke publik. Temuan bergantung pada seberapa sering patroli dilakukan, jadi bukan ukuran tekanan perburuan sebenarnya. Hanya satu taman nasional, bukan gambaran Indonesia. Belum ada izin tertulis dari WWF Indonesia; mintalah izin sebelum dipublikasikan." },
         { theme: "air", name: "Ekoregion air tawar (FEOW 2008)", path: "Global_Fresh_Water_Ecoregions", layers: [0], toleransi: 0.005, publisher: "Freshwater Ecoregions of the World (FEOW), Abell dkk. (2008)", credit: "FEOW © WWF/TNC, www.feow.org", sitasi: "http://www.feow.org", fields: ["ECO_ID", "ECOREGION", "MHT_TXT"],

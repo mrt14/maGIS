@@ -9,8 +9,8 @@
 <title>Petunjuk penggunaan maGIS</title>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<link rel="stylesheet" href="css/tokens.css?v=0.5.89">
-<link rel="stylesheet" href="css/petunjuk.css?v=0.5.89">
+<link rel="stylesheet" href="css/tokens.css?v=0.5.90">
+<link rel="stylesheet" href="css/petunjuk.css?v=0.5.90">
 </head>
 <body>
 <!-- Dua bahasa ditulis utuh di sini (bukan lewat js/en.js). Teks di dalam <b> adalah label di aplikasi; tests/geo.test.js menjaga agar tetap sama. -->
@@ -104,7 +104,7 @@
 <dt><b>Salin tautan peta ini</b></dt><dd>Untuk dibagikan. Isinya hanya posisi peta dan layer.</dd>
 <dt><b>Mulai baru</b></dt><dd>Mengosongkan peta, gambar, data impor, kartu Riset, dan riwayat. Anda ditawari menyimpan proyek dulu.</dd>
 <dt><b>Perbesar ke batas</b></dt><dd>Tombol di kiri atas peta. Memperbesar ke area kerja: batas wilayah, poligon gambar, atau data impor.</dd>
-<dt><b>Cetak</b></dt><dd>Membuat lembar peta A4 atau A3: bingkai peta berkoordinat, skala, arah utara, legenda, sumber, catatan, dan peta indeks. Nama dan logo instansi bisa diganti. Skala angka bisa diisi sendiri; petanya mengikuti angka itu. Tabel luas per kelas ditaruh otomatis di pojok peta yang paling kosong, dan peringatan ketelitiannya masuk ke Catatan. Atur cakupan, bentuk skala batang, dan tanda utara di pratinjau, lalu cetak atau simpan sebagai PDF dengan skala 100%. Ada juga pilihan cetak sederhana. Tombolnya ada di bilah atas; di layar sempit, di tab Info.</dd>
+<dt><b>Cetak</b></dt><dd>Membuat lembar peta A4 atau A3: bingkai peta berkoordinat, skala, arah utara, legenda, sumber, catatan, dan peta indeks. Nama dan logo instansi bisa diganti. Warna kelas layer server bisa diganti di legenda Layer aktif lewat Ubah warna. Data yang cakupannya di luar wilayah terpilih disembunyikan dari daftar. Skala angka bisa diisi sendiri; petanya mengikuti angka itu. Tabel luas per kelas ditaruh otomatis di pojok peta yang paling kosong, dan peringatan ketelitiannya masuk ke Catatan. Atur cakupan, bentuk skala batang, dan tanda utara di pratinjau, lalu cetak atau simpan sebagai PDF dengan skala 100%. Ada juga pilihan cetak sederhana. Tombolnya ada di bilah atas; di layar sempit, di tab Info.</dd>
 </dl>
 <p class="catat">Menghapus data peramban juga menghapus proyek Anda. Unduh berkasnya untuk pekerjaan yang penting.</p>
 <p class="aksi"><a href="index.html?tugas=tab&amp;data=cari#-2.50000/118.00000/5/osm">Buka Cari</a></p>
@@ -213,7 +213,7 @@
 <dt><b>Copy link to this map</b></dt><dd>For sharing. It holds only the map position and layers.</dd>
 <dt><b>Start over</b></dt><dd>Clears the map, drawings, imported data, Research cards, and history. You are offered to save the project first.</dd>
 <dt><b>Zoom to boundary</b></dt><dd>A button at the top left of the map. Zooms to the working area: a region boundary, a drawn polygon, or imported data.</dd>
-<dt><b>Print</b></dt><dd>Makes an A4 or A3 map sheet: a map frame with coordinates, scale, north arrow, legend, sources, notes, and an index map. The organisation name and logo can be replaced. You can type the numeric scale yourself; the map zooms to match it. The area-by-class table goes to the emptiest map corner, and its accuracy warnings go to Remarks. Set the extent, scale bar style, and north arrow in the preview, then print or save as PDF at 100% scale. A simple print is also available. The button is in the top bar; on narrow screens, in the Info tab.</dd>
+<dt><b>Print</b></dt><dd>Makes an A4 or A3 map sheet: a map frame with coordinates, scale, north arrow, legend, sources, notes, and an index map. The organisation name and logo can be replaced. Class colours of server layers can be changed in the Active layers legend with Change colours. Data that does not cover the selected area is hidden from the lists. You can type the numeric scale yourself; the map zooms to match it. The area-by-class table goes to the emptiest map corner, and its accuracy warnings go to Remarks. Set the extent, scale bar style, and north arrow in the preview, then print or save as PDF at 100% scale. A simple print is also available. The button is in the top bar; on narrow screens, in the Info tab.</dd>
 </dl>
 <p class="catat">Clearing your browser data also deletes your projects. Download the file for work that matters.</p>
 <p class="aksi"><a href="index.html?tugas=tab&amp;data=cari#-2.50000/118.00000/5/osm">Open Search</a></p>
@@ -234,7 +234,7 @@
 </ul>
 </section>
 </div></main>
-<script src="js/i18n.js?v=0.5.89"></script>
+<script src="js/i18n.js?v=0.5.90"></script>
 <script>
 /* Hanya bahasa yang dipilih yang tampil. */
 Array.prototype.forEach.call(document.querySelectorAll("[data-b]"), function (m) { m.hidden = m.getAttribute("data-b") !== App.lang; });

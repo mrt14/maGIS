@@ -119,7 +119,13 @@
     pilih.disabled = !isi; $("#lb-tabel-ket").hidden = !!isi;
     box.textContent = ""; ingat.textContent = ""; box.hidden = !isi || !pilih.value; if (box.hidden) return;
     box.className = "kiri bawah";
+    var ganti = A.geoportal.warnaHasil() || {};
     [".ov-judul", ".ov-judul + .meta", "table"].forEach(function (s) { var n = hasil.querySelector(s); if (n) box.appendChild(n.cloneNode(true)); });
+    Array.prototype.forEach.call(box.querySelectorAll(".ov-sw"), function (e) {
+      var m = /(\d+), (\d+), (\d+)/.exec(e.style.background) || /#(..)(..)(..)/.exec(e.getAttribute("style") || ""); if (!m) return;
+      var h = "#" + m.slice(1, 4).map(function (v) { return m[0].charAt(0) === "#" ? v.toLowerCase() : ("0" + Number(v).toString(16)).slice(-2); }).join("");
+      if (ganti[h]) e.style.background = ganti[h];
+    });
     var f = 1; box.style.removeProperty("--tabel");
     while (box.scrollHeight > box.clientHeight + 1 && f > 0.701) { f -= 0.05; box.style.setProperty("--tabel", f.toFixed(2)); }
     box.className = pilih.value === "auto" ? pojokKosong(box) : pilih.value;

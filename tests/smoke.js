@@ -980,6 +980,19 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok(await p.getAttribute('meta[name=robots]', "content") === "noindex, nofollow", "meta noindex");
   ok(/Disallow: \//.test(fs.readFileSync(path.join(ROOT, "robots.txt"), "utf8")), "robots.txt");
 
+  console.log("Saring wilayah dan ubah warna");
+  const sw = await p.evaluate(async () => {
+    const lama = App.region, manado = { level: "kab", name: "Manado", src: "", fc: { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[[124.8, 1.4], [124.95, 1.4], [124.95, 1.6], [124.8, 1.6], [124.8, 1.4]]] } }] } };
+    const s = document.getElementById("gpt-preset"), semula = s.value; s.value = "bencana"; s.dispatchEvent(new Event("change"));
+    const lihat = () => [...document.querySelectorAll("#gpt-list .gl-row:not(.gl-luar)")].map(r => r.textContent);
+    App.region = manado; App.geoportal.areasChanged(); const a = lihat(), hilang = !a.some(t => /Jabodetabekpunjur|Cilacap/.test(t)), sisa = a.length;
+    const c = document.getElementById("gpt-saring-cb"); c.checked = false; c.dispatchEvent(new Event("change")); const balik = lihat().length > sisa; c.checked = true;
+    App.region = lama; App.geoportal.areasChanged(); s.value = semula; s.dispatchEvent(new Event("change"));
+    const d = new Uint8ClampedArray([10, 20, 200, 255, 90, 90, 90, 255, 10, 20, 200, 0]); App.warna.ubahPiksel(d, { "#0a14c8": "#a6cee3" });
+    return [hilang, sisa > 0, balik, d[0] === 166 && d[4] === 90 && d[8] === 10, App.warna.kartografi("Tubuh Air"), App.warna.kartografi("Jalan Arteri"), App.warna.kartografi("Hutan Rawa Primer")].join();
+  });
+  ok(sw === "true,true,true,true,#a6cee3,#d7191c,", "layer di luar wilayah disembunyikan; warna kelas bisa diganti: " + sw);
+
   console.log("F-12 cetak, F-04 lokasi");
   await p.evaluate(() => { window.__cetak = 0; window.print = () => window.__cetak++; }); await p.click("#btn-print"); await p.keyboard.press("Escape"); await p.waitForTimeout(250);
   ok(await p.evaluate(() => window.__cetak === 0 && !document.getElementById("cetak").open), "Escape membatalkan cetak"); await p.click("#btn-print");
