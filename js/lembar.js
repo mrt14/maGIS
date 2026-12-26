@@ -84,8 +84,20 @@
     var v = $("#lb-gaya-utara").value;
     $("#lb-utara").innerHTML = UTARA[v] ? "<svg class='lb-utara' viewBox='0 0 20 31' aria-label='" + esc(A.t("Utara")) + "' role='img'><text x='10' y='8'>N</text>" + UTARA[v] + "</svg>" : "";
   }
-  function pilihan() { A.store.set("magis.lembar", { skala: $("#lb-gaya-skala").value, utara: $("#lb-gaya-utara").value }); skala(); utara(); pas(); }
+  function pilihan() { A.store.set("magis.lembar", { skala: $("#lb-gaya-skala").value, utara: $("#lb-gaya-utara").value, tabel: $("#lb-tabel-letak").value }); skala(); utara(); tabel(); pas(); }
   // Logo dan nama instansi pengganti. Berkas logo dibaca di peramban saja dan tidak dikirim ke mana pun.
+  // Tabel Hitung luas per kelas yang sedang tampil, disalin ke salah satu pojok peta. Hasil yang sudah tidak cocok dengan pilihan
+  // (disembunyikan di GeoTools) tidak ikut. Huruf dikecilkan bila tabelnya lebih tinggi daripada peta.
+  function tabel() {
+    var hasil = $("#ov-result"), isi = hasil && !hasil.hidden && hasil.querySelector("table"), pilih = $("#lb-tabel-letak"), box = $("#lb-tabel");
+    pilih.disabled = !isi; $("#lb-tabel-ket").hidden = !!isi;
+    box.textContent = ""; box.hidden = !isi || !pilih.value; if (box.hidden) return;
+    box.className = pilih.value;
+    [".ov-judul", ".ov-judul + .meta", "table"].forEach(function (s) { var n = hasil.querySelector(s); if (n) box.appendChild(n.cloneNode(true)); });
+    var ket = document.createElement("p"); ket.textContent = A.t("Luas berupa perkiraan."); box.appendChild(ket);
+    var f = 1; box.style.removeProperty("--tabel");
+    while (box.scrollHeight > box.clientHeight + 1 && f > 0.701) { f -= 0.05; box.style.setProperty("--tabel", f.toFixed(2)); }
+  }
   function kepala(instansi, berkas) {
     var box = $("#lb-logo"); box.textContent = "";
     if (!instansi && !berkas) { box.innerHTML = "<span class='lb-magis'><img src='assets/mark.svg' alt=''>maGIS</span>"; return; }
@@ -195,7 +207,7 @@
     lembar.style.width = K.w + "mm"; lembar.style.height = K.h + "mm"; lembar.style.setProperty("--kolom", K.kolom + "mm"); lembar.style.setProperty("--huruf", K.huruf);
     $("#lb-nomor").textContent = o.nomor || ""; $("#lb-judul").textContent = o.judul || A.t("Peta maGIS"); $("#lb-uraian").textContent = o.uraian || "";
     $("#lb-catatan").textContent = o.catatan || ""; $("#lb-penyusun").textContent = o.penyusun || o.instansi || "maGIS"; kepala(o.instansi, o.logo);
-    var p = A.store.get("magis.lembar", {}); ["skala", "utara"].forEach(function (n) { var s = $("#lb-gaya-" + n); if ([].some.call(s.options, function (x) { return x.value === p[n]; })) s.value = p[n]; }); utara(); $("#lb-tahun").textContent = new Date().getFullYear();
+    var p = A.store.get("magis.lembar", {}); ["skala", "utara"].forEach(function (n) { var s = $("#lb-gaya-" + n); if ([].some.call(s.options, function (x) { return x.value === p[n]; })) s.value = p[n]; }); utara(); $("#lb-tabel-letak").value = p.tabel || ""; if ($("#lb-tabel-letak").selectedIndex < 0) $("#lb-tabel-letak").value = ""; $("#lb-tahun").textContent = new Date().getFullYear();
     wrap.parentNode.insertBefore(aktif.asal, wrap); $("#lb-peta").appendChild(wrap);
     document.body.classList.add("lembar-mode"); $("#lembar-wrap").hidden = false;
     // Selama pratinjau terbuka, semua yang tertutup di belakangnya tidak bisa difokus; pesan singkat tetap terdengar.
@@ -205,7 +217,7 @@
     // Skala dibulatkan dengan sedikit memperkecil peta, supaya tertulis 1:10.000 dan bukan 1:8.731.
     map.options.zoomSnap = 0;
     var n = penyebut(aktif.zoom, aktif.pusat.lat); map.setView(aktif.pusat, Math.max(map.getMinZoom(), aktif.zoom - Math.log2(bulat(n) / n)), { animate: false });
-    aktif.batas = daftarBatas(); pilihBatas(); legenda(); segarkan(); map.on("moveend resize", segarkan);
+    aktif.batas = daftarBatas(); pilihBatas(); legenda(); segarkan(); tabel(); map.on("moveend resize", segarkan);
     if (!prov) A.getJSON(new URL("data/provinsi-ringkas.json", location.href).href, { timeout: 45000 }).then(function (j) { prov = j; if (aktif) { indeks(); pas(); } }).catch(function () { if (aktif) $("#lb-indeks").innerHTML = "<p>Peta indeks tidak bisa dimuat.</p>"; });
     $("#lb-cetak").focus();
   }
@@ -228,7 +240,7 @@
       $("#lb-cetak").addEventListener("click", function () { window.print(); });
       $("#lb-tutup").addEventListener("click", tutup);
       $("#lb-legenda").addEventListener("load", function () { if (aktif) pas(); }, true); // gambar simbol dimuat belakangan
-      ["#lb-gaya-skala", "#lb-gaya-utara"].forEach(function (id) { $(id).addEventListener("change", pilihan); });
+      ["#lb-gaya-skala", "#lb-gaya-utara", "#lb-tabel-letak"].forEach(function (id) { $(id).addEventListener("change", pilihan); });
       // Sesudah pas ke batas, skalanya dibulatkan lagi dengan sedikit memperkecil.
       $("#lb-batas").addEventListener("click", function () {
         var map = A.map; if (!A.keBatas()) return;

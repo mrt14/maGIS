@@ -588,3 +588,13 @@ body.lembar-mode #toast { z-index: 3100; }
   #lb-pilih-batas:not([hidden]) { flex-direction: column; padding: var(--space-xs) var(--space-sm) var(--space-sm); }
   #lb-pilih-batas .check { align-items: flex-start; }
 }
+/* tabel hasil di muka peta */
+#lb-tabel { position: absolute; z-index: 1000; box-sizing: border-box; max-width: 45%; max-height: calc(100% - 8mm); overflow: hidden; background: #fff; border: 0.3mm solid #000; padding: 1mm 1.5mm; text-align: left; }
+#lb-tabel[hidden] { display: none; }
+#lb-tabel.kiri { left: 2mm; } #lb-tabel.kanan { right: 2mm; } #lb-tabel.atas { top: 2mm; } #lb-tabel.bawah { bottom: 5mm; }
+#lembar #lb-tabel { font-size: calc(var(--tabel, 1) * 1em) !important; }
+#lb-tabel h3, #lb-tabel p { margin: 0; text-align: left; }
+#lb-tabel table { border-collapse: collapse; margin: 0.5mm 0; }
+#lb-tabel th, #lb-tabel td { padding: 0 1mm; border-bottom: 0.2mm solid #999; text-align: right; vertical-align: top; }
+#lb-tabel th:first-child, #lb-tabel td:first-child { text-align: left; }
+#lb-tabel .ov-sw { width: 2.4mm; height: 2.4mm; margin-right: 1mm; }

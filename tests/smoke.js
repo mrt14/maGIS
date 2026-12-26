@@ -598,6 +598,18 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
     App.lembar.tutup(); App.map.setView(lihat[0], lihat[1], { animate: false }); s.remove(); lain.forEach(e => e.classList.remove("is-hidden")); return hasil.join();
   });
   ok(pj === "true,true,true", "lembar: legenda panjang jadi dua kolom, sumber tetap utuh " + pj);
+  // Tabel hasil di muka peta: hanya bila dipilih, tidak keluar dari bingkai peta.
+  const tb = await p.evaluate(async () => {
+    const box = document.getElementById("ov-result"), lama = [box.innerHTML, box.hidden], lihat = [App.map.getCenter(), App.map.getZoom()], sel = document.getElementById("lb-tabel-letak");
+    box.hidden = false; box.innerHTML = "<h3 class='ov-judul'>Uji</h3><p class='meta'>kecamatan Uji</p><table class='ov-table'><tbody>" + "<tr><td>Hutan Lahan Kering Sekunder</td><td>9,88</td><td>0,1</td></tr>".repeat(23) + "</tbody></table>";
+    App.lembar.buka({ kertas: "a4" }); const tab = document.getElementById("lb-tabel"), awal = tab.hidden;
+    sel.value = "kiri bawah"; sel.dispatchEvent(new Event("change")); await new Promise(o => setTimeout(o, 100));
+    const a = tab.getBoundingClientRect(), f = document.querySelector(".lb-frame").getBoundingClientRect(), muat = a.top >= f.top && a.bottom <= f.bottom && a.right <= f.right, baris = tab.querySelectorAll("tr").length;
+    sel.value = ""; sel.dispatchEvent(new Event("change")); App.lembar.tutup();
+    box.hidden = true; App.lembar.buka({ kertas: "a4" }); const mati = sel.disabled; App.lembar.tutup();
+    box.innerHTML = lama[0]; box.hidden = lama[1]; App.map.setView(lihat[0], lihat[1], { animate: false }); return [awal, muat, baris, mati].join();
+  });
+  ok(tb === "true,true,23,true", "lembar: tabel hasil di pojok peta " + tb);
   // Batas asli dari tab Cari: hitam selama pratinjau lembar, kembali ke warnanya sesudahnya.
   const garis = await p.evaluate(() => {
     const n = c => document.querySelectorAll("#map path[stroke='" + c + "'][stroke-dasharray='6 4']").length, lihat = [App.map.getCenter(), App.map.getZoom()], awal = n("#0f5c4d");
