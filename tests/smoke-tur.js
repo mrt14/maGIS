@@ -15,6 +15,8 @@ const POS = "#-6.2/106.8/10/osm", SHOT = process.env.SHOT;
     await p.goto(base + url); return p;
   };
   const no = p => p.innerText("#tur-no");
+  // Tur ditutup lewat peristiwa "close" yang dijalankan belakangan; tunggu sampai tur selesai merapikan layar.
+  const tutup = p => p.waitForFunction(() => !document.getElementById("tur").open).then(() => p.waitForTimeout(150));
   // Kartu dan sorotan harus terlihat utuh, tidak saling menutupi, dan sasarannya memang yang teratas di dalam sorotan.
   const periksa = p => p.evaluate(() => {
     const k = document.getElementById("tur-kartu").getBoundingClientRect(), s = document.getElementById("tur-sorot"), r = s.getBoundingClientRect(), l = App.tur.langkah[parseInt(document.getElementById("tur-no").textContent.match(/\d+/)[0], 10) - 1], e = document.querySelector(l.sorot[0]).getBoundingClientRect(), m = [];
@@ -40,16 +42,16 @@ const POS = "#-6.2/106.8/10/osm", SHOT = process.env.SHOT;
     const p = await buka("index.html" + POS, 1280, 800);
     await p.waitForSelector("#disclaimer[open]"); ok(!await p.locator("#tur").isVisible() && await p.locator("#btn-accept-tur").isVisible(), "kunjungan pertama: tur ditawarkan, tidak berjalan sendiri");
     if (SHOT) await p.screenshot({ path: SHOT + "awal.png" });
-    await p.click("#btn-accept-tur"); ok(await p.locator("#tur").isVisible() && await no(p) === "Langkah 1 dari 6" && await p.evaluate(() => localStorage.getItem("magis.disclaimer") === '"v1"'), "tur mulai dan penafian tercatat disetujui");
+    await p.click("#btn-accept-tur"); await p.waitForSelector("#tur[open]").catch(() => {}); ok(await p.locator("#tur").isVisible() && await no(p) === "Langkah 1 dari 6" && await p.evaluate(() => localStorage.getItem("magis.disclaimer") === '"v1"'), "tur mulai dan penafian tercatat disetujui");
     ok(await p.evaluate(() => document.activeElement.id === "tur-lanjut") && await p.isDisabled("#tur-balik"), "fokus di Lanjut, Kembali mati di langkah pertama");
     await susuri(p, "lebar"); ok(await p.innerText("#tur-lanjut") === "Selesai" && await p.locator("#tur-akhir a").isVisible() && !await p.locator("#tur-lewati").isVisible(), "langkah terakhir memberi tautan petunjuk");
-    await p.click("#tur-lanjut"); ok(!await p.locator("#tur").isVisible() && await p.evaluate(() => document.getElementById("app").classList.contains("panel-closed")), "selesai: panel kembali tertutup");
+    await p.click("#tur-lanjut"); await tutup(p); ok(!await p.locator("#tur").isVisible() && await p.evaluate(() => document.getElementById("app").classList.contains("panel-closed")), "selesai: panel kembali tertutup");
     ok(!p.luar.filter(u => !/openstreetmap|tile/.test(u)).filter(u => !/sigi\.pu\.go\.id/.test(u)).length && await p.evaluate(() => App.layers.order().length === 0), "tur tidak meminta data luar dan tidak menyalakan layer " + p.luar.filter(u => !/tile/.test(u)).map(u => new URL(u).host));
     await p.click("#t-info"); await p.click("#btn-tur"); await p.keyboard.press("ArrowRight"); await p.keyboard.press("ArrowRight"); ok(/^Langkah 3/.test(await no(p)), "panah kanan maju"); await p.keyboard.press("ArrowLeft"); ok(/^Langkah 2/.test(await no(p)), "panah kiri mundur");
     for (let i = 0; i < 6; i++) { await p.keyboard.press("Tab"); if (!await p.evaluate(() => document.activeElement === document.body || !!document.activeElement.closest("#tur"))) { ok(false, "fokus keluar dari tur"); break; } }
-    await p.keyboard.press("Escape"); ok(!await p.locator("#tur").isVisible() && await p.innerText("#panel-title") === "Info" && await p.evaluate(() => document.activeElement.id === "btn-tur"), "Escape: kembali ke tab Info dan ke tombolnya");
+    await p.keyboard.press("Escape"); await tutup(p); ok(!await p.locator("#tur").isVisible() && await p.innerText("#panel-title") === "Info" && await p.evaluate(() => document.activeElement.id === "btn-tur"), "Escape: kembali ke tab Info dan ke tombolnya");
     await p.click("#btn-show-disclaimer"); await p.click("#btn-accept"); ok(!await p.locator("#tur").isVisible(), "Saya mengerti tidak memulai tur");
-    await p.click("#btn-home"); await p.click("#btn-accept-tur"); ok(await p.locator("#tur").isVisible(), "tur bisa dimulai dari logo"); await p.click("#tur-lewati"); ok(!await p.locator("#tur").isVisible(), "Lewati tur menutupnya");
+    await p.click("#btn-home"); await p.click("#btn-accept-tur"); await p.waitForSelector("#tur[open]").catch(() => {}); ok(await p.locator("#tur").isVisible(), "tur bisa dimulai dari logo"); await p.click("#tur-lewati"); ok(!await p.locator("#tur").isVisible(), "Lewati tur menutupnya");
   };
   const sempit = async () => {
     for (const [w, h, l] of [[390, 664, "en"], [360, 740, "id"]]) {
@@ -73,7 +75,7 @@ const POS = "#-6.2/106.8/10/osm", SHOT = process.env.SHOT;
       const p = await buka("beranda.html", w, h), n = "beranda " + w + ": "; await klik(p);
       ok(await buka1(p) === "tur" && await p.evaluate(() => App.geoportal.count() === 1), n + "pengunjung baru: tur langsung tampil, layernya menyala"); await susuri(p, "beranda" + w);
       await p.click("#tur-lanjut"); await p.waitForSelector("#disclaimer[open]"); ok(await buka1(p) === "disclaimer" && !await p.locator("#btn-accept-tur").isVisible(), n + "penafian menyusul setelah tur, tanpa tawaran tur lagi");
-      await p.keyboard.press("Escape"); ok(await buka1(p) === "disclaimer", n + "penafian tetap wajib disetujui"); await p.click("#btn-accept");
+      await p.keyboard.press("Escape"); ok(await buka1(p) === "disclaimer", n + "penafian tetap wajib disetujui"); await p.click("#btn-accept"); await p.waitForFunction(() => localStorage.getItem("magis.disclaimer"));
       ok(await buka1(p) === "" && await p.innerText("#panel-title") === "Geodata" && await p.evaluate(() => App.geoportal.count() === 1), n + "sesudahnya di Geodata, layer tetap menyala");
       await klik(p); ok(await buka1(p) === "", n + "klik berikutnya tanpa tur dan penafian");
     }));

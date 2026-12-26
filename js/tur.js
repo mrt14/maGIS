@@ -10,7 +10,7 @@
     { tab: "sekitar", sorot: ["#tab-sekitar > .label-row", "#sk-coord-form"], judul: "Lihat apa yang ada di sekitar titik", isi: "Selama tab ini terbuka, klik peta untuk memilih titik. Alamat, cuaca, gempa, dan fasilitas di sekitarnya muncul sebagai kartu." },
     { tab: "geodata", sorot: ["#gpt-search", "#gpt-source"], judul: "Nyalakan layer", isi: "Cari dengan kata biasa, misalnya banjir atau gambut, atau pilih tema. Centang layernya untuk menampilkannya di peta." },
     { sorot: ["#btn-layers"], judul: "Atur layer yang menyala", isi: "Urutan, opasitas, dan legenda ada di Layer aktif. Klik peta untuk membaca isi layer di titik itu." },
-    { tab: "geotools", sorot: ["#area-kerja"], judul: "Hitung di dalam satu area", isi: "Pilih area kerja dahulu, lalu buka alat di bawahnya: luas per kelas, tabel silang, perbandingan area, lereng, atau emisi gambut." },
+    { tab: "geotools", sorot: ["#area-kerja"], judul: "Hitung di dalam satu area", isi: "Pilih area kerja dahulu, lalu buka alat di bawahnya: luas per kelas, tabel silang, perbandingan area, atau lereng." },
     { tab: "riset", sorot: ["#tab-riset > .section-label", "#rs-tanya"], judul: "Susun laporan", isi: "Tekan Simpan ke Riset di bawah hasil hitungan. Kartunya terkumpul di sini dan bisa diunduh sebagai laporan PDF atau Word. Menggambar, Data BPS, dan menyimpan proyek dijelaskan di petunjuk." }
   ];
   var dlg, ring, kartu, ke = 0, semula = null, jeda = 0, lanjutan = null, VERSI = "v2"; // naikkan bila isi tur berubah besar, supaya tampil sekali lagi

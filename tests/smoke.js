@@ -585,6 +585,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.click("#reg-analyze");
   ok(await p.evaluate(n => App.sources.length === n + 1 && /^Batas kecamatan Sukajadi$/.test(App.sources[n].name) && App.sources[n].fc.features[0].properties.tingkat === "kecamatan", nSrc), "Pakai untuk analisis: batas masuk GeoTools sebagai sumber");
   ok(/GeoTools/.test(await p.locator("#panel-title").innerText()) && /Batas kecamatan Sukajadi/.test(await p.locator("#gp-a").innerText()), "panel pindah ke GeoTools; batas bisa dipilih untuk geoprocessing");
+  ok(await p.evaluate(() => document.getElementById("fold-hitung").open && !document.getElementById("fold-gp").open && document.getElementById("ov-area").value === "region"), "Pakai untuk analisis: langsung ke Hitung luas per kelas dengan batas sebagai area");
   ok(await p.locator("#ov-area optgroup[label='Data impor dan hasil olahan'] option").count() === 1 && /Batas kecamatan Sukajadi \(1 poligon\)/.test(await p.locator("#ov-area").innerText()), "data bergeometri poligon masuk pilihan area Hitung tumpang susun");
   await p.evaluate(() => App.showTab("geodata"));
   // cari layer lintas sumber

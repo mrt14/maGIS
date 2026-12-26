@@ -518,8 +518,10 @@
       var props = { nama: r.name, tingkat: LVL[r.level], sumber: "SIGI Kementerian PU (data BIG), tidak resmi" };
       var fc = { type: "FeatureCollection", features: r.fc.features.map(function (f) { return { type: "Feature", geometry: f.geometry, properties: Object.assign({}, props) }; }) };
       A.tools.addSource("Batas " + LVL[r.level] + " " + r.name, fc, "batas wilayah", { sumber: r.src });
-      A.showTab("geotools"); $("#fold-gp").open = true; A.reveal($("#fold-gp"));
-      A.toast("Batas " + r.name + " masuk GeoTools. Pilih sebagai Data A atau B di Olah data.");
+      // Langsung ke Hitung luas per kelas dengan batas ini sebagai area kerja; salinannya tetap tersedia untuk Olah data.
+      A.$$(".alat > details").forEach(function (x) { x.open = x.id === "fold-hitung"; });
+      A.geoportal.useArea("region"); A.reveal($("#fold-hitung"));
+      A.toast("Batas " + r.name + " dipakai di Hitung luas per kelas.");
     });
     order.forEach(function (lvl, i) {
       sel[lvl].addEventListener("change", async function () {
