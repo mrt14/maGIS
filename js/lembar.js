@@ -48,7 +48,7 @@
     else if (gaya === "garis") { isi = "<path d='M0 1.6H" + w; for (i = 0; i <= 4; i++) isi += "M" + i * w / 4 + " 1.6V" + (i % 2 ? 0.8 : 0); isi += "' fill='none' stroke='#000' stroke-width='0.3'/>"; }
     $("#lb-skala").innerHTML = "<p translate='no'>1:" + G.fmtNum(n, 0) + "</p>" + (gaya === "angka" ? "" :
       "<div class='lb-batang' style='width:" + w + "mm'><div class='lb-angka' translate='no'><span>0</span><span>" + angka(L / 2) + "</span><span>" + angka(L) + "</span></div>" +
-      "<svg viewBox='0 0 " + w + " 1.8' preserveAspectRatio='none' style='width:100%;height:1.8mm;overflow:visible'>" + isi + "</svg><p>" + (km ? "Kilometer" : "Meter") + "</p></div>");
+      "<svg viewBox='0 0 " + w + " 1.8' preserveAspectRatio='none' style='width:100%;height:1.8mm;overflow:visible'>" + isi + "</svg><span class='lb-satuan' translate='no'>" + (km ? "km" : "m") + "</span></div>");
   }
 
   // Peta indeks: provinsi di sekitar lembar, dengan sisipan seluruh Indonesia.

@@ -614,3 +614,12 @@ body.lembar-mode #toast { z-index: 3100; }
 #lembar .lb-kolom h2 { font-size: 1.35em !important; }
 #lembar .lb-kolom h3, #lembar #lb-tabel h3 { font-size: 1.2em !important; text-transform: none !important; }
 #lembar #lb-legenda h4, #lembar #lb-tabel th { font-size: 1.08em !important; font-weight: 700; }
+/* skala ringkas: arah utara di samping, judul dan angka sebaris, satuan di ujung batang */
+.lb-skalakotak { display: flex; align-items: center; justify-content: center; gap: 2.5mm; }
+.lb-skalakotak .lb-utara { margin: 0; }
+#lembar .lb-skalaisi h3 { display: inline; margin: 0 1.5mm 0 0; }
+.lb-skalaisi #lb-skala { display: contents; }
+#lembar .lb-skalaisi #lb-skala > p { display: inline; }
+.lb-skalaisi { display: block; text-align: center; }
+.lb-skalaisi #lb-skala > .lb-batang { position: relative; }
+.lb-satuan { position: absolute; left: 100%; bottom: 0; margin-left: 2mm; line-height: 1; }
