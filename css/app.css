@@ -643,3 +643,4 @@ body.lembar-mode #toast { z-index: 3100; }
 /* legenda, sumber, catatan, dan inset rata kiri */
 #lembar #lb-fleks .lb-kotak, #lembar #lb-fleks h3, #lembar .lb-rata h3, #lembar .lb-inset, #lembar .lb-inset h3 { text-align: left; }
 #lembar .lb-inset #lb-indeks svg { display: block; margin: 0; }
+#lembar .lb-takada { display: none !important; }

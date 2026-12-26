@@ -403,6 +403,9 @@
     "Legenda layer ini tidak berupa kelas, jadi warnanya tidak bisa diubah.": "This legend has no classes, so its colours cannot be changed.",
     "Tidak ada kelas air atau jalan di legenda ini.": "This legend has no water or road class.",
     "Server ini tidak mengizinkan warnanya diubah; warna asli ditampilkan.": "This server does not allow its colours to be changed; original colours are shown.",
+    "Legenda hanya kelas yang tampak di peta": "Legend shows only classes visible on the map",
+    "Membaca kelas yang tampak di peta\u2026": "Reading the classes visible on the map\u2026",
+    "Kelas yang tampak tidak bisa dibaca; legenda ditampilkan lengkap.": "The visible classes could not be read; the full legend is shown.",
     /* ---- lembar peta (v0.5.68) ---- */
     "Batas administrasi": "Administrative boundary", "BIG edisi September 2023, via SIGI Kementerian PU": "BIG, September 2023 edition, via SIGI, Ministry of Public Works",
     "BIG, data 2022, via SIGI Kementerian PU": "BIG, 2022 data, via SIGI, Ministry of Public Works", "SIGI Kementerian PU": "SIGI, Ministry of Public Works",

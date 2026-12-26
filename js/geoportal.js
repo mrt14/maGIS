@@ -715,7 +715,7 @@
         if (x.contentType !== "image/png" || !/^[A-Za-z0-9+/=]+$/.test(x.imageData || "")) continue;
         try {
           var im = await loadImg("data:image/png;base64," + x.imageData, 5000), sw = im.naturalWidth || 20, sh = im.naturalHeight || 20, d = pixels(im, sw, sh), rgb = G.dominantColor(d), garis = rgb && G.warnaGaris(d, sw, sh, rgb);
-          if (rgb) out.push({ label: String(x.label || ly[a].layerName || "Tanpa nama"), rgb: rgb, pattern: G.isPatternSwatch(d, sw, sh), garis: garis, rapat: !!garis && G.garisRapat(d, sw, sh, garis) });
+          if (rgb) out.push({ src: "data:image/png;base64," + x.imageData, label: String(x.label || ly[a].layerName || "Tanpa nama"), rgb: rgb, pattern: G.isPatternSwatch(d, sw, sh), garis: garis, rapat: !!garis && G.garisRapat(d, sw, sh, garis) });
         } catch (e) { /* simbol rusak dilewati */ }
       }
     }
@@ -813,6 +813,26 @@
     if (res.other > 0) rows.push(["Tak terkelaskan (tepi antarkelas atau garis)", res.other, ""]);
     cv.width = k.w; cv.height = k.h; cv.getContext("2d").drawImage(im, 0, 0, k.w, k.h);
     return { res: res, rows: rows, cv: cv, k: k };
+  }
+  // Kelas yang benar-benar tergambar di muka peta sekarang: satu gambar untuk tampilan ini, dipotong batas fokus bila layernya dipotong.
+  // Hasilnya simbol (src) kelas yang tampak; null bila layer ini tidak bisa dibaca seperti itu.
+  async function kelasTampak(id) {
+    var k = id.replace(/^geo-/, ""), it = items[k]; if (!it || !it.on || it.kind !== "map" || it.skala) return null;
+    var map = A.map, b = map.getBounds(), s = map.getSize(), P = L.CRS.EPSG3857, sw = P.project(b.getSouthWest()), ne = P.project(b.getNorthEast()), w = Math.min(2048, Math.round(s.x)), px = (ne.x - sw.x) / w, h = Math.max(1, Math.round((ne.y - sw.y) / px));
+    var pal = await ovPalette(it), q = { bbox: [sw.x, sw.y, ne.x, ne.y].join(","), bboxSR: 3857, imageSR: 3857, size: w + "," + h, dpi: 96, format: "png32", transparent: "true", f: "image" };
+    if (it.ids) q.layers = "show:" + it.ids.join(",");
+    if (it.where) q.layerDefs = JSON.stringify(it.where);
+    if (it.dyn) q.dynamicLayers = it.dyn;
+    var data = pixels(await loadImg(it.url + "/export?" + A.qs(q), 60000), w, h), pane = map.getPane("lyr-geo-" + k), mask = null;
+    if (pane && pane.style.clipPath) {
+      var fokus = $("#lp-fokus-sel"), a = ovAreas().filter(function (x) { return x.id === ((fokus && fokus.value) || "region"); })[0];
+      if (a && a.fc) mask = maskOf(a.fc, sw.x, ne.y, px, w, h);
+    }
+    if (!mask) mask = new Uint8Array(w * h).fill(1);
+    var res = G.tallyPixels(data, mask, w, h, pal, G.mercRowAreas(sw.y, ne.y, h, px)), ada = {};
+    res.classes.forEach(function (c) { if (c.n >= 4) c.label.split(" / ").forEach(function (n) { ada[n] = 1; }); });
+    var out = pal.filter(function (p) { return ada[p.label]; }).map(function (p) { return p.src; });
+    return out.length ? out : null;
   }
   // Bahan peta kartu Riset dari hasil hitungan.
   function bahan(b, it, fc) { return { fc: fc, kredit: it.cite.publisher, legNote: "", leg: b.rows.filter(function (r) { return r[2]; }).map(function (r) { return [r[2], r[0]]; }), lapis: async function () { return { cv: b.cv, x0: b.k.sw.x, y1: b.k.ne.y, px: b.k.px }; } }; }
@@ -1115,6 +1135,7 @@
     activeLayers: activeLayers, pointQuery: pointQuery,
     areas: ovAreas, areaName: areaName, lukis: lukis, mask: maskOf, // dipakai juga oleh dem.js
     selaras: selaras, areaFocused: function (id) { var s = $("#ov-area"); if (ovAreas().some(function (a) { return a.id === id; })) { s.value = id; hasilCocok(); } }, showAll: function () { semua = true; selaras(); }, areasChanged: function (p) { ovAreasFill(p); saringWilayah(); }, useArea: useArea, area: ovArea, areaBeda: areaBeda, openCalc: openCalc, cancelPick: function () { if (memilih) pickLayer(false); },
+    kelasTampak: kelasTampak,
     warnaHasil: function () { return ovLast ? A.warna.peta(String(ovLast.layer)) || A.warna.peta($("#ov-layer2").value) : null; },
     count: function () { return Object.keys(items).filter(function (k) { return items[k].on; }).length; },
     _ovRun: ovRun,

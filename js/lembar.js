@@ -201,7 +201,7 @@
       if (bts) { if (bts.pakai) src.push(baris(namaBatas(bts.wilayah), bts.b.sumber, bts.b.tahun)); return; }
       var asal = s.querySelector(".lp-src").textContent.replace(/^[^:]+:\s*/, ""), judul = s.querySelector(".lp-title");
       src.push(baris(judul.textContent, asal, G.yearOf(judul.title + " " + judul.textContent)));
-      var n = s.cloneNode(true); n.removeAttribute("data-id"); n.querySelectorAll("p").forEach(function (p) { if (/(Klik|Click) /.test(p.textContent)) p.textContent = p.textContent.replace(/\s*(Klik|Click) [^.]*\./g, ""); }); n.querySelectorAll("[id]").forEach(function (e) { e.removeAttribute("id"); });
+      var n = s.cloneNode(true); n.setAttribute("data-layer", n.getAttribute("data-id")); n.removeAttribute("data-id"); n.querySelectorAll("p").forEach(function (p) { if (/(Klik|Click) /.test(p.textContent)) p.textContent = p.textContent.replace(/\s*(Klik|Click) [^.]*\./g, ""); }); n.querySelectorAll("[id]").forEach(function (e) { e.removeAttribute("id"); });
       n.querySelectorAll(".lp-src, button, input, select").forEach(function (e) { e.remove(); }); isi.push(n);
     });
     box.innerHTML = ""; isi.forEach(function (n) { box.appendChild(n); });
@@ -212,7 +212,26 @@
     if (dasar) src.push(baris(A.t("Peta dasar"), teksBersih(dasar.attr), ""));
     $("#lb-sumber").innerHTML = src.filter(function (v, n) { return src.indexOf(v) === n; }).map(function (s) { return "<li translate='no'>" + esc(s) + "</li>"; }).join("");
     $("#lb-akses").textContent = "Diakses " + G.formatDateID(new Date()) + ".";
-    pas();
+    pas(); saringLegenda();
+  }
+  // Legenda hanya memuat kelas yang tergambar di muka peta. Gagal dibaca = legenda lengkap, dan dikatakan.
+  var tunda = 0, urutan = 0;
+  function saringLegenda() {
+    clearTimeout(tunda); var ke = ++urutan, ket = $("#lb-legenda-ket"), pakai = $("#lb-legenda-tampak").checked;
+    var bagian = Array.prototype.slice.call(document.querySelectorAll("#lb-legenda [data-layer^='geo-']"));
+    ket.textContent = "";
+    if (!pakai) { Array.prototype.forEach.call(document.querySelectorAll("#lb-legenda .lb-takada"), function (e) { e.classList.remove("lb-takada"); }); return pas(); }
+    if (!bagian.length) return;
+    ket.textContent = A.t("Membaca kelas yang tampak di peta…");
+    tunda = setTimeout(function () {
+      var gagal = false;
+      Promise.all(bagian.map(function (s) {
+        return A.geoportal.kelasTampak(s.getAttribute("data-layer")).then(function (ada) {
+          if (ke !== urutan || !aktif) return;
+          Array.prototype.forEach.call(s.querySelectorAll(".gl-sym"), function (row) { var im = row.querySelector("img"); row.classList.toggle("lb-takada", !!(ada && im && ada.indexOf(im.getAttribute("src")) < 0)); });
+        }).catch(function () { gagal = true; });
+      })).then(function () { if (ke !== urutan || !aktif) return; ket.textContent = gagal ? A.t("Kelas yang tampak tidak bisa dibaca; legenda ditampilkan lengkap.") : ""; pas(); });
+    }, 500);
   }
   // Legenda menyesuaikan ruang di antara blok atas dan bawah, bertahap: dua kolom, peta indeks diperkecil, lalu huruf legenda dan
   // sumber diperkecil (paling kecil 75%). Sumber tidak pernah dipotong lebih dulu; bila tetap tidak muat, pratinjau memberi tahu.
@@ -227,7 +246,7 @@
     $("#lb-penuh").hidden = !sesak();
   }
 
-  function segarkan() { if (!aktif) return; koordinat(); skala(); indeks(); tabel(); pas(); }
+  function segarkan() { if (!aktif) return; koordinat(); skala(); indeks(); tabel(); pas(); saringLegenda(); }
   function muat() { // pratinjau dikecilkan bila layarnya lebih sempit dari kertas
     if (!aktif) return;
     var K = KERTAS[aktif.kertas], lembar = $("#lembar"), ruang = $("#lembar-ruang"), bingkai = $("#lembar-bingkai");
@@ -276,6 +295,7 @@
       $("#lb-cetak").addEventListener("click", function () { window.print(); });
       $("#lb-tutup").addEventListener("click", tutup);
       $("#lb-skala-manual").addEventListener("change", skalaManual);
+      $("#lb-legenda-tampak").addEventListener("change", saringLegenda);
       $("#lb-legenda").addEventListener("load", function () { if (aktif) pas(); }, true); // gambar simbol dimuat belakangan
       ["#lb-gaya-skala", "#lb-gaya-utara", "#lb-tabel-letak"].forEach(function (id) { $(id).addEventListener("change", pilihan); });
       // Sesudah pas ke batas, skalanya dibulatkan lagi dengan sedikit memperkecil.

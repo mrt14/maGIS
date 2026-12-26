@@ -1018,6 +1018,15 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok(hr.huruf.length === 1 && hr.judul && hr.catatan && hr.sumber.every(x => /, tahun (\d{4}|tidak ada)/.test(x)), "lembar: judul lebih besar daripada isi, koordinat di Catatan, tiap sumber menyebut tahun " + JSON.stringify(hr));
   const dua = await p.evaluate(() => { const s = [...document.querySelectorAll("#lb-indeks svg")].map(e => e.getBoundingClientRect()); return [s.length, s.length === 2 && Math.abs(s[0].width - s[1].width) < 0.5 && Math.abs(s[0].height - s[1].height) < 0.5 && s[0].right <= s[1].left && Math.abs(s[0].top - s[1].top) < 0.5].join(); });
   ok(dua === "2,true", "inset dua panel berukuran sama, berdampingan: " + dua);
+  const lt = await p.evaluate(async () => {
+    const box = document.getElementById("lb-legenda"), c = document.getElementById("lb-legenda-tampak"), semula = App.geoportal.kelasTampak;
+    const s = document.createElement("section"); s.setAttribute("data-layer", "geo-uji"); s.innerHTML = "<div class='gl-sym'><img alt='' src='data:image/png;base64,AAA'><span>A</span></div><div class='gl-sym'><img alt='' src='data:image/png;base64,BBB'><span>B</span></div>"; box.appendChild(s);
+    App.geoportal.kelasTampak = () => Promise.resolve(["data:image/png;base64,AAA"]); c.dispatchEvent(new Event("change")); await new Promise(o => setTimeout(o, 800));
+    const a = [...s.querySelectorAll(".gl-sym")].map(e => e.classList.contains("lb-takada")).join();
+    c.checked = false; c.dispatchEvent(new Event("change")); const b = s.querySelectorAll(".lb-takada").length; c.checked = true; App.geoportal.kelasTampak = semula; s.remove();
+    return a + "," + b;
+  });
+  ok(lt === "false,true,0", "legenda lembar hanya kelas yang tampak di peta, bisa dimatikan: " + lt);
   const skm = await p.evaluate(() => { const i = document.getElementById("lb-skala-manual"), baca = () => document.querySelector("#lb-skala p").textContent.replace(/\D/g, ""), isi = v => { i.value = v; i.dispatchEvent(new Event("change")); }; const z = App.map.getZoom(); isi("75.000"); const a = baca(), b = App.map.getZoom() !== z; App.map.setZoom(App.map.getZoom() - 2, { animate: false }); const c = i.value === "" && baca() !== "175000"; App.map.setZoom(z, { animate: false }); return [a, b, c].join(); });
   ok(skm === "175000,true,true", "skala isian memperbesar peta dan batal bila peta diperbesar ulang: " + skm);
   await p.selectOption("#lb-gaya-skala", "angka"); await p.selectOption("#lb-gaya-utara", "tanpa");

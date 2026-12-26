@@ -12,8 +12,8 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/tokens.css?v=0.5.92">
-<link rel="stylesheet" href="css/app.css?v=0.5.92">
+<link rel="stylesheet" href="css/tokens.css?v=0.5.93">
+<link rel="stylesheet" href="css/app.css?v=0.5.93">
 </head>
 <body>
 <div id="app">
@@ -594,6 +594,8 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
     <p id="lb-tabel-ket" class="meta" hidden>Belum ada tabel. Hitung dahulu di GeoTools, Hitung luas per kelas.</p>
     <label for="lb-skala-manual">Skala angka 1 : (kosong = otomatis)</label>
     <input id="lb-skala-manual" type="text" inputmode="numeric" autocomplete="off" placeholder="misalnya 50.000">
+    <label class="check"><input type="checkbox" id="lb-legenda-tampak" checked> Legenda hanya kelas yang tampak di peta</label>
+    <p id="lb-legenda-ket" class="meta" aria-live="polite" translate="no"></p>
     <label for="lb-gaya-skala">Skala batang</label>
     <select id="lb-gaya-skala"><option value="blok">Blok hitam putih</option><option value="ganda">Dua baris selang-seling</option><option value="garis">Garis bertanda</option><option value="angka">Angka saja</option></select>
     <label for="lb-gaya-utara">Arah utara</label>
@@ -661,35 +663,35 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
 <script src="vendor/turf.min.js"></script>
 <script src="vendor/shp.min.js"></script>
 <script src="vendor/togeojson.umd.js"></script>
-<script src="js/config.js?v=0.5.92"></script>
-<script src="js/katalog.js?v=0.5.92"></script>
-<script src="js/en.js?v=0.5.92"></script>
-<script src="js/i18n.js?v=0.5.92"></script>
-<script src="js/geo.js?v=0.5.92"></script>
-<script src="js/core.js?v=0.5.92"></script>
-<script src="js/layers.js?v=0.5.92"></script>
-<script src="js/vektor.js?v=0.5.92"></script>
-<script src="js/raster.js?v=0.5.92"></script>
-<script src="js/fitur.js?v=0.5.92"></script>
-<script src="js/warna.js?v=0.5.92"></script>
-<script src="js/geoportal.js?v=0.5.92"></script>
-<script src="js/context.js?v=0.5.92"></script>
-<script src="js/tiga.js?v=0.5.92"></script>
-<script src="js/tools.js?v=0.5.92"></script>
-<script src="js/bpswil.js?v=0.5.92"></script>
-<script src="js/bpsinti.js?v=0.5.92"></script>
-<script src="js/bps.js?v=0.5.92"></script>
-<script src="js/gem.js?v=0.5.92"></script>
-<script src="js/dem.js?v=0.5.92"></script>
-<script src="js/silang.js?v=0.5.92"></script>
-<script src="js/banding.js?v=0.5.92"></script>
-<script src="js/iklim.js?v=0.5.92"></script>
-<script src="js/petastudi.js?v=0.5.92"></script>
-<script src="js/docx.js?v=0.5.92"></script>
-<script src="js/riset.js?v=0.5.92"></script>
-<script src="js/proyek.js?v=0.5.92"></script>
-<script src="js/lembar.js?v=0.5.92"></script>
-<script src="js/tur.js?v=0.5.92"></script>
+<script src="js/config.js?v=0.5.93"></script>
+<script src="js/katalog.js?v=0.5.93"></script>
+<script src="js/en.js?v=0.5.93"></script>
+<script src="js/i18n.js?v=0.5.93"></script>
+<script src="js/geo.js?v=0.5.93"></script>
+<script src="js/core.js?v=0.5.93"></script>
+<script src="js/layers.js?v=0.5.93"></script>
+<script src="js/vektor.js?v=0.5.93"></script>
+<script src="js/raster.js?v=0.5.93"></script>
+<script src="js/fitur.js?v=0.5.93"></script>
+<script src="js/warna.js?v=0.5.93"></script>
+<script src="js/geoportal.js?v=0.5.93"></script>
+<script src="js/context.js?v=0.5.93"></script>
+<script src="js/tiga.js?v=0.5.93"></script>
+<script src="js/tools.js?v=0.5.93"></script>
+<script src="js/bpswil.js?v=0.5.93"></script>
+<script src="js/bpsinti.js?v=0.5.93"></script>
+<script src="js/bps.js?v=0.5.93"></script>
+<script src="js/gem.js?v=0.5.93"></script>
+<script src="js/dem.js?v=0.5.93"></script>
+<script src="js/silang.js?v=0.5.93"></script>
+<script src="js/banding.js?v=0.5.93"></script>
+<script src="js/iklim.js?v=0.5.93"></script>
+<script src="js/petastudi.js?v=0.5.93"></script>
+<script src="js/docx.js?v=0.5.93"></script>
+<script src="js/riset.js?v=0.5.93"></script>
+<script src="js/proyek.js?v=0.5.93"></script>
+<script src="js/lembar.js?v=0.5.93"></script>
+<script src="js/tur.js?v=0.5.93"></script>
 <script>App.start();</script>
 </body>
 </html>
