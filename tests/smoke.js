@@ -586,6 +586,13 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok(await p.evaluate(n => App.sources.length === n + 1 && /^Batas kecamatan Sukajadi$/.test(App.sources[n].name) && App.sources[n].fc.features[0].properties.tingkat === "kecamatan", nSrc), "Pakai untuk analisis: batas masuk GeoTools sebagai sumber");
   ok(/GeoTools/.test(await p.locator("#panel-title").innerText()) && /Batas kecamatan Sukajadi/.test(await p.locator("#gp-a").innerText()), "panel pindah ke GeoTools; batas bisa dipilih untuk geoprocessing");
   ok(await p.evaluate(() => document.getElementById("fold-hitung").open && !document.getElementById("fold-gp").open && document.getElementById("ov-area").value === "region"), "Pakai untuk analisis: langsung ke Hitung luas per kelas dengan batas sebagai area");
+  // Batas asli dari tab Cari: hitam selama pratinjau lembar, kembali ke warnanya sesudahnya.
+  const garis = await p.evaluate(() => {
+    const n = c => document.querySelectorAll("#map path[stroke='" + c + "'][stroke-dasharray='6 4']").length, lihat = [App.map.getCenter(), App.map.getZoom()], awal = n("#0f5c4d");
+    App.lembar.buka({ kertas: "a4" }); const cetak = [n("#000") > 0, n("#0f5c4d")]; App.lembar.tutup(); App.map.setView(lihat[0], lihat[1], { animate: false });
+    return [awal > 0, cetak[0], cetak[1], n("#000"), n("#0f5c4d") > 0].join();
+  });
+  ok(garis === "true,true,0,0,true", "lembar: batas dari tab Cari digambar hitam, lalu dikembalikan " + garis);
   ok(await p.locator("#ov-area optgroup[label='Data impor dan hasil olahan'] option").count() === 1 && /Batas kecamatan Sukajadi \(1 poligon\)/.test(await p.locator("#ov-area").innerText()), "data bergeometri poligon masuk pilihan area Hitung tumpang susun");
   await p.evaluate(() => App.showTab("geodata"));
   // cari layer lintas sumber
