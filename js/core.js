@@ -509,7 +509,7 @@
     var LVL = { prov: "provinsi", kab: "kabupaten/kota", kec: "kecamatan", desa: "desa/kelurahan" }, btnA = $("#reg-analyze");
     var setRegion = function (r) { A.region = r; btnA.disabled = !r; $("#reg-luas").disabled = !r; if (A.geoportal && A.geoportal.areasChanged) A.geoportal.areasChanged(r ? "region" : null); };
     restoreRegion = function (r) { showBoundary(r.fc); setRegion(r); };
-    A.garisBatas = function (tampil) { if (searchLayer) searchLayer.setStyle({ opacity: tampil ? 1 : 0 }); };
+    A.garisBatas = function (tampil, cetak) { if (searchLayer) searchLayer.setStyle({ opacity: tampil ? 1 : 0, color: cetak ? "#000" : "#0f5c4d" }); };
     $("#reg-clear").addEventListener("click", function () { ++regSeq; showBoundary(null); setRegion(null); setSt("Batas wilayah dihapus dari peta."); });
     $("#reg-luas").addEventListener("click", function () { if (A.region) A.geoportal.useArea("region"); });
     // Kirim batas yang tampil ke GeoTools sebagai sumber data (untuk irisan, hapus bagian, buffer dengan data lain).

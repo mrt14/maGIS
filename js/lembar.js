@@ -110,10 +110,17 @@
     });
     return out;
   }
-  // Garis di peta mengikuti centang, supaya tidak ada garis di lembar yang tidak diterangkan legenda.
-  function garis_(id, tampil) {
-    if (id === "region") { A.garisBatas(tampil); return; }
+  // Garis di peta mengikuti centang, supaya tidak ada garis di lembar yang tidak diterangkan legenda. Selama pratinjau (cetak)
+  // batas digambar hitam putus-putus tanpa isian, supaya tidak tertukar dengan warna kelas pada layer; sesudahnya dikembalikan.
+  function garis_(id, tampil, cetak) {
+    if (id === "region") { A.garisBatas(tampil, cetak); return; }
     var pane = A.map.getPane("lyr-" + id); if (pane) pane.style.visibility = tampil ? "" : "hidden";
+    var sumber = A.sources.filter(function (v) { return "src-" + v.id === id; })[0]; if (!sumber) return;
+    sumber.layer.eachLayer(function (l) {
+      if (!l.setStyle) return;
+      if (cetak) { l._asli = l._asli || { color: l.options.color, dashArray: l.options.dashArray || null, fillOpacity: l.options.fillOpacity }; l.setStyle({ color: "#000", dashArray: "6 4", fillOpacity: 0 }); }
+      else if (l._asli) { l.setStyle(l._asli); delete l._asli; }
+    });
   }
   function pilihBatas() {
     var box = $("#lb-pilih-batas"); box.textContent = ""; box.hidden = !aktif.batas.length;
@@ -122,24 +129,19 @@
     aktif.batas.forEach(function (x) {
       var l = document.createElement("label"), c = document.createElement("input"), t = document.createElement("span");
       l.className = "check"; c.type = "checkbox"; c.checked = x.pakai; c.value = x.id; t.setAttribute("translate", "no"); t.textContent = x.nama + " (" + A.t(x.ket) + ")";
-      c.addEventListener("change", function () { x.pakai = c.checked; garis_(x.id, x.pakai); legenda(); });
-      l.appendChild(c); l.appendChild(t); box.appendChild(l); garis_(x.id, x.pakai);
+      c.addEventListener("change", function () { x.pakai = c.checked; garis_(x.id, x.pakai, true); legenda(); });
+      l.appendChild(c); l.appendChild(t); box.appendChild(l); garis_(x.id, x.pakai, true);
     });
   }
   function namaBatas(wilayah) { return (A.lang === "en" ? "Boundary of " : "Batas ") + wilayah; }
-  // Satu kelompok "Batas administrasi". Tandanya meniru yang tergambar di peta: garis, atau kotak bila bidangnya berwarna.
+  // Satu kelompok "Batas administrasi". Di lembar, semua batas digambar garis hitam putus-putus, jadi tandanya pun satu macam.
   function legendaBatas(daftar) {
-    var d = document.createElement("section"), h = document.createElement("h4"); d.className = "lb-batas-leg"; h.className = "lp-title"; h.textContent = A.t("Batas administrasi"); h.setAttribute("translate", "no"); d.appendChild(h);
+    var d = document.createElement("section"), h = document.createElement("h4"), ada = {}; d.className = "lb-batas-leg"; h.className = "lp-title"; h.textContent = A.t("Batas administrasi"); h.setAttribute("translate", "no"); d.appendChild(h);
     daftar.forEach(function (x) {
-      var baris_ = document.createElement("p"), tanda = document.createElement("span"), teks = document.createElement("span"), isi = null;
+      if (ada[x.wilayah]) return; ada[x.wilayah] = true;
+      var p = document.createElement("p"), tanda = document.createElement("span"), teks = document.createElement("span");
       tanda.className = "lb-garis"; teks.textContent = namaBatas(x.wilayah); teks.setAttribute("translate", "no");
-      if (x.id !== "region") {
-        var s = A.sources.filter(function (v) { return "src-" + v.id === x.id; })[0];
-        s.layer.eachLayer(function (l) { if (isi === null) isi = l.options.fillOpacity; });
-        tanda.style.borderTop = "0.6mm solid " + s.color;
-        if (isi > 0) { tanda.style.border = "0.4mm solid " + s.color; tanda.style.height = "2.6mm"; tanda.style.background = s.color + "33"; }
-      }
-      baris_.appendChild(tanda); baris_.appendChild(teks); d.appendChild(baris_);
+      p.appendChild(tanda); p.appendChild(teks); d.appendChild(p);
     });
     return d;
   }
@@ -161,7 +163,7 @@
     cetak.forEach(function (x) { if (x.id === "region") src.unshift(baris(namaBatas(x.wilayah), x.b.sumber, x.b.tahun)); });
     if (!box.firstChild) box.innerHTML = "<p>Hanya peta dasar.</p>";
     if (dasar) src.push(baris(A.t("Peta dasar"), teksBersih(dasar.attr), ""));
-    $("#lb-sumber").innerHTML = src.map(function (s) { return "<li translate='no'>" + esc(s) + "</li>"; }).join("");
+    $("#lb-sumber").innerHTML = src.filter(function (v, n) { return src.indexOf(v) === n; }).map(function (s) { return "<li translate='no'>" + esc(s) + "</li>"; }).join("");
     $("#lb-akses").textContent = "Diakses " + G.formatDateID(new Date()) + ".";
     pas();
   }

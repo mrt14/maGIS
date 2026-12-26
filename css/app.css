@@ -545,7 +545,7 @@ body.lembar-mode { overflow: hidden; }
 .lb-batas-leg { margin-bottom: 1mm; }
 .lb-batas-leg h4 { margin: 0 0 0.5mm; font-weight: 700; }
 .lb-batas-leg p { display: flex; align-items: center; gap: 1.5mm; margin: 0 0 0.5mm; }
-.lb-garis { flex: none; width: 6mm; border-top: 0.6mm dashed #0f5c4d; }
+.lb-garis { flex: none; width: 6mm; border-top: 0.6mm dashed #000; }
 .lb-alat label { font-size: 0.85rem; }
 .lb-alat select { width: auto; }
 @media print {

@@ -983,12 +983,12 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
     const sumber = () => [...document.querySelectorAll("#lb-sumber li")].map(e => e.textContent).filter(x => /Uji/.test(x));
     App.lembar.buka({ kertas: "a4" }); const c = [...document.querySelectorAll("#lb-pilih-batas input")], awal = [c.map(x => x.checked).join(), sumber().length];
     c[1].click(); const dua = sumber().length, th = sumber().every(x => /tahun 2023/.test(x)), leg = document.querySelector("#lb-legenda .lb-batas-leg").innerText.replace(/\s+/g, " ").trim(); c[0].click(); c[1].click(); const nol = sumber().length;
-    App.lembar.tutup(); const pane = App.map.getPane("lyr-src-" + s.id).style.visibility;
+    const gaya = () => { let g; s.layer.eachLayer(l => g = l.options.color + "/" + (l.options.dashArray || "")); return g; }, hitam = gaya(); App.lembar.tutup(); const pane = App.map.getPane("lyr-src-" + s.id).style.visibility, pulih = hitam === "#000/6 4" && gaya() === s.color + "/";
     App.region = semula; [...document.querySelectorAll("#source-list .obj button[data-a=del]")].pop().click();
     App.map.setView(lihat[0], lihat[1], { animate: false });
-    return [awal.join("/"), dua, th, nol, pane, App.sources.length === n, leg].join("|");
+    return [awal.join("/"), dua, th, nol, pane, App.sources.length === n, leg, pulih].join("|");
   });
-  ok(bt === "true,false/1|2|true|0||true|Batas administrasi Batas Uji Batas Uji", "lembar: kotak pilihan batas, salinan tidak ditulis ganda " + bt);
+  ok(bt === "true,false/1|1|true|0||true|Batas administrasi Batas Uji|true", "lembar: kotak pilihan batas, salinan tidak ditulis ganda " + bt);
   await p.click("#btn-print"); await p.selectOption("#print-bentuk", "a4"); await p.fill("#print-title", "Lembar Uji"); await p.click("#cetak button[value=cetak]"); await p.waitForSelector("#lb-indeks svg");
     await p.emulateMedia({ media: "print" });
   ok(await p.locator("#lembar").isVisible() && !(await p.locator("#panel").isVisible()) && !(await p.locator(".lb-alat").isVisible()), "cetak lembar: hanya lembarnya yang tercetak");
