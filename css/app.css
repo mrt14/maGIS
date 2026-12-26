@@ -542,7 +542,9 @@ body.lembar-mode { overflow: hidden; }
 #lembar .meta, #lembar .gl-ticks, #lembar .gl-classes, #lembar .leaflet-control-attribution { color: #000; margin: 0; }
 #lembar #lb-indeks text { font-size: 7.3px !important; }
 #lembar .lb-utara text { font-size: 8px !important; }
-.lb-batas-leg { display: flex; align-items: center; gap: 1.5mm; margin-bottom: 0.5mm; }
+.lb-batas-leg { margin-bottom: 1mm; }
+.lb-batas-leg h4 { margin: 0 0 0.5mm; font-weight: 700; }
+.lb-batas-leg p { display: flex; align-items: center; gap: 1.5mm; margin: 0 0 0.5mm; }
 .lb-garis { flex: none; width: 6mm; border-top: 0.6mm dashed #0f5c4d; }
 .lb-alat label { font-size: 0.85rem; }
 .lb-alat select { width: auto; }

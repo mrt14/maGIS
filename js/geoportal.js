@@ -326,7 +326,7 @@
     var pal = gradasi(p, l); if (!pal) return "";
     var warna = l.maks ? pal.map(function (c, i) { return c + " " + (100 * l.maks * i / (pal.length - 1)).toFixed(1) + "%"; }) : pal;
     return "<div class='gl-legend'><div class='gl-ramp' style='background:linear-gradient(to right," + warna.join(",") + ")'></div>" +
-      "<div class='gl-ticks'><span>0</span><span>0,33</span><span>0,67</span><span>1</span></div>" +
+      "<div class='gl-ticks'><span>0</span><span>" + G.fmtNum(0.33, 2) + "</span><span>" + G.fmtNum(0.67, 2) + "</span><span>1</span></div>" +
       "<div class='gl-classes'><span>Rendah</span><span>Sedang</span><span>Tinggi</span></div>" +
       "<p class='meta'>" + ((l.indeks || p.indeks) === "risiko" ? "Indeks risiko. " : "Indeks bahaya. ") + (l.maks ? "Warna dibaca maGIS dari gambar server BNPB, bukan legenda resmi." : "Warna dari maGIS, dipilih agar terbedakan bagi penyandang buta warna.") + "</p></div>";
   }

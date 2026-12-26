@@ -371,6 +371,8 @@
     "Peta rujukan": "Reference maps",
     "Alat": "Tools", "alat total emisi gambut sudah dihapus, jadi petanya tidak bisa dibuat lagi": "the peat emissions tool has been removed, so this map cannot be made again",
     /* ---- lembar peta (v0.5.68) ---- */
+    "Batas administrasi": "Administrative boundary", "BIG edisi September 2023, via SIGI Kementerian PU": "BIG, September 2023 edition, via SIGI, Ministry of Public Works",
+    "BIG, data 2022, via SIGI Kementerian PU": "BIG, 2022 data, via SIGI, Ministry of Public Works", "SIGI Kementerian PU": "SIGI, Ministry of Public Works",
     "Batas yang dicetak": "Boundaries to print", "dari tab Cari": "from the Search tab", "salinan untuk analisis": "copy for analysis",
     "Skala batang": "Scale bar", "Blok hitam putih": "Black and white blocks", "Dua baris selang-seling": "Two alternating rows", "Garis bertanda": "Ticked line",
     "Angka saja": "Number only", "Arah utara": "North arrow", "Panah": "Arrow", "Panah dua warna": "Two-tone arrow",
