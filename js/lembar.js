@@ -214,6 +214,27 @@
     $("#lb-akses").textContent = "Diakses " + G.formatDateID(new Date()) + ".";
     pas(); saringLegenda();
   }
+  // Penanda tak terlihat selebar bingkai peta: tercetak sebagai tautan di PDF, dibaca lagi oleh G.georefPdf.
+  function penanda() {
+    var el = $("#lb-geo"); if (!aktif) return;
+    var b = A.map.getBounds(); el.setAttribute("href", "https://magis.invalid/geo#" + [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].map(function (v) { return v.toFixed(7); }).join(","));
+  }
+  function tambahKoordinat() {
+    var inp = $("#lb-georef-file"), file = inp.files[0], ket = $("#lb-georef-ket"); inp.value = ""; if (!file) return;
+    var fr = new FileReader();
+    fr.onload = function () {
+      try {
+        var u = new Uint8Array(fr.result), potong = [];
+        for (var i = 0; i < u.length; i += 32768) potong.push(String.fromCharCode.apply(null, u.subarray(i, i + 32768)));
+        var out = G.georefPdf(potong.join("")), o = new Uint8Array(out.length);
+        for (var j = 0; j < out.length; j++) o[j] = out.charCodeAt(j) & 255;
+        var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([o], { type: "application/pdf" })); a.download = file.name.replace(/\.pdf$/i, "") + "-georef.pdf";
+        document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 10000);
+        ket.textContent = A.t("PDF berkoordinat diunduh.");
+      } catch (e) { ket.textContent = A.t("Gagal: berkas harus PDF dari tombol cetak di sini, disimpan dengan pilihan Simpan sebagai PDF (Chrome)."); }
+    };
+    fr.readAsArrayBuffer(file);
+  }
   // Opasitas tiap layer yang ikut di muka peta; sama dengan penggeser di Layer aktif.
   function opasitas() {
     var box = $("#lb-opasitas"), isi = $("#lb-opasitas-isi"), batas = aktif.batas.map(function (x) { return x.id; });
@@ -260,7 +281,7 @@
     $("#lb-penuh").hidden = !sesak();
   }
 
-  function segarkan() { if (!aktif) return; koordinat(); skala(); indeks(); tabel(); pas(); saringLegenda(); }
+  function segarkan() { if (!aktif) return; koordinat(); skala(); indeks(); tabel(); pas(); saringLegenda(); penanda(); }
   function muat() { // pratinjau dikecilkan bila layarnya lebih sempit dari kertas
     if (!aktif) return;
     var K = KERTAS[aktif.kertas], lembar = $("#lembar"), ruang = $("#lembar-ruang"), bingkai = $("#lembar-bingkai");
@@ -306,7 +327,9 @@
   A.lembar = {
     buka: buka, tutup: tutup, skalaBulat: bulat, dms: dms,
     init: function () {
-      $("#lb-cetak").addEventListener("click", function () { window.print(); });
+      $("#lb-cetak").addEventListener("click", function () { penanda(); window.print(); });
+      $("#lb-georef").addEventListener("click", function () { $("#lb-georef-file").click(); });
+      $("#lb-georef-file").addEventListener("change", tambahKoordinat);
       $("#lb-tutup").addEventListener("click", tutup);
       $("#lb-skala-manual").addEventListener("change", skalaManual);
       $("#lb-legenda-tampak").addEventListener("change", saringLegenda);

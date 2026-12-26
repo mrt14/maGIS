@@ -412,6 +412,11 @@
     "otomatis": "automatic",
     "Tunggu peta terisi penuh, lalu cetak pada skala 100%.": "Wait until the map is fully drawn, then print at 100% scale.",
     "Otomatis": "Automatic",
+    "Tambahkan koordinat ke PDF": "Add coordinates to PDF",
+    "Untuk survei dan rekam jejak di Avenza Maps: simpan PDF dulu, lalu pilih berkasnya di tombol ini.": "For field surveys and track recording in Avenza Maps: save the PDF first, then choose that file with this button.",
+    "PDF berkoordinat diunduh.": "Georeferenced PDF downloaded.",
+    "Gagal: berkas harus PDF dari tombol cetak di sini, disimpan dengan pilihan Simpan sebagai PDF (Chrome).": "Failed: the file must be a PDF from the print button here, saved with the Save as PDF option (Chrome).",
+    "Peta ini hanya untuk menampilkan informasi; hasilnya bersifat awal (preliminary result) dan perlu diverifikasi di lapangan.": "This map is for information display only; the results are preliminary and need to be verified in the field.",
     /* ---- lembar peta (v0.5.68) ---- */
     "Batas administrasi": "Administrative boundary", "BIG edisi September 2023, via SIGI Kementerian PU": "BIG, September 2023 edition, via SIGI, Ministry of Public Works",
     "BIG, data 2022, via SIGI Kementerian PU": "BIG, 2022 data, via SIGI, Ministry of Public Works", "SIGI Kementerian PU": "SIGI, Ministry of Public Works",

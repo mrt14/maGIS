@@ -770,3 +770,15 @@ test("warnaIndeks: warna tiga kelas diambil dari gradasi layernya", () => {
   assert.strictEqual(G.warnaIndeks(r).join(), "#2,#5,#8");
   assert.strictEqual(G.warnaIndeks(r, 0.5).join(), "#3,#9,#9");
 });
+
+test("georefPdf menyisipkan koordinat pada objek halaman, bukan objek aliran data", () => {
+  const badan = "%PDF-1.4\n1 0 obj\n<</Producer (x)>>\nendobj\n3 0 obj\n<</Length 3>> stream\nabc\nendstream\nendobj\n2 0 obj\n<</Type /Page /MediaBox [0 0 100 100] /Annots [ 4 0 R] /Parent 5 0 R>>\nendobj\n4 0 obj\n<</Type /Annot /Subtype /Link /Rect [10 20 90 80] /A <</S /URI /URI (https://magis.invalid/geo#-1,100,0,101)>>>>\nendobj\nxref\n0 1\ntrailer\n<</Size 6 /Root 5 0 R /Info 1 0 R>>\nstartxref\n300\n%%EOF\n";
+  const out = G.georefPdf(badan);
+  assert.ok(out.startsWith(badan));
+  assert.match(out, /\n2 0 obj\n<<\/Type \/Page [^\n]*\/Annots \[ \]/);
+  assert.match(out, /\/BBox \[10 20 90 80\]/);
+  assert.match(out, /\/GPTS \[-1 100 0 100 0 101 -1 101\]/);
+  assert.match(out, /xref\n2 1\n\d{10} 00000 n \n/);
+  assert.match(out, /\/Prev 300 /);
+  assert.throws(() => G.georefPdf("%PDF-1.4\nbukan"), /penanda/);
+});

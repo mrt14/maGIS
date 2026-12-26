@@ -658,3 +658,4 @@ body.lembar-mode #toast { z-index: 3100; }
 #lb-opasitas label span { overflow-wrap: anywhere; line-height: 1.2; }
 #lb-opasitas input { width: 100%; }
 #lb-opasitas output { text-align: right; }
+#lb-geo { position: absolute; inset: 0; z-index: 1000; pointer-events: none; }

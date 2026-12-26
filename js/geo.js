@@ -513,6 +513,33 @@
     }
     return true;
   };
+  // Koordinat (GeoPDF, ISO 32000) disisipkan ke PDF hasil cetak browser. Bingkai peta dikenali dari tautan penanda
+  // https://magis.invalid/geo#selatan,barat,utara,timur yang ikut tercetak, jadi margin dan skala cetak tidak berpengaruh.
+  // Masukan dan keluaran berupa teks satu huruf per byte (latin1). Berkas ditambah di ujungnya (incremental update).
+  G.georefPdf = function (pdf) {
+    var objs = {}, re = /(?:^|[\r\n])(\d+) 0 obj\b/g, m, tanda = null;
+    while ((m = re.exec(pdf))) { // hanya objek kamus; objek berisi aliran data dilewati
+      var awal = pdf.indexOf("<<", re.lastIndex), akhir = pdf.indexOf("endobj", re.lastIndex); if (awal < 0 || akhir < 0 || pdf.slice(re.lastIndex, awal).trim()) continue;
+      var badan = pdf.slice(awal + 2, akhir).replace(/\s+$/, ""); if (badan.slice(-2) !== ">>" || /\bstream\r?\n/.test(badan)) continue;
+      badan = badan.slice(0, -2); objs[m[1]] = badan;
+      var u = /magis\.invalid\/geo#([-\d.,]+)/.exec(badan), r = /\/Rect\s*\[([^\]]+)\]/.exec(badan); if (u && r) tanda = { id: m[1], ll: u[1].split(",").map(Number), rect: r[1].trim().split(/\s+/).map(Number) };
+    }
+    if (!tanda || tanda.ll.length !== 4 || tanda.rect.length !== 4 || tanda.ll.concat(tanda.rect).some(isNaN)) throw new Error("PDF ini tidak memuat penanda peta maGIS");
+    var ref = new RegExp("(^|[\\s\\[])" + tanda.id + " 0 R"), hal = null, id;
+    for (id in objs) if (/\/Type\s*\/Page(?![s\w])/.test(objs[id])) { var an = /\/Annots\s*(\[[^\]]*\]|(\d+) 0 R)/.exec(objs[id]); if (an && ref.test(an[2] ? (new RegExp("\\b" + an[2] + " 0 obj\\s*(\\[[^\\]]*\\])").exec(pdf) || [0, ""])[1] : an[1])) { hal = id; break; } }
+    var trailer = pdf.lastIndexOf("trailer"), lama = /startxref\s+(\d+)\s+%%EOF\s*$/.exec(pdf);
+    if (!hal || trailer < 0 || !lama) throw new Error("susunan PDF ini tidak dikenali");
+    var tr = pdf.slice(trailer), size = /\/Size\s+(\d+)/.exec(tr), root = /\/Root\s+(\d+ 0 R)/.exec(tr), info = /\/Info\s+(\d+ 0 R)/.exec(tr);
+    var x = [Math.min(tanda.rect[0], tanda.rect[2]), Math.min(tanda.rect[1], tanda.rect[3]), Math.max(tanda.rect[0], tanda.rect[2]), Math.max(tanda.rect[1], tanda.rect[3])], s = tanda.ll[0], w = tanda.ll[1], n = tanda.ll[2], e = tanda.ll[3];
+    var vp = "/VP [<< /Type /Viewport /BBox [" + x.join(" ") + "] /Name (maGIS) /Measure << /Type /Measure /Subtype /GEO /Bounds [0 0 0 1 1 1 1 0] /LPTS [0 0 0 1 1 1 1 0] /GPTS [" + [s, w, n, w, n, e, s, e].join(" ") + "] /GCS << /Type /PROJCS /EPSG 3857 >> >> >>]";
+    var isi = objs[hal].replace(/\/Annots\s*\[([^\]]*)\]/, function (_, a) { return "/Annots [" + a.replace(ref, "$1") + "]"; });
+    var baru = pdf + "\n", pos = baru.length;
+    baru += hal + " 0 obj\n<<" + isi + "\n" + vp + ">>\nendobj\n";
+    var xref = baru.length;
+    baru += "xref\n" + hal + " 1\n" + ("0000000000" + pos).slice(-10) + " 00000 n \ntrailer\n<< /Size " + size[1] + " /Root " + root[1] + (info ? " /Info " + info[1] : "") + " /Prev " + lama[1] + " >>\nstartxref\n" + xref + "\n%%EOF\n";
+    return baru;
+  };
+
 
   G.tallyPixels = function (img, mask, w, h, palette, rowArea, tol) {
     var cls = [], byKey = {}, tt = tol == null ? 24 : tol, t2 = tt * tt;
