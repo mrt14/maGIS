@@ -5,7 +5,7 @@ App.DEM_CITE = { publisher: "Mapzen; U.S. Geological Survey; National Oceanic an
 // GEM-15 v1.1 (eksperimental, pracetak doi:10.31223/X55N75): dipakai profil garis dan statistik area. Atribusi wajib: "This dataset is produced by Google".
 App.GEM_CITE = { publisher: "Google Research", title: "GEM-15 v1.1: Near-Global Surface and Terrain Elevation Models (15 m). This dataset is produced by Google. CC BY 4.0", url: "https://doi.org/10.31223/X55N75" };
 App.config = {
-  version: "0.5.90",
+  version: "0.5.91",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.

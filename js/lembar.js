@@ -54,7 +54,7 @@
   // Peta indeks: provinsi di sekitar lembar, dengan sisipan seluruh Indonesia.
   function cincin(r, x0, y1, k) { return "M" + r.map(function (c) { return ((c[0] - x0) * k).toFixed(1) + " " + ((y1 - c[1]) * k).toFixed(1); }).join("L") + "Z"; }
   function indeks() {
-    var box = $("#lb-indeks"); if (!prov) { box.innerHTML = "<p>Memuat peta indeks…</p>"; return; }
+    var box = $("#lb-indeks"); if (!prov) { box.innerHTML = "<p>Memuat inset…</p>"; return; }
     var c = A.map.getCenter(), b = A.map.getBounds(), W = 200, H = 130;
     var lebar = Math.max(9, Math.min(52, (b.getEast() - b.getWest()) * 3)), k = W / lebar, x0 = c.lng - lebar / 2, y1 = c.lat + H / k / 2, x1 = x0 + lebar, y0 = y1 - H / k;
     var isi = "", nama = "";
@@ -71,7 +71,7 @@
     var kotak = function (xa, ya, xb, yb) { var w = Math.max(5, xb - xa), h = Math.max(5, yb - ya); return "<rect class='lb-sini' x='" + ((xa + xb - w) / 2).toFixed(1) + "' y='" + ((ya + yb - h) / 2).toFixed(1) + "' width='" + w.toFixed(1) + "' height='" + h.toFixed(1) + "'/>"; };
     var semua = ""; Object.keys(prov).forEach(function (n) { prov[n].forEach(function (r) { semua += cincin(r, 94.5, 7, 70 / 47); }); });
     var sx = (c.lng - 94.5) * 70 / 47, sy = (7 - c.lat) * 70 / 47;
-    box.innerHTML = "<svg viewBox='0 0 " + W + " " + H + "' role='img' aria-label='" + esc(A.t("Peta indeks")) + "' translate='no'><rect width='" + W + "' height='" + H + "' class='lb-laut'/><path class='lb-darat' d='" + isi + "'/>" + nama +
+    box.innerHTML = "<svg viewBox='0 0 " + W + " " + H + "' role='img' aria-label='" + esc(A.t("Inset")) + "' translate='no'><rect width='" + W + "' height='" + H + "' class='lb-laut'/><path class='lb-darat' d='" + isi + "'/>" + nama +
       kotak((b.getWest() - x0) * k, (y1 - b.getNorth()) * k, (b.getEast() - x0) * k, (y1 - b.getSouth()) * k) +
       "<g transform='translate(" + (W - 72) + " 2)'><rect width='70' height='30' class='lb-laut lb-bingkai'/><path class='lb-darat' d='" + semua + "'/>" + (sx >= 0 && sx <= 70 && sy >= 0 && sy <= 30 ? "<circle class='lb-titik' cx='" + sx.toFixed(1) + "' cy='" + sy.toFixed(1) + "' r='2'/>" : "") + "</g></svg>";
   }
@@ -253,7 +253,7 @@
     map.options.zoomSnap = 0;
     var n = penyebut(aktif.zoom, aktif.pusat.lat); map.setView(aktif.pusat, Math.max(map.getMinZoom(), aktif.zoom - Math.log2(bulat(n) / n)), { animate: false });
     $("#lb-skala-manual").value = ""; aktif.batas = daftarBatas(); pilihBatas(); legenda(); segarkan(); map.on("moveend resize", segarkan);
-    if (!prov) A.getJSON(new URL("data/provinsi-ringkas.json", location.href).href, { timeout: 45000 }).then(function (j) { prov = j; if (aktif) { indeks(); pas(); } }).catch(function () { if (aktif) $("#lb-indeks").innerHTML = "<p>Peta indeks tidak bisa dimuat.</p>"; });
+    if (!prov) A.getJSON(new URL("data/provinsi-ringkas.json", location.href).href, { timeout: 45000 }).then(function (j) { prov = j; if (aktif) { indeks(); pas(); } }).catch(function () { if (aktif) $("#lb-indeks").innerHTML = "<p>Inset tidak bisa dimuat.</p>"; });
     $("#lb-cetak").focus();
   }
   function tutup() {

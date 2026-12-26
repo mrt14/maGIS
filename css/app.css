@@ -639,3 +639,6 @@ body.lembar-mode #toast { z-index: 3100; }
 .lp-warna label { display: flex; align-items: center; gap: var(--space-sm); margin-bottom: 2px; }
 .lp-warna input[type="color"] { flex: none; width: 40px; height: 28px; padding: 1px; }
 #lembar .lp-warna { display: none; }
+/* legenda, sumber, catatan, dan inset rata kiri */
+#lembar #lb-fleks .lb-kotak, #lembar #lb-fleks h3, #lembar .lb-rata h3, #lembar .lb-inset, #lembar .lb-inset h3 { text-align: left; }
+#lembar .lb-inset #lb-indeks svg { display: block; margin: 0; }
