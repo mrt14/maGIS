@@ -97,18 +97,48 @@
     var r = A.region; if (!r || !r.fc) return null;
     return { nama: A.t("Batas wilayah") + " " + r.name, sumber: A.t(String(r.src || "").replace(/^[^:]+:\s*/, "").replace(/\.$/, "")), tahun: G.yearOf(r.src || "") };
   }
+  // Batas yang bisa ikut dicetak: batas dari tab Cari dan salinannya sebagai data ("Pakai untuk analisis"). Salinan dari wilayah
+  // yang sama tidak dicentang, supaya sumbernya tidak tertulis dua kali; pemakai bisa mengubahnya.
+  function daftarBatas() {
+    var out = [], b = batas(), kotak = function (fc) { return window.turf.bbox(fc).map(function (v) { return v.toFixed(4); }).join(); }, sama = b && kotak(A.region.fc);
+    if (b) out.push({ id: "region", nama: b.nama, ket: "dari tab Cari", pakai: true, b: b });
+    (A.sources || []).forEach(function (s) {
+      if (s.origin !== "batas wilayah" || !document.querySelector("#lp-legends .lp-leg[data-id='src-" + s.id + "']:not(.is-hidden)")) return;
+      var kembar = !!sama && kotak(s.fc) === sama, asal = s.sumberAsal || (kembar ? A.region.src : "");
+      out.push({ id: "src-" + s.id, nama: s.name, ket: "salinan untuk analisis", pakai: !kembar, b: { sumber: A.t(String(asal).replace(/^[^:]+:\s*/, "").replace(/\.$/, "")), tahun: G.yearOf(asal) } });
+    });
+    return out;
+  }
+  // Garis di peta mengikuti centang, supaya tidak ada garis di lembar yang tidak diterangkan legenda.
+  function garis_(id, tampil) {
+    if (id === "region") { A.garisBatas(tampil); return; }
+    var pane = A.map.getPane("lyr-" + id); if (pane) pane.style.visibility = tampil ? "" : "hidden";
+  }
+  function pilihBatas() {
+    var box = $("#lb-pilih-batas"); box.textContent = ""; box.hidden = !aktif.batas.length;
+    if (!aktif.batas.length) return;
+    var j = document.createElement("legend"); j.textContent = A.t("Batas yang dicetak"); box.appendChild(j);
+    aktif.batas.forEach(function (x) {
+      var l = document.createElement("label"), c = document.createElement("input"), t = document.createElement("span");
+      l.className = "check"; c.type = "checkbox"; c.checked = x.pakai; c.value = x.id; t.setAttribute("translate", "no"); t.textContent = x.nama + " (" + A.t(x.ket) + ")";
+      c.addEventListener("change", function () { x.pakai = c.checked; garis_(x.id, x.pakai); legenda(); });
+      l.appendChild(c); l.appendChild(t); box.appendChild(l); garis_(x.id, x.pakai);
+    });
+  }
   function baris(data, sumber, tahun) { return [data, sumber || A.t("tidak ada"), A.t("tahun") + " " + (tahun || A.t("tidak ada"))].join(", "); }
   function teksBersih(html) { var d = document.createElement("div"); d.innerHTML = String(html).replace(/<[^>]*>/g, " "); return d.textContent.replace(/\s+/g, " ").trim(); }
   function legenda() {
     var box = $("#lb-legenda"), isi = [], src = [];
     document.querySelectorAll("#lp-legends .lp-leg:not(.is-hidden)").forEach(function (s) {
+      var bts = aktif.batas.filter(function (x) { return x.id === s.getAttribute("data-id"); })[0];
+      if (bts && !bts.pakai) return;
       var asal = s.querySelector(".lp-src").textContent.replace(/^[^:]+:\s*/, ""), judul = s.querySelector(".lp-title");
-      src.push(baris(judul.textContent, asal, G.yearOf(judul.title + " " + judul.textContent)));
+      src.push(bts ? baris(judul.textContent, bts.b.sumber, bts.b.tahun) : baris(judul.textContent, asal, G.yearOf(judul.title + " " + judul.textContent)));
       var n = s.cloneNode(true); n.removeAttribute("data-id"); n.querySelectorAll("p").forEach(function (p) { if (/(Klik|Click) /.test(p.textContent)) p.textContent = p.textContent.replace(/\s*(Klik|Click) [^.]*\./g, ""); }); n.querySelectorAll("[id]").forEach(function (e) { e.removeAttribute("id"); });
       n.querySelectorAll(".lp-src, button, input, select").forEach(function (e) { e.remove(); }); isi.push(n);
     });
     box.innerHTML = ""; isi.forEach(function (n) { box.appendChild(n); });
-    var bw = batas(), dasar = C.bases.filter(function (x) { return x.id === A.base; })[0];
+    var bw = aktif.batas.filter(function (x) { return x.id === "region" && x.pakai; }).map(function (x) { return x.b; })[0], dasar = C.bases.filter(function (x) { return x.id === A.base; })[0];
     if (bw) {
       var d = document.createElement("div"); d.className = "lb-batas-leg"; d.innerHTML = "<span class='lb-garis'></span><span translate='no'></span>"; d.lastChild.textContent = bw.nama; box.insertBefore(d, box.firstChild);
       src.unshift(baris(bw.nama, bw.sumber, bw.tahun));
@@ -152,7 +182,7 @@
     // Skala dibulatkan dengan sedikit memperkecil peta, supaya tertulis 1:10.000 dan bukan 1:8.731.
     map.options.zoomSnap = 0;
     var n = penyebut(aktif.zoom, aktif.pusat.lat); map.setView(aktif.pusat, Math.max(map.getMinZoom(), aktif.zoom - Math.log2(bulat(n) / n)), { animate: false });
-    legenda(); segarkan(); map.on("moveend resize", segarkan);
+    aktif.batas = daftarBatas(); pilihBatas(); legenda(); segarkan(); map.on("moveend resize", segarkan);
     if (!prov) A.getJSON(new URL("data/provinsi-ringkas.json", location.href).href, { timeout: 45000 }).then(function (j) { prov = j; if (aktif) indeks(); }).catch(function () { if (aktif) $("#lb-indeks").innerHTML = "<p>Peta indeks tidak bisa dimuat.</p>"; });
     $("#lb-cetak").focus();
   }
@@ -161,6 +191,7 @@
     var map = A.map, a = aktif; aktif = null;
     map.off("moveend resize", segarkan);
     a.beku.forEach(function (e) { e.inert = false; });
+    (a.batas || []).forEach(function (x) { garis_(x.id, true); });
     a.asal.parentNode.insertBefore($("#mapwrap"), a.asal); a.asal.remove(); if (a.logo) URL.revokeObjectURL(a.logo);
     document.body.classList.remove("lembar-mode"); $("#lembar-wrap").hidden = true;
     var st = document.getElementById("lb-page"); if (st) st.remove();

@@ -226,6 +226,7 @@
     var color = COLORS[A.sources.length % COLORS.length];
     var layer = vecLayer(fc, color, function (f) { return popupFor(f.properties); });
     var s = { id: uid(), name: name, fc: fc, layer: layer, color: color, origin: origin, visible: true, date: (old && old.date) || today(), aman: !!(old && old.aman) };
+    if (origin === "batas wilayah" && params) s.sumberAsal = params.sumber;
     A.sources.push(s); A.layers.mount("src-" + s.id, layer, 3); renderSources(); refreshSelects();
     if (old) { if (old.visible === false) { var cb = $$("#source-list input[type=checkbox]").pop(); if (cb && cb.checked) cb.click(); } return s; }
     try { var b = layer.getBounds(); if (b.isValid()) A.map.fitBounds(b, { padding: [30, 30], maxZoom: 17 }); } catch (e) { /* kosong */ }

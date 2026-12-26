@@ -565,3 +565,5 @@ body.lembar-mode #toast { z-index: 3100; }
 .alat-ikon button[aria-expanded="true"] { background: var(--brand); border-color: var(--brand); color: #fff; }
 .alat-ikon .ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
 .alat > .fold:not([open]) { display: none; }
+#lb-pilih-batas { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin: 0; padding: 0 var(--space-sm); border: 1px solid var(--line); border-radius: var(--radius); font-size: 0.85rem; }
+#lb-pilih-batas[hidden] { display: none; }
