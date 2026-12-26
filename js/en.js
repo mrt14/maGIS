@@ -417,6 +417,7 @@
     "PDF berkoordinat diunduh.": "Georeferenced PDF downloaded.",
     "Gagal: berkas harus PDF dari tombol cetak di sini, disimpan dengan pilihan Simpan sebagai PDF (Chrome).": "Failed: the file must be a PDF from the print button here, saved with the Save as PDF option (Chrome).",
     "Peta ini hanya untuk menampilkan informasi; hasilnya bersifat awal (preliminary result) dan perlu diverifikasi di lapangan.": "This map is for information display only; the results are preliminary and need to be verified in the field.",
+    "Peta ini bukan untuk perjanjian hukum, perizinan, ataupun penetapan batas.": "This map is not for legal agreements, permits, or boundary determination.",
     /* ---- lembar peta (v0.5.68) ---- */
     "Batas administrasi": "Administrative boundary", "BIG edisi September 2023, via SIGI Kementerian PU": "BIG, September 2023 edition, via SIGI, Ministry of Public Works",
     "BIG, data 2022, via SIGI Kementerian PU": "BIG, 2022 data, via SIGI, Ministry of Public Works", "SIGI Kementerian PU": "SIGI, Ministry of Public Works",
