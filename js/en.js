@@ -389,6 +389,10 @@
     "Luas berupa perkiraan.": "Areas are estimates.",
     "Otomatis (pojok paling kosong)": "Automatic (emptiest corner)",
     "Luas pada tabel berupa perkiraan; ketelitian dibatasi skala data sumber.": "Areas in the table are estimates; accuracy is limited by the source data scale.",
+    "Skala angka 1 : (kosong = otomatis)": "Numeric scale 1 : (empty = automatic)",
+    "misalnya 50.000": "for example 50,000",
+    "Isi skala dengan angka, misalnya 50.000.": "Enter the scale as a number, for example 50,000.",
+    "Skala itu di luar jangkauan perbesaran peta.": "That scale is outside the map's zoom range.",
     /* ---- lembar peta (v0.5.68) ---- */
     "Batas administrasi": "Administrative boundary", "BIG edisi September 2023, via SIGI Kementerian PU": "BIG, September 2023 edition, via SIGI, Ministry of Public Works",
     "BIG, data 2022, via SIGI Kementerian PU": "BIG, 2022 data, via SIGI, Ministry of Public Works", "SIGI Kementerian PU": "SIGI, Ministry of Public Works",

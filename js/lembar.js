@@ -38,6 +38,8 @@
 
   function skala() {
     var n = penyebut(A.map.getZoom(), A.map.getCenter().lat), p = Math.pow(10, Math.max(0, Math.floor(Math.log10(n)) - 2)); n = Math.round(n / p) * p;
+    // Angka isian dipakai selama peta masih sesuai (beda di bawah 2%, misalnya setelah digeser sedikit); selebihnya kembali otomatis.
+    if (aktif.manual) { if (Math.abs(n / aktif.manual - 1) < 0.02) n = aktif.manual; else { aktif.manual = 0; $("#lb-skala-manual").value = ""; } }
     var maks = 40 * KERTAS[aktif.kertas].huruf, m = maks * n / 1000, k = Math.pow(10, Math.floor(Math.log10(m))), L = (m / k >= 5 ? 5 : m / k >= 2 ? 2 : 1) * k; // meter
     var km = L >= 1000, angka = function (v) { var x = km ? v / 1000 : v; return G.fmtNum(x, x % 1 ? (x * 10 % 1 ? 2 : 1) : 0); };
     var w = L / n * 1000, gaya = $("#lb-gaya-skala").value, kotak = function (x, y, l, t, hitam) { return "<rect x='" + x + "' y='" + y + "' width='" + l + "' height='" + t + "' fill='" + (hitam ? "#000" : "#fff") + "' stroke='#000' stroke-width='0.2'/>"; }, isi = "", i;
@@ -85,6 +87,16 @@
     $("#lb-utara").innerHTML = UTARA[v] ? "<svg class='lb-utara' viewBox='0 0 20 31' aria-label='" + esc(A.t("Utara")) + "' role='img'><text x='10' y='8'>N</text>" + UTARA[v] + "</svg>" : "";
   }
   function pilihan() { A.store.set("magis.lembar", { skala: $("#lb-gaya-skala").value, utara: $("#lb-gaya-utara").value, tabel2: $("#lb-tabel-letak").value }); skala(); utara(); tabel(); pas(); }
+  // Skala isian: petanya yang diperbesar atau diperkecil, supaya angka yang tertulis benar terhadap gambarnya.
+  function skalaManual() {
+    var isian = $("#lb-skala-manual"), n = Number(isian.value.replace(/^\s*1\s*:/, "").replace(/[.,\s]/g, "")), map = A.map;
+    aktif.manual = 0;
+    if (!isian.value.trim()) return segarkan();
+    if (!(n >= 100)) { isian.value = ""; A.toast("Isi skala dengan angka, misalnya 50.000."); return segarkan(); }
+    var z = map.getZoom() + Math.log2(penyebut(map.getZoom(), map.getCenter().lat) / n);
+    if (z < map.getMinZoom() || z > map.getMaxZoom()) { isian.value = ""; A.toast("Skala itu di luar jangkauan perbesaran peta."); return segarkan(); }
+    aktif.manual = n; map.setView(map.getCenter(), z, { animate: false }); segarkan();
+  }
   // Logo dan nama instansi pengganti. Berkas logo dibaca di peramban saja dan tidak dikirim ke mana pun.
   // Pojok yang paling sedikit menutupi area hitung (titik contoh di dalam kotak tabel). Laut tidak dikenali: hanya batas areanya.
   function pojokKosong(box) {
@@ -234,7 +246,7 @@
     // Skala dibulatkan dengan sedikit memperkecil peta, supaya tertulis 1:10.000 dan bukan 1:8.731.
     map.options.zoomSnap = 0;
     var n = penyebut(aktif.zoom, aktif.pusat.lat); map.setView(aktif.pusat, Math.max(map.getMinZoom(), aktif.zoom - Math.log2(bulat(n) / n)), { animate: false });
-    aktif.batas = daftarBatas(); pilihBatas(); legenda(); segarkan(); map.on("moveend resize", segarkan);
+    $("#lb-skala-manual").value = ""; aktif.batas = daftarBatas(); pilihBatas(); legenda(); segarkan(); map.on("moveend resize", segarkan);
     if (!prov) A.getJSON(new URL("data/provinsi-ringkas.json", location.href).href, { timeout: 45000 }).then(function (j) { prov = j; if (aktif) { indeks(); pas(); } }).catch(function () { if (aktif) $("#lb-indeks").innerHTML = "<p>Peta indeks tidak bisa dimuat.</p>"; });
     $("#lb-cetak").focus();
   }
@@ -256,6 +268,7 @@
     init: function () {
       $("#lb-cetak").addEventListener("click", function () { window.print(); });
       $("#lb-tutup").addEventListener("click", tutup);
+      $("#lb-skala-manual").addEventListener("change", skalaManual);
       $("#lb-legenda").addEventListener("load", function () { if (aktif) pas(); }, true); // gambar simbol dimuat belakangan
       ["#lb-gaya-skala", "#lb-gaya-utara", "#lb-tabel-letak"].forEach(function (id) { $(id).addEventListener("change", pilihan); });
       // Sesudah pas ke batas, skalanya dibulatkan lagi dengan sedikit memperkecil.

@@ -607,6 +607,10 @@ body.lembar-mode #toast { z-index: 3100; }
 #lb-peringatan .ov-sw { display: none; }
 #lb-peringatan .meta { color: #000; }
 /* ruang sempit: Catatan dan peta indeks ikut merapat supaya legenda muat */
-#lembar .lb-rapat #lb-peringatan, #lembar .lb-rapat #lb-peringatan ~ p { font-size: 0.8em !important; line-height: 1.15; }
+#lembar .lb-rapat h3 + p, #lembar .lb-rapat #lb-peringatan, #lembar .lb-rapat #lb-peringatan ~ p { font-size: 0.85em !important; line-height: 1.15; }
 .lb-rapat #lb-indeks svg { width: 38%; }
 .lb-rapat .lb-kotak { padding-top: 0.5mm; padding-bottom: 0.5mm; }
+/* urutan ukuran: judul peta > judul kotak > judul kelompok > isi. Huruf tebal selalu lebih besar daripada teks di bawahnya. */
+#lembar .lb-kolom h2 { font-size: 1.35em !important; }
+#lembar .lb-kolom h3, #lembar #lb-tabel h3 { font-size: 1.2em !important; text-transform: none !important; }
+#lembar #lb-legenda h4, #lembar #lb-tabel th { font-size: 1.08em !important; font-weight: 700; }
