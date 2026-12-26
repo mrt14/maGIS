@@ -366,8 +366,8 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok(await p.locator("#bd-geodata").isVisible() && await gBadge(1), "lencana Geodata: layer pantauan ditambah 1 layer geoportal");
   ok(await p.locator("#gpt-manual").isVisible(), "CORS ditolak: kolom nomor layer manual muncul");
 
-  const ik = await p.evaluate(() => { App.showTab("geotools"); const b = [...document.querySelectorAll("#alat-ikon button")], buka = () => [...document.querySelectorAll(".alat > details[open]")].map(d => d.id).join(); document.querySelectorAll(".alat > details").forEach(d => d.open = false); b[0].click(); const a = buka(); b[1].click(); const c = buka(); b[1].click(); const d = buka(); b[0].click(); App.showTab("geodata"); return [b.length, b.every(x => x.getAttribute("aria-label")), a, c, d].join("|"); });
-  ok(ik === "7|true|fold-hitung|fold-hitung,fold-silang|fold-hitung", "GeoTools: tujuh ikon membuka dan menutup alatnya " + ik);
+  const ik = await p.evaluate(() => { App.showTab("geotools"); const b = [...document.querySelectorAll("#alat-ikon button")], buka = () => [...document.querySelectorAll(".alat > details[open]")].map(d => d.id).join(); document.querySelectorAll(".alat > details").forEach(d => d.open = false); b[0].click(); const a = buka(); b[1].click(); const c = buka(); b[1].click(); const d = buka(); App.showTab("geodata"); return [b.length, b.every(x => x.getAttribute("aria-label")), a, c, d].join("|"); });
+  ok(ik === "7|true|fold-hitung|fold-silang|", "GeoTools: tujuh ikon, klik ikon lain mengganti alat yang tampil " + ik);
   console.log("Geoportal BNPB InaRISK (ArcGIS ImageServer)");
   const ireqs = []; p.on("request", r => { if (/exportImage\?/.test(r.url())) ireqs.push(r.url()); });
   await p.selectOption("#gpt-preset", "bencana");

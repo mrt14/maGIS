@@ -1067,7 +1067,10 @@
       b.type = "button"; b.title = nama; b.setAttribute("aria-label", nama); b.setAttribute("aria-controls", f.id); b.setAttribute("aria-expanded", String(f.open));
       b.dataset.alat = f.id;
       b.innerHTML = "<svg class='ic' viewBox='0 0 24 24' aria-hidden='true'>" + IKON_ALAT[f.id] + "</svg>";
-      b.addEventListener("click", function () { f.open = !f.open; if (f.open) A.reveal(f); });
+      // Ikon menampilkan satu alat saja. Alat yang dibuka oleh aplikasi sendiri (mis. Data saya saat impor) tidak menutup yang lain.
+      b.addEventListener("click", function () {
+        var buka = !f.open; A.$$(".alat > details").forEach(function (x) { x.open = buka && x === f; }); if (buka) A.reveal(f);
+      });
       f.addEventListener("toggle", function (e) { if (e.target === f) b.setAttribute("aria-expanded", String(f.open)); });
       bar.appendChild(b);
     });
