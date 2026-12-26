@@ -531,16 +531,17 @@ body.lembar-mode { overflow: hidden; }
 .lb-dua #lb-legenda .gl-legend { columns: 2; column-gap: 2mm; }
 .lb-dua #lb-legenda .gl-sym { break-inside: avoid; gap: 1mm; margin-bottom: 0.4mm; }
 .lb-dua #lb-legenda .gl-sym img, .lb-dua #lb-legenda .gl-nosym { width: 3mm; height: 3mm; flex-basis: 3mm; }
-.lb-kecil #lb-indeks svg { width: 55%; margin: 0 auto; }
+.lb-kecil #lb-indeks { width: 100%; }
 .lb-rata { text-align: left; }
 .lb-rata h3 { font-size: 1em !important; text-transform: uppercase; }
 #lb-sumber { margin: 0; padding-left: 3.5mm; }
 #lb-legenda .lp-title { font-size: 1em; margin: 0.5mm 0 0.3mm; }
 #lb-legenda .lp-leg, #lb-legenda p, #lb-legenda .gl-sym, #lb-legenda li, #lb-legenda span { font-size: 1em; line-height: 1.2; margin-top: 0; margin-bottom: 0; }
 #lb-legenda img { max-width: 100%; }
-#lb-indeks svg { display: block; width: 100%; height: auto; }
+#lb-indeks { display: flex; gap: 1.5mm; }
+#lb-indeks svg { display: block; flex: 1 1 0; min-width: 0; height: auto; aspect-ratio: 2 / 1; }
 .lb-laut { fill: #dbeafa; } .lb-darat { fill: #fff; stroke: #777; stroke-width: 0.4; fill-rule: evenodd; }
-.lb-bingkai { stroke: #000; stroke-width: 0.8; }
+.lb-bingkai { fill: none; stroke: #000; stroke-width: 1.6; }
 #lb-indeks text { font-size: 6px; text-anchor: middle; }
 .lb-sini { fill: none; stroke: #d21f1f; stroke-width: 1.4; } .lb-titik { fill: #d21f1f; }
 .lb-kaki { display: flex; flex-direction: column; font-weight: 700; letter-spacing: 0.04em; }
@@ -549,7 +550,7 @@ body.lembar-mode { overflow: hidden; }
 #lembar h2, #lembar h3, #lembar .lb-instansi, #lembar .lb-magis { font-weight: 700; }
 #lembar h3 { text-align: center; }
 #lembar .meta, #lembar .gl-ticks, #lembar .gl-classes, #lembar .leaflet-control-attribution { color: #000; margin: 0; }
-#lembar #lb-indeks text { font-size: 7.3px !important; }
+#lembar #lb-indeks text { font-size: 10px !important; }
 #lembar .lb-utara text { font-size: 8px !important; }
 .lb-batas-leg { margin-bottom: 1mm; }
 .lb-batas-leg h4 { margin: 0 0 0.5mm; font-weight: 700; }
@@ -608,7 +609,7 @@ body.lembar-mode #toast { z-index: 3100; }
 #lb-peringatan .meta { color: #000; }
 /* ruang sempit: Catatan dan peta indeks ikut merapat supaya legenda muat */
 #lembar .lb-rapat h3 + p, #lembar .lb-rapat #lb-peringatan, #lembar .lb-rapat #lb-peringatan ~ p { font-size: 0.85em !important; line-height: 1.15; }
-.lb-rapat #lb-indeks svg { width: 38%; }
+.lb-rapat #lb-indeks { width: 100%; }
 .lb-rapat .lb-kotak { padding-top: 0.5mm; padding-bottom: 0.5mm; }
 /* urutan ukuran: judul peta > judul kotak > judul kelompok > isi. Huruf tebal selalu lebih besar daripada teks di bawahnya. */
 #lembar .lb-kolom h2 { font-size: 1.35em !important; }
