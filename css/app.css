@@ -547,3 +547,9 @@ body.lembar-mode { overflow: hidden; }
 .hanya-sempit { display: none; }
 @media (max-width: 820px) { .hanya-sempit { display: block; } }
 body.lembar-mode #toast { z-index: 3100; }
+/* ikon alat GeoTools */
+.alat-ikon { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin: var(--space-md) 0; }
+.alat-ikon button { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; }
+.alat-ikon button[aria-expanded="true"] { background: var(--brand); border-color: var(--brand); color: #fff; }
+.alat-ikon .ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.alat > .fold:not([open]) { display: none; }

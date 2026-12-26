@@ -59,7 +59,7 @@
     var a = A.geoportal.areas().filter(function (x) { return x.fc && x.fc.features.length && window.turf.bbox(x.fc).slice(0, 4).every(function (v, i) { return Math.abs(v - k.bbox[i]) < 0.0005; }); })[0], fc = a && a.fc;
     if (k.jenis === "lereng") { var q = A.dem.lukis(k, fc); if (!q) throw new Error("hitung ulang lerengnya di GeoTools, lalu simpan lagi"); return q; }
     if (!fc) throw new Error("pilih lagi batas area ini di tab Cari, lalu tekan Tambahkan peta");
-    if (k.jenis === "emisi") return A.emisi.lukis(fc);
+    if (k.jenis === "emisi") throw new Error("alat total emisi gambut sudah dihapus, jadi petanya tidak bisa dibuat lagi");
     if (k.jenis === "banding") throw new Error("hitung ulang perbandingannya di GeoTools, lalu simpan lagi");
     if (k.jenis === "silang") throw new Error("hitung ulang tabel silangnya di GeoTools, lalu simpan lagi");
     if (!k.layer || !A.geoportal.has(k.layer)) throw new Error("layer ini bukan dari daftar maGIS; hitung ulang lalu simpan lagi");

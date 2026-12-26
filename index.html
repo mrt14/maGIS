@@ -12,8 +12,8 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/tokens.css?v=0.5.72">
-<link rel="stylesheet" href="css/app.css?v=0.5.72">
+<link rel="stylesheet" href="css/tokens.css?v=0.5.73">
+<link rel="stylesheet" href="css/app.css?v=0.5.73">
 </head>
 <body>
 <div id="app">
@@ -255,7 +255,8 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
         <div class="row"><button id="ov-pick-region" type="button" class="small">Pilih wilayah</button><button id="ov-pick-draw" type="button" class="small">Gambar poligon</button><button id="ov-pick-file" type="button" class="small">Impor berkas</button></div>
         <p id="ak-ket" class="meta" role="status"></p>
       </div>
-      <h2 class="section-label">Analisis area</h2>
+      <div id="alat-ikon" class="alat-ikon" role="group" aria-label="Alat"></div>
+      <div class="alat">
       <details class="fold" id="fold-hitung">
         <summary><span class="fold-head"><h2>Hitung luas per kelas</h2><span class="meta">Luas tiap kelas satu layer di dalam satu area</span></span></summary>
         <div class="fold-body">
@@ -336,17 +337,6 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
       <div id="dp-result"></div>
         </div>
       </details>
-      <details class="fold" id="fold-emisi">
-        <summary><span class="fold-head"><h2>Total emisi gambut</h2><span class="meta">CO2 dan N2O dari gambut berdrainase di dalam satu area</span></span></summary>
-        <div class="fold-body">
-          <p class="meta ak-nama"></p>
-          <div class="row"><button id="em-run" type="button" class="btn-primary">Hitung emisi</button></div>
-          <p id="em-status" class="meta" aria-live="polite"></p>
-          <p id="em-basi" class="meta hasil-lama" role="status" hidden>Hasil di bawah ini untuk area sebelumnya. Hitung lagi untuk memakai area kerja yang sekarang.</p>
-          <div id="em-result"></div>
-        </div>
-      </details>
-      <h2 class="section-label">Data dan olahan</h2>
       <details class="fold" id="fold-data">
         <summary><span class="fold-head"><h2>Data saya</h2><span class="meta">Berkas impor dan hasil olahan</span></span></summary>
         <div class="fold-body">
@@ -393,7 +383,6 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
 
         </div>
       </details>
-      <h2 class="section-label">Lainnya</h2>
       <details class="fold" id="fold-cv">
         <summary><span class="fold-head"><h2>Konversi koordinat</h2><span class="meta">Desimal, DMS, DMM, dan UTM</span></span></summary>
         <div class="fold-body">
@@ -411,6 +400,7 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
 
         </div>
       </details>
+      </div>
     </section>
 
     <!-- RISET -->
@@ -420,7 +410,7 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
       <label class="field-label" for="rs-tanya">Pertanyaan studi</label>
       <input type="text" id="rs-tanya" maxlength="300" placeholder="Mis. seberapa luas lereng curam di wilayah ini?">
       <div id="rs-warn" class="rs-warn" role="status" translate="no" hidden></div>
-      <div id="rs-kosong" class="empty-box">Belum ada hasil. Tekan Simpan ke Riset di bawah hasil lereng, luas per kelas, emisi gambut, iklim, atau tabel BPS. <button id="rs-geotools" type="button" class="small">Buka GeoTools</button></div>
+      <div id="rs-kosong" class="empty-box">Belum ada hasil. Tekan Simpan ke Riset di bawah hasil lereng, luas per kelas, iklim, atau tabel BPS. <button id="rs-geotools" type="button" class="small">Buka GeoTools</button></div>
       <ul id="rs-list" class="plain-list stack" translate="no"></ul>
       <div id="rs-aksi" hidden>
         <label class="field-label" for="rs-format">Format laporan</label>
@@ -648,35 +638,34 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
 <script src="vendor/turf.min.js"></script>
 <script src="vendor/shp.min.js"></script>
 <script src="vendor/togeojson.umd.js"></script>
-<script src="js/config.js?v=0.5.72"></script>
-<script src="js/katalog.js?v=0.5.72"></script>
-<script src="js/en.js?v=0.5.72"></script>
-<script src="js/i18n.js?v=0.5.72"></script>
-<script src="js/geo.js?v=0.5.72"></script>
-<script src="js/core.js?v=0.5.72"></script>
-<script src="js/layers.js?v=0.5.72"></script>
-<script src="js/vektor.js?v=0.5.72"></script>
-<script src="js/raster.js?v=0.5.72"></script>
-<script src="js/fitur.js?v=0.5.72"></script>
-<script src="js/geoportal.js?v=0.5.72"></script>
-<script src="js/context.js?v=0.5.72"></script>
-<script src="js/tiga.js?v=0.5.72"></script>
-<script src="js/tools.js?v=0.5.72"></script>
-<script src="js/bpswil.js?v=0.5.72"></script>
-<script src="js/bpsinti.js?v=0.5.72"></script>
-<script src="js/bps.js?v=0.5.72"></script>
-<script src="js/gem.js?v=0.5.72"></script>
-<script src="js/dem.js?v=0.5.72"></script>
-<script src="js/emisi.js?v=0.5.72"></script>
-<script src="js/silang.js?v=0.5.72"></script>
-<script src="js/banding.js?v=0.5.72"></script>
-<script src="js/iklim.js?v=0.5.72"></script>
-<script src="js/petastudi.js?v=0.5.72"></script>
-<script src="js/docx.js?v=0.5.72"></script>
-<script src="js/riset.js?v=0.5.72"></script>
-<script src="js/proyek.js?v=0.5.72"></script>
-<script src="js/lembar.js?v=0.5.72"></script>
-<script src="js/tur.js?v=0.5.72"></script>
+<script src="js/config.js?v=0.5.73"></script>
+<script src="js/katalog.js?v=0.5.73"></script>
+<script src="js/en.js?v=0.5.73"></script>
+<script src="js/i18n.js?v=0.5.73"></script>
+<script src="js/geo.js?v=0.5.73"></script>
+<script src="js/core.js?v=0.5.73"></script>
+<script src="js/layers.js?v=0.5.73"></script>
+<script src="js/vektor.js?v=0.5.73"></script>
+<script src="js/raster.js?v=0.5.73"></script>
+<script src="js/fitur.js?v=0.5.73"></script>
+<script src="js/geoportal.js?v=0.5.73"></script>
+<script src="js/context.js?v=0.5.73"></script>
+<script src="js/tiga.js?v=0.5.73"></script>
+<script src="js/tools.js?v=0.5.73"></script>
+<script src="js/bpswil.js?v=0.5.73"></script>
+<script src="js/bpsinti.js?v=0.5.73"></script>
+<script src="js/bps.js?v=0.5.73"></script>
+<script src="js/gem.js?v=0.5.73"></script>
+<script src="js/dem.js?v=0.5.73"></script>
+<script src="js/silang.js?v=0.5.73"></script>
+<script src="js/banding.js?v=0.5.73"></script>
+<script src="js/iklim.js?v=0.5.73"></script>
+<script src="js/petastudi.js?v=0.5.73"></script>
+<script src="js/docx.js?v=0.5.73"></script>
+<script src="js/riset.js?v=0.5.73"></script>
+<script src="js/proyek.js?v=0.5.73"></script>
+<script src="js/lembar.js?v=0.5.73"></script>
+<script src="js/tur.js?v=0.5.73"></script>
 <script>App.start();</script>
 </body>
 </html>

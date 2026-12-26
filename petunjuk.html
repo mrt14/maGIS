@@ -9,8 +9,8 @@
 <title>Petunjuk penggunaan maGIS</title>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<link rel="stylesheet" href="css/tokens.css?v=0.5.72">
-<link rel="stylesheet" href="css/petunjuk.css?v=0.5.72">
+<link rel="stylesheet" href="css/tokens.css?v=0.5.73">
+<link rel="stylesheet" href="css/petunjuk.css?v=0.5.73">
 </head>
 <body>
 <!-- Dua bahasa ditulis utuh di sini (bukan lewat js/en.js). Teks di dalam <b> adalah label di aplikasi; tests/geo.test.js menjaga agar tetap sama. -->
@@ -75,7 +75,6 @@
 <dt><b>Tabel silang dua layer</b></dt><dd>Kelas mana bertemu kelas apa, misalnya kebun di dalam hutan lindung. Pilih dua layer, lalu tekan <b>Hitung tabel silang</b>.</dd>
 <dt><b>Bandingkan beberapa area</b></dt><dd>Satu layer di beberapa area, misalnya semua kecamatan dalam satu kabupaten.</dd>
 <dt><b>Ketinggian dan lereng</b></dt><dd>Kelas lereng area kerja, dan profil ketinggian sepanjang garis.</dd>
-<dt><b>Total emisi gambut</b></dt><dd>Perkiraan CO2 dan N2O dari gambut yang dikeringkan.</dd>
 </dl>
 <p>Luas dibaca dari gambar peta, jadi angkanya perkiraan. Baca catatan di bawah hasil sebelum memakainya.</p>
 <p class="aksi"><a href="index.html?tugas=tab&amp;data=geotools#-2.50000/118.00000/5/osm">Buka GeoTools</a></p>
@@ -184,7 +183,6 @@
 <dt><b>Cross-tabulate two layers</b></dt><dd>Which classes meet, such as plantations inside protection forest. Pick two layers, then press <b>Calculate cross-tab</b>.</dd>
 <dt><b>Compare several areas</b></dt><dd>One layer across several areas, such as every district in a regency.</dd>
 <dt><b>Elevation and slope</b></dt><dd>Slope classes in the work area, and an elevation profile along a line.</dd>
-<dt><b>Total peat emissions</b></dt><dd>Estimated CO2 and N2O from drained peat.</dd>
 </dl>
 <p>Areas are read from map images, so the figures are estimates. Read the notes below a result before you use it.</p>
 <p class="aksi"><a href="index.html?tugas=tab&amp;data=geotools#-2.50000/118.00000/5/osm">Open GeoTools</a></p>
@@ -234,7 +232,7 @@
 </ul>
 </section>
 </div></main>
-<script src="js/i18n.js?v=0.5.72"></script>
+<script src="js/i18n.js?v=0.5.73"></script>
 <script>
 /* Hanya bahasa yang dipilih yang tampil. */
 Array.prototype.forEach.call(document.querySelectorAll("[data-b]"), function (m) { m.hidden = m.getAttribute("data-b") !== App.lang; });

@@ -133,7 +133,7 @@
       var it = items[k];
       return { id: "geo-" + k, name: it.name, label: it.label, info: it.info, rank: 1, layer: it.layer, source: it.cite.publisher, status: it.status === "Aktif." ? "" : it.status, error: it.error, legend: it.legend,
         bounds: function () { return extentOf(it); }, off: function () { switchOff(k); },
-        calc: dihitung(it) ? function () { useLayer(k); } : it.kind === "raster" && it.raster.emisi ? A.emisi.open : null, calcText: it.kind === "raster" && it.raster.emisi ? "Hitung total emisi per wilayah" : null };
+        calc: dihitung(it) ? function () { useLayer(k); } : null, calcText: null };
     });
   }
 
@@ -597,17 +597,17 @@
     var r = ovArea(), it = items[$("#ov-layer2").value], beda = !!(o && box.innerHTML) && !(r && it === o.it && (it.ref && it.ref[2]) === o.periode && r.id === o.region.id && r.name === o.region.name && (r.id !== "region" || r.fc === o.region.fc));
     box.hidden = beda; $("#ov-status").hidden = beda; n.hidden = !beda; areaKerja(r);
   }
-  // Satu area kerja (#ov-area) dipakai Hitung luas, lereng, dan emisi gambut. Namanya diulang di tiap alat karena pilihannya ada di atas tab.
+  // Satu area kerja (#ov-area) dipakai Hitung luas dan lereng. Namanya diulang di tiap alat karena pilihannya ada di atas tab.
   var akFc = null, akLuas = "", akKunci = null;
   function areaKerja(r) {
     if (r && !r.fc) r = null; // wilayah tanpa batas
     if (r && r.fc !== akFc) { akFc = r.fc; akLuas = G.fmtArea(G.luas(r.fc)); }
-    if (A.dem && A.emisi && A.silang) { A.dem.areaBerganti(r); A.emisi.areaBerganti(r); A.silang.areaBerganti(r); }
+    if (A.dem && A.silang) { A.dem.areaBerganti(r); A.silang.areaBerganti(r); }
     var k = r ? r.id + "|" + areaName(r) + "|" + akLuas : ""; if (k === akKunci) return; akKunci = k; // tidak diumumkan ulang bila sama
     $("#ak-ket").textContent = r ? "Luas " + akLuas + ". Dipakai semua alat di Analisis area." : "Pilih sekali, lalu pakai di semua alat di Analisis area.";
     document.querySelectorAll(".ak-nama").forEach(function (p) { p.innerHTML = r ? "<span>Area kerja:</span> <b>" + esc(areaName(r)) + "</b>" : "<span>Area kerja belum dipilih.</span>"; });
   }
-  // Hasil lereng dan emisi tetap tampak bila areanya diganti, dengan keterangan. Hasil dari proyek tidak membawa batasnya (fc kosong), jadi dicocokkan dari nama.
+  // Hasil lereng tetap tampak bila areanya diganti, dengan keterangan. Hasil dari proyek tidak membawa batasnya (fc kosong), jadi dicocokkan dari nama.
   function areaBeda(hasil, r) { return !!(hasil && r) && !(hasil.name === r.name && (!hasil.fc || hasil.fc === r.fc || r.id !== "region" && hasil.id === r.id)); }
   // Peringatan kelas dipakai Hitung luas, Tabel silang, dan CSV keduanya. Kelas gabungan ("A / B") diterjemahkan per bagian.
   function kelasHtml(n) { return n.split(" / ").map(function (s) { return "<span>" + esc(s) + "</span>"; }).join(" / "); }
@@ -654,7 +654,7 @@
   // Area dipilih dari tab lain: kembali ke GeoTools. Hitung luas dibuka hanya bila belum ada alat analisis yang terbuka.
   function useArea(id) {
     ovAreasFill(id); A.showTab("geotools");
-    if (!["#fold-hitung", "#fold-silang", "#fold-banding", "#fold-dem", "#fold-emisi"].some(function (s) { return $(s).open; })) $("#fold-hitung").open = true;
+    if (!["#fold-hitung", "#fold-silang", "#fold-banding", "#fold-dem"].some(function (s) { return $(s).open; })) $("#fold-hitung").open = true;
     A.reveal($("#area-kerja"));
   }
   // Dipilih dari Layer aktif: layer langsung terisi di Hitung luas per kelas.

@@ -1050,6 +1050,28 @@
   }
 
   /* ---------- cetak (F-12) ---------- */
+  // GeoTools: tiap alat dibuka lewat ikonnya. Nama dan keterangan alat tampil setelah dibuka, dan selalu ada sebagai label ikon.
+  var IKON_ALAT = {
+    "fold-hitung": "<path d='M3 3h18v18H3zM3 12h18M12 3v18'/>",
+    "fold-silang": "<circle cx='9' cy='12' r='6'/><circle cx='15' cy='12' r='6'/>",
+    "fold-banding": "<path d='M5 20V11M12 20V4M19 20v-6'/>",
+    "fold-dem": "<path d='M2 19l6-11 4 7 3-4 7 8z'/>",
+    "fold-data": "<path d='M3 6h6l2 3h10v10H3z'/>",
+    "fold-gp": "<circle cx='12' cy='12' r='3'/><circle cx='12' cy='12' r='9' stroke-dasharray='3 3'/>",
+    "fold-cv": "<path d='M4 8h14l-4-4M20 16H6l4 4'/>"
+  };
+  function initAlat() {
+    var bar = $("#alat-ikon");
+    A.$$(".alat > details").forEach(function (f) {
+      var nama = f.querySelector("h2").textContent, b = document.createElement("button");
+      b.type = "button"; b.title = nama; b.setAttribute("aria-label", nama); b.setAttribute("aria-controls", f.id); b.setAttribute("aria-expanded", String(f.open));
+      b.dataset.alat = f.id;
+      b.innerHTML = "<svg class='ic' viewBox='0 0 24 24' aria-hidden='true'>" + IKON_ALAT[f.id] + "</svg>";
+      b.addEventListener("click", function () { f.open = !f.open; if (f.open) A.reveal(f); });
+      f.addEventListener("toggle", function (e) { if (e.target === f) b.setAttribute("aria-expanded", String(f.open)); });
+      bar.appendChild(b);
+    });
+  }
   function initPrint() {
     var fill = function () {
       var t = $("#print-title").value.trim() || A.t("Peta maGIS"), c = A.map.getCenter();
@@ -1114,8 +1136,8 @@
   A.start = function () {
     G.setProj(window.proj4);
     initTabs(); initMap(); initLocate(); initSearch(); initRegions();
-    buildBaseUI(); A.layers.init(); A.layers.provide(monitorEntries); buildLayerUI(); buildInfo(); initResearch(); initPrint();
-    A.context.init(); A.tiga.init(); A.tools.init(); A.geoportal.init(); A.dem.init(); A.emisi.init(); A.silang.init(); A.banding.init(); A.iklim.init(); A.riset.init(); A.bps.init(); A.proyek.init(); A.tur.init(); A.lembar.init();
+    buildBaseUI(); A.layers.init(); A.layers.provide(monitorEntries); buildLayerUI(); buildInfo(); initResearch(); initPrint(); initAlat();
+    A.context.init(); A.tiga.init(); A.tools.init(); A.geoportal.init(); A.dem.init(); A.silang.init(); A.banding.init(); A.iklim.init(); A.riset.init(); A.bps.init(); A.proyek.init(); A.tur.init(); A.lembar.init();
     initHome();
     A.showTab("cari", { open: false });
     if (!resume() && linkLayers) A.proyek.openHash(linkLayers);
