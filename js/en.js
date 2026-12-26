@@ -387,6 +387,8 @@
     "Belum ada tabel.": "No table yet.",
     "Hitung dahulu di GeoTools, Hitung luas per kelas.": "Calculate first in GeoTools, Area by class.",
     "Luas berupa perkiraan.": "Areas are estimates.",
+    "Otomatis (pojok paling kosong)": "Automatic (emptiest corner)",
+    "Luas pada tabel berupa perkiraan; ketelitian dibatasi skala data sumber.": "Areas in the table are estimates; accuracy is limited by the source data scale.",
     /* ---- lembar peta (v0.5.68) ---- */
     "Batas administrasi": "Administrative boundary", "BIG edisi September 2023, via SIGI Kementerian PU": "BIG, September 2023 edition, via SIGI, Ministry of Public Works",
     "BIG, data 2022, via SIGI Kementerian PU": "BIG, 2022 data, via SIGI, Ministry of Public Works", "SIGI Kementerian PU": "SIGI, Ministry of Public Works",

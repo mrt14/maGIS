@@ -598,3 +598,15 @@ body.lembar-mode #toast { z-index: 3100; }
 #lb-tabel th, #lb-tabel td { padding: 0 1mm; border-bottom: 0.2mm solid #999; text-align: right; vertical-align: top; }
 #lb-tabel th:first-child, #lb-tabel td:first-child { text-align: left; }
 #lb-tabel .ov-sw { width: 2.4mm; height: 2.4mm; margin-right: 1mm; }
+/* peringatan ketelitian di Catatan: dirapatkan jadi satu alinea */
+#lb-peringatan p, #lb-peringatan ul, #lb-peringatan li { display: inline; margin: 0; padding: 0; }
+#lb-peringatan p + p::before, #lb-peringatan ul + p::before { content: " "; }
+#lb-peringatan p:has(+ ul)::after { content: " "; }
+#lb-peringatan li + li::before { content: "; "; }
+#lb-peringatan ul::after { content: "."; }
+#lb-peringatan .ov-sw { display: none; }
+#lb-peringatan .meta { color: #000; }
+/* ruang sempit: Catatan dan peta indeks ikut merapat supaya legenda muat */
+#lembar .lb-rapat #lb-peringatan, #lembar .lb-rapat #lb-peringatan ~ p { font-size: 0.8em !important; line-height: 1.15; }
+.lb-rapat #lb-indeks svg { width: 38%; }
+.lb-rapat .lb-kotak { padding-top: 0.5mm; padding-bottom: 0.5mm; }

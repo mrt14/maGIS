@@ -12,8 +12,8 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/tokens.css?v=0.5.85">
-<link rel="stylesheet" href="css/app.css?v=0.5.85">
+<link rel="stylesheet" href="css/tokens.css?v=0.5.86">
+<link rel="stylesheet" href="css/app.css?v=0.5.86">
 </head>
 <body>
 <div id="app">
@@ -589,7 +589,7 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
     <button id="lb-tutup" type="button">Tutup pratinjau</button>
     <fieldset id="lb-pilih-batas" hidden></fieldset>
     <label for="lb-tabel-letak">Tabel hasil di peta</label>
-    <select id="lb-tabel-letak" aria-describedby="lb-tabel-ket"><option value="">Tidak ditampilkan</option><option value="kiri bawah">Kiri bawah</option><option value="kiri atas">Kiri atas</option><option value="kanan atas">Kanan atas</option><option value="kanan bawah">Kanan bawah</option></select>
+    <select id="lb-tabel-letak" aria-describedby="lb-tabel-ket"><option value="auto">Otomatis (pojok paling kosong)</option><option value="">Tidak ditampilkan</option><option value="kiri bawah">Kiri bawah</option><option value="kiri atas">Kiri atas</option><option value="kanan atas">Kanan atas</option><option value="kanan bawah">Kanan bawah</option></select>
     <p id="lb-tabel-ket" class="meta" hidden>Belum ada tabel. Hitung dahulu di GeoTools, Hitung luas per kelas.</p>
     <label for="lb-gaya-skala">Skala batang</label>
     <select id="lb-gaya-skala"><option value="blok">Blok hitam putih</option><option value="ganda">Dua baris selang-seling</option><option value="garis">Garis bertanda</option><option value="angka">Angka saja</option></select>
@@ -618,7 +618,7 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
           <div class="lb-kotak"><h3>Legenda</h3><div id="lb-legenda"></div></div>
           <div class="lb-kotak lb-rata"><h3>Sumber</h3><ul id="lb-sumber"></ul><p id="lb-akses"></p></div>
         </div>
-        <div class="lb-kotak lb-rata"><h3>Catatan</h3><p>Koordinat: WGS 1984. Proyeksi: Web Mercator. Skala berlaku di sekitar pusat peta.</p><p id="lb-catatan" translate="no"></p><p>Informatif dan tidak resmi; bukan dasar keputusan hukum, perizinan, atau batas tanah.</p></div>
+        <div class="lb-kotak lb-rata"><h3>Catatan</h3><p>Koordinat: WGS 1984. Proyeksi: Web Mercator. Skala berlaku di sekitar pusat peta.</p><div id="lb-peringatan" translate="no"></div><p id="lb-catatan" translate="no"></p><p>Informatif dan tidak resmi; bukan dasar keputusan hukum, perizinan, atau batas tanah.</p></div>
         <div class="lb-kotak"><h3>Peta indeks</h3><div id="lb-indeks"></div></div>
         <div class="lb-kotak lb-kaki"><span id="lb-penyusun" translate="no"></span><span id="lb-tahun"></span></div>
       </div>
@@ -658,34 +658,34 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
 <script src="vendor/turf.min.js"></script>
 <script src="vendor/shp.min.js"></script>
 <script src="vendor/togeojson.umd.js"></script>
-<script src="js/config.js?v=0.5.85"></script>
-<script src="js/katalog.js?v=0.5.85"></script>
-<script src="js/en.js?v=0.5.85"></script>
-<script src="js/i18n.js?v=0.5.85"></script>
-<script src="js/geo.js?v=0.5.85"></script>
-<script src="js/core.js?v=0.5.85"></script>
-<script src="js/layers.js?v=0.5.85"></script>
-<script src="js/vektor.js?v=0.5.85"></script>
-<script src="js/raster.js?v=0.5.85"></script>
-<script src="js/fitur.js?v=0.5.85"></script>
-<script src="js/geoportal.js?v=0.5.85"></script>
-<script src="js/context.js?v=0.5.85"></script>
-<script src="js/tiga.js?v=0.5.85"></script>
-<script src="js/tools.js?v=0.5.85"></script>
-<script src="js/bpswil.js?v=0.5.85"></script>
-<script src="js/bpsinti.js?v=0.5.85"></script>
-<script src="js/bps.js?v=0.5.85"></script>
-<script src="js/gem.js?v=0.5.85"></script>
-<script src="js/dem.js?v=0.5.85"></script>
-<script src="js/silang.js?v=0.5.85"></script>
-<script src="js/banding.js?v=0.5.85"></script>
-<script src="js/iklim.js?v=0.5.85"></script>
-<script src="js/petastudi.js?v=0.5.85"></script>
-<script src="js/docx.js?v=0.5.85"></script>
-<script src="js/riset.js?v=0.5.85"></script>
-<script src="js/proyek.js?v=0.5.85"></script>
-<script src="js/lembar.js?v=0.5.85"></script>
-<script src="js/tur.js?v=0.5.85"></script>
+<script src="js/config.js?v=0.5.86"></script>
+<script src="js/katalog.js?v=0.5.86"></script>
+<script src="js/en.js?v=0.5.86"></script>
+<script src="js/i18n.js?v=0.5.86"></script>
+<script src="js/geo.js?v=0.5.86"></script>
+<script src="js/core.js?v=0.5.86"></script>
+<script src="js/layers.js?v=0.5.86"></script>
+<script src="js/vektor.js?v=0.5.86"></script>
+<script src="js/raster.js?v=0.5.86"></script>
+<script src="js/fitur.js?v=0.5.86"></script>
+<script src="js/geoportal.js?v=0.5.86"></script>
+<script src="js/context.js?v=0.5.86"></script>
+<script src="js/tiga.js?v=0.5.86"></script>
+<script src="js/tools.js?v=0.5.86"></script>
+<script src="js/bpswil.js?v=0.5.86"></script>
+<script src="js/bpsinti.js?v=0.5.86"></script>
+<script src="js/bps.js?v=0.5.86"></script>
+<script src="js/gem.js?v=0.5.86"></script>
+<script src="js/dem.js?v=0.5.86"></script>
+<script src="js/silang.js?v=0.5.86"></script>
+<script src="js/banding.js?v=0.5.86"></script>
+<script src="js/iklim.js?v=0.5.86"></script>
+<script src="js/petastudi.js?v=0.5.86"></script>
+<script src="js/docx.js?v=0.5.86"></script>
+<script src="js/riset.js?v=0.5.86"></script>
+<script src="js/proyek.js?v=0.5.86"></script>
+<script src="js/lembar.js?v=0.5.86"></script>
+<script src="js/tur.js?v=0.5.86"></script>
 <script>App.start();</script>
 </body>
 </html>

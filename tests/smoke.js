@@ -601,15 +601,16 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   // Tabel hasil di muka peta: hanya bila dipilih, tidak keluar dari bingkai peta.
   const tb = await p.evaluate(async () => {
     const box = document.getElementById("ov-result"), lama = [box.innerHTML, box.hidden], lihat = [App.map.getCenter(), App.map.getZoom()], sel = document.getElementById("lb-tabel-letak");
-    box.hidden = false; box.innerHTML = "<h3 class='ov-judul'>Uji</h3><p class='meta'>kecamatan Uji</p><table class='ov-table'><tbody>" + "<tr><td>Hutan Lahan Kering Sekunder</td><td>9,88</td><td>0,1</td></tr>".repeat(23) + "</tbody></table>";
-    App.lembar.buka({ kertas: "a4" }); const tab = document.getElementById("lb-tabel"), awal = tab.hidden;
+    box.hidden = false; box.innerHTML = "<h3 class='ov-judul'>Uji</h3><p class='meta'>kecamatan Uji</p><table class='ov-table'><tbody>" + "<tr><td>Hutan Lahan Kering Sekunder</td><td>9,88</td><td>0,1</td></tr>".repeat(23) + "</tbody></table><p class='meta ov-peringatan'>Peringatan uji.</p>";
+    const wil = App.region; App.map.setView([-2.5, 120], 8, { animate: false }); App.region = { level: "kab", name: "Uji", src: "", fc: { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[[100, -20], [120, -20], [120, 20], [100, 20], [100, -20]]] } }] } };
+    App.lembar.buka({ kertas: "a4" }); const tab = document.getElementById("lb-tabel"), awal = !tab.hidden && tab.className.startsWith("kanan") && /Peringatan uji/.test(document.getElementById("lb-peringatan").textContent);
     sel.value = "kiri bawah"; sel.dispatchEvent(new Event("change")); await new Promise(o => setTimeout(o, 100));
     const a = tab.getBoundingClientRect(), f = document.querySelector(".lb-frame").getBoundingClientRect(), muat = a.top >= f.top && a.bottom <= f.bottom && a.right <= f.right, baris = tab.querySelectorAll("tr").length;
-    sel.value = ""; sel.dispatchEvent(new Event("change")); App.lembar.tutup();
+    sel.value = ""; sel.dispatchEvent(new Event("change")); const bersih = tab.hidden && document.getElementById("lb-peringatan").textContent === ""; sel.value = "auto"; sel.dispatchEvent(new Event("change")); App.lembar.tutup(); App.region = wil;
     box.hidden = true; App.lembar.buka({ kertas: "a4" }); const mati = sel.disabled; App.lembar.tutup();
-    box.innerHTML = lama[0]; box.hidden = lama[1]; App.map.setView(lihat[0], lihat[1], { animate: false }); return [awal, muat, baris, mati].join();
+    box.innerHTML = lama[0]; box.hidden = lama[1]; App.map.setView(lihat[0], lihat[1], { animate: false }); return [awal, muat, baris, mati, bersih].join();
   });
-  ok(tb === "true,true,23,true", "lembar: tabel hasil di pojok peta " + tb);
+  ok(tb === "true,true,23,true,true", "lembar: tabel hasil di pojok peta " + tb);
   // Batas asli dari tab Cari: hitam selama pratinjau lembar, kembali ke warnanya sesudahnya.
   const garis = await p.evaluate(() => {
     const n = c => document.querySelectorAll("#map path[stroke='" + c + "'][stroke-dasharray='6 4']").length, lihat = [App.map.getCenter(), App.map.getZoom()], awal = n("#0f5c4d");
@@ -1000,7 +1001,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.click("#btn-print"); await p.selectOption("#print-bentuk", "a4"); await p.fill("#print-title", "Lembar Uji"); await p.fill("#print-penyusun", "Penyusun Uji"); await p.click("#cetak button[value=cetak]"); await p.waitForSelector("#lb-indeks svg");
   const lb = await p.evaluate(() => ({ di: !!document.querySelector("#lb-peta #map"), judul: document.getElementById("lb-judul").textContent, skala: document.querySelector("#lb-skala p").textContent, k: document.querySelectorAll("#lb-atas span").length, v: document.querySelectorAll("#lb-kiri span").length, sumber: document.querySelectorAll("#lb-sumber li").length, oleh: document.getElementById("lb-penyusun").textContent }));
   ok(lb.di && lb.judul === "Lembar Uji" && /^1:(1|2|25|5)0*(\.0{3})*$/.test(lb.skala.replace(/^1:2\.500/, "1:2500").replace(/(\d)\.(?=\d{3})/g, "$1")) && lb.k >= 1 && lb.v >= 1 && lb.sumber >= 1 && lb.oleh === "Penyusun Uji", "lembar peta: bingkai, skala bulat, koordinat, sumber " + JSON.stringify(lb));
-  const hr = await p.evaluate(() => ({ huruf: [...new Set([...document.querySelectorAll("#lembar h2, #lembar h3, #lembar p, #lembar li, #lembar span")].filter(e => !e.closest("#lb-fleks")).map(e => getComputedStyle(e).fontSize))], sumber: [...document.querySelectorAll("#lb-sumber li")].map(e => e.textContent), catatan: /WGS 1984/.test(document.getElementById("lb-catatan").parentNode.textContent) }));
+  const hr = await p.evaluate(() => ({ huruf: [...new Set([...document.querySelectorAll("#lembar h2, #lembar h3, #lembar p, #lembar li, #lembar span")].filter(e => !e.closest("#lb-fleks, .lb-rapat #lb-peringatan, .lb-rapat #lb-peringatan ~ p")).map(e => getComputedStyle(e).fontSize))], sumber: [...document.querySelectorAll("#lb-sumber li")].map(e => e.textContent), catatan: /WGS 1984/.test(document.getElementById("lb-catatan").parentNode.textContent) }));
   ok(hr.huruf.length === 1 && hr.catatan && hr.sumber.every(x => /, tahun (\d{4}|tidak ada)/.test(x)), "lembar: satu ukuran huruf, koordinat di Catatan, tiap sumber menyebut tahun " + JSON.stringify(hr));
   await p.selectOption("#lb-gaya-skala", "angka"); await p.selectOption("#lb-gaya-utara", "tanpa");
   ok(await p.locator("#lb-skala svg, #lb-utara svg").count() === 0, "pilihan skala batang dan arah utara berlaku");

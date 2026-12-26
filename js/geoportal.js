@@ -613,11 +613,11 @@
   function kelasHtml(n) { return n.split(" / ").map(function (s) { return "<span>" + esc(s) + "</span>"; }).join(" / "); }
   function kelasTeks(n) { return n.split(" / ").map(function (s) { return A.t(s); }).join(" / "); }
   function tepiTeks(v) { return v < 0.001 ? "<" + G.fmtNum(0.1, 1) + "%" : G.fmtNum(100 * v, 1) + "%"; }
-  function tepiHtml(v) { return v > 0 ? "<p class='meta'>Piksel tepi: " + tepiTeks(v) + " luas dibagikan ke kelas dengan warna terdekat.</p>" : ""; }
-  function kosongHtml(l) { return (l || []).map(function (n) { return "<p class='meta error kosong-semua'><b>" + esc(n) + "</b> <span>kosong di seluruh area ini.</span> <span>Mungkin memang tidak ada datanya di sini, mungkin juga servernya sedang bermasalah. Jangan dibaca sebagai luas nol.</span></p>"; }).join(""); }
+  function tepiHtml(v) { return v > 0 ? "<p class='meta ov-peringatan'>Piksel tepi: " + tepiTeks(v) + " luas dibagikan ke kelas dengan warna terdekat.</p>" : ""; }
+  function kosongHtml(l) { return (l || []).map(function (n) { return "<p class='meta error kosong-semua ov-peringatan'><b>" + esc(n) + "</b> <span>kosong di seluruh area ini.</span> <span>Mungkin memang tidak ada datanya di sini, mungkin juga servernya sedang bermasalah. Jangan dibaca sebagai luas nol.</span></p>"; }).join(""); }
   function denganKosong(v, l) { return Object.assign({ gabung: [], mirip: [], pisah: [] }, v, { kosong: l }); }
   function rawanHtml(v) {
-    var ul = function (j, l) { return l.length ? "<p class='meta'>" + j + "</p><ul class='meta kelas-rawan'>" + l.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>" : ""; };
+    var ul = function (j, l) { return l.length ? "<p class='meta ov-peringatan'>" + j + "</p><ul class='meta kelas-rawan'>" + l.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>" : ""; };
     return ul("Kelas ini digabung karena warnanya sama di gambar server:", v.gabung.map(kelasHtml)) + ul("Warna kelas ini hampir sama, jadi bisa tertukar:", v.mirip.map(function (m) { return kelasHtml(m[0]) + " <span>dan</span> " + kelasHtml(m[1]); })) +
       ul("Kelas ini warnanya sama dan dipisahkan lewat arsiran, jadi perkiraan. Luas kelas yang berarsir cenderung sedikit terlalu kecil:", (v.pisah || []).map(function (m) { return kelasHtml(m[0]) + " <span>dan</span> " + kelasHtml(m[1]); }));
   }
@@ -873,7 +873,7 @@
       "</tbody></table><p class='meta'>" + esc(it.name) + " di dalam " + esc(r.desc) + "." +
       (res.mean != null ? " Rata-rata indeks di piksel bernilai: " + G.fmtNum(res.mean, 2) + "." : "") + " Luas batas " + ha(res.total) + " ha dari piksel, " + ha(geo) +
       " ha geodesik. Resolusi sekitar " + G.fmtNum(mpx, mpx < 10 ? 1 : 0) + " m per piksel" + (pol ? ". Kelas dibaca dari poligon datanya, bukan dari warna gambar; garisnya disederhanakan sekitar 500 m." : kl ? ". Data aslinya 10 m; area luas dihitung dari cuplikan piksel. Klasifikasi otomatis: pohon mencakup sawit dan hutan tanaman." : " (data sumber 100 m). Dihitung dari nilai indeks mentah server, dikelompokkan dengan batas 1/3 dan 2/3 yang maGIS pakai sendiri, bukan kelas resmi BNPB.") + " Informatif dan tidak resmi; bukan dasar keputusan hukum, perizinan, atau batas tanah.</p>" +
-      (pol && res.banyak ? "<p class='meta" + (res.banyak < 4 ? " error" : "") + "'>" + (res.banyak < 4 ? "Area ini hanya memuat " + res.banyak + " anak DAS dari data, jadi hasilnya kasar. Pakai area yang lebih luas." : "Area ini memuat " + res.banyak + " anak DAS dari data. Tiap anak DAS hanya punya satu kelas.") + "</p>" : "") +
+      (pol && res.banyak ? "<p class='meta ov-peringatan" + (res.banyak < 4 ? " error" : "") + "'>" + (res.banyak < 4 ? "Area ini hanya memuat " + res.banyak + " anak DAS dari data, jadi hasilnya kasar. Pakai area yang lebih luas." : "Area ini memuat " + res.banyak + " anak DAS dari data. Tiap anak DAS hanya punya satu kelas.") + "</p>" : "") +
       OV_AKSI;
     $("#ov-csv").addEventListener("click", ovCsv); $("#ov-riset").addEventListener("click", ovRiset);
     note(st, "Selesai. Diakses " + G.formatDateTimeID(ovLast.date) + ".");
