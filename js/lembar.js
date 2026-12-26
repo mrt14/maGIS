@@ -167,14 +167,19 @@
     $("#lb-akses").textContent = "Diakses " + G.formatDateID(new Date()) + ".";
     pas();
   }
-  // Legenda dan sumber yang tidak muat dikecilkan; bila tetap tidak muat, pratinjau memberi tahu.
+  // Legenda menyesuaikan ruang di antara blok atas dan bawah, bertahap: dua kolom, peta indeks diperkecil, lalu huruf legenda dan
+  // sumber diperkecil (paling kecil 75%). Sumber tidak pernah dipotong lebih dulu; bila tetap tidak muat, pratinjau memberi tahu.
   function pas() {
-    var box = $("#lb-fleks"), f = 1; box.style.fontSize = "";
-    while (box.scrollHeight > box.clientHeight + 1 && f > 0.65) { f -= 0.05; box.style.fontSize = f + "em"; }
-    $("#lb-penuh").hidden = box.scrollHeight <= box.clientHeight + 1;
+    var box = $("#lb-fleks"), kol = box.parentNode, leg = box.firstElementChild, f = 1;
+    function sesak() { return leg.scrollHeight > leg.clientHeight + 1 || box.scrollHeight > box.clientHeight + 1; }
+    kol.classList.remove("lb-dua", "lb-kecil"); box.style.removeProperty("--fleks");
+    if (sesak()) kol.classList.add("lb-dua");
+    if (sesak()) kol.classList.add("lb-kecil");
+    while (sesak() && f > 0.751) { f -= 0.05; box.style.setProperty("--fleks", f.toFixed(2)); }
+    $("#lb-penuh").hidden = !sesak();
   }
 
-  function segarkan() { if (!aktif) return; koordinat(); skala(); indeks(); }
+  function segarkan() { if (!aktif) return; koordinat(); skala(); indeks(); pas(); }
   function muat() { // pratinjau dikecilkan bila layarnya lebih sempit dari kertas
     if (!aktif) return;
     var K = KERTAS[aktif.kertas], lembar = $("#lembar"), ruang = $("#lembar-ruang"), bingkai = $("#lembar-bingkai");
@@ -201,7 +206,7 @@
     map.options.zoomSnap = 0;
     var n = penyebut(aktif.zoom, aktif.pusat.lat); map.setView(aktif.pusat, Math.max(map.getMinZoom(), aktif.zoom - Math.log2(bulat(n) / n)), { animate: false });
     aktif.batas = daftarBatas(); pilihBatas(); legenda(); segarkan(); map.on("moveend resize", segarkan);
-    if (!prov) A.getJSON(new URL("data/provinsi-ringkas.json", location.href).href, { timeout: 45000 }).then(function (j) { prov = j; if (aktif) indeks(); }).catch(function () { if (aktif) $("#lb-indeks").innerHTML = "<p>Peta indeks tidak bisa dimuat.</p>"; });
+    if (!prov) A.getJSON(new URL("data/provinsi-ringkas.json", location.href).href, { timeout: 45000 }).then(function (j) { prov = j; if (aktif) { indeks(); pas(); } }).catch(function () { if (aktif) $("#lb-indeks").innerHTML = "<p>Peta indeks tidak bisa dimuat.</p>"; });
     $("#lb-cetak").focus();
   }
   function tutup() {
@@ -222,6 +227,7 @@
     init: function () {
       $("#lb-cetak").addEventListener("click", function () { window.print(); });
       $("#lb-tutup").addEventListener("click", tutup);
+      $("#lb-legenda").addEventListener("load", function () { if (aktif) pas(); }, true); // gambar simbol dimuat belakangan
       ["#lb-gaya-skala", "#lb-gaya-utara"].forEach(function (id) { $(id).addEventListener("change", pilihan); });
       // Sesudah pas ke batas, skalanya dibulatkan lagi dengan sedikit memperkecil.
       $("#lb-batas").addEventListener("click", function () {

@@ -586,6 +586,18 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok(await p.evaluate(n => App.sources.length === n + 1 && /^Batas kecamatan Sukajadi$/.test(App.sources[n].name) && App.sources[n].fc.features[0].properties.tingkat === "kecamatan", nSrc), "Pakai untuk analisis: batas masuk GeoTools sebagai sumber");
   ok(/GeoTools/.test(await p.locator("#panel-title").innerText()) && /Batas kecamatan Sukajadi/.test(await p.locator("#gp-a").innerText()), "panel pindah ke GeoTools; batas bisa dipilih untuk geoprocessing");
   ok(await p.evaluate(() => document.getElementById("fold-hitung").open && !document.getElementById("fold-gp").open && document.getElementById("ov-area").value === "region"), "Pakai untuk analisis: langsung ke Hitung luas per kelas dengan batas sebagai area");
+  // Legenda panjang: menyesuaikan ruang, sumber tidak terpotong.
+  const pj = await p.evaluate(async () => {
+    const lain = [...document.querySelectorAll("#lp-legends .lp-leg:not(.is-hidden)")]; lain.forEach(e => e.classList.add("is-hidden"));
+    const s = document.createElement("section"); s.className = "lp-leg"; s.dataset.id = "uji-panjang";
+    s.innerHTML = "<h4 class='lp-title'>Legenda uji</h4><div class='lp-legend'><div class='gl-legend'>" + "<div class='gl-sym'><span class='gl-nosym'></span><span>Secondary dryland forest (Hutan Lahan Kering Sekunder)</span></div>".repeat(24) + "</div></div><p class='meta lp-src'>Sumber: uji</p>";
+    document.getElementById("lp-legends").appendChild(s);
+    const lihat = [App.map.getCenter(), App.map.getZoom()]; App.lembar.buka({ kertas: "a4" }); await new Promise(o => setTimeout(o, 200));
+    const bawah = id => document.querySelector(id).getBoundingClientRect().bottom;
+    const hasil = [document.querySelector(".lb-kolom").classList.contains("lb-dua"), bawah("#lb-akses") <= bawah("#lb-fleks") + 1, document.getElementById("lb-penuh").hidden];
+    App.lembar.tutup(); App.map.setView(lihat[0], lihat[1], { animate: false }); s.remove(); lain.forEach(e => e.classList.remove("is-hidden")); return hasil.join();
+  });
+  ok(pj === "true,true,true", "lembar: legenda panjang jadi dua kolom, sumber tetap utuh " + pj);
   // Batas asli dari tab Cari: hitam selama pratinjau lembar, kembali ke warnanya sesudahnya.
   const garis = await p.evaluate(() => {
     const n = c => document.querySelectorAll("#map path[stroke='" + c + "'][stroke-dasharray='6 4']").length, lihat = [App.map.getCenter(), App.map.getZoom()], awal = n("#0f5c4d");
@@ -976,7 +988,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.click("#btn-print"); await p.selectOption("#print-bentuk", "a4"); await p.fill("#print-title", "Lembar Uji"); await p.fill("#print-penyusun", "Penyusun Uji"); await p.click("#cetak button[value=cetak]"); await p.waitForSelector("#lb-indeks svg");
   const lb = await p.evaluate(() => ({ di: !!document.querySelector("#lb-peta #map"), judul: document.getElementById("lb-judul").textContent, skala: document.querySelector("#lb-skala p").textContent, k: document.querySelectorAll("#lb-atas span").length, v: document.querySelectorAll("#lb-kiri span").length, sumber: document.querySelectorAll("#lb-sumber li").length, oleh: document.getElementById("lb-penyusun").textContent }));
   ok(lb.di && lb.judul === "Lembar Uji" && /^1:(1|2|25|5)0*(\.0{3})*$/.test(lb.skala.replace(/^1:2\.500/, "1:2500").replace(/(\d)\.(?=\d{3})/g, "$1")) && lb.k >= 1 && lb.v >= 1 && lb.sumber >= 1 && lb.oleh === "Penyusun Uji", "lembar peta: bingkai, skala bulat, koordinat, sumber " + JSON.stringify(lb));
-  const hr = await p.evaluate(() => ({ huruf: [...new Set([...document.querySelectorAll("#lembar h2, #lembar h3, #lembar p, #lembar li, #lembar span")].map(e => getComputedStyle(e).fontSize))], sumber: [...document.querySelectorAll("#lb-sumber li")].map(e => e.textContent), catatan: /WGS 1984/.test(document.getElementById("lb-catatan").parentNode.textContent) }));
+  const hr = await p.evaluate(() => ({ huruf: [...new Set([...document.querySelectorAll("#lembar h2, #lembar h3, #lembar p, #lembar li, #lembar span")].filter(e => !e.closest("#lb-fleks")).map(e => getComputedStyle(e).fontSize))], sumber: [...document.querySelectorAll("#lb-sumber li")].map(e => e.textContent), catatan: /WGS 1984/.test(document.getElementById("lb-catatan").parentNode.textContent) }));
   ok(hr.huruf.length === 1 && hr.catatan && hr.sumber.every(x => /, tahun (\d{4}|tidak ada)/.test(x)), "lembar: satu ukuran huruf, koordinat di Catatan, tiap sumber menyebut tahun " + JSON.stringify(hr));
   await p.selectOption("#lb-gaya-skala", "angka"); await p.selectOption("#lb-gaya-utara", "tanpa");
   ok(await p.locator("#lb-skala svg, #lb-utara svg").count() === 0, "pilihan skala batang dan arah utara berlaku");

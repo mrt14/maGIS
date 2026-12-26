@@ -523,6 +523,15 @@ body.lembar-mode { overflow: hidden; }
 .lb-utara text { font-size: 9px; font-weight: 700; text-anchor: middle; }
 #lb-fleks { flex: 1; min-height: 0; overflow: hidden; text-align: left; }
 #lb-fleks h3 { text-align: center; }
+/* legenda menyusut lebih dulu; blok sumber tetap utuh */
+#lb-fleks { display: flex; flex-direction: column; }
+#lb-fleks > :first-child { flex: 0 1 auto; min-height: 0; overflow: hidden; }
+#lb-fleks > :last-child { flex: none; }
+#lembar #lb-fleks { font-size: calc(var(--fleks, 1) * 1em) !important; }
+.lb-dua #lb-legenda .gl-legend { columns: 2; column-gap: 2mm; }
+.lb-dua #lb-legenda .gl-sym { break-inside: avoid; gap: 1mm; margin-bottom: 0.4mm; }
+.lb-dua #lb-legenda .gl-sym img, .lb-dua #lb-legenda .gl-nosym { width: 3mm; height: 3mm; flex-basis: 3mm; }
+.lb-kecil #lb-indeks svg { width: 55%; margin: 0 auto; }
 .lb-rata { text-align: left; }
 .lb-rata h3 { font-size: 1em !important; text-transform: uppercase; }
 #lb-sumber { margin: 0; padding-left: 3.5mm; }
