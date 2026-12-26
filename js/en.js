@@ -371,6 +371,10 @@
     "Peta rujukan": "Reference maps",
     "Alat": "Tools", "alat total emisi gambut sudah dihapus, jadi petanya tidak bisa dibuat lagi": "the peat emissions tool has been removed, so this map cannot be made again",
     /* ---- lembar peta (v0.5.68) ---- */
+    "Skala batang": "Scale bar", "Blok hitam putih": "Black and white blocks", "Dua baris selang-seling": "Two alternating rows", "Garis bertanda": "Ticked line",
+    "Angka saja": "Number only", "Arah utara": "North arrow", "Panah": "Arrow", "Panah dua warna": "Two-tone arrow",
+    "Mawar angin": "Compass rose", "Tanpa tanda": "None", "Nama instansi (kosong: maGIS)": "Organisation name (empty: maGIS)", "Logo instansi (PNG, JPG, atau SVG; boleh kosong)": "Organisation logo (PNG, JPG, or SVG; optional)",
+    "Logo instansi": "Organisation logo", "tidak ada": "not available", "tahun": "year",
     "Perbesar ke batas": "Zoom to boundary", "Belum ada batas.": "No boundary yet.", "Pilih wilayah di tab Cari, gambar poligon, atau impor berkas.": "Pick a region in the Search tab, draw a polygon, or import a file.",
     "Bentuk": "Format", "Lembar peta A4 mendatar": "Map sheet, A4 landscape", "Lembar peta A3 mendatar": "Map sheet, A3 landscape", "Cetak sederhana": "Simple print",
     "Uraian (boleh kosong)": "Description (optional)", "Catatan (boleh kosong)": "Notes (optional)", "Disusun oleh (boleh kosong)": "Prepared by (optional)", "Nomor peta (boleh kosong)": "Map number (optional)",

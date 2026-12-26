@@ -40,11 +40,13 @@
     var n = penyebut(A.map.getZoom(), A.map.getCenter().lat), p = Math.pow(10, Math.max(0, Math.floor(Math.log10(n)) - 2)); n = Math.round(n / p) * p;
     var maks = 40 * KERTAS[aktif.kertas].huruf, m = maks * n / 1000, k = Math.pow(10, Math.floor(Math.log10(m))), L = (m / k >= 5 ? 5 : m / k >= 2 ? 2 : 1) * k; // meter
     var km = L >= 1000, angka = function (v) { var x = km ? v / 1000 : v; return G.fmtNum(x, x % 1 ? (x * 10 % 1 ? 2 : 1) : 0); };
-    var w = L / n * 1000, seg = "";
-    for (var i = 0; i < 4; i++) seg += "<rect x='" + i * w / 4 + "' y='0' width='" + w / 4 + "' height='1.8' fill='" + (i % 2 ? "#fff" : "#000") + "' stroke='#000' stroke-width='0.2'/>";
-    $("#lb-skala").innerHTML = "<p translate='no'>1:" + G.fmtNum(n, 0) + "</p>" +
+    var w = L / n * 1000, gaya = $("#lb-gaya-skala").value, kotak = function (x, y, l, t, hitam) { return "<rect x='" + x + "' y='" + y + "' width='" + l + "' height='" + t + "' fill='" + (hitam ? "#000" : "#fff") + "' stroke='#000' stroke-width='0.2'/>"; }, isi = "", i;
+    if (gaya === "blok") for (i = 0; i < 4; i++) isi += kotak(i * w / 4, 0, w / 4, 1.8, !(i % 2));
+    else if (gaya === "ganda") for (i = 0; i < 4; i++) isi += kotak(i * w / 4, 0, w / 4, 0.9, !(i % 2)) + kotak(i * w / 4, 0.9, w / 4, 0.9, i % 2);
+    else if (gaya === "garis") { isi = "<path d='M0 1.6H" + w; for (i = 0; i <= 4; i++) isi += "M" + i * w / 4 + " 1.6V" + (i % 2 ? 0.8 : 0); isi += "' fill='none' stroke='#000' stroke-width='0.3'/>"; }
+    $("#lb-skala").innerHTML = "<p translate='no'>1:" + G.fmtNum(n, 0) + "</p>" + (gaya === "angka" ? "" :
       "<div class='lb-batang' style='width:" + w + "mm'><div class='lb-angka' translate='no'><span>0</span><span>" + angka(L / 2) + "</span><span>" + angka(L) + "</span></div>" +
-      "<svg viewBox='0 0 " + w + " 1.8' preserveAspectRatio='none' style='width:100%;height:1.8mm'>" + seg + "</svg><p>" + (km ? "Kilometer" : "Meter") + "</p></div>";
+      "<svg viewBox='0 0 " + w + " 1.8' preserveAspectRatio='none' style='width:100%;height:1.8mm;overflow:visible'>" + isi + "</svg><p>" + (km ? "Kilometer" : "Meter") + "</p></div>");
   }
 
   // Peta indeks: provinsi di sekitar lembar, dengan sisipan seluruh Indonesia.
@@ -72,19 +74,48 @@
       "<g transform='translate(" + (W - 72) + " 2)'><rect width='70' height='30' class='lb-laut lb-bingkai'/><path class='lb-darat' d='" + semua + "'/>" + (sx >= 0 && sx <= 70 && sy >= 0 && sy <= 30 ? "<circle class='lb-titik' cx='" + sx.toFixed(1) + "' cy='" + sy.toFixed(1) + "' r='2'/>" : "") + "</g></svg>";
   }
 
+  // Peta selalu menghadap utara, jadi yang dipilih bentuk tandanya, bukan arahnya.
+  var UTARA = {
+    panah: "<path d='M10 10 16 29 10 24 4 29Z' fill='#000'/>",
+    belah: "<path d='M10 10 16 29 10 24Z' fill='#000'/><path d='M10 10 4 29 10 24Z' fill='#fff' stroke='#000' stroke-width='0.8'/>",
+    mawar: "<g stroke='#000' stroke-width='0.7'><path d='M10 10 12 18 10 20Z M19 20 11 22 10 20Z M10 30 8 22 10 20Z M1 20 9 18 10 20Z' fill='#000'/><path d='M10 10 8 18 10 20Z M19 20 11 18 10 20Z M10 30 12 22 10 20Z M1 20 9 22 10 20Z' fill='#fff'/></g>"
+  };
+  function utara() {
+    var v = $("#lb-gaya-utara").value;
+    $("#lb-utara").innerHTML = UTARA[v] ? "<svg class='lb-utara' viewBox='0 0 20 31' aria-label='" + esc(A.t("Utara")) + "' role='img'><text x='10' y='8'>N</text>" + UTARA[v] + "</svg>" : "";
+  }
+  function pilihan() { A.store.set("magis.lembar", { skala: $("#lb-gaya-skala").value, utara: $("#lb-gaya-utara").value }); skala(); utara(); pas(); }
+  // Logo dan nama instansi pengganti. Berkas logo dibaca di peramban saja dan tidak dikirim ke mana pun.
+  function kepala(instansi, berkas) {
+    var box = $("#lb-logo"); box.textContent = "";
+    if (!instansi && !berkas) { box.innerHTML = "<span class='lb-magis'><img src='assets/mark.svg' alt=''>maGIS</span>"; return; }
+    if (berkas) { aktif.logo = URL.createObjectURL(berkas); var img = document.createElement("img"); img.className = "lb-logo-sendiri"; img.alt = A.t("Logo instansi"); img.src = aktif.logo; img.onload = function () { pas(); }; box.appendChild(img); }
+    if (instansi) { var p = document.createElement("p"); p.className = "lb-instansi"; p.textContent = instansi; box.appendChild(p); }
+  }
+  // Batas wilayah yang tergambar di peta: nama, sumber, dan tahunnya (bila sumbernya menyebut).
+  function batas() {
+    var r = A.region; if (!r || !r.fc) return null;
+    return { nama: A.t("Batas wilayah") + " " + r.name, sumber: A.t(String(r.src || "").replace(/^[^:]+:\s*/, "").replace(/\.$/, "")), tahun: G.yearOf(r.src || "") };
+  }
+  function baris(data, sumber, tahun) { return [data, sumber || A.t("tidak ada"), A.t("tahun") + " " + (tahun || A.t("tidak ada"))].join(", "); }
   function teksBersih(html) { var d = document.createElement("div"); d.innerHTML = String(html).replace(/<[^>]*>/g, " "); return d.textContent.replace(/\s+/g, " ").trim(); }
   function legenda() {
     var box = $("#lb-legenda"), isi = [], src = [];
     document.querySelectorAll("#lp-legends .lp-leg:not(.is-hidden)").forEach(function (s) {
-      var asal = s.querySelector(".lp-src").textContent.replace(/^[^:]+:\s*/, ""); if (asal && src.indexOf(asal) < 0) src.push(asal);
+      var asal = s.querySelector(".lp-src").textContent.replace(/^[^:]+:\s*/, ""), judul = s.querySelector(".lp-title");
+      src.push(baris(judul.textContent, asal, G.yearOf(judul.title + " " + judul.textContent)));
       var n = s.cloneNode(true); n.removeAttribute("data-id"); n.querySelectorAll("p").forEach(function (p) { if (/(Klik|Click) /.test(p.textContent)) p.textContent = p.textContent.replace(/\s*(Klik|Click) [^.]*\./g, ""); }); n.querySelectorAll("[id]").forEach(function (e) { e.removeAttribute("id"); });
       n.querySelectorAll(".lp-src, button, input, select").forEach(function (e) { e.remove(); }); isi.push(n);
     });
     box.innerHTML = ""; isi.forEach(function (n) { box.appendChild(n); });
-    if (!isi.length) box.innerHTML = "<p>Hanya peta dasar.</p>";
-    var dasar = C.bases.filter(function (x) { return x.id === A.base; })[0];
-    if (dasar) src.push("Peta dasar: " + teksBersih(dasar.attr));
-    $("#lb-sumber").innerHTML = src.map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("");
+    var bw = batas(), dasar = C.bases.filter(function (x) { return x.id === A.base; })[0];
+    if (bw) {
+      var d = document.createElement("div"); d.className = "lb-batas-leg"; d.innerHTML = "<span class='lb-garis'></span><span translate='no'></span>"; d.lastChild.textContent = bw.nama; box.insertBefore(d, box.firstChild);
+      src.unshift(baris(bw.nama, bw.sumber, bw.tahun));
+    }
+    if (!box.firstChild) box.innerHTML = "<p>Hanya peta dasar.</p>";
+    if (dasar) src.push(baris(A.t("Peta dasar"), teksBersih(dasar.attr), ""));
+    $("#lb-sumber").innerHTML = src.map(function (s) { return "<li translate='no'>" + esc(s) + "</li>"; }).join("");
     $("#lb-akses").textContent = "Diakses " + G.formatDateID(new Date()) + ".";
     pas();
   }
@@ -110,7 +141,8 @@
     var st = document.createElement("style"); st.id = "lb-page"; st.textContent = "@page { size: " + K.nama + " landscape; margin: 8mm; }"; document.head.appendChild(st);
     lembar.style.width = K.w + "mm"; lembar.style.height = K.h + "mm"; lembar.style.setProperty("--kolom", K.kolom + "mm"); lembar.style.setProperty("--huruf", K.huruf);
     $("#lb-nomor").textContent = o.nomor || ""; $("#lb-judul").textContent = o.judul || A.t("Peta maGIS"); $("#lb-uraian").textContent = o.uraian || "";
-    $("#lb-catatan").textContent = o.catatan || ""; $("#lb-penyusun").textContent = o.penyusun || "maGIS"; $("#lb-tahun").textContent = new Date().getFullYear();
+    $("#lb-catatan").textContent = o.catatan || ""; $("#lb-penyusun").textContent = o.penyusun || o.instansi || "maGIS"; kepala(o.instansi, o.logo);
+    var p = A.store.get("magis.lembar", {}); ["skala", "utara"].forEach(function (n) { var s = $("#lb-gaya-" + n); if ([].some.call(s.options, function (x) { return x.value === p[n]; })) s.value = p[n]; }); utara(); $("#lb-tahun").textContent = new Date().getFullYear();
     wrap.parentNode.insertBefore(aktif.asal, wrap); $("#lb-peta").appendChild(wrap);
     document.body.classList.add("lembar-mode"); $("#lembar-wrap").hidden = false;
     // Selama pratinjau terbuka, semua yang tertutup di belakangnya tidak bisa difokus; pesan singkat tetap terdengar.
@@ -129,7 +161,7 @@
     var map = A.map, a = aktif; aktif = null;
     map.off("moveend resize", segarkan);
     a.beku.forEach(function (e) { e.inert = false; });
-    a.asal.parentNode.insertBefore($("#mapwrap"), a.asal); a.asal.remove();
+    a.asal.parentNode.insertBefore($("#mapwrap"), a.asal); a.asal.remove(); if (a.logo) URL.revokeObjectURL(a.logo);
     document.body.classList.remove("lembar-mode"); $("#lembar-wrap").hidden = true;
     var st = document.getElementById("lb-page"); if (st) st.remove();
     map.options.zoomSnap = a.snap; map.invalidateSize({ pan: false, animate: false }); map.setView(a.pusat, a.zoom, { animate: false });
@@ -141,6 +173,7 @@
     init: function () {
       $("#lb-cetak").addEventListener("click", function () { window.print(); });
       $("#lb-tutup").addEventListener("click", tutup);
+      ["#lb-gaya-skala", "#lb-gaya-utara"].forEach(function (id) { $(id).addEventListener("change", pilihan); });
       // Sesudah pas ke batas, skalanya dibulatkan lagi dengan sedikit memperkecil.
       $("#lb-batas").addEventListener("click", function () {
         var map = A.map; if (!A.keBatas()) return;

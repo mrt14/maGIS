@@ -513,8 +513,9 @@ body.lembar-mode { overflow: hidden; }
 #lembar h2 { font-size: 1.3em; margin: 0; }
 #lembar h3 { font-size: 1.15em; margin: 0 0 0.5mm; }
 #lb-uraian { white-space: pre-line; }
-.lb-logo span { display: inline-flex; align-items: center; gap: 1mm; background: var(--brand); color: #fff; font-weight: 800; font-size: 1.6em; padding: 0.5mm 2.5mm; border-radius: 1mm; }
-.lb-logo img { width: 6mm; height: 6mm; }
+.lb-magis { display: inline-flex; align-items: center; gap: 1mm; background: var(--brand); color: #fff; font-weight: 800; padding: 0.5mm 2.5mm; border-radius: 1mm; }
+.lb-magis img { width: 6mm; height: 6mm; }
+.lb-logo-sendiri { display: block; margin: 0 auto 0.5mm; max-width: 80%; max-height: 14mm; }
 .lb-batang { margin: 0 auto; }
 .lb-batang svg { display: block; }
 .lb-angka { display: flex; justify-content: space-between; }
@@ -534,6 +535,17 @@ body.lembar-mode { overflow: hidden; }
 #lb-indeks text { font-size: 6px; text-anchor: middle; }
 .lb-sini { fill: none; stroke: #d21f1f; stroke-width: 1.4; } .lb-titik { fill: #d21f1f; }
 .lb-kaki { display: flex; flex-direction: column; font-weight: 700; letter-spacing: 0.04em; }
+/* satu jenis dan satu ukuran huruf di seluruh lembar; judul bagian ditebalkan */
+#lembar * { font-family: inherit; font-size: inherit !important; font-style: normal !important; text-transform: none !important; letter-spacing: 0 !important; }
+#lembar h2, #lembar h3, #lembar .lb-instansi, #lembar .lb-magis { font-weight: 700; }
+#lembar h3 { text-align: center; }
+#lembar .meta, #lembar .gl-ticks, #lembar .gl-classes, #lembar .leaflet-control-attribution { color: #000; margin: 0; }
+#lembar #lb-indeks text { font-size: 7.3px !important; }
+#lembar .lb-utara text { font-size: 8px !important; }
+.lb-batas-leg { display: flex; align-items: center; gap: 1.5mm; margin-bottom: 0.5mm; }
+.lb-garis { flex: none; width: 6mm; border-top: 0.6mm dashed #0f5c4d; }
+.lb-alat label { font-size: 0.85rem; }
+.lb-alat select { width: auto; }
 @media print {
   body.lembar-mode > :not(#lembar-wrap) { display: none !important; }
   body.lembar-mode { overflow: visible; background: #fff; }

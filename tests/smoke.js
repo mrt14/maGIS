@@ -968,7 +968,12 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.click("#btn-print"); await p.selectOption("#print-bentuk", "a4"); await p.fill("#print-title", "Lembar Uji"); await p.fill("#print-penyusun", "Penyusun Uji"); await p.click("#cetak button[value=cetak]"); await p.waitForSelector("#lb-indeks svg");
   const lb = await p.evaluate(() => ({ di: !!document.querySelector("#lb-peta #map"), judul: document.getElementById("lb-judul").textContent, skala: document.querySelector("#lb-skala p").textContent, k: document.querySelectorAll("#lb-atas span").length, v: document.querySelectorAll("#lb-kiri span").length, sumber: document.querySelectorAll("#lb-sumber li").length, oleh: document.getElementById("lb-penyusun").textContent }));
   ok(lb.di && lb.judul === "Lembar Uji" && /^1:(1|2|25|5)0*(\.0{3})*$/.test(lb.skala.replace(/^1:2\.500/, "1:2500").replace(/(\d)\.(?=\d{3})/g, "$1")) && lb.k >= 1 && lb.v >= 1 && lb.sumber >= 1 && lb.oleh === "Penyusun Uji", "lembar peta: bingkai, skala bulat, koordinat, sumber " + JSON.stringify(lb));
-  await p.emulateMedia({ media: "print" });
+  const hr = await p.evaluate(() => ({ huruf: [...new Set([...document.querySelectorAll("#lembar h2, #lembar h3, #lembar p, #lembar li, #lembar span")].map(e => getComputedStyle(e).fontSize))], sumber: [...document.querySelectorAll("#lb-sumber li")].map(e => e.textContent), catatan: /WGS 1984/.test(document.getElementById("lb-catatan").parentNode.textContent) }));
+  ok(hr.huruf.length === 1 && hr.catatan && hr.sumber.every(x => /, tahun (\d{4}|tidak ada)/.test(x)), "lembar: satu ukuran huruf, koordinat di Catatan, tiap sumber menyebut tahun " + JSON.stringify(hr));
+  await p.selectOption("#lb-gaya-skala", "angka"); await p.selectOption("#lb-gaya-utara", "tanpa");
+  ok(await p.locator("#lb-skala svg, #lb-utara svg").count() === 0, "pilihan skala batang dan arah utara berlaku");
+  await p.selectOption("#lb-gaya-skala", "blok"); await p.selectOption("#lb-gaya-utara", "panah");
+    await p.emulateMedia({ media: "print" });
   ok(await p.locator("#lembar").isVisible() && !(await p.locator("#panel").isVisible()) && !(await p.locator(".lb-alat").isVisible()), "cetak lembar: hanya lembarnya yang tercetak");
   await p.emulateMedia({ media: "screen" });
   const lolos = []; await p.focus("#lb-cetak"); for (let i = 0; i < 12; i++) { await p.keyboard.press("Tab"); lolos.push(await p.evaluate(() => { const e = document.activeElement; return e === document.body || e.closest("#lembar-wrap") ? "" : e.id || e.tagName; })); }

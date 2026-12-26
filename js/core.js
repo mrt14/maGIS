@@ -1095,7 +1095,7 @@
       if (dlg.returnValue !== "cetak") return;
       var v = function (id) { return $(id).value.trim(); };
       if (bentuk.value === "biasa") { fill(); setTimeout(function () { window.print(); }, 150); }
-      else A.lembar.buka({ kertas: bentuk.value, judul: v("#print-title"), uraian: v("#print-uraian"), catatan: v("#print-catatan"), penyusun: v("#print-penyusun"), nomor: v("#print-nomor") });
+      else A.lembar.buka({ kertas: bentuk.value, judul: v("#print-title"), uraian: v("#print-uraian"), catatan: v("#print-catatan"), penyusun: v("#print-penyusun"), nomor: v("#print-nomor"), instansi: v("#print-instansi"), logo: $("#print-logo").files[0] || null });
     });
   }
 
