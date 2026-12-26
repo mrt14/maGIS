@@ -567,3 +567,13 @@ body.lembar-mode #toast { z-index: 3100; }
 .alat > .fold:not([open]) { display: none; }
 #lb-pilih-batas { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin: 0; padding: 0 var(--space-sm); border: 1px solid var(--line); border-radius: var(--radius); font-size: 0.85rem; }
 #lb-pilih-batas[hidden] { display: none; }
+/* layar lebar: pengaturan pratinjau lembar di sisi kiri */
+@media screen and (min-width: 821px) {
+  #lembar-wrap { flex-direction: row; }
+  .lb-alat { flex: 0 0 270px; flex-direction: column; flex-wrap: nowrap; align-items: stretch; overflow-y: auto; border-right: 1px solid var(--line); }
+  .lb-alat > * { flex: none; }
+  .lb-alat select { width: 100%; }
+  #lembar-ruang { min-width: 0; }
+  #lb-pilih-batas:not([hidden]) { flex-direction: column; padding: var(--space-xs) var(--space-sm) var(--space-sm); }
+  #lb-pilih-batas .check { align-items: flex-start; }
+}
