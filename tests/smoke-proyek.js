@@ -92,6 +92,17 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   ok(await p.evaluate(() => Math.abs(App.map.getCenter().lng - 115) < 0.01 && App.store.get("magis.favs").length === 0 && App.layers.order().length > 0), "tampilan tersimpan lama pindah ke daftar dan hanya menggeser peta");
   await p.setViewportSize({ width: 360, height: 740 }); ok(await p.evaluate(() => document.documentElement.scrollWidth <= 360 && [...document.querySelectorAll("#pj-form, #pj-list, #pj-list .row")].every(e => e.scrollWidth <= e.clientWidth + 1)), "muat di 360 px");
   ok(await p.evaluate(() => { const k = App.config.geoportals.flatMap(g => (g.layers || g.items || []).map(l => (g.id + "_" + l.path + (l.layers ? "_l" + l.layers.join("_") : "") + (l.kunci ? "_" + l.kunci : "")).replace(/[^\w-]/g, "_"))); return k.length > 50 && new Set(k).size === k.length && k.every(x => x.length <= 160); }), "kunci layer unik dan muat di tautan");
+  console.log("Mulai baru");
+  const m = await buka("index.html?x#-6.185/106.83/13/osm"), siap = () => m.waitForFunction(() => window.App && App.map && App.proyek);
+  const isiBaru = () => m.evaluate(() => { App.tools.setDrawn([{ kind: "point", geom: { type: "Point", coordinates: [106.8, -6.2] }, name: "Uji" }]); App.store.set("magis.lembar", { skala: "garis" }); App.showTab("cari"); });
+  await siap(); await isiBaru(); await m.click("#pj-baru"); await m.keyboard.press("Escape");
+  ok(await m.evaluate(() => App.tools.drawn().length === 1), "Mulai baru: Escape tidak menghapus apa pun");
+  const jml = async () => m.evaluate(() => document.querySelectorAll("#pj-list .obj").length), awal = await jml();
+  await m.click("#pj-baru"); await Promise.all([m.waitForNavigation(), m.click("#mulai-baru [value=simpan]")]); await siap(); await m.waitForTimeout(500);
+  ok(await m.evaluate(() => App.tools.drawn().length === 0 && /#-2\.50*\/118[.0]*\/5\//.test(location.hash) && App.store.get("magis.lembar").skala === "garis") && await jml() === awal + 1, "Mulai baru: proyek disimpan dulu, isi kerja kosong, pilihan tetap");
+  await isiBaru(); await m.click("#pj-baru"); await Promise.all([m.waitForNavigation(), m.click("#mulai-baru [value=hapus]")]); await siap(); await m.waitForTimeout(500);
+  ok(await m.evaluate(() => App.tools.drawn().length === 0) && await jml() === awal + 1, "Mulai baru: hapus tanpa menyimpan, proyek tersimpan tidak disentuh");
+  await m.close();
   ok(!jsErrors.length, "tanpa galat JS" + (jsErrors.length ? ": " + jsErrors.join(" | ") : ""));
   await b.close(); server.close(); console.log(fail ? "\n" + fail + " pemeriksaan GAGAL" : "\nSemua pemeriksaan lulus"); process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });

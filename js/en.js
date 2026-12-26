@@ -370,6 +370,14 @@
     /* ---- WRI Aqueduct 4.0 (v0.5.63) dan hitung luas dari poligon (v0.5.64) ---- */
     "Peta rujukan": "Reference maps",
     "Alat": "Tools", "alat total emisi gambut sudah dihapus, jadi petanya tidak bisa dibuat lagi": "the peat emissions tool has been removed, so this map cannot be made again",
+    "Mulai baru": "Start over",
+    "Mulai baru?": "Start over?",
+    "Yang dihapus: layer yang menyala, batas wilayah, gambar, data impor, hasil hitungan, kartu Riset, riwayat analisis, dan pencarian terakhir.": "Removed: active layers, boundary, drawings, imported data, results, Research cards, analysis history, and recent searches.",
+    "Yang tetap: proyek tersimpan, pilihan bahasa, dan kunci BPS.": "Kept: saved projects, language choice, and BPS key.",
+    "Riwayat analisis tidak ikut tersimpan di proyek.": "Analysis history is not saved in a project.",
+    "Yang dihapus tidak bisa dikembalikan.": "Removed items cannot be restored.",
+    "Simpan proyek dulu": "Save project first",
+    "Hapus tanpa menyimpan": "Delete without saving",
     /* ---- lembar peta (v0.5.68) ---- */
     "Batas administrasi": "Administrative boundary", "BIG edisi September 2023, via SIGI Kementerian PU": "BIG, September 2023 edition, via SIGI, Ministry of Public Works",
     "BIG, data 2022, via SIGI Kementerian PU": "BIG, 2022 data, via SIGI, Ministry of Public Works", "SIGI Kementerian PU": "SIGI, Ministry of Public Works",

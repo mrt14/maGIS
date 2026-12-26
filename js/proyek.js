@@ -136,6 +136,15 @@
     if (p.draw.length) o.push(p.draw.length + " gambar"); if (p.sources.length) o.push(p.sources.length + " data impor"); if (p.region) o.push("batas wilayah"); if (p.hasil) o.push("hasil kelas lereng"); if (p.studi && p.studi.kartu.length) o.push(p.studi.kartu.length + " kartu studi");
     return o.join(" · ");
   }
+  // Mulai baru: kosongkan isi kerja di peramban, lalu muat ulang pada tampilan awal. Proyek tersimpan, pilihan, dan kunci BPS tidak disentuh.
+  function kosongkan() {
+    A.pindahBahasa = true; // penghapusan sudah disetujui: jangan tanya lagi soal data yang belum tersimpan
+    try { ["magis.draw", "magis.studi", "magis.log", "magis.recent"].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) { /* diblokir: tidak ada yang tersimpan */ }
+    try { sessionStorage.removeItem("magis.resume"); sessionStorage.removeItem("magis.bpsq"); } catch (e) { /* diblokir */ }
+    var v = C.defaultView, lang = new URLSearchParams(location.search).get("lang");
+    history.replaceState(null, "", location.pathname + (lang ? "?lang=" + encodeURIComponent(lang) : "") + "#" + [v.lat, v.lon, v.z, v.base].join("/"));
+    location.reload(); // gambar kartu Riset yang tersisa dibuang saat dimuat (muatPeta)
+  }
   async function render() {
     var ul = $("#pj-list"), l; try { l = await all(); } catch (e) { ul.innerHTML = "<li class='empty-box'>Penyimpanan peramban tidak tersedia. Pakai berkas proyek.</li>"; return; }
     ul.innerHTML = l.length ? "" : "<li class='empty-box'>Belum ada proyek tersimpan.</li>";
@@ -169,6 +178,12 @@
     init: function () {
       $("#pj-form").addEventListener("submit", function (e) { e.preventDefault(); saveNew(); });
       $("#pj-link").addEventListener("click", function () { copyLink(current("")); });
+      var baru = $("#mulai-baru");
+      $("#pj-baru").addEventListener("click", function () { baru.returnValue = ""; baru.showModal(); });
+      baru.addEventListener("close", function () {
+        if (baru.returnValue === "hapus") kosongkan();
+        else if (baru.returnValue === "simpan") saveNew().then(function (ok) { if (ok) kosongkan(); });
+      });
       $("#pj-file").addEventListener("click", function () { toFile(current(newName())); tersimpan(); st("Berkas proyek diunduh. Isinya termasuk gambar, data impor, Lembar Studi, dan titik terpilih."); });
       $("#pj-open").addEventListener("change", function (e) { var f = e.target.files[0]; e.target.value = ""; if (f) fromFile(f); });
       migrate().then(render);
