@@ -517,9 +517,9 @@ test("G.kisiPoligon: titik tengah piksel, lubang, poligon belakang menimpa, dan 
   assert.ok(!G1([{ rings: [{ q: [[10, 20], [14, 20], [10, 24], [10, 20]] }] }, { rings: [{ q: [[14, 20], [14, 24], [10, 24], [14, 20]] }] }]).includes("-1"));
 });
 test("G.colormapRule: sepuluh kelas menutup 0 sampai 1 tanpa celah, nilai 0 tidak diwarnai", () => {
-  const { C } = muatI18n(), p = C.geoportals.find(x => x.id === "bnpb-inarisk-risiko"), r = G.colormapRule(p.palettes.b), a = r.rasterFunctionArguments, q = a.Raster.rasterFunctionArguments.InputRanges;
-  assert.deepStrictEqual([a.Colormap.length, a.Colormap[0], a.Colormap[9]], [10, [0, 71, 177, 0], [9, 255, 0, 0]]); assert.ok(q[0] > 0 && q[19] > 1); for (let i = 1; i < 10; i++) assert.strictEqual(q[2 * i], q[2 * i - 1]);
-  p.items.forEach(l => { assert.strictEqual(p.palettes[l.pal].length, 10); assert.ok(l.fn || l.warna, l.name); });
+  const { C } = muatI18n(), p = C.geoportals.find(x => x.id === "bnpb-inarisk-risiko"), r = G.colormapRule(C.rampaIndeks), a = r.rasterFunctionArguments, q = a.Raster.rasterFunctionArguments.InputRanges;
+  assert.deepStrictEqual([a.Colormap.length, a.Colormap[0], a.Colormap[9]], [10, [0, 243, 249, 210], [9, 127, 0, 0]]); assert.ok(q[0] > 0 && q[19] > 1); for (let i = 1; i < 10; i++) assert.strictEqual(q[2 * i], q[2 * i - 1]);
+  assert.ok(p.rampa && C.rampaIndeks.length === 10);
 });
 test("beranda: titik peta utuh, dan tautannya menunjuk layer yang ada", () => {
   const fs = require("fs"), path = require("path"), C = muatI18n().C, html = fs.readFileSync(path.join(__dirname, "../beranda.html"), "utf8");

@@ -544,3 +544,6 @@ body.lembar-mode { overflow: hidden; }
   .lembar-mode #lembar { transform: none !important; break-inside: avoid; }
   .lembar-mode #mapwrap { height: 100%; border: 0; }
 }
+.hanya-sempit { display: none; }
+@media (max-width: 820px) { .hanya-sempit { display: block; } }
+body.lembar-mode #toast { z-index: 3100; }

@@ -374,7 +374,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   await p.locator('#gpt-list label[title="Bahaya banjir bandang"]').locator("input").check();
   await p.waitForFunction(() => /Aktif|Tidak ada gambar/.test(document.getElementById("gpt-list").innerText), null, { timeout: 8000 }).catch(() => {});
   const iu = ireqs[0] ? decodeURIComponent(ireqs[0]) : "";
-  ok(/inarisk\/layer_bahaya_banjir_bandang\/ImageServer\/exportImage/.test(iu) && /"rasterFunction":"layer indeks bahaya banjir"/.test(iu) && /bboxSR=3857/.test(iu), "ubin /exportImage memakai fungsi raster dan bbox EPSG:3857");
+  ok(/inarisk\/layer_bahaya_banjir_bandang\/ImageServer\/exportImage/.test(iu) && /"rasterFunction":"Colormap"/.test(iu) && /RSP_NearestNeighbor/.test(iu) && /bboxSR=3857/.test(iu), "ubin /exportImage memakai fungsi raster dan bbox EPSG:3857");
   ok(await p.locator("#gpt-list .gl-legend").count() === 0 && /Rendah[\s\S]*Sedang[\s\S]*Tinggi/.test(await bagianLegenda("InaRISK: Bahaya banjir bandang").locator(".gl-legend").textContent()), "legenda InaRISK tampil di Layer aktif, bukan di daftar Geodata");
   ok(await gBadge(2), "lencana Geodata menghitung layer BIG dan InaRISK");
   ok((await p.evaluate(() => App.activeCites())).some(c => /Badan Nasional Penanggulangan Bencana\. \(t\.t\.\)\. InaRISK: Bahaya banjir bandang/.test(c)), "sitasi InaRISK masuk daftar aktif");
@@ -967,7 +967,11 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok(lb.di && lb.judul === "Lembar Uji" && /^1:(1|2|25|5)0*(\.0{3})*$/.test(lb.skala.replace(/^1:2\.500/, "1:2500").replace(/(\d)\.(?=\d{3})/g, "$1")) && lb.k >= 1 && lb.v >= 1 && lb.sumber >= 1 && lb.oleh === "Penyusun Uji", "lembar peta: bingkai, skala bulat, koordinat, sumber " + JSON.stringify(lb));
   await p.emulateMedia({ media: "print" });
   ok(await p.locator("#lembar").isVisible() && !(await p.locator("#panel").isVisible()) && !(await p.locator(".lb-alat").isVisible()), "cetak lembar: hanya lembarnya yang tercetak");
-  await p.emulateMedia({ media: "screen" }); await p.keyboard.press("Escape");
+  await p.emulateMedia({ media: "screen" });
+  const lolos = []; await p.focus("#lb-cetak"); for (let i = 0; i < 12; i++) { await p.keyboard.press("Tab"); lolos.push(await p.evaluate(() => { const e = document.activeElement; return e === document.body || e.closest("#lembar-wrap") ? "" : e.id || e.tagName; })); }
+  ok(!lolos.join(""), "pratinjau lembar: Tab tidak keluar ke latar " + lolos.filter(Boolean));
+  await p.keyboard.press("Escape");
+  ok(await p.evaluate(() => ![...document.body.children].some(e => e.inert)), "sesudah ditutup latar aktif lagi");
   ok(await p.evaluate(s => { const c = App.map.getCenter(); return !!document.querySelector("#app #mapwrap #map") && !document.body.classList.contains("lembar-mode") && Math.abs(c.lat - s[0]) < 1e-6 && Math.abs(c.lng - s[1]) < 1e-6 && App.map.getZoom() === s[2]; }, semulaL), "tutup pratinjau: peta dan tampilan kembali");
   await p.evaluate(() => App.map.fire("locationerror", { code: 1, message: "denied" }));
   ok(/Izin lokasi ditolak/.test(await p.locator("#toast").innerText()), "izin lokasi ditolak: pesan, bukan galat diam");

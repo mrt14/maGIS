@@ -5,7 +5,7 @@ App.DEM_CITE = { publisher: "Mapzen; U.S. Geological Survey; National Oceanic an
 // GEM-15 v1.1 (eksperimental, pracetak doi:10.31223/X55N75): dipakai profil garis dan statistik area. Atribusi wajib: "This dataset is produced by Google".
 App.GEM_CITE = { publisher: "Google Research", title: "GEM-15 v1.1: Near-Global Surface and Terrain Elevation Models (15 m). This dataset is produced by Google. CC BY 4.0", url: "https://doi.org/10.31223/X55N75" };
 App.config = {
-  version: "0.5.70",
+  version: "0.5.71",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -260,7 +260,10 @@ App.config = {
     { id: "tanah", name: "Tanah" },
     { id: "udara", name: "Kualitas udara" }
   ],
-  geoportals: [
+// Gradasi indeks BNPB 0 sampai 1, per 0,1. Terangnya turun terus, sehingga kelas rendah, sedang, dan tinggi tetap terbedakan bagi penyandang buta warna;
+  // gradasi hijau-merah server BNPB tidak begitu. Server diminta mewarnai dengan warna ini (G.colormapRule).
+  rampaIndeks: ["#f3f9d2", "#e6f3b8", "#d9f0a3", "#ffd966", "#ffc23d", "#ffaa17", "#f07d10", "#d8520c", "#b30000", "#7f0000"],
+    geoportals: [
     // Batas wilayah: pengganti preset BIG (geoservices.big.go.id tidak menjawab dari luar, 20 Des 2026).
     // Data RBI 1:50.000 (Rupabumi Indonesia), disajikan ulang oleh server Kementerian Kehutanan.
     { id: "batas-wilayah", theme: "batas", agency: "Kementerian Kehutanan", name: "Batas wilayah dan negara", short: "Batas wilayah", type: "map",
@@ -292,27 +295,21 @@ App.config = {
     // rasterFunctionInfos tiap layanan pada 20 Des 2026. Nilai indeks 0 sampai 1, piksel 100 m.
     { id: "bnpb-inarisk", theme: "bencana", agency: "BNPB", name: "BNPB", short: "InaRISK", publisher: "Badan Nasional Penanggulangan Bencana",
       base: "https://gis.bnpb.go.id/server/rest/services/inarisk",
-      note: "Indeks bahaya 0 sampai 1; warna mengikuti penyajian server BNPB. Resolusi 100 m, cakupan Indonesia. Bukan peta zona resmi untuk perizinan.",
-      // Legenda: server tidak menyediakan legenda warna (hanya "RGB Composite"). Warna dibaca dari gambar
-      // exportImage dan dipasangkan dengan nilai indeks mentah pada piksel yang sama, per 0,1 (20 Des 2026).
-      // Batas kelas rendah/sedang/tinggi 0,333 dan 0,667 mengikuti nilai kelas pada layer tanah longsor.
-      palettes: {
-        a: ["#147218", "#4d9e17", "#7db815", "#a4cf22", "#d9f022", "#f7f025", "#fccf1e", "#ffaa17", "#ff860f", "#fe3c19"],
-        b: ["#47b100", "#69c300", "#8ed400", "#b3e300", "#e3f500", "#ffe600", "#ffb600", "#ff8000", "#ff5000", "#ff0000"]
-      },
+      note: "Indeks bahaya 0 sampai 1; warna dari maGIS. Resolusi 100 m, cakupan Indonesia. Bukan peta zona resmi untuk perizinan.",
+      rampa: true,
       items: [
-        { name: "Bahaya banjir", path: "layer_bahaya_banjir", pal: "a", fn: "index_bahaya_banjir" },
-        { name: "Bahaya banjir bandang", path: "layer_bahaya_banjir_bandang", pal: "a", fn: "layer indeks bahaya banjir" },
-        { name: "Bahaya tanah longsor", path: "layer_bahaya_tanah_longsor", pal: "b", fn: "layer_bahaya_tanah_longsor" },
-        { name: "Bahaya gempa bumi", path: "layer_bahaya_gempabumi", pal: "a", fn: "layer_bahaya_gempabumi" },
-        { name: "Bahaya tsunami", path: "layer_bahaya_tsunami", pal: "a", fn: "layer_bahaya_tsunami" },
-        { name: "Bahaya likuefaksi", path: "layer_bahaya_likuefaksi", pal: "a", fn: "layer_bahaya_likuefaksi" },
-        { name: "Bahaya letusan gunung api", path: "layer_bahaya_letusan_gunungapi", pal: "a", fn: "layer_bahaya_letusan_gunungapi" },
-        { name: "Bahaya cuaca ekstrem", path: "layer_bahaya_cuaca_ekstrim", pal: "b", fn: "layer_bahaya_cuaca_ekstrim" },
-        { name: "Bahaya gelombang ekstrem dan abrasi", path: "layer_bahaya_gelombang_ekstrim_dan_abrasi", pal: "b", fn: "layer_bahaya_gelombang_ekstrim_dan_abrasi" },
-        { name: "Bahaya kekeringan", path: "layer_bahaya_kekeringan", pal: "b", fn: "layer_bahaya_kekeringan" },
-        { name: "Bahaya kebakaran hutan dan lahan", path: "layer_bahaya_kebakaran_hutan_dan_lahan", pal: "b", fn: "layer_bahaya_kebakaran_hutan_dan_lahan" },
-        { name: "Bahaya multi (gabungan)", path: "layer_bahaya_multi", pal: "a", fn: "layer_bahaya_multi" }
+        { name: "Bahaya banjir", path: "layer_bahaya_banjir" },
+        { name: "Bahaya banjir bandang", path: "layer_bahaya_banjir_bandang" },
+        { name: "Bahaya tanah longsor", path: "layer_bahaya_tanah_longsor" },
+        { name: "Bahaya gempa bumi", path: "layer_bahaya_gempabumi" },
+        { name: "Bahaya tsunami", path: "layer_bahaya_tsunami" },
+        { name: "Bahaya likuefaksi", path: "layer_bahaya_likuefaksi" },
+        { name: "Bahaya letusan gunung api", path: "layer_bahaya_letusan_gunungapi" },
+        { name: "Bahaya cuaca ekstrem", path: "layer_bahaya_cuaca_ekstrim" },
+        { name: "Bahaya gelombang ekstrem dan abrasi", path: "layer_bahaya_gelombang_ekstrim_dan_abrasi" },
+        { name: "Bahaya kekeringan", path: "layer_bahaya_kekeringan" },
+        { name: "Bahaya kebakaran hutan dan lahan", path: "layer_bahaya_kebakaran_hutan_dan_lahan" },
+        { name: "Bahaya multi (gabungan)", path: "layer_bahaya_multi" }
       ] },
     // Indeks risiko InaRISK. Warna dibaca dari gambar server dan nilai mentah di empat kotak uji (24 Des 2026).
     // Enam layanan risiko lain (gempa bumi, tsunami, letusan gunung api, kekeringan, karhutla, multi) menjawab 503 hari itu, jadi belum dipasang.
@@ -320,18 +317,14 @@ App.config = {
     { id: "bnpb-inarisk-risiko", theme: "bencana", agency: "BNPB", name: "BNPB: indeks risiko", short: "InaRISK", publisher: "Badan Nasional Penanggulangan Bencana", indeks: "risiko",
       base: "https://gis.bnpb.go.id/server/rest/services/inarisk",
       note: "Indeks risiko 0 sampai 1 menggabungkan bahaya, kerentanan, dan kapasitas. Resolusi 100 m, cakupan Indonesia. Server tidak menyebut tahun datanya. Bukan peta zona resmi untuk perizinan.",
-      palettes: {
-        r: ["#46b000", "#74c900", "#96d800", "#caec00", "#f9f900", "#ffd400", "#ff9e00", "#ff6d00", "#ff3a00", "#ff0000"],
-        s: ["#12801a", "#4d9e17", "#7db815", "#c9e61a", "#e3f427", "#fadd19", "#fdc61f", "#ff970d", "#ff621a", "#fe3c19"],
-        b: ["#47b100", "#69c300", "#8ed400", "#b3e300", "#e3f500", "#ffe600", "#ffb600", "#ff8000", "#ff5000", "#ff0000"]
-      },
+      rampa: true,
       items: [
-        { name: "Risiko banjir", path: "layer_risiko_banjir", pal: "r", fn: "layer_risiko_banjir" },
-        { name: "Risiko banjir bandang", path: "layer_risiko_banjir_bandang", pal: "r", fn: "layer_risiko_banjir_bandang" },
-        { name: "Risiko tanah longsor", path: "INDEKS_RISIKO_TANAH_LONGSOR", pal: "b", warna: true },
-        { name: "Risiko likuefaksi", path: "layer_risiko_likuefaksi", pal: "s", fn: "layer_risiko_likuefaksi" },
-        { name: "Risiko cuaca ekstrem", path: "layer_risiko_cuaca_ekstrim", pal: "r", fn: "layer_risiko_cuaca_ekstrim" },
-        { name: "Risiko gelombang ekstrem dan abrasi", path: "layer_risiko_gelombang_ekstrim_dan_abrasi", pal: "r", fn: "layer_risiko_gelombang_ekstrim_dan_abrasi" }
+        { name: "Risiko banjir", path: "layer_risiko_banjir" },
+        { name: "Risiko banjir bandang", path: "layer_risiko_banjir_bandang" },
+        { name: "Risiko tanah longsor", path: "INDEKS_RISIKO_TANAH_LONGSOR" },
+        { name: "Risiko likuefaksi", path: "layer_risiko_likuefaksi" },
+        { name: "Risiko cuaca ekstrem", path: "layer_risiko_cuaca_ekstrim" },
+        { name: "Risiko gelombang ekstrem dan abrasi", path: "layer_risiko_gelombang_ekstrim_dan_abrasi" }
       ] },
     // Kajian Jabodetabekpunjur: MapServer raster bergradasi, legendanya kosong di server. Warna palet j dari 0 sampai nilai maks tiap layer;
     // maks diukur 24 Des 2026 dari pasangan warna piksel dan nilai identify. Versi layer_* berisi gambar yang sama, jadi tidak dipasang.

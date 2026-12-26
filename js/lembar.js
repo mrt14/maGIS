@@ -67,7 +67,7 @@
     var kotak = function (xa, ya, xb, yb) { var w = Math.max(5, xb - xa), h = Math.max(5, yb - ya); return "<rect class='lb-sini' x='" + ((xa + xb - w) / 2).toFixed(1) + "' y='" + ((ya + yb - h) / 2).toFixed(1) + "' width='" + w.toFixed(1) + "' height='" + h.toFixed(1) + "'/>"; };
     var semua = ""; Object.keys(prov).forEach(function (n) { prov[n].forEach(function (r) { semua += cincin(r, 94.5, 7, 70 / 47); }); });
     var sx = (c.lng - 94.5) * 70 / 47, sy = (7 - c.lat) * 70 / 47;
-    box.innerHTML = "<svg viewBox='0 0 " + W + " " + H + "' role='img' aria-label='Peta indeks' translate='no'><rect width='" + W + "' height='" + H + "' class='lb-laut'/><path class='lb-darat' d='" + isi + "'/>" + nama +
+    box.innerHTML = "<svg viewBox='0 0 " + W + " " + H + "' role='img' aria-label='" + esc(A.t("Peta indeks")) + "' translate='no'><rect width='" + W + "' height='" + H + "' class='lb-laut'/><path class='lb-darat' d='" + isi + "'/>" + nama +
       kotak((b.getWest() - x0) * k, (y1 - b.getNorth()) * k, (b.getEast() - x0) * k, (y1 - b.getSouth()) * k) +
       "<g transform='translate(" + (W - 72) + " 2)'><rect width='70' height='30' class='lb-laut lb-bingkai'/><path class='lb-darat' d='" + semua + "'/>" + (sx >= 0 && sx <= 70 && sy >= 0 && sy <= 30 ? "<circle class='lb-titik' cx='" + sx.toFixed(1) + "' cy='" + sy.toFixed(1) + "' r='2'/>" : "") + "</g></svg>";
   }
@@ -113,6 +113,9 @@
     $("#lb-catatan").textContent = o.catatan || ""; $("#lb-penyusun").textContent = o.penyusun || "maGIS"; $("#lb-tahun").textContent = new Date().getFullYear();
     wrap.parentNode.insertBefore(aktif.asal, wrap); $("#lb-peta").appendChild(wrap);
     document.body.classList.add("lembar-mode"); $("#lembar-wrap").hidden = false;
+    // Selama pratinjau terbuka, semua yang tertutup di belakangnya tidak bisa difokus; pesan singkat tetap terdengar.
+    aktif.beku = [].filter.call(document.body.children, function (e) { return e.id !== "lembar-wrap" && !e.inert && !e.hasAttribute("aria-live") && !/^(SCRIPT|STYLE)$/.test(e.tagName); });
+    aktif.beku.forEach(function (e) { e.inert = true; });
     muat(); map.invalidateSize({ pan: false, animate: false });
     // Skala dibulatkan dengan sedikit memperkecil peta, supaya tertulis 1:10.000 dan bukan 1:8.731.
     map.options.zoomSnap = 0;
@@ -125,6 +128,7 @@
     if (!aktif) return;
     var map = A.map, a = aktif; aktif = null;
     map.off("moveend resize", segarkan);
+    a.beku.forEach(function (e) { e.inert = false; });
     a.asal.parentNode.insertBefore($("#mapwrap"), a.asal); a.asal.remove();
     document.body.classList.remove("lembar-mode"); $("#lembar-wrap").hidden = true;
     var st = document.getElementById("lb-page"); if (st) st.remove();

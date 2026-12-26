@@ -1064,7 +1064,8 @@
     var dlg = $("#cetak");
     var bentuk = $("#print-bentuk"), isian = function () { $("#print-lembar").hidden = bentuk.value === "biasa"; };
     bentuk.addEventListener("change", isian);
-    $("#btn-print").addEventListener("click", function () { dlg.returnValue = ""; isian(); dlg.showModal(); $("#print-title").focus(); });
+    // Di layar sempit tombol Cetak di bilah atas disembunyikan; tombol di tab Info membuka dialog yang sama.
+    ["#btn-print", "#btn-print-info"].forEach(function (id) { $(id).addEventListener("click", function () { dlg.returnValue = ""; isian(); dlg.showModal(); $("#print-title").focus(); }); });
     dlg.addEventListener("close", function () {
       if (dlg.returnValue !== "cetak") return;
       var v = function (id) { return $(id).value.trim(); };
