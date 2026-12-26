@@ -406,6 +406,12 @@
     "Legenda hanya kelas yang tampak di peta": "Legend shows only classes visible on the map",
     "Membaca kelas yang tampak di peta\u2026": "Reading the classes visible on the map\u2026",
     "Kelas yang tampak tidak bisa dibaca; legenda ditampilkan lengkap.": "The visible classes could not be read; the full legend is shown.",
+    "Opasitas layer": "Layer opacity",
+    "Tabel hasil": "Result table",
+    "Skala 1 :": "Scale 1 :",
+    "otomatis": "automatic",
+    "Tunggu peta terisi penuh, lalu cetak pada skala 100%.": "Wait until the map is fully drawn, then print at 100% scale.",
+    "Otomatis": "Automatic",
     /* ---- lembar peta (v0.5.68) ---- */
     "Batas administrasi": "Administrative boundary", "BIG edisi September 2023, via SIGI Kementerian PU": "BIG, September 2023 edition, via SIGI, Ministry of Public Works",
     "BIG, data 2022, via SIGI Kementerian PU": "BIG, 2022 data, via SIGI, Ministry of Public Works", "SIGI Kementerian PU": "SIGI, Ministry of Public Works",

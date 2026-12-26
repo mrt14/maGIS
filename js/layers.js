@@ -281,6 +281,7 @@
     areasChanged: areasChanged, saveFocus: saveFocus, restoreFocus: restoreFocus,
     cropsAt: function (ll) { var a = focusArea(); return !!a && !G.inFocus(a.fc, ll.lng, ll.lat); },
     provide: function (f) { providers.push(f); },
+    setOpacity: function (id, v) { var s = st[id]; if (!s) return; s.opacity = v; if (s.el) { s.el.querySelector("input[type=range]").value = v; var o = s.el.querySelector("output"); if (o) o.textContent = Math.round(v * 100) + "%"; } paint(); },
     isHidden: function (id) { return !!(st[id] && st[id].hidden); },
     order: function () { return list().map(function (e) { return { id: e.id, name: e.name, hidden: st[e.id].hidden, redup: redup(e.id), opacity: st[e.id].opacity }; }); }
   };

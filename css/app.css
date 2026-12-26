@@ -644,3 +644,17 @@ body.lembar-mode #toast { z-index: 3100; }
 #lembar #lb-fleks .lb-kotak, #lembar #lb-fleks h3, #lembar .lb-rata h3, #lembar .lb-inset, #lembar .lb-inset h3 { text-align: left; }
 #lembar .lb-inset #lb-indeks svg { display: block; margin: 0; }
 #lembar .lb-takada { display: none !important; }
+/* menu pratinjau yang ringkas */
+.lb-alat { gap: 6px; padding: var(--space-sm); }
+.lb-alat button { min-height: 34px; padding-top: 4px; padding-bottom: 4px; font-size: 0.85rem; }
+.lb-alat input[type="text"], .lb-alat select { min-height: 32px; padding: 3px 6px; font-size: 0.85rem; min-width: 0; }
+.lb-alat .meta, .lb-alat .check, .lb-alat summary { font-size: 0.8rem; }
+.lb-pasang { display: flex; gap: 6px; }
+.lb-pasang button { flex: 1 1 auto; padding-left: 4px; padding-right: 4px; font-size: 0.8rem; white-space: nowrap; }
+.lb-baris { display: grid; grid-template-columns: 82px minmax(0, 1fr); gap: 6px; align-items: center; }
+.lb-baris select, .lb-baris input { width: 100%; }
+#lb-opasitas summary { cursor: pointer; font-weight: 700; }
+#lb-opasitas label { display: grid; grid-template-columns: minmax(0, 1fr) 68px 34px; gap: 6px; align-items: center; font-size: 0.8rem; min-height: 26px; }
+#lb-opasitas label span { overflow-wrap: anywhere; line-height: 1.2; }
+#lb-opasitas input { width: 100%; }
+#lb-opasitas output { text-align: right; }

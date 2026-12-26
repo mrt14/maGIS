@@ -214,6 +214,20 @@
     $("#lb-akses").textContent = "Diakses " + G.formatDateID(new Date()) + ".";
     pas(); saringLegenda();
   }
+  // Opasitas tiap layer yang ikut di muka peta; sama dengan penggeser di Layer aktif.
+  function opasitas() {
+    var box = $("#lb-opasitas"), isi = $("#lb-opasitas-isi"), batas = aktif.batas.map(function (x) { return x.id; });
+    var ada = A.layers.order().filter(function (x) { return !x.hidden && batas.indexOf(x.id) < 0; });
+    isi.textContent = ""; box.hidden = !ada.length;
+    ada.forEach(function (x) {
+      var l = document.createElement("label"), n = document.createElement("span"), r = document.createElement("input"), o = document.createElement("output");
+      var nama = x.name.replace(/^[^:]+:\s*/, "");
+      n.textContent = nama; n.title = x.name; r.type = "range"; r.min = 0; r.max = 1; r.step = 0.05; r.value = x.opacity; r.setAttribute("aria-label", A.t("Opasitas") + " " + A.t(nama));
+      var tulis = function () { o.textContent = Math.round(r.value * 100) + "%"; }; tulis();
+      r.addEventListener("input", function () { A.layers.setOpacity(x.id, parseFloat(r.value)); tulis(); });
+      l.appendChild(n); l.appendChild(r); l.appendChild(o); isi.appendChild(l);
+    });
+  }
   // Legenda hanya memuat kelas yang tergambar di muka peta. Gagal dibaca = legenda lengkap, dan dikatakan.
   var tunda = 0, urutan = 0;
   function saringLegenda() {
@@ -272,7 +286,7 @@
     // Skala dibulatkan dengan sedikit memperkecil peta, supaya tertulis 1:10.000 dan bukan 1:8.731.
     map.options.zoomSnap = 0;
     var n = penyebut(aktif.zoom, aktif.pusat.lat); map.setView(aktif.pusat, Math.max(map.getMinZoom(), aktif.zoom - Math.log2(bulat(n) / n)), { animate: false });
-    $("#lb-skala-manual").value = ""; aktif.batas = daftarBatas(); pilihBatas(); legenda(); segarkan(); map.on("moveend resize", segarkan);
+    $("#lb-skala-manual").value = ""; aktif.batas = daftarBatas(); pilihBatas(); opasitas(); legenda(); segarkan(); map.on("moveend resize", segarkan);
     if (!prov) A.getJSON(new URL("data/provinsi-ringkas.json", location.href).href, { timeout: 45000 }).then(function (j) { prov = j; if (aktif) { indeks(); pas(); } }).catch(function () { if (aktif) $("#lb-indeks").innerHTML = "<p>Inset tidak bisa dimuat.</p>"; });
     $("#lb-cetak").focus();
   }

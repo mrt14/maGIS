@@ -1027,6 +1027,8 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
     return a + "," + b;
   });
   ok(lt === "false,true,0", "legenda lembar hanya kelas yang tampak di peta, bisa dimatikan: " + lt);
+  const op = await p.evaluate(() => { const b = [...document.querySelectorAll("#lb-opasitas-isi input")]; if (!b.length) return "kosong"; const semula = b[0].value; b[0].value = "0.5"; b[0].dispatchEvent(new Event("input")); const a = App.layers.order().filter(x => x.opacity === 0.5).length >= 1 && b[0].nextElementSibling.textContent === "50%"; b[0].value = semula; b[0].dispatchEvent(new Event("input")); return String(a); });
+  ok(op === "true", "opasitas layer bisa diatur dari pratinjau: " + op);
   const skm = await p.evaluate(() => { const i = document.getElementById("lb-skala-manual"), baca = () => document.querySelector("#lb-skala p").textContent.replace(/\D/g, ""), isi = v => { i.value = v; i.dispatchEvent(new Event("change")); }; const z = App.map.getZoom(); isi("75.000"); const a = baca(), b = App.map.getZoom() !== z; App.map.setZoom(App.map.getZoom() - 2, { animate: false }); const c = i.value === "" && baca() !== "175000"; App.map.setZoom(z, { animate: false }); return [a, b, c].join(); });
   ok(skm === "175000,true,true", "skala isian memperbesar peta dan batal bila peta diperbesar ulang: " + skm);
   await p.selectOption("#lb-gaya-skala", "angka"); await p.selectOption("#lb-gaya-utara", "tanpa");
