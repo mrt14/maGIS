@@ -782,6 +782,9 @@ test("ejaanKecamatan: tiap isian berbentuk kab|kecamatan dan namanya memang berb
   assert.strictEqual(k.length, 40);
   k.forEach(n => { const [kab, kec] = n.split("|"); assert.ok(kab && kec && E[n]); assert.notStrictEqual(G.namaWilayah(kec), G.namaWilayah(E[n]), n); });
 });
+test("dynTanpaLabel: layer yang sama, hanya labelnya dimatikan", () => {
+  assert.deepStrictEqual(JSON.parse(G.dynTanpaLabel()), [{ id: 0, source: { type: "mapLayer", mapLayerId: 0 }, drawingInfo: { showLabels: false } }]);
+});
 test("warnaIndeks: warna tiga kelas diambil dari gradasi layernya", () => {
   const r = ["#0", "#1", "#2", "#3", "#4", "#5", "#6", "#7", "#8", "#9"];
   assert.strictEqual(G.warnaIndeks(r).join(), "#2,#5,#8");

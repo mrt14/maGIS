@@ -5,7 +5,7 @@ App.DEM_CITE = { publisher: "Mapzen; U.S. Geological Survey; National Oceanic an
 // GEM-15 v1.1 (eksperimental, pracetak doi:10.31223/X55N75): dipakai profil garis dan statistik area. Atribusi wajib: "This dataset is produced by Google".
 App.GEM_CITE = { publisher: "Google Research", title: "GEM-15 v1.1: Near-Global Surface and Terrain Elevation Models (15 m). This dataset is produced by Google. CC BY 4.0", url: "https://doi.org/10.31223/X55N75" };
 App.config = {
-  version: "0.6.0",
+  version: "0.6.1",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -838,7 +838,7 @@ App.config = {
         { theme: "bencana", name: "Genangan berulang Jakarta", path: "DSDA/Genangan_Berulang", layers: [1], note: "Kawasan yang tercatat tergenang lebih dari sekali. Tahun datanya tidak disebut server." },
         { theme: "bencana", name: "Penurunan tanah Jakarta", path: "DPE/Peta_Penurunan_Tanah_Jakarta", layers: [1], note: "Server tidak menyebut satuan, tahun, atau periode pengukurannya; pakai untuk melihat pola, bukan besarannya." },
         { theme: "bencana", name: "Potensi gerakan tanah Jakarta, Desember 2024", path: "Gerakan_Tanah/Potensi_Gerakan_Tanah", layers: [0], where: { 0: "BULANTEXT='DESEMBER 2024'" }, note: "Server menyimpan peta bulanan 2020 sampai 2024; maGIS hanya menampilkan bulan terakhir, Desember 2024, supaya tidak bertumpuk." },
-        { name: "RDTR Jakarta: rencana pola ruang, 2022 (perbesar peta)", path: "GISTARU/RDTR_GISTARU", zoom: 15, note: "Lebih dari 100 ribu bidang, jadi baru digambar mulai zoom 15 dan bisa lambat. Daftar kegiatan yang diizinkan tidak ditampilkan. Bukan dasar perizinan; rujukannya naskah peraturan yang berlaku." },
+        { name: "RDTR Jakarta: rencana pola ruang, 2022 (perbesar peta)", path: "GISTARU/RDTR_GISTARU", zoom: 15, tanpaLabel: true, note: "Lebih dari 100 ribu bidang, jadi baru digambar mulai zoom 15 dan bisa lambat. Daftar kegiatan yang diizinkan tidak ditampilkan. Bukan dasar perizinan; rujukannya naskah peraturan yang berlaku." },
         { name: "Rute Transjakarta yang beroperasi", path: "Jaklingko/Rute_TJ", layers: [3], where: { 3: "STSOPRS='Beroperasi'" }, note: "Rute berstatus tidak beroperasi atau baru ber-SK disaring maGIS. Tanggal pembaruan tidak disebut server; periksa jadwal di Transjakarta." },
         { name: "Jalur sepeda Jakarta", path: "DISHUB/Jalur_Sepeda_Garis", note: "Sebagian ruas tidak punya tahun bangun atau tipe." },
         { name: "Bangunan cagar budaya Jakarta", path: "CAGAR_BUDAYA/Bangunan_Cagar_Budaya", layers: [1] }

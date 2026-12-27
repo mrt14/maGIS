@@ -357,6 +357,8 @@
     o.drawingInfo = { renderer: { type: "simple", label: label || "", symbol: { type: "esriSFS", style: "esriSFSSolid", color: rgb.concat(nilai ? 255 : 45), outline: { type: "esriSLS", style: "esriSLSNull", color: [0, 0, 0, 0], width: 0 } } } };
     return JSON.stringify([o]);
   };
+  // Gambar tanpa teks label dari server (mis. kode zona RDTR yang menutupi peta).
+  G.dynTanpaLabel = function (id) { return JSON.stringify([{ id: id || 0, source: { type: "mapLayer", mapLayerId: id || 0 }, drawingInfo: { showLabels: false } }]); };
   G.wherePilih = function (p, nilai) { return p.field + "='" + String(nilai).replace(/'/g, "''") + "'"; };
   G.dominantColor = function (data) {
     var n = {}, amax = {}, best = null, bn = 0;
