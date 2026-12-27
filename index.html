@@ -12,8 +12,8 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/tokens.css?v=0.6.5">
-<link rel="stylesheet" href="css/app.css?v=0.6.5">
+<link rel="stylesheet" href="css/tokens.css?v=0.6.6">
+<link rel="stylesheet" href="css/app.css?v=0.6.6">
 </head>
 <body>
 <div id="app">
@@ -255,6 +255,12 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
         <select id="ov-area" aria-describedby="ak-ket"></select>
         <div class="row"><button id="ov-pick-region" type="button" class="small">Pilih wilayah</button><button id="ov-pick-draw" type="button" class="small">Gambar poligon</button><button id="ov-pick-file" type="button" class="small">Impor berkas</button></div>
         <p id="ak-ket" class="meta" role="status"></p>
+        <details id="profil"><summary>Profil wilayah</summary>
+          <p class="meta">Menghitung luas per kelas beberapa layer sekaligus untuk area kerja, lalu menyimpannya sebagai kartu di tab Riset.</p>
+          <div id="pf-isi"><label class="check"><input type="checkbox" value="lahan" checked> Penutupan lahan 2025</label><label class="check"><input type="checkbox" value="banjir" checked> Bahaya banjir</label><label class="check"><input type="checkbox" value="longsor" checked> Bahaya tanah longsor</label><label class="check"><input type="checkbox" value="gempa" checked> Bahaya gempa bumi</label><label class="check"><input type="checkbox" value="rdtr" checked> Rencana pola ruang (RDTR, Jakarta saja)</label></div>
+          <button id="pf-buat" type="button" class="btn-primary">Buat profil wilayah</button>
+          <div id="pf-status" aria-live="polite" translate="no"></div>
+        </details>
       </div>
       <div id="alat-ikon" class="alat-ikon" role="group" aria-label="Alat"></div>
       <div class="alat">
@@ -663,35 +669,35 @@ if (!location.hash) location.replace("beranda.html" + location.search);</script>
 <script src="vendor/turf.min.js"></script>
 <script src="vendor/shp.min.js"></script>
 <script src="vendor/togeojson.umd.js"></script>
-<script src="js/config.js?v=0.6.5"></script>
-<script src="js/katalog.js?v=0.6.5"></script>
-<script src="js/en.js?v=0.6.5"></script>
-<script src="js/i18n.js?v=0.6.5"></script>
-<script src="js/geo.js?v=0.6.5"></script>
-<script src="js/core.js?v=0.6.5"></script>
-<script src="js/layers.js?v=0.6.5"></script>
-<script src="js/vektor.js?v=0.6.5"></script>
-<script src="js/raster.js?v=0.6.5"></script>
-<script src="js/fitur.js?v=0.6.5"></script>
-<script src="js/warna.js?v=0.6.5"></script>
-<script src="js/geoportal.js?v=0.6.5"></script>
-<script src="js/context.js?v=0.6.5"></script>
-<script src="js/tiga.js?v=0.6.5"></script>
-<script src="js/tools.js?v=0.6.5"></script>
-<script src="js/bpswil.js?v=0.6.5"></script>
-<script src="js/bpsinti.js?v=0.6.5"></script>
-<script src="js/bps.js?v=0.6.5"></script>
-<script src="js/gem.js?v=0.6.5"></script>
-<script src="js/dem.js?v=0.6.5"></script>
-<script src="js/silang.js?v=0.6.5"></script>
-<script src="js/banding.js?v=0.6.5"></script>
-<script src="js/iklim.js?v=0.6.5"></script>
-<script src="js/petastudi.js?v=0.6.5"></script>
-<script src="js/docx.js?v=0.6.5"></script>
-<script src="js/riset.js?v=0.6.5"></script>
-<script src="js/proyek.js?v=0.6.5"></script>
-<script src="js/lembar.js?v=0.6.5"></script>
-<script src="js/tur.js?v=0.6.5"></script>
+<script src="js/config.js?v=0.6.6"></script>
+<script src="js/katalog.js?v=0.6.6"></script>
+<script src="js/en.js?v=0.6.6"></script>
+<script src="js/i18n.js?v=0.6.6"></script>
+<script src="js/geo.js?v=0.6.6"></script>
+<script src="js/core.js?v=0.6.6"></script>
+<script src="js/layers.js?v=0.6.6"></script>
+<script src="js/vektor.js?v=0.6.6"></script>
+<script src="js/raster.js?v=0.6.6"></script>
+<script src="js/fitur.js?v=0.6.6"></script>
+<script src="js/warna.js?v=0.6.6"></script>
+<script src="js/geoportal.js?v=0.6.6"></script>
+<script src="js/context.js?v=0.6.6"></script>
+<script src="js/tiga.js?v=0.6.6"></script>
+<script src="js/tools.js?v=0.6.6"></script>
+<script src="js/bpswil.js?v=0.6.6"></script>
+<script src="js/bpsinti.js?v=0.6.6"></script>
+<script src="js/bps.js?v=0.6.6"></script>
+<script src="js/gem.js?v=0.6.6"></script>
+<script src="js/dem.js?v=0.6.6"></script>
+<script src="js/silang.js?v=0.6.6"></script>
+<script src="js/banding.js?v=0.6.6"></script>
+<script src="js/iklim.js?v=0.6.6"></script>
+<script src="js/petastudi.js?v=0.6.6"></script>
+<script src="js/docx.js?v=0.6.6"></script>
+<script src="js/riset.js?v=0.6.6"></script>
+<script src="js/proyek.js?v=0.6.6"></script>
+<script src="js/lembar.js?v=0.6.6"></script>
+<script src="js/tur.js?v=0.6.6"></script>
 <script>App.start();</script>
 </body>
 </html>

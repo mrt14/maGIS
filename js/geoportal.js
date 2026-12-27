@@ -992,6 +992,33 @@
     return ovKartu({ region: r, it: it, periode: it.ref && it.ref[2], layer: it.name, url: it.url, rows: b.rows, total: b.res.total, mpx: Math.sqrt(b.res.total / b.res.n), date: new Date(), bahan: bahan(b, it, r.fc),
       rawan: denganKosong(G.kelasRawan(it.skala ? {} : b.res, b.rows.map(function (x) { return x[0]; })), G.semuaKosong(b.rows) ? [it.label || it.name] : []) });
   }
+  /* ---------- profil wilayah: beberapa hitung luas sekaligus untuk area kerja, hasilnya jadi kartu di Riset ---------- */
+  var PROFIL = { lahan: "PL_AR_250K", banjir: "layer_bahaya_banjir", longsor: "layer_bahaya_tanah_longsor", gempa: "layer_bahaya_gempabumi", rdtr: "GISTARU/RDTR_GISTARU" };
+  async function profil() {
+    var r = ovArea(), btn = $("#pf-buat"), st = $("#pf-status"), pilih = A.$$("#pf-isi input:checked").map(function (c) { return { id: c.value, nama: c.parentNode.textContent.trim() }; });
+    var baris = function (teks, salah) { var p = document.createElement("p"); p.className = salah ? "meta error" : "meta"; p.textContent = teks; st.appendChild(p); };
+    st.textContent = ""; if (!r || !r.fc) return baris(A.t("Pilih area kerja dahulu."), true);
+    if (!pilih.length) return baris(A.t("Centang paling sedikit satu isi profil."), true);
+    var jalan = document.createElement("p"), jadi = 0, b = turf.bbox(r.fc); jalan.className = "meta"; st.appendChild(jalan); btn.disabled = true;
+    try {
+      for (var i = 0; i < pilih.length; i++) {
+        var n = pilih[i].nama, x = allItems().filter(function (y) { return y.l.path === PROFIL[pilih[i].id]; })[0];
+        jalan.textContent = A.t("Menghitung") + " " + (i + 1) + "/" + pilih.length + ": " + n + "…";
+        if (!x) { baris(n + ": " + A.t("layer tidak ada di daftar."), true); continue; }
+        var c = x.p.cakupan; // [[selatan, barat], [utara, timur]]
+        if (c && (b[2] < c[0][1] || b[0] > c[1][1] || b[3] < c[0][0] || b[1] > c[1][0])) { baris(n + ": " + A.t("tidak tersedia untuk area ini.")); continue; }
+        var k = rowKey(x), tadinya = !!(items[k] && items[k].on);
+        try {
+          var h = await ovUlang(k, null, r), isi = h[0].baris.reduce(function (s, v) { return s + v[1]; }, 0) / h[0].total;
+          if (pilih[i].id === "rdtr" && isi < 0.05) baris(n + ": " + A.t("tidak tersedia untuk area ini."));
+          else { A.riset.add(h[0], h[1]); jadi++; baris(n + ": " + A.t("selesai.") + (isi < 0.95 ? " " + A.t("Hanya {p}% area yang berkelas.").replace("{p}", G.fmtNum(100 * isi, 0)) : "")); }
+        } catch (e) { baris(n + ": " + A.t("gagal") + " (" + A.t(e.message) + ").", true); }
+        if (!tadinya && items[k] && items[k].on) switchOff(k);
+      }
+      jalan.textContent = jadi ? A.t("{n} kartu masuk ke tab Riset.").replace("{n}", jadi) : A.t("Tidak ada kartu yang dibuat.");
+      if (jadi) { var t = document.createElement("button"); t.type = "button"; t.className = "small btn-primary"; t.textContent = A.t("Buka laporan di Riset"); t.addEventListener("click", function () { A.showTab("riset"); }); st.appendChild(t); }
+    } finally { btn.disabled = false; }
+  }
   // Kunci layer dari nama yang tertulis di kartu. judul (judul sumber) dipakai bila namanya kembar.
   function kunciNama(nama, judul) {
     var l = allItems().filter(function (x) { return (x.label || x.l.name) === nama; }); if (l.length > 1) l = l.filter(function (x) { return judul.indexOf(x.l.name) >= 0; });
@@ -1203,6 +1230,7 @@
       $("#gpt-filter").addEventListener("input", function (e) { if (last) renderList(last, e.target.value); });
       $("#gpt-manual-go").addEventListener("click", manual);
       $("#ov-run").addEventListener("click", ovRun);
+      $("#pf-buat").addEventListener("click", profil);
       $("#ov-layer2").addEventListener("change", function (e) { selaras(e.target.value); });
       $("#ov-area").addEventListener("change", function (e) { A.layers.focusOn(e.target.value); hasilCocok(); });
       $("#ov-solo").addEventListener("change", function (e) { semua = !e.target.checked; selaras(); });

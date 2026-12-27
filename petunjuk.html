@@ -9,8 +9,8 @@
 <title>Petunjuk penggunaan maGIS</title>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<link rel="stylesheet" href="css/tokens.css?v=0.6.5">
-<link rel="stylesheet" href="css/petunjuk.css?v=0.6.5">
+<link rel="stylesheet" href="css/tokens.css?v=0.6.6">
+<link rel="stylesheet" href="css/petunjuk.css?v=0.6.6">
 </head>
 <body>
 <!-- Dua bahasa ditulis utuh di sini (bukan lewat js/en.js). Teks di dalam <b> adalah label di aplikasi; tests/geo.test.js menjaga agar tetap sama. -->
@@ -54,6 +54,7 @@
 <li>Buka tab <b>Geodata</b>, lalu cari dengan kata biasa seperti banjir, atau pilih tema.</li>
 <li>Centang layernya. Beberapa layer baru tampil setelah peta diperbesar.</li>
 <li>Klik peta di luar tab <b>Sekitar</b> untuk membaca isi layer di titik itu.</li>
+<li>Untuk ringkasan satu wilayah: pilih area kerja di <b>GeoTools</b>, buka <b>Profil wilayah</b>, lalu tekan <b>Buat profil wilayah</b>. Hasilnya menjadi kartu di tab <b>Riset</b>.</li>
 <li>Buka <b>Layer aktif</b> untuk mengatur urutan dan opasitas, atau melihat legendanya.</li>
 </ol>
 <p>Setelah wilayah dipilih, <b>Fokus area</b> membuat layer hanya tampil di dalam wilayah itu.</p>
@@ -163,6 +164,7 @@
 <li>Open the <b>Geodata</b> tab, then search with an everyday word such as flood, or pick a theme.</li>
 <li>Tick the layer. Some layers only appear once you zoom in.</li>
 <li>Click the map while the <b>Nearby</b> tab is closed to read the layer at that point.</li>
+<li>For a summary of one area: pick a work area in <b>GeoTools</b>, open <b>Area profile</b>, then press <b>Create area profile</b>. The results become cards in the <b>Research</b> tab.</li>
 <li>Open <b>Active layers</b> to change the order and opacity, or to see the legend.</li>
 </ol>
 <p>Once you have picked a region, <b>Focus area</b> shows layers only inside it.</p>
@@ -234,7 +236,7 @@
 </ul>
 </section>
 </div></main>
-<script src="js/i18n.js?v=0.6.5"></script>
+<script src="js/i18n.js?v=0.6.6"></script>
 <script>
 /* Hanya bahasa yang dipilih yang tampil. */
 Array.prototype.forEach.call(document.querySelectorAll("[data-b]"), function (m) { m.hidden = m.getAttribute("data-b") !== App.lang; });
