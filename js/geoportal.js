@@ -133,7 +133,7 @@
   function entries() {
     return Object.keys(items).filter(function (k) { return items[k].on; }).map(function (k) {
       var it = items[k];
-      return { id: "geo-" + k, name: it.name, label: it.label, info: it.info, rank: 1, layer: it.layer, source: it.cite.publisher, status: it.status === "Aktif." ? "" : it.status, error: it.error, legend: it.legend && (it.kind === "map" || it.kind === "image") ? function (box) { it.legend(box); A.warna.pasang(box, k, it.layer); } : it.legend,
+      return { id: "geo-" + k, name: it.name, label: it.label, info: it.info, rank: 1, layer: it.layer, source: it.cite.publisher, status: it.status === "Aktif." ? "" : it.status, error: it.error, legend: it.legend && it.rampa ? function (box) { it.legend(box); pasangRampa(box); } : it.legend && (it.kind === "map" || it.kind === "image") ? function (box) { it.legend(box); A.warna.pasang(box, k, it.layer); } : it.legend,
         bounds: function () { return extentOf(it); }, off: function () { switchOff(k); },
         calc: dihitung(it) ? function () { useLayer(k); } : null, calcText: null };
     });
@@ -147,7 +147,7 @@
     it.cite = { publisher: pub, title: label + " (" + A.t(ras ? "berkas GeoTIFF" : xyz || gib ? "ubin peta" : wms || vek ? "layanan WMS" : img ? "layanan citra ArcGIS" : "layanan peta ArcGIS") + ")", url: (src && src.sitasi) || url };
     it.ref = (src && src.ref) || null;
     it.label = (src && src.label) || null; it.info = (src && src.info) || "";
-    it.url = url; it.ids = ids || null; it.legendIds = (src && src.legend) || null; it.vektor = vek; it.raster = ras; it.fitur = fit; it.hitung = (src && src.hitung) || null; it.kelasPoligon = (src && src.kelasPoligon) || null; it.classes = (src && src.classes) || null; it.skala = (src && src.skala) || null; it.warna3 = (src && src.warna3) || null; it.time = (src && src.time) || null; it.kind = fit ? "fitur" : gib ? "gibs" : ras ? "raster" : vek ? "vektor" : view ? "view" : xyz ? "xyz" : wms ? "wms" : img ? "image" : "map"; it.name = label;
+    it.url = url; it.ids = ids || null; it.legendIds = (src && src.legend) || null; it.vektor = vek; it.raster = ras; it.fitur = fit; it.hitung = (src && src.hitung) || null; it.kelasPoligon = (src && src.kelasPoligon) || null; it.classes = (src && src.classes) || null; it.skala = (src && src.skala) || null; it.warna3 = (src && src.warna3) || null; it.rampa = !!(src && src.rampa); it.time = (src && src.time) || null; it.kind = fit ? "fitur" : gib ? "gibs" : ras ? "raster" : vek ? "vektor" : view ? "view" : xyz ? "xyz" : wms ? "wms" : img ? "image" : "map"; it.name = label;
     it.where = (src && src.where) || null; it.mulai = (src && src.mulai) || 0; it.segar = (src && src.segar) || null; it.cakupan = (src && src.cakupan) || null; it.dyn = (src && src.dyn) || ""; it.wms = (wms && wms.titik) || null; it.kolom = (src && src.kolom) || null; it.pilih = (src && src.pilih) || null; it.banyak = !!it.pilih && !it.where;
     var jauh = function () { var j = A.map.getZoom() < it.mulai; if (j) state(key, "Perbesar peta untuk melihat layer ini (mulai zoom " + it.mulai + ")."); else if (/^Perbesar/.test(it.status)) state(key, "Memuat… server bisa lambat."); return j; };
     if (!it.layer) {
@@ -173,6 +173,7 @@
       });
     }
     if (it.kind === "map" || it.kind === "image") it.layer.options.warna = A.warna.peta(key);
+    if (it.rampa) it.layer._fn = src.fn; // warna bisa sudah diganti sejak layer ini dibuat
     // Layer berperiode: objek layer yang sama dipakai lagi dengan tanggal baru, lalu dimuat ulang bila sudah di peta.
     if (it.pilih) { it.layer.options.where = it.where; it.layer.options.dyn = it.dyn; }
     var ulang = (gib || it.time || it.pilih || (ras && !ras.emisi)) && A.map.hasLayer(it.layer);
@@ -314,7 +315,45 @@
     sy.addEventListener("change", function () { if (bulan) months(sm.value); go(); }); if (bulan) sm.addEventListener("change", go);
   }
   // Gradasi layer indeks: warna server yang dibaca maGIS (peta per kajian, skala sampai l.maks), atau gradasi maGIS.
-  function gradasi(p, l) { return l.maks ? p.palettes.j : p.rampa ? C.rampaIndeks : null; }
+  // Pilihan warna layer indeks, disimpan di magis.rampa: kosong = hijau-kuning-merah, "aman" = aman buta warna, atau tiga warna sendiri.
+  function pilihanRampa() { var v = A.store.get("magis.rampa", null); return v === "aman" || (Array.isArray(v) && v.length === 3 && v.every(function (c) { return /^#[0-9a-f]{6}$/i.test(c); })) ? v : null; }
+  function rampa() { var v = pilihanRampa(); return v === "aman" ? C.rampaIndeks : G.rampaDari(v || C.rampaHijauMerah); }
+  function ketRampa() { var v = pilihanRampa(); return v === "aman" ? "Warna dari maGIS, dipilih agar terbedakan bagi penyandang buta warna." : v ? "Warna pilihan sendiri." : "Warna dari maGIS: hijau rendah, kuning sedang, merah tinggi."; }
+  function gradasi(p, l) { return l.maks ? p.palettes.j : p.rampa ? rampa() : null; }
+  // Ganti warna: gambar diminta ulang ke server dengan warna baru, dan warna kelas hasil hitung ikut.
+  function gantiRampa(v) {
+    A.store.set("magis.rampa", v);
+    var r = rampa();
+    Object.keys(items).forEach(function (k) {
+      var it = items[k]; if (!it.rampa || !it.layer) return;
+      it.layer._fn = G.colormapRule(r); it.warna3 = G.warnaIndeks(r); if (it.on) it.layer.redraw();
+    });
+    Array.prototype.forEach.call(document.querySelectorAll(".gl-legend[data-rampa]"), function (el) {
+      el.querySelector(".gl-ramp").style.background = "linear-gradient(to right," + r.join(",") + ")";
+      el.querySelector(".lp-ket-rampa").textContent = ketRampa();
+    });
+  }
+  function pasangRampa(box) {
+    var d = document.createElement("details"), sum = document.createElement("summary"), isi = document.createElement("div");
+    d.className = "lp-warna"; sum.textContent = "Ubah warna"; d.appendChild(sum); d.appendChild(isi); box.after(d);
+    var susun = function () {
+      var v = pilihanRampa(), tiga = Array.isArray(v) ? v.slice() : v === "aman" ? G.warnaIndeks(C.rampaIndeks) : C.rampaHijauMerah.slice();
+      isi.textContent = "";
+      ["Rendah", "Sedang", "Tinggi"].forEach(function (nama, i) {
+        var l = document.createElement("label"), inp = document.createElement("input"), t = document.createElement("span");
+        inp.type = "color"; inp.value = tiga[i]; t.textContent = nama;
+        inp.addEventListener("change", function () { tiga[i] = inp.value; gantiRampa(tiga.slice()); });
+        l.appendChild(inp); l.appendChild(t); isi.appendChild(l);
+      });
+      var baris = document.createElement("div"); baris.className = "row";
+      [["Hijau–kuning–merah", null], ["Aman buta warna", "aman"]].forEach(function (p) {
+        var b = document.createElement("button"); b.type = "button"; b.className = "small"; b.textContent = p[0];
+        b.addEventListener("click", function () { gantiRampa(p[1]); susun(); }); baris.appendChild(b);
+      });
+      isi.appendChild(baris);
+    };
+    d.addEventListener("toggle", function () { if (d.open) susun(); });
+  }
   function legendHTML(p, l, nama) {
     if (l.pilih) return "<div class='gl-legend'>" + (nama ? "<div class='gl-sym'><span class='gl-nosym' style='background:" + esc(l.pilih.warna) + "'></span><span translate='no'>" + esc(nama) + "</span></div>"
       : "<div class='gl-ramp' style='background:linear-gradient(to right," + esc(l.pilih.warna) + "2d," + esc(l.pilih.warna) + ")'></div><div class='gl-classes'><span>Satu satwa</span><span>Banyak satwa</span></div>") + "<p class='meta'>Area dari pemilik data, warna dari maGIS.</p></div>";
@@ -328,10 +367,10 @@
     if (p.type === "map" && !l.maks) return "<div class='gl-legend'></div>";
     var pal = gradasi(p, l); if (!pal) return "";
     var warna = l.maks ? pal.map(function (c, i) { return c + " " + (100 * l.maks * i / (pal.length - 1)).toFixed(1) + "%"; }) : pal;
-    return "<div class='gl-legend'><div class='gl-ramp' style='background:linear-gradient(to right," + warna.join(",") + ")'></div>" +
+    return "<div class='gl-legend'" + (l.maks ? "" : " data-rampa") + "><div class='gl-ramp' style='background:linear-gradient(to right," + warna.join(",") + ")'></div>" +
       "<div class='gl-ticks'><span>0</span><span>" + G.fmtNum(0.33, 2) + "</span><span>" + G.fmtNum(0.67, 2) + "</span><span>1</span></div>" +
       "<div class='gl-classes'><span>Rendah</span><span>Sedang</span><span>Tinggi</span></div>" +
-      "<p class='meta'>" + ((l.indeks || p.indeks) === "risiko" ? "Indeks risiko. " : "Indeks bahaya. ") + (l.maks ? "Warna dibaca maGIS dari gambar server BNPB, bukan legenda resmi." : "Warna dari maGIS, dipilih agar terbedakan bagi penyandang buta warna.") + "</p></div>";
+      "<p class='meta'>" + ((l.indeks || p.indeks) === "risiko" ? "Indeks risiko. " : "Indeks bahaya. ") + (l.maks ? "Warna dibaca maGIS dari gambar server BNPB, bukan legenda resmi." : "<span class='lp-ket-rampa'>" + ketRampa() + "</span>") + "</p></div>";
   }
 
   // Satu baris layer dari daftar tetap. Dipakai oleh daftar per sumber dan oleh pencarian lintas sumber.
@@ -349,7 +388,7 @@
     // Legenda tampil di Layer aktif, di samping petanya, bukan di daftar ini.
     var fillLegend = function (box) { box.innerHTML = legendHTML(p, l, nama[chosen[k]]); if (p.type === "map" && !l.maks && !l.pilih) fillServerLegend(box.firstChild, url, l.name, l.legend || l.layers, l.kelas); };
     // v: periode terpilih untuk layer berwaktu, kosong untuk layer lain.
-    var add = function (v) { addLayer(k, p.short + ": " + l.name + (v ? " · " + (nama[v] || periodName(v)) : ""), l.layers || null, { kind: p.type === "fitur" ? "fitur" : p.type === "gibs" ? "gibs" : p.type === "map" ? "map" : p.type === "xyz" ? "xyz" : p.type === "view" ? "view" : p.type === "vektor" ? "vektor" : p.type === "raster" ? "raster" : p.type === "wms" ? "wms" : "image", layers: p.type === "wms" ? l.path + (p.akhir || "") : null, version: p.version, crs: p.crs, tanggal: p.tanggal, titik: p.titik ? { dasar: l.path, bagi: l.bagi, unit: l.unit } : null, url: v && p.type === "gibs" ? C.gibs + l.path + "/default/" + (v.length === 4 ? v + "-01" : v) + "-01/GoogleMapsCompatible_Level" + l.level + "/{z}/{y}/{x}.png" : url, level: l.level, classes: p.type === "image" && l.keys ? l.keys : null, time: v && p.type === "image" ? Date.UTC(+v, 0, 1) + "," + Date.UTC(+v, 11, 31) : null, vektor: p.type === "vektor" ? vektorOf(l) : null, raster: p.type === "raster" ? rasterOf(l, v) : null, fitur: p.type === "fitur" ? fiturOf(l, url) : null, hitung: p.type === "fitur" && p.hitung || null, kelasPoligon: p.type === "fitur" && p.hitung ? l.kelas.nilai.concat([[0, "#8a9994", "Kelas lain"]]).map(function (v, i) { return [v[1], v[2], i + 1]; }) : null, sitasi: l.sitasi, fn: p.rampa ? G.colormapRule(C.rampaIndeks) : l.fn, skala: l.maks ? { maks: l.maks, pal: p.palettes.j } : null, warna3: gradasi(p, l) ? G.warnaIndeks(gradasi(p, l), l.maks) : null, tile: l.hari ? Object.assign({}, l.tile, G.rentangHari(l.hari, Date.now())) : l.tile, where: l.pilih ? (v ? (function (o) { o[l.pilih.id] = G.wherePilih(l.pilih, nama[v]); return o; })({}) : null) : l.where, pilih: l.pilih || null, mulai: p.type === "map" ? l.zoom : 0, segar: l.segar, kolom: l.kolom, cakupan: p.cakupan, dyn: p.type === "fitur" ? "" : l.pilih ? G.dynPilih(l.pilih, v && nama[v], nama[v] || l.name) : l.kelas ? G.dynLayers(l.kelas, l.where) : "", legend: p.type === "raster" || p.type === "fitur" ? null : l.legend || null, fillLegend: fillLegend, label: x.label + (v ? " · " + (nama[v] || periodName(v)) : ""), info: x.info, ref: [x.theme, l.name, v || null], publisher: l.publisher || p.publisher, credit: l.credit || p.credit }); };
+    var add = function (v) { addLayer(k, p.short + ": " + l.name + (v ? " · " + (nama[v] || periodName(v)) : ""), l.layers || null, { kind: p.type === "fitur" ? "fitur" : p.type === "gibs" ? "gibs" : p.type === "map" ? "map" : p.type === "xyz" ? "xyz" : p.type === "view" ? "view" : p.type === "vektor" ? "vektor" : p.type === "raster" ? "raster" : p.type === "wms" ? "wms" : "image", layers: p.type === "wms" ? l.path + (p.akhir || "") : null, version: p.version, crs: p.crs, tanggal: p.tanggal, titik: p.titik ? { dasar: l.path, bagi: l.bagi, unit: l.unit } : null, url: v && p.type === "gibs" ? C.gibs + l.path + "/default/" + (v.length === 4 ? v + "-01" : v) + "-01/GoogleMapsCompatible_Level" + l.level + "/{z}/{y}/{x}.png" : url, level: l.level, classes: p.type === "image" && l.keys ? l.keys : null, time: v && p.type === "image" ? Date.UTC(+v, 0, 1) + "," + Date.UTC(+v, 11, 31) : null, vektor: p.type === "vektor" ? vektorOf(l) : null, raster: p.type === "raster" ? rasterOf(l, v) : null, fitur: p.type === "fitur" ? fiturOf(l, url) : null, hitung: p.type === "fitur" && p.hitung || null, kelasPoligon: p.type === "fitur" && p.hitung ? l.kelas.nilai.concat([[0, "#8a9994", "Kelas lain"]]).map(function (v, i) { return [v[1], v[2], i + 1]; }) : null, sitasi: l.sitasi, rampa: !!p.rampa && !l.maks, fn: p.rampa ? G.colormapRule(rampa()) : l.fn, skala: l.maks ? { maks: l.maks, pal: p.palettes.j } : null, warna3: gradasi(p, l) ? G.warnaIndeks(gradasi(p, l), l.maks) : null, tile: l.hari ? Object.assign({}, l.tile, G.rentangHari(l.hari, Date.now())) : l.tile, where: l.pilih ? (v ? (function (o) { o[l.pilih.id] = G.wherePilih(l.pilih, nama[v]); return o; })({}) : null) : l.where, pilih: l.pilih || null, mulai: p.type === "map" ? l.zoom : 0, segar: l.segar, kolom: l.kolom, cakupan: p.cakupan, dyn: p.type === "fitur" ? "" : l.pilih ? G.dynPilih(l.pilih, v && nama[v], nama[v] || l.name) : l.kelas ? G.dynLayers(l.kelas, l.where) : "", legend: p.type === "raster" || p.type === "fitur" ? null : l.legend || null, fillLegend: fillLegend, label: x.label + (v ? " · " + (nama[v] || periodName(v)) : ""), info: x.info, ref: [x.theme, l.name, v || null], publisher: l.publisher || p.publisher, credit: l.credit || p.credit }); };
     var time = null, ask = async function () {
       var list, me = {}; time.token = me; if (!(items[k] && items[k].on)) note("gl-st-" + k, "Mencari periode terbaru…");
       try { list = await periods(p, l, url); } catch (e) { if (time.token === me && cb.checked && !(items[k] && items[k].on)) { cb.checked = false; cb.dispatchEvent(new Event("change", { bubbles: true })); var m = "Gagal dimuat: " + e.message + ". Layer lain tidak terpengaruh."; note("gl-st-" + k, m, true); A.say(A.t(x.label) + ": " + A.t(m)); } return; }

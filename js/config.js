@@ -5,7 +5,7 @@ App.DEM_CITE = { publisher: "Mapzen; U.S. Geological Survey; National Oceanic an
 // GEM-15 v1.1 (eksperimental, pracetak doi:10.31223/X55N75): dipakai profil garis dan statistik area. Atribusi wajib: "This dataset is produced by Google".
 App.GEM_CITE = { publisher: "Google Research", title: "GEM-15 v1.1: Near-Global Surface and Terrain Elevation Models (15 m). This dataset is produced by Google. CC BY 4.0", url: "https://doi.org/10.31223/X55N75" };
 App.config = {
-  version: "0.5.98",
+  version: "0.5.99",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -260,7 +260,9 @@ App.config = {
     { id: "tanah", name: "Tanah" },
     { id: "udara", name: "Kualitas udara" }
   ],
-// Gradasi indeks BNPB 0 sampai 1, per 0,1. Terangnya turun terus, sehingga kelas rendah, sedang, dan tinggi tetap terbedakan bagi penyandang buta warna;
+// Bawaan: hijau (rendah), kuning (sedang), merah (tinggi). Pemakai bisa memilih gradasi aman buta warna atau warnanya sendiri.
+  rampaHijauMerah: ["#1a9641", "#ffdf33", "#d7191c"],
+  // Gradasi indeks BNPB 0 sampai 1, per 0,1. Terangnya turun terus, sehingga kelas rendah, sedang, dan tinggi tetap terbedakan bagi penyandang buta warna;
   // gradasi hijau-merah server BNPB tidak begitu. Server diminta mewarnai dengan warna ini (G.colormapRule).
   rampaIndeks: ["#f3f9d2", "#e6f3b8", "#d9f0a3", "#ffd966", "#ffc23d", "#ffaa17", "#f07d10", "#d8520c", "#b30000", "#7f0000"],
     geoportals: [

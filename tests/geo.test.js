@@ -765,6 +765,11 @@ test("petunjuk.html: label tombol sama dengan di aplikasi, dan kedua bahasa seja
   assert.ok(!/\bofficial\b/i.test(en) && !/(?<!tidak )resmi/.test(id));
 });
 
+test("rampaDari: tiga warna menjadi sepuluh, ujungnya tetap", () => {
+  const r = G.rampaDari(["#000000", "#808080", "#ffffff"]);
+  assert.strictEqual(r.length, 10); assert.strictEqual(r[0], "#000000"); assert.strictEqual(r[9], "#ffffff");
+  assert.ok(r.every(c => /^#[0-9a-f]{6}$/.test(c)));
+});
 test("warnaIndeks: warna tiga kelas diambil dari gradasi layernya", () => {
   const r = ["#0", "#1", "#2", "#3", "#4", "#5", "#6", "#7", "#8", "#9"];
   assert.strictEqual(G.warnaIndeks(r).join(), "#2,#5,#8");

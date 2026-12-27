@@ -680,6 +680,13 @@
       Raster: { rasterFunction: "Remap", rasterFunctionArguments: { InputRanges: r, OutputValues: pal.map(function (_, i) { return i; }), AllowUnmatched: false }, outputPixelType: "U8" } } };
   };
 
+  // Tiga warna (rendah, sedang, tinggi) menjadi sepuluh warna gradasi: rendah di 0, sedang di tengah, tinggi di 1.
+  G.rampaDari = function (tiga) {
+    var c = tiga.map(function (h) { return [1, 3, 5].map(function (i) { return parseInt(h.slice(i, i + 2), 16); }); }), o = [];
+    for (var i = 0; i < 10; i++) { var t = i / 9 * 2, a = t < 1 ? 0 : 1, f = t - a; o.push("#" + c[a].map(function (v, j) { return ("0" + Math.round(v + f * (c[a + 1][j] - v)).toString(16)).slice(-2); }).join("")); }
+    return o;
+  };
+
   // Kelas indeks 0 sampai 1 dari BNPB: 0 rendah, 1 sedang, 2 tinggi. Nilai tepat 1/3 dan 2/3 milik kelas di bawahnya.
   G.kelasIndeks = function (v) { return v <= 1 / 3 + 5e-4 ? 0 : v <= 2 / 3 + 5e-4 ? 1 : 2; };
   // Palet gradasi (stops berjarak sama dari 0 sampai maks) menjadi 97 warna berlabel kelas, untuk G.tallyPixels.
