@@ -770,6 +770,12 @@ test("rampaDari: tiga warna menjadi sepuluh, ujungnya tetap", () => {
   assert.strictEqual(r.length, 10); assert.strictEqual(r[0], "#000000"); assert.strictEqual(r[9], "#ffffff");
   assert.ok(r.every(c => /^#[0-9a-f]{6}$/.test(c)));
 });
+test("namaWilayah: singkatan administrasi disamakan, kota tetap dibedakan dari kabupaten", () => {
+  assert.strictEqual(G.namaWilayah("Kota Adm. Jakarta Selatan"), G.namaWilayah("Kota Administrasi Jakarta Selatan"));
+  assert.strictEqual(G.namaWilayah("Adm. Kep. Seribu"), G.namaWilayah("Administrasi Kepulauan Seribu"));
+  assert.strictEqual(G.namaWilayah("Kab. Bogor"), G.namaWilayah("Bogor"));
+  assert.notStrictEqual(G.namaWilayah("Kota Bogor"), G.namaWilayah("Bogor"));
+});
 test("warnaIndeks: warna tiga kelas diambil dari gradasi layernya", () => {
   const r = ["#0", "#1", "#2", "#3", "#4", "#5", "#6", "#7", "#8", "#9"];
   assert.strictEqual(G.warnaIndeks(r).join(), "#2,#5,#8");

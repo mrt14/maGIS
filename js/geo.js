@@ -687,6 +687,11 @@
     return o;
   };
 
+  // Nama wilayah untuk dicocokkan antarlayanan: "Kota Adm. X" sama dengan "Kota Administrasi X", "Kab. Y" dengan "Y". Kata "Kota" dipertahankan.
+  G.namaWilayah = function (s) {
+    return String(s || "").toUpperCase().replace(/\bKEP\b\.?/g, "KEPULAUAN").replace(/\b(ADMINISTRASI|ADM|KABUPATEN|KAB)\b\.?/g, "").replace(/[^A-Z0-9]/g, "");
+  };
+
   // Kelas indeks 0 sampai 1 dari BNPB: 0 rendah, 1 sedang, 2 tinggi. Nilai tepat 1/3 dan 2/3 milik kelas di bawahnya.
   G.kelasIndeks = function (v) { return v <= 1 / 3 + 5e-4 ? 0 : v <= 2 / 3 + 5e-4 ? 1 : 2; };
   // Palet gradasi (stops berjarak sama dari 0 sampai maks) menjadi 97 warna berlabel kelas, untuk G.tallyPixels.

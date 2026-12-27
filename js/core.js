@@ -454,9 +454,9 @@
     var seen = {}; return arr.map(function (x) { return String(x || "").trim(); }).filter(function (x) { if (!x || seen[x.toUpperCase()]) return false; seen[x.toUpperCase()] = 1; return true; })
       .sort(function (a, b) { return a.localeCompare(b, "id"); });
   }
-  async function regNames(key, url, where, field) {
+  async function regNames(key, url, where, field, cari) {
     if (!regCache[key]) {
-      var j = await arcQuery(url, { where: where, outFields: field, orderByFields: field });
+      var j = await (cari ? cari() : arcQuery(url, { where: where, outFields: field, orderByFields: field }));
       if (!j || !Array.isArray(j.features)) throw new Error((j && j.error && j.error.message) || "daftar wilayah salah format");
       regCache[key] = uniqSorted(j.features.map(function (f) { return f.attributes && f.attributes[field]; }));
     }
@@ -468,8 +468,30 @@
   function regWhere(upto, v) {
     return REG_ORDER.slice(0, REG_ORDER.indexOf(upto) + 1).map(function (k) { return REG_FIELD[k] + " = " + sqlStr(v[k]); }).join(" AND ");
   }
+  // Ejaan nama induk bisa berbeda antarlayanan (kecamatan menulis "Kota Administrasi", kabupaten/kota "Kota Adm."), sehingga
+  // pencarian persisnya kosong. Di sini tiap nama induk diganti dengan ejaan yang dipakai layanan tingkat lvl.
+  async function ejaan(lvl, upto, v) {
+    var w = Object.assign({}, v), ks = REG_ORDER.slice(0, REG_ORDER.indexOf(upto) + 1);
+    for (var i = 0; i < ks.length; i++) {
+      // Layanan kecamatan dan desa menamai kolomnya dengan huruf kecil.
+      var k = ks[i], kolom = REG_FIELD[k].toLowerCase(), induk = i ? regWhere(ks[i - 1], w) : "1=1", key = "ejaan|" + lvl + "|" + k + "|" + induk;
+      if (!regCache[key]) {
+        var j = await arcQuery(C.wilayah[lvl], { where: induk, outFields: kolom, returnDistinctValues: "true" });
+        if (!j || !Array.isArray(j.features)) throw new Error((j && j.error && j.error.message) || "daftar wilayah salah format");
+        regCache[key] = uniqSorted(j.features.map(function (f) { return f.attributes && f.attributes[kolom]; }));
+      }
+      if (regCache[key].indexOf(w[k]) < 0) { var n = G.namaWilayah(w[k]), c = regCache[key].filter(function (x) { return G.namaWilayah(x) === n; }); if (c.length === 1) w[k] = c[0]; }
+    }
+    return w;
+  }
+  // Coba nama apa adanya dulu; hanya bila hasilnya kosong, cocokkan ejaannya lalu ulangi sekali.
+  async function cariWilayah(lvl, upto, v, param) {
+    var q = function (x) { return arcQuery(C.wilayah[lvl], Object.assign({ where: regWhere(upto, x) }, param)); }, j = await q(v);
+    if (j && Array.isArray(j.features) && !j.features.length && (lvl === "kec" || lvl === "desa")) j = await q(await ejaan(lvl, upto, v));
+    return j;
+  }
   async function regBoundary(lvl, v) {
-    var gj = await arcQuery(C.wilayah[lvl], { where: regWhere(lvl, v), outFields: REG_FIELD[lvl], returnGeometry: "true", outSR: 4326, maxAllowableOffset: REG_TOL[lvl], geometryPrecision: 5, f: "geojson" });
+    var gj = await cariWilayah(lvl, lvl, v, { outFields: REG_FIELD[lvl], returnGeometry: "true", outSR: 4326, maxAllowableOffset: REG_TOL[lvl], geometryPrecision: 5, f: "geojson" });
     if (!gj || !Array.isArray(gj.features)) throw new Error("respons batas salah format");
     var feats = gj.features.filter(function (f) { return f.geometry && /Polygon/.test(f.geometry.type); });
     if (!feats.length) throw new Error("batas tidak ditemukan");
@@ -480,7 +502,7 @@
   A.wilayahAnak = async function (r) {
     var lvl = REG_ORDER[REG_ORDER.indexOf(r.level) + 1], key = "anak|" + regWhere(r.level, r.jalur);
     if (!regCache[key]) {
-      var gj = await arcQuery(C.wilayah[lvl], { where: regWhere(r.level, r.jalur), outFields: REG_FIELD[lvl], returnGeometry: "true", outSR: 4326, maxAllowableOffset: ANAK_TOL[lvl], geometryPrecision: 5, f: "geojson" });
+      var gj = await cariWilayah(lvl, r.level, r.jalur, { outFields: REG_FIELD[lvl], returnGeometry: "true", outSR: 4326, maxAllowableOffset: ANAK_TOL[lvl], geometryPrecision: 5, f: "geojson" });
       if (!gj || !Array.isArray(gj.features)) throw new Error("respons batas salah format");
       if (gj.exceededTransferLimit || (gj.properties && gj.properties.exceededTransferLimit)) throw new Error("wilayahnya terlalu banyak untuk satu permintaan");
       var by = {}, out = [];
@@ -530,7 +552,7 @@
         var v = { prov: sel.prov.value, kab: sel.kab.value, kec: sel.kec.value, desa: sel.desa.value };
         if (!sel[lvl].value) return;
         var label = title(sel[lvl].value), nx = order[i + 1];
-        if (nx) regNames(nx + "|" + regWhere(lvl, v), C.wilayah[nx], regWhere(lvl, v), REG_FIELD[nx])
+        if (nx) regNames(nx + "|" + regWhere(lvl, v), C.wilayah[nx], regWhere(lvl, v), REG_FIELD[nx], function () { return cariWilayah(nx, lvl, v, { outFields: REG_FIELD[nx], orderByFields: REG_FIELD[nx] }); })
           .then(function (l) { if (my === regSeq) fillSel(sel[nx], l, l.length ? nextPh[nx] : "Tidak tersedia"); })
           .catch(function (e) { if (my === regSeq) setSt("Gagal memuat daftar berikutnya: " + e.message, true); });
         setSt("Memuat batas " + label + "…");
