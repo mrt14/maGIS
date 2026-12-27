@@ -707,7 +707,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok(await p.locator("#gpt-list input[type=checkbox]").count() === 29 && /Cekungan air tanah[\s\S]*Sungai ordo 1/.test(await p.locator("#gpt-list").innerText()), "tema Air: 29 layer dari ESDM, Satu Peta, PU, DKI, DIY, WWF, JRC, dan WRI");
   await p.selectOption("#gpt-preset", "prasarana");
   await bukaSemua();
-  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 32, "tema Prasarana dan tata ruang: 32 layer");
+  ok(await p.locator("#gpt-list input[type=checkbox]").count() === 33, "tema Prasarana dan tata ruang: 33 layer");
   ok(!/pegawai|swadaya|stunting|miskin|vehicle/i.test(await p.locator("#gpt-list").innerText()), "tidak ada layanan data pribadi atau internal di preset PU");
   await p.locator('#gpt-list label[title*="RTRWN: rencana pola ruang"]').locator("input").check();
   await p.waitForTimeout(500);

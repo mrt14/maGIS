@@ -384,6 +384,9 @@ App.config.katalog = {
     ]]
   ],
   prasarana: [
+    ["Bangunan", [
+      ["Jejak bangunan (Google, Microsoft, OSM; mulai zoom 15)", "Jejak bangunan", "Google, Microsoft, OSM · mulai zoom 15"]
+    ]],
     ["Jalan", [
       ["Jalan nasional (segmen survei Bina Marga)", "Jalan nasional", "segmen survei Bina Marga"],
       ["Ruas jalan nasional, SK 2022 (Bina Marga)", "Ruas jalan nasional", "Bina Marga · SK 2022"],

@@ -122,7 +122,7 @@
   async function extentOf(it) {
     if (it.cakupan) return L.latLngBounds(it.cakupan);
     if (it.kind === "fitur") return A.fitur.bounds(it.fitur);
-    if (it.kind === "wms" || it.kind === "xyz" || it.kind === "vektor" || it.kind === "raster" || it.kind === "gibs") return null;
+    if (it.kind === "wms" || it.kind === "xyz" || it.kind === "vektor" || it.kind === "bangunan" || it.kind === "raster" || it.kind === "gibs") return null;
     var j = await A.getJSON(it.url + (it.ids && it.ids.length === 1 ? "/" + it.ids[0] : "") + "?f=json", { timeout: 20000 }), e = j.extent || j.fullExtent; if (!e) return null;
     var id = e.spatialReference && (e.spatialReference.latestWkid || e.spatialReference.wkid), v = [e.xmin, e.ymin, e.xmax, e.ymax].map(Number);
     if (!v.every(isFinite)) return null;
@@ -152,7 +152,7 @@
     var jauh = function () { var j = A.map.getZoom() < it.mulai; if (j) state(key, "Perbesar peta untuk melihat layer ini (mulai zoom " + it.mulai + ")."); else if (/^Perbesar/.test(it.status)) state(key, "Memuat… server bisa lambat."); return j; };
     if (!it.layer) {
       var errs = 0, loads = 0, isi = false, lo = { zIndex: 6, maxZoom: 19, attribution: esc((src && src.credit) || pub) };
-      it.layer = fit ? A.fitur.layer(fit, lo) : ras ? A.raster.layer(ras, lo) : vek ? A.vektor.layer(vek, lo) : gib ? L.tileLayer(url, Object.assign(lo, { maxNativeZoom: src.level })) : xyz ? L.tileLayer(url, Object.assign(lo, { maxNativeZoom: 12 }, src.tile)) : wms ? L.tileLayer.wms(url, Object.assign(lo, { layers: wms.layers, version: wms.version, format: "image/png", transparent: true, crs: wms.crs ? L.CRS[wms.crs] : null }))
+      it.layer = src && src.kind === "bangunan" ? A.bangunan.layer(url, lo) : fit ? A.fitur.layer(fit, lo) : ras ? A.raster.layer(ras, lo) : vek ? A.vektor.layer(vek, lo) : gib ? L.tileLayer(url, Object.assign(lo, { maxNativeZoom: src.level })) : xyz ? L.tileLayer(url, Object.assign(lo, { maxNativeZoom: 12 }, src.tile)) : wms ? L.tileLayer.wms(url, Object.assign(lo, { layers: wms.layers, version: wms.version, format: "image/png", transparent: true, crs: wms.crs ? L.CRS[wms.crs] : null }))
         : img ? new ImgExport(img.url, img.fn, lo) : new ArcExport(url, ids, Object.assign(lo, { where: it.where, mulai: it.mulai, dyn: it.dyn }));
       // Layer harian: tanggal data terbaru dibaca dari server supaya pengguna tahu umurnya. Gagal terbaca = tidak ditampilkan.
       if (wms && wms.tanggal) A.getJSON(wms.tanggal).then(function (j) { it.tanggal = G.formatDateID(j.table.rows[0][0]); if (it.on && it.status === "Aktif.") state(key, "Aktif. Data sampai " + it.tanggal + "."); }).catch(function () { });
@@ -163,8 +163,11 @@
       if (vek) it.layer.on("loading", function () { errs = 0; if (A.map.getZoom() >= vek.zoom) state(key, "Memuat… server melayani satu ubin pada satu waktu."); }).on("isi", function () { isi = true; }).on("viewreset", function () { isi = false; });
       if (fit) it.layer.on("loading", function () { errs = loads = 0; }).on("gagal", function (e) { it.pesan = e.pesan; });
       if (ras) it.layer.on("loading", function () { errs = 0; isi = false; }).on("isi", function () { isi = true; });
+      var bgn = src && src.kind === "bangunan";
+      if (bgn) it.layer.on("loading", function () { errs = 0; }).on("gagal", function (e) { it.pesan = e.pesan; }).on("isi", function () { isi = true; }).on("viewreset", function () { isi = false; });
       it.layer.on("load", function () {
         if (it.mulai && jauh()) return;
+        if (bgn) return state(key, errs ? "Gagal dimuat: " + it.pesan + ". Matikan lalu nyalakan lagi layer ini." : isi ? "Aktif." : "Aktif. Tidak ada bangunan yang tercatat di tampilan ini.", errs > 0);
         if (ras) return state(key, errs ? "Sebagian peta gagal dimuat. Geser atau perbesar peta untuk mencoba lagi." : isi ? "Aktif." : "Aktif. Tidak ada data di tampilan ini.", errs > 0);
         if (vek) return state(key, A.map.getZoom() < vek.zoom ? "Perbesar peta untuk melihat layer ini (mulai zoom " + vek.zoom + ")." : errs ? "Sebagian peta gagal dimuat. Geser atau perbesar peta untuk mencoba lagi." : isi ? "Aktif." : "Aktif. Tidak ada terumbu yang dipetakan di tampilan ini.", errs > 0 && A.map.getZoom() >= vek.zoom);
         if (fit && errs) return state(key, "Gagal dimuat: " + it.pesan + ". Matikan lalu nyalakan lagi layer ini.", true);
@@ -361,7 +364,7 @@
     if (l.keys && l.step && p.type !== "raster") return "<div class='gl-legend'>" + l.keys.map(function (k) { return "<div class='gl-sym'><span class='gl-nosym' style='background:" + esc(k[0]) + "'></span><span>" + esc(k[1]) + "</span></div>"; }).join("") + "</div>";
     if (p.type === "raster") return "<div class='gl-legend'>" + l.keys.map(function (k) { return "<div class='gl-sym'><span class='gl-nosym' style='background:" + esc(k[0]) + "'></span><span>" + esc(k[1]) + "</span></div>"; }).join("") + "<p class='meta'>" + esc(l.legend) + "</p></div>";
     if (p.type === "fitur") return "<div class='gl-legend'>" + (l.kelas ? l.kelas.nilai : [[0, l.color, l.legend]]).map(function (v) { return "<div class='gl-sym'><span class='gl-nosym' style='background:" + esc(v[1]) + (l.titik ? ";border-radius:50%" : l.garis ? ";height:3px;border:0;align-self:center" : "") + "'></span><span>" + esc(v[2]) + "</span></div>"; }).join("") + "<p class='meta'>" + (l.berkas ? "Rekap, kelas, dan warna dari maGIS." : l.kelas && (l.kelas.batas || l.kelas.nilai.some(function (v) { return Array.isArray(v[0]); })) ? "Kelas dan warna dari maGIS." : "Kelas dari pemilik data, warna dari maGIS.") + "</p></div>";
-    if (p.type === "view" || p.type === "vektor") return "<div class='gl-legend'>" + l.keys.map(function (k) { return "<div class='gl-sym'><span class='gl-nosym' style='background:" + esc(k[0]) + "'></span><span>" + esc(k[1]) + "</span></div>"; }).join("") + "</div>";
+    if (p.type === "view" || p.type === "vektor" || p.type === "bangunan") return "<div class='gl-legend'>" + l.keys.map(function (k) { return "<div class='gl-sym'><span class='gl-nosym' style='background:" + esc(k[0]) + "'></span><span>" + esc(k[1]) + "</span></div>"; }).join("") + "</div>";
     if ((p.type === "xyz" || p.type === "wms") && l.keys) return "<div class='gl-legend'>" + l.keys.map(function (k) { return "<div class='gl-sym'><span class='gl-nosym' style='background:" + esc(k[0]) + "'></span><span>" + esc(k[1]) + "</span></div>"; }).join("") + "</div>";
     if (p.type === "xyz") return "<div class='gl-legend'><div class='gl-sym'><span class='gl-nosym' style='background:" + esc(l.color) + "'></span><span>" + esc(l.legend) + "</span></div></div>";
     if (p.type === "map" && !l.maks) return "<div class='gl-legend'></div>";
@@ -383,12 +386,12 @@
     row.innerHTML = "<label title='" + esc(l.name) + "'><input type='checkbox' aria-describedby='gl-in-" + k + " gl-st-" + k + "' " + (items[k] && items[k].on ? "checked" : "") + "> " + esc(x.label) + "</label><span class='meta gl-info' id='gl-in-" + k + "' title='" + esc(x.from) + "'>" + esc(x.info) + "</span><span class='meta' id='gl-st-" + k + "'></span>";
     var cb = row.querySelector("input");
     row.dataset.kunci = k;
-    var url = l.berkas ? new URL(l.berkas, location.href).href : l.index ? new URL(l.index, location.href).href : p.type === "gibs" ? C.gibs : p.type === "wms" ? p.url.replace("{m}", l.path.split("_")[0]) : p.type === "xyz" || p.type === "vektor" || p.type === "raster" ? l.url : (l.base || p.base) + "/" + l.path + (p.type === "fitur" ? "/" + (p.server || "FeatureServer") + "/" + l.layers[0] : p.type === "map" || p.type === "view" ? "/MapServer" : "/ImageServer");
+    var url = l.berkas ? new URL(l.berkas, location.href).href : l.index ? new URL(l.index, location.href).href : p.type === "gibs" ? C.gibs : p.type === "wms" ? p.url.replace("{m}", l.path.split("_")[0]) : p.type === "xyz" || p.type === "vektor" || p.type === "bangunan" || p.type === "raster" ? l.url : (l.base || p.base) + "/" + l.path + (p.type === "fitur" ? "/" + (p.server || "FeatureServer") + "/" + l.layers[0] : p.type === "map" || p.type === "view" ? "/MapServer" : "/ImageServer");
     var nama = {}; // token pilihan -> nama satwa, terisi setelah daftar dari server terbaca
     // Legenda tampil di Layer aktif, di samping petanya, bukan di daftar ini.
     var fillLegend = function (box) { box.innerHTML = legendHTML(p, l, nama[chosen[k]]); if (p.type === "map" && !l.maks && !l.pilih) fillServerLegend(box.firstChild, url, l.name, l.legend || l.layers, l.kelas); };
     // v: periode terpilih untuk layer berwaktu, kosong untuk layer lain.
-    var add = function (v) { addLayer(k, p.short + ": " + l.name + (v ? " · " + (nama[v] || periodName(v)) : ""), l.layers || null, { kind: p.type === "fitur" ? "fitur" : p.type === "gibs" ? "gibs" : p.type === "map" ? "map" : p.type === "xyz" ? "xyz" : p.type === "view" ? "view" : p.type === "vektor" ? "vektor" : p.type === "raster" ? "raster" : p.type === "wms" ? "wms" : "image", layers: p.type === "wms" ? l.path + (p.akhir || "") : null, version: p.version, crs: p.crs, tanggal: p.tanggal, titik: p.titik ? { dasar: l.path, bagi: l.bagi, unit: l.unit } : null, url: v && p.type === "gibs" ? C.gibs + l.path + "/default/" + (v.length === 4 ? v + "-01" : v) + "-01/GoogleMapsCompatible_Level" + l.level + "/{z}/{y}/{x}.png" : url, level: l.level, classes: p.type === "image" && l.keys ? l.keys : null, time: v && p.type === "image" ? Date.UTC(+v, 0, 1) + "," + Date.UTC(+v, 11, 31) : null, vektor: p.type === "vektor" ? vektorOf(l) : null, raster: p.type === "raster" ? rasterOf(l, v) : null, fitur: p.type === "fitur" ? fiturOf(l, url) : null, hitung: p.type === "fitur" && p.hitung || null, kelasPoligon: p.type === "fitur" && p.hitung ? l.kelas.nilai.concat([[0, "#8a9994", "Kelas lain"]]).map(function (v, i) { return [v[1], v[2], i + 1]; }) : null, sitasi: l.sitasi, rampa: !!p.rampa && !l.maks, fn: p.rampa ? G.colormapRule(rampa()) : l.fn, skala: l.maks ? { maks: l.maks, pal: p.palettes.j } : null, warna3: gradasi(p, l) ? G.warnaIndeks(gradasi(p, l), l.maks) : null, tile: l.hari ? Object.assign({}, l.tile, G.rentangHari(l.hari, Date.now())) : l.tile, where: l.pilih ? (v ? (function (o) { o[l.pilih.id] = G.wherePilih(l.pilih, nama[v]); return o; })({}) : null) : l.where, pilih: l.pilih || null, mulai: p.type === "map" ? l.zoom : 0, segar: l.segar, kolom: l.kolom, cakupan: p.cakupan, dyn: p.type === "fitur" ? "" : l.pilih ? G.dynPilih(l.pilih, v && nama[v], nama[v] || l.name) : l.kelas ? G.dynLayers(l.kelas, l.where) : l.tanpaLabel ? G.dynTanpaLabel() : "", legend: p.type === "raster" || p.type === "fitur" ? null : l.legend || null, fillLegend: fillLegend, label: x.label + (v ? " · " + (nama[v] || periodName(v)) : ""), info: x.info, ref: [x.theme, l.name, v || null], publisher: l.publisher || p.publisher, credit: l.credit || p.credit }); };
+    var add = function (v) { addLayer(k, p.short + ": " + l.name + (v ? " · " + (nama[v] || periodName(v)) : ""), l.layers || null, { kind: p.type === "fitur" ? "fitur" : p.type === "gibs" ? "gibs" : p.type === "map" ? "map" : p.type === "xyz" ? "xyz" : p.type === "view" ? "view" : p.type === "vektor" ? "vektor" : p.type === "bangunan" ? "bangunan" : p.type === "raster" ? "raster" : p.type === "wms" ? "wms" : "image", layers: p.type === "wms" ? l.path + (p.akhir || "") : null, version: p.version, crs: p.crs, tanggal: p.tanggal, titik: p.titik ? { dasar: l.path, bagi: l.bagi, unit: l.unit } : null, url: v && p.type === "gibs" ? C.gibs + l.path + "/default/" + (v.length === 4 ? v + "-01" : v) + "-01/GoogleMapsCompatible_Level" + l.level + "/{z}/{y}/{x}.png" : url, level: l.level, classes: p.type === "image" && l.keys ? l.keys : null, time: v && p.type === "image" ? Date.UTC(+v, 0, 1) + "," + Date.UTC(+v, 11, 31) : null, vektor: p.type === "vektor" ? vektorOf(l) : null, raster: p.type === "raster" ? rasterOf(l, v) : null, fitur: p.type === "fitur" ? fiturOf(l, url) : null, hitung: p.type === "fitur" && p.hitung || null, kelasPoligon: p.type === "fitur" && p.hitung ? l.kelas.nilai.concat([[0, "#8a9994", "Kelas lain"]]).map(function (v, i) { return [v[1], v[2], i + 1]; }) : null, sitasi: l.sitasi, rampa: !!p.rampa && !l.maks, fn: p.rampa ? G.colormapRule(rampa()) : l.fn, skala: l.maks ? { maks: l.maks, pal: p.palettes.j } : null, warna3: gradasi(p, l) ? G.warnaIndeks(gradasi(p, l), l.maks) : null, tile: l.hari ? Object.assign({}, l.tile, G.rentangHari(l.hari, Date.now())) : l.tile, where: l.pilih ? (v ? (function (o) { o[l.pilih.id] = G.wherePilih(l.pilih, nama[v]); return o; })({}) : null) : l.where, pilih: l.pilih || null, mulai: p.type === "map" ? l.zoom : p.type === "bangunan" ? A.bangunan.Z : 0, segar: l.segar, kolom: l.kolom, cakupan: p.cakupan, dyn: p.type === "fitur" ? "" : l.pilih ? G.dynPilih(l.pilih, v && nama[v], nama[v] || l.name) : l.kelas ? G.dynLayers(l.kelas, l.where) : l.tanpaLabel ? G.dynTanpaLabel() : "", legend: p.type === "raster" || p.type === "fitur" ? null : l.legend || null, fillLegend: fillLegend, label: x.label + (v ? " · " + (nama[v] || periodName(v)) : ""), info: x.info, ref: [x.theme, l.name, v || null], publisher: l.publisher || p.publisher, credit: l.credit || p.credit }); };
     var time = null, ask = async function () {
       var list, me = {}; time.token = me; if (!(items[k] && items[k].on)) note("gl-st-" + k, "Mencari periode terbaru…");
       try { list = await periods(p, l, url); } catch (e) { if (time.token === me && cb.checked && !(items[k] && items[k].on)) { cb.checked = false; cb.dispatchEvent(new Event("change", { bubbles: true })); var m = "Gagal dimuat: " + e.message + ". Layer lain tidak terpengaruh."; note("gl-st-" + k, m, true); A.say(A.t(x.label) + ": " + A.t(m)); } return; }
@@ -989,17 +992,42 @@
   // Untuk kartu Riset yang dihitung ulang: hasilnya sama dengan Hitung luas, tanpa mengubah yang sedang tampil di sana.
   async function ovUlang(key, periode, r) {
     var it = await nyalaKunci(key, periode), b = await pembaca(it)(it, r.fc, ovKisi(r.fc));
-    return ovKartu({ region: r, it: it, periode: it.ref && it.ref[2], layer: it.name, url: it.url, rows: b.rows, total: b.res.total, mpx: Math.sqrt(b.res.total / b.res.n), date: new Date(), bahan: bahan(b, it, r.fc),
+    var out = ovKartu({ region: r, it: it, periode: it.ref && it.ref[2], layer: it.name, url: it.url, rows: b.rows, total: b.res.total, mpx: Math.sqrt(b.res.total / b.res.n), date: new Date(), bahan: bahan(b, it, r.fc),
       rawan: denganKosong(G.kelasRawan(it.skala ? {} : b.res, b.rows.map(function (x) { return x[0]; })), G.semuaKosong(b.rows) ? [it.label || it.name] : []) });
+    out.baca = b; return out;
   }
   /* ---------- profil wilayah: beberapa hitung luas sekaligus untuk area kerja, hasilnya jadi kartu di Riset ---------- */
-  var PROFIL = { lahan: "PL_AR_250K", banjir: "layer_bahaya_banjir", longsor: "layer_bahaya_tanah_longsor", gempa: "layer_bahaya_gempabumi", rdtr: "GISTARU/RDTR_GISTARU" };
+  var PROFIL = { lahan: "PL_AR_250K", banjir: "layer_bahaya_banjir", longsor: "layer_bahaya_tanah_longsor", gempa: "layer_bahaya_gempabumi", rdtr: "GISTARU/RDTR_GISTARU", bangunan: "bangunan" };
+  // Jumlah dan luas atap: semua, per sumber, dan per kelas bahaya yang dihitung pada profil yang sama.
+  async function kartuBangunan(x, r, bahaya, maju) {
+    var url = x.l.url, d = await A.bangunan.hitung(url, r.fc, maju), isi = [], P = L.CRS.EPSG3857;
+    var jumlah = function (nama, l) { isi.push([nama, l.length, l.reduce(function (s, g) { return s + g.luas; }, 0) / 1e4]); }, judul = function (nama) { isi.push([nama, "", ""]); };
+    jumlah("Semua bangunan", d);
+    judul("Menurut sumber jejak");
+    [["google", "Google"], ["microsoft", "Microsoft"], ["osm", "OpenStreetMap"]].forEach(function (s) { var l = d.filter(function (g) { return g.asal === s[0]; }); if (l.length) jumlah(s[1], l); });
+    bahaya.forEach(function (h) {
+      var kelas = {};
+      d.forEach(function (g) {
+        var cx = Math.floor((g.x - h.b.k.sw.x) / h.b.k.px), cy = Math.floor((h.b.k.ne.y - g.y) / h.b.k.px), i = cx >= 0 && cy >= 0 && cx < h.b.k.w && cy < h.b.k.h ? h.b.res.akhir[cy * h.b.k.w + cx] : -9;
+        var n = i >= 0 ? h.b.res.nama[i] : "Tanpa nilai"; (kelas[n] = kelas[n] || []).push(g);
+      });
+      judul(h.nama);
+      h.b.res.nama.concat("Tanpa nilai").forEach(function (n) { if (kelas[n]) { jumlah(n, kelas[n]); delete kelas[n]; } });
+    });
+    var b = turf.bbox(r.fc).slice(0, 4), warna = A.bangunan.warna;
+    var kartu = { jenis: "bangunan", judul: "Jejak bangunan", area: areaName(r), areaSrc: r.src, sumber: { publisher: x.p.publisher, title: x.l.name, url: url }, tahun: "", skala: "", date: new Date().toISOString(),
+      kol: [["Kelompok atau kelas", ""], ["Jumlah", "", 0], ["Atap", "ha", 1]], isi: isi.slice(0, 60), utama: [[d.length, "bangunan terpetakan", 0], [isi[0][2], "ha luas atap", 1]],
+      ket: [["Cara hitung", "Bangunan dihitung bila titik tengahnya di dalam area."]], bbox: b, rawan: { gabung: [], mirip: [] }, catatan: "" };
+    return [kartu, { fc: r.fc, kredit: x.p.publisher, legNote: "", leg: [[warna.google, "Google"], [warna.microsoft, "Microsoft"], [warna.osm, "OpenStreetMap"]], lapis: async function () { return A.bangunan.lukis(d, r.fc); } }];
+  }
   async function profil() {
     var r = ovArea(), btn = $("#pf-buat"), st = $("#pf-status"), pilih = A.$$("#pf-isi input:checked").map(function (c) { return { id: c.value, nama: c.parentNode.textContent.trim() }; });
     var baris = function (teks, salah) { var p = document.createElement("p"); p.className = salah ? "meta error" : "meta"; p.textContent = teks; st.appendChild(p); };
     st.textContent = ""; if (!r || !r.fc) return baris(A.t("Pilih area kerja dahulu."), true);
     if (!pilih.length) return baris(A.t("Centang paling sedikit satu isi profil."), true);
-    var jalan = document.createElement("p"), jadi = 0, b = turf.bbox(r.fc); jalan.className = "meta"; st.appendChild(jalan); btn.disabled = true;
+    var jalan = document.createElement("p"), jadi = 0, b = turf.bbox(r.fc), bahaya = [];
+    // Bangunan dihitung terakhir supaya bisa dibagi menurut kelas bahaya.
+    pilih.sort(function (p, q) { return (p.id === "bangunan") - (q.id === "bangunan"); }); jalan.className = "meta"; st.appendChild(jalan); btn.disabled = true;
     try {
       for (var i = 0; i < pilih.length; i++) {
         var n = pilih[i].nama, x = allItems().filter(function (y) { return y.l.path === PROFIL[pilih[i].id]; })[0];
@@ -1007,11 +1035,16 @@
         if (!x) { baris(n + ": " + A.t("layer tidak ada di daftar."), true); continue; }
         var c = x.p.cakupan; // [[selatan, barat], [utara, timur]]
         if (c && (b[2] < c[0][1] || b[0] > c[1][1] || b[3] < c[0][0] || b[1] > c[1][0])) { baris(n + ": " + A.t("tidak tersedia untuk area ini.")); continue; }
+        if (pilih[i].id === "bangunan") {
+          try { var hb = await kartuBangunan(x, r, bahaya, function (s, t) { jalan.textContent = A.t("Menghitung") + " " + (i + 1) + "/" + pilih.length + ": " + n + " (" + s + "/" + t + ")…"; }); A.riset.add(hb[0], hb[1]); jadi++; baris(n + ": " + A.t("selesai.")); }
+          catch (e) { baris(n + ": " + A.t("gagal") + " (" + A.t(e.message) + ").", true); }
+          continue;
+        }
         var k = rowKey(x), tadinya = !!(items[k] && items[k].on);
         try {
           var h = await ovUlang(k, null, r), isi = h[0].baris.reduce(function (s, v) { return s + v[1]; }, 0) / h[0].total;
           if (pilih[i].id === "rdtr" && isi < 0.05) baris(n + ": " + A.t("tidak tersedia untuk area ini."));
-          else { A.riset.add(h[0], h[1]); jadi++; baris(n + ": " + A.t("selesai.") + (isi < 0.95 ? " " + A.t("Hanya {p}% area yang berkelas.").replace("{p}", G.fmtNum(100 * isi, 0)) : "")); }
+          else { if (/^layer_bahaya/.test(x.l.path)) bahaya.push({ nama: x.l.name, b: h.baca }); A.riset.add(h[0], h[1]); jadi++; baris(n + ": " + A.t("selesai.") + (isi < 0.95 ? " " + A.t("Hanya {p}% area yang berkelas.").replace("{p}", G.fmtNum(100 * isi, 0)) : "")); }
         } catch (e) { baris(n + ": " + A.t("gagal") + " (" + A.t(e.message) + ").", true); }
         if (!tadinya && items[k] && items[k].on) switchOff(k);
       }
@@ -1159,6 +1192,9 @@
     var it = items[key];
     if (!it || !it.on) return Promise.reject(new Error("layer sudah dimatikan"));
     if (it.kind === "vektor") return pointVektor(it, lat, lon);
+    if (it.kind === "bangunan") return A.bangunan.at(it.url, lat, lon).then(function (b) {
+      return b ? { status: "ok", head: "", rows: [["Luas atap", G.fmtNum(+b.props.area_in_meters, 0) + " m²"], ["Sumber jejak", { google: "Google", microsoft: "Microsoft", osm: "OpenStreetMap" }[b.props.bf_source] || "?"]] } : { status: "none", text: "Tidak ada bangunan yang tercatat di titik ini." };
+    });
     if (it.kind === "fitur") return pointFitur(it, lat, lon, klik);
     if (it.kind === "raster") return pointRaster(it, lat, lon);
     if (it.kind === "wms") return pointWms(it, lat, lon);

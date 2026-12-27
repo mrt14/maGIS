@@ -108,3 +108,5 @@ Cara membaca:
 - Patroli: satu angka untuk seluruh TN Bukit Barisan Selatan, Januari 2018 sampai Maret 2020, 151 temuan perburuan satwa. Bukan gambaran tekanan perburuan di Indonesia.
 - Klaim lahan: memakai layer yang sudah ada (PPTPKH, hutan adat, PIAPS, perhutanan sosial di Jawa). Isinya penguasaan tanah dan hutan adat menurut pemerintah, bukan sengketa yang sedang berjalan.
 - Orangutan: blok metapopulasi adalah kawasan luas, bukan titik temuan. Batang Toru masih tertulis Pongo abelii.
+
+Jejak bangunan (v0.6.8, 27 Des 2026): https://data.source.coop/vida/google-microsoft-osm-open-buildings/pmtiles/by_country/country_iso=IDN/IDN.pmtiles (10,3 GB, berkas Agustus 2024). Google Open Buildings v3 (CC BY 4.0), Microsoft, dan OpenStreetMap, digabung VIDA di bawah ODbL. CORS `*`, Range 206. Hitungan hanya dari zoom 15 (zoom lebih jauh membuang bangunan). Salinan pihak ketiga, tanpa jaminan tersedia.

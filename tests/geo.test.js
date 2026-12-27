@@ -785,6 +785,17 @@ test("ejaanKecamatan: tiap isian berbentuk kab|kecamatan dan namanya memang berb
 test("dynTanpaLabel: layer yang sama, hanya labelnya dimatikan", () => {
   assert.deepStrictEqual(JSON.parse(G.dynTanpaLabel()), [{ id: 0, source: { type: "mapLayer", mapLayerId: 0 }, drawingInfo: { showLabels: false } }]);
 });
+test("PMTiles: nomor ubin, daftar ubin, dan pencarian", () => {
+  assert.strictEqual(G.pmtilesId(0, 0, 0), 0); assert.deepStrictEqual([[0, 0], [0, 1], [1, 1], [1, 0]].map(c => G.pmtilesId(1, c[0], c[1])), [1, 2, 3, 4]);
+  const dir = G.pmtilesDir(new Uint8Array([3, 5, 1, 4, 1, 2, 0, 10, 20, 30, 1, 0, 100]));
+  assert.deepStrictEqual(dir.map(e => [e.id, e.run, e.len, e.off]), [[5, 1, 10, 0], [6, 2, 20, 10], [10, 0, 30, 99]]);
+  assert.strictEqual(G.pmtilesCari(dir, 4), null); assert.strictEqual(G.pmtilesCari(dir, 7).id, 6); assert.strictEqual(G.pmtilesCari(dir, 8), null); assert.strictEqual(G.pmtilesCari(dir, 999).run, 0);
+  assert.throws(() => G.pmtilesHeader(new Uint8Array(200)), /tidak dikenali/);
+});
+test("geohash: titik tengah kotak", () => {
+  const c = G.geohash("qqguzzzz"); assert.ok(c[0] > 106 && c[0] < 108 && c[1] > -7 && c[1] < -6, String(c));
+  const d = G.geohash("ezs42"); assert.ok(Math.abs(d[0] + 5.603) < 0.01 && Math.abs(d[1] - 42.605) < 0.01, String(d));
+});
 test("warnaIndeks: warna tiga kelas diambil dari gradasi layernya", () => {
   const r = ["#0", "#1", "#2", "#3", "#4", "#5", "#6", "#7", "#8", "#9"];
   assert.strictEqual(G.warnaIndeks(r).join(), "#2,#5,#8");

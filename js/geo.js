@@ -868,7 +868,7 @@
       var v = function () { var r = 0, m = 1, x; do { if (p >= end) throw bad(); x = b[p++]; r += (x & 127) * m; m *= 128; } while (x > 127); return r; };
       while (p < end) {
         var k = v(), t = k & 7, f = Math.floor(k / 8);
-        if (t === 0) cb(f, 0, 0, v()); else if (t === 2) { var n = v(); if (p + n > end) throw bad(); cb(f, p, p + n); p += n; } else if (t === 1) p += 8; else if (t === 5) p += 4; else throw bad();
+        if (t === 0) cb(f, 0, 0, v()); else if (t === 2) { var n = v(); if (p + n > end) throw bad(); cb(f, p, p + n); p += n; } else if (t === 1 || t === 5) { var w = t === 1 ? 8 : 4; if (p + w > end) throw bad(); cb(f, p, p + w); p += w; } else throw bad();
       }
     }
     function ints(p, end) { var r = [], v, m, x; while (p < end) { v = 0; m = 1; do { if (p >= end) throw bad(); x = b[p++]; v += (x & 127) * m; m *= 128; } while (x > 127); r.push(v); } return r; }
@@ -877,24 +877,62 @@
       var keys = [], vals = [], feats = [];
       walk(a, z, function (g, c, d, n) {
         if (g === 2) feats.push([c, d]); else if (g === 3) keys.push(txt(c, d)); else if (g === 5) out.extent = n;
-        else if (g === 4) { var s = null; walk(c, d, function (h, e, i) { if (h === 1) s = txt(e, i); }); vals.push(s); }
+        else if (g === 4) { var s = null; walk(c, d, function (h, e, i, m) { if (h === 1) s = txt(e, i); else if (field === null) s = h === 3 ? new DataView(b.buffer, b.byteOffset + e, 8).getFloat64(0, true) : h === 2 ? new DataView(b.buffer, b.byteOffset + e, 4).getFloat32(0, true) : m; }); vals.push(s); }
       });
       var col = keys.indexOf(field);
       feats.forEach(function (q) {
         var tags = [], type = 0, geo = [], cls = null;
         walk(q[0], q[1], function (g, c, d, n) { if (g === 2) tags = ints(c, d); else if (g === 3) type = n; else if (g === 4) geo = ints(c, d); });
         if (type !== 3) return;
-        for (var i = 0; i < tags.length; i += 2) if (tags[i] === col) cls = vals[tags[i + 1]];
+        var props = field === null ? {} : null;
+        for (var i = 0; i < tags.length; i += 2) { if (tags[i] === col) cls = vals[tags[i + 1]]; if (props) props[keys[tags[i]]] = vals[tags[i + 1]]; }
         var rings = [], ring = null, x = 0, y = 0, zz = function (n) { return n % 2 ? -(n + 1) / 2 : n / 2; };
         for (var j = 0; j < geo.length;) {
           var op = geo[j] & 7, cnt = geo[j] >> 3; j++;
           if (op === 7) continue; if (op !== 1 && op !== 2) throw bad();
           for (; cnt > 0; cnt--) { if (j + 1 >= geo.length) throw bad(); x += zz(geo[j++]); y += zz(geo[j++]); if (op === 1) rings.push(ring = [x, y]); else ring.push(x, y); }
         }
-        out.polys.push({ cls: cls || "", rings: rings });
+        out.polys.push(props ? { cls: "", rings: rings, props: props } : { cls: cls || "", rings: rings });
       });
     });
     return out;
+  };
+
+  /* ---------- PMTiles v3 dan geohash (js/bangunan.js) ---------- */
+  G.pmtilesHeader = function (b) {
+    if (b.length < 127 || String.fromCharCode.apply(null, b.subarray(0, 7)) !== "PMTiles" || b[7] !== 3) throw new Error("berkas bangunan tidak dikenali");
+    var d = new DataView(b.buffer, b.byteOffset), u = function (p) { return d.getUint32(p, true) + d.getUint32(p + 4, true) * 4294967296; };
+    return { akarAwal: u(8), akarPanjang: u(16), daunAwal: u(40), dataAwal: u(56), kompresiDir: b[97], kompresiUbin: b[98], zoomMin: b[100], zoomMaks: b[101] };
+  };
+  // Nomor ubin pada kurva Hilbert, ditambah jumlah ubin semua zoom di atasnya.
+  G.pmtilesId = function (z, x, y) {
+    var id = (Math.pow(4, z) - 1) / 3;
+    for (var s = Math.pow(2, z - 1); s >= 1; s /= 2) {
+      var rx = x & s ? 1 : 0, ry = y & s ? 1 : 0; id += s * s * ((3 * rx) ^ ry);
+      if (!ry) { if (rx) { x = s - 1 - x; y = s - 1 - y; } var t = x; x = y; y = t; }
+    }
+    return id;
+  };
+  G.pmtilesDir = function (b) {
+    var p = 0, v = function () { var r = 0, m = 1, x; do { if (p >= b.length) throw new Error("daftar ubin rusak"); x = b[p++]; r += (x & 127) * m; m *= 128; } while (x > 127); return r; };
+    var n = v(), out = [], last = 0, i;
+    for (i = 0; i < n; i++) { last += v(); out.push({ id: last }); }
+    for (i = 0; i < n; i++) out[i].run = v();
+    for (i = 0; i < n; i++) out[i].len = v();
+    for (i = 0; i < n; i++) { var o = v(); out[i].off = o === 0 && i ? out[i - 1].off + out[i - 1].len : o - 1; }
+    return out;
+  };
+  // Entri yang memuat ubin id: run 0 berarti daftar anak.
+  G.pmtilesCari = function (dir, id) {
+    var lo = 0, hi = dir.length - 1;
+    while (lo <= hi) { var m = (lo + hi) >> 1; if (dir[m].id <= id) lo = m + 1; else hi = m - 1; }
+    var e = dir[hi]; return e && (e.run === 0 || id < e.id + e.run) ? e : null;
+  };
+  // Titik tengah kotak geohash, [bujur, lintang].
+  G.geohash = function (h) {
+    var B = "0123456789bcdefghjkmnpqrstuvwxyz", x = [-180, 180], y = [-90, 90], bujur = true;
+    for (var i = 0; i < h.length; i++) { var v = B.indexOf(h[i]); for (var bit = 16; bit; bit >>= 1) { var r = bujur ? x : y; r[v & bit ? 0 : 1] = (r[0] + r[1]) / 2; bujur = !bujur; } }
+    return [(x[0] + x[1]) / 2, (y[0] + y[1]) / 2];
   };
 
   /* ---------- ketinggian (DEM) ---------- */
@@ -1032,7 +1070,7 @@
     };
     (Array.isArray(s.kartu) ? s.kartu : []).slice(0, 50).forEach(function (k, i) {
       var b = k && k.bbox, q = k && k.sumber;
-      var tab = k && /^(emisi|iklim|bps|silang|banding)$/.test(k.jenis), list = function (v, n) { return (Array.isArray(v) ? v : []).slice(0, n); };
+      var tab = k && /^(emisi|iklim|bps|silang|banding|bangunan)$/.test(k.jenis), list = function (v, n) { return (Array.isArray(v) ? v : []).slice(0, n); };
       var sel = function (v) { return v === null || num(v, -1e15, 1e15) || typeof v === "string"; }, pot = function (v, n) { return typeof v === "string" ? v.slice(0, n) : v; };
       if (tab) { // lereng dan luas berupa luas per kelas; jenis lain membawa tabelnya sendiri
         var okT = q && str(k.judul, 1) && isFinite(Date.parse(k.date)) && Array.isArray(k.kol) && k.kol.length > 1 && k.kol.length <= 21 && k.kol.every(function (c) { return Array.isArray(c) && typeof c[0] === "string"; }) &&

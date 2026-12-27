@@ -59,6 +59,7 @@
     var a = A.geoportal.areas().filter(function (x) { return x.fc && x.fc.features.length && window.turf.bbox(x.fc).slice(0, 4).every(function (v, i) { return Math.abs(v - k.bbox[i]) < 0.0005; }); })[0], fc = a && a.fc;
     if (k.jenis === "lereng") { var q = A.dem.lukis(k, fc); if (!q) throw new Error("hitung ulang lerengnya di GeoTools, lalu simpan lagi"); return q; }
     if (!fc) throw new Error("pilih lagi batas area ini di tab Cari, lalu tekan Tambahkan peta");
+    if (k.jenis === "bangunan") throw new Error("buat lagi profil wilayahnya, lalu simpan");
     if (k.jenis === "emisi") throw new Error("alat total emisi gambut sudah dihapus, jadi petanya tidak bisa dibuat lagi");
     if (k.jenis === "banding") throw new Error("hitung ulang perbandingannya di GeoTools, lalu simpan lagi");
     if (k.jenis === "silang") throw new Error("hitung ulang tabel silangnya di GeoTools, lalu simpan lagi");
@@ -88,6 +89,7 @@
     if (k.jenis === "iklim") return ["Hasil model yang digabung dengan pengamatan (reanalisis), bukan catatan stasiun.", "Satu nilai mewakili satu kotak data yang luas, jadi hujan setempat dan suhu di pegunungan bisa meleset jauh.", "Tidak cukup untuk menyimpulkan perubahan iklim di satu tempat."];
     if (k.jenis === "banding") return [k.poligon ? "Luasnya dihitung dari poligon data yang garisnya disederhanakan." : "Luasnya perkiraan dari gambar server, bukan dari data vektor.", "Selisih antar area yang lebih kecil dari bagian tak terkelaskan ditambah piksel tepi belum tentu nyata.", "Tidak cukup untuk menentukan status atau batas satu bidang tanah."];
     if (k.jenis === "silang") return [k.poligon ? "Luasnya perkiraan; sedikitnya satu layer dihitung dari poligon data yang garisnya disederhanakan." : "Luasnya perkiraan dari gambar server, bukan dari data vektor.", "Irisan tipis di sepanjang batas bisa berasal dari skala data yang berbeda.", "Tidak cukup untuk menyatakan pelanggaran kawasan atau menentukan status satu bidang tanah."];
+    if (k.jenis === "bangunan") return ["Jejak bangunan hasil deteksi citra dan peta sukarela. Satu jejak bukan satu rumah atau satu keluarga, dan sebagian bisa keliru atau terlewat.", "Tahun citra berbeda-beda; berkasnya disusun pada 2024.", "Kelas bahaya dibaca di titik tengah bangunan dari data 100 m.", "Tidak cukup untuk menghitung penduduk, kerugian, atau keberadaan bangunan tertentu."];
     if (k.jenis === "bps") return (k.potong ? ["Kartu ini hanya memuat sebagian tabel BPS. Buka tabel aslinya untuk selebihnya."] : []).concat("Angka ditampilkan persis seperti dari BPS; tanda titik dan koma mengikuti tabel asalnya.", "Angka berlaku untuk seluruh wilayah administrasinya, bukan untuk titik atau area di dalamnya.");
     if (k.jenis === "lereng") return (k.gem ? ["Tinggi tanah di hutan lebat adalah dugaan model."] : ["Tajuk pohon dan bangunan ikut terukur."]).concat("Lereng dihitung dari data sekitar 30 m, jadi tebing sempit terbaca lebih landai.", "Tidak cukup untuk desain teknis atau menilai bahaya longsor di satu tapak.");
     return [k.poligon ? "Luasnya dihitung dari poligon data yang garisnya disederhanakan." : k.gambar ? "Luasnya perkiraan dari warna gambar server, bukan dari data vektor." : "Luasnya dihitung dari piksel, bukan dari data vektor.", "Tidak cukup untuk menentukan status atau batas satu bidang tanah."];
@@ -145,6 +147,7 @@
     silang: "{j} di {a} dihitung dari gambar {s} pada kisi piksel yang sama, {d}. Batas area: {b}.",
     bandingPoligon: "{j}, {a}, dihitung dari poligon data {s}, {d}. Batas area: {b}.",
     silangPoligon: "{j} di {a} dihitung dari {s} pada kisi piksel yang sama, {d}. Batas area: {b}.",
+    bangunan: "Jejak bangunan di {a} dihitung dari {s}, {d}. Batas area: {b}.",
     bps: "Tabel \"{j}\" diambil dari {s} lewat WebAPI BPS, {d}."
   };
   function laporan() {

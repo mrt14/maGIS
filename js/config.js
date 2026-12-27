@@ -5,7 +5,7 @@ App.DEM_CITE = { publisher: "Mapzen; U.S. Geological Survey; National Oceanic an
 // GEM-15 v1.1 (eksperimental, pracetak doi:10.31223/X55N75): dipakai profil garis dan statistik area. Atribusi wajib: "This dataset is produced by Google".
 App.GEM_CITE = { publisher: "Google Research", title: "GEM-15 v1.1: Near-Global Surface and Terrain Elevation Models (15 m). This dataset is produced by Google. CC BY 4.0", url: "https://doi.org/10.31223/X55N75" };
 App.config = {
-  version: "0.6.7",
+  version: "0.6.8",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -829,6 +829,13 @@ App.config = {
     // dikirim ke gambar, klik titik, dan hitung luas; zoom: gambar baru diminta mulai zoom itu; kelas: warna per nilai kolom (dynamicLayers) untuk layer satu warna; segar: kolom tanggal dan jam pembacaan (WIB).
     // cakupan: kotak untuk tombol perbesar ke layer, karena metadata kedua server memakai UTM.
     // Layer di kedua server yang memuat data warga, bantuan sosial, kesehatan, persil, atau nama petugas sengaja tidak dipasang.
+    // Jejak bangunan gabungan VIDA (diuji 27 Des 2026): PMTiles Indonesia 10 GB, CORS terbuka, Range didukung. Digambar dan dihitung js/bangunan.js.
+    { id: "vida-bangunan", theme: "prasarana", agency: "VIDA", name: "Jejak bangunan", short: "Bangunan", type: "bangunan",
+      publisher: "VIDA: gabungan Google Open Buildings, Microsoft Building Footprints, dan OpenStreetMap",
+      credit: "Bangunan: © Google (CC BY 4.0), Microsoft, kontributor OpenStreetMap; digabung VIDA (ODbL)",
+      note: "Hasil deteksi citra dan peta sukarela, bukan pendataan. Satu jejak bukan satu rumah. Berkas disusun 2024.",
+      items: [{ name: "Jejak bangunan (Google, Microsoft, OSM; mulai zoom 15)", path: "bangunan", url: "https://data.source.coop/vida/google-microsoft-osm-open-buildings/pmtiles/by_country/country_iso=IDN/IDN.pmtiles",
+        keys: [["#d1495b", "Google"], ["#2e86ab", "Microsoft"], ["#3d8b37", "OpenStreetMap"]] }] },
     { id: "dki", wilayah: [[-6.4, 106.3], [-5.1, 107.05]], theme: "prasarana", agency: "Pemprov DKI Jakarta", name: "Pemprov DKI Jakarta", short: "Jakarta", type: "map",
       publisher: "Pemerintah Provinsi DKI Jakarta, Jakarta Satu", base: "https://jakartasatu.jakarta.go.id/server/rest/services", cakupan: [[-6.38, 106.68], [-6.07, 106.98]], // daratan, tanpa Kepulauan Seribu
       note: "Data dari server Jakarta Satu, hanya wilayah DKI Jakarta. Server tidak menyebut skala dan ketentuan pemakaiannya.",

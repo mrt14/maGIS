@@ -89,3 +89,4 @@ Ubah warna dan saring wilayah (v0.5.90, `js/warna.js`): warna kelas layer `map` 
 - PDF berkoordinat (GeoPDF): pratinjau cetak menaruh tautan tak terlihat `#lb-geo` (https://magis.invalid/geo#s,w,n,e) selebar bingkai peta; `G.georefPdf` membaca /Rect tautan itu dari PDF hasil cetak dan menambah /VP (incremental update). Hanya diuji dengan PDF Chrome/Skia; diperiksa dengan `gdalinfo`.
 - Penomoran versi: angka paling belakang paling besar 99; sesudah 0.6.99 naik ke 0.7.0 (permintaan pemilik, 27 Des 2026).
 - Profil wilayah (v0.6.6, `profil()` di js/geoportal.js): menjalankan `ovUlang` berurutan untuk penutupan lahan, tiga indeks bahaya InaRISK, dan RDTR Jakarta, lalu `A.riset.add`; layer yang tadinya mati dimatikan lagi.
+- Bangunan (v0.6.8, `js/bangunan.js`): PMTiles dibaca sendiri (tanpa pustaka), `G.pmtiles*` dan `G.geohash` di geo.js. Hitung selalu z15, paling banyak 150 ubin; bangunan dikenali dari geohash+luas+keyakinan.
