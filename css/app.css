@@ -671,3 +671,11 @@ body.lembar-mode #toast { z-index: 3100; }
 .bg-saring input { margin: 0 6px 0 0; flex: none; }
 .bg-saring .bg-mati > span { opacity: 0.45; }
 #lembar .bg-saring input, #lembar .bg-saring .bg-mati { display: none; }
+
+/* Kerapatan panel (v0.6.10), diambil dari gaya Data-Dense. Hanya jarak; warna dan ukuran huruf tetap.
+ * Hanya layar lebar berpenunjuk tetikus, supaya sasaran sentuh di ponsel dan tablet tidak mengecil. */
+@media screen and (min-width: 821px) and (pointer: fine) {
+  #panel { --space-xs: 0.2rem; --space-sm: 0.3rem; --space-md: 0.45rem; --space-lg: 0.65rem; line-height: 1.35; }
+  #panel button:not(.icon-btn):not(.small):not(.linkish):not(.fac-near) { min-height: 30px; }
+  #panel .ov-table th, #panel .ov-table td { padding: 2px 4px; }
+}
