@@ -52,9 +52,14 @@
       if (!el.complete || !el.naturalWidth) return null;
       var cv = document.createElement("canvas"); cv.width = el.naturalWidth; cv.height = el.naturalHeight;
       var cx = cv.getContext("2d"); cx.drawImage(el, 0, 0);
-      var d = cx.getImageData(0, 0, cv.width, cv.height).data, n = {}, best = null, i;
-      for (i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { var h = hex([d[i], d[i + 1], d[i + 2]]); n[h] = (n[h] || 0) + 1; if (!best || n[h] > n[best]) best = h; }
-      return best;
+      var d = cx.getImageData(0, 0, cv.width, cv.height).data, n, best, i, min;
+      // Piksel pekat dulu; simbol berpola titik (sawah, tanah terbuka) seluruhnya tembus pandang.
+      for (min = 201; min; min = min > 24 ? 24 : 0) {
+        n = {}; best = null;
+        for (i = 0; i < d.length; i += 4) if (d[i + 3] >= min) { var h = hex([d[i], d[i + 1], d[i + 2]]); n[h] = (n[h] || 0) + 1; if (!best || n[h] > n[best]) best = h; }
+        if (best) return best;
+      }
+      return null;
     }
     var m = /rgba?\((\d+), (\d+), (\d+)/.exec(getComputedStyle(el).backgroundColor);
     return m && getComputedStyle(el).backgroundColor !== "rgba(0, 0, 0, 0)" ? hex([+m[1], +m[2], +m[3]]) : null;
@@ -90,11 +95,12 @@
       var daftar = kelas(box), m = semua()[k] || {};
       isi.textContent = "";
       if (!daftar.length) { isi.innerHTML = "<p class='meta'>Legenda layer ini tidak berupa kelas, jadi warnanya tidak bisa diubah.</p>"; return; }
-      var sudah = {};
+      var nama = {};
+      daftar.forEach(function (x) { (nama[x.asal] = nama[x.asal] || []).push(x.nama); });
       daftar.forEach(function (x) {
-        if (sudah[x.asal]) return; sudah[x.asal] = 1;
+        if (!nama[x.asal]) return; var semuaNama = nama[x.asal]; nama[x.asal] = null;
         var l = document.createElement("label"), i = document.createElement("input"), t = document.createElement("span");
-        i.type = "color"; i.value = m[x.asal] || x.asal; t.textContent = x.nama; t.setAttribute("translate", "no");
+        i.type = "color"; i.value = m[x.asal] || x.asal; t.textContent = semuaNama.join(" / "); t.setAttribute("translate", "no");
         i.addEventListener("change", function () { var n = semua()[k] || {}; if (i.value === x.asal) delete n[x.asal]; else n[x.asal] = i.value; pakai(n); });
         l.appendChild(i); l.appendChild(t); isi.appendChild(l);
       });

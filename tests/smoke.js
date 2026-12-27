@@ -1031,6 +1031,14 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
   ok(op === "true", "opasitas layer bisa diatur dari pratinjau: " + op);
   const geo = await p.evaluate(() => /^https:\/\/magis\.invalid\/geo#-?[\d.]+(,-?[\d.]+){3}$/.test(document.getElementById("lb-geo").getAttribute("href") || ""));
   ok(geo, "penanda koordinat PDF terisi di pratinjau");
+  const pola = await p.evaluate(async () => {
+    const c = document.createElement("canvas"); c.width = c.height = 8; const x = c.getContext("2d"); x.fillStyle = "rgba(168,213,255,0.36)"; x.fillRect(0, 0, 4, 4);
+    const box = document.createElement("div"); box.innerHTML = "<div class='gl-sym'><img alt=''><span>Sawah</span></div><div class='gl-sym'><img alt=''><span>Sawah dua</span></div>"; document.body.appendChild(box);
+    const im = [...box.querySelectorAll("img")]; im.forEach(i => i.src = c.toDataURL()); await Promise.all(im.map(i => i.decode()));
+    App.warna.pasang(box, "uji-pola", { options: {}, redraw() {} }); const d = box.nextElementSibling; d.open = true; await new Promise(o => setTimeout(o, 100));
+    const r = d.querySelectorAll("input[type=color]").length + "," + d.querySelector("label span").textContent; box.remove(); d.remove(); return r;
+  });
+  ok(pola === "1,Sawah / Sawah dua", "kelas bersimbol tembus pandang bisa diubah warnanya; nama sewarna digabung: " + pola);
   const skm = await p.evaluate(() => { const i = document.getElementById("lb-skala-manual"), baca = () => document.querySelector("#lb-skala p").textContent.replace(/\D/g, ""), isi = v => { i.value = v; i.dispatchEvent(new Event("change")); }; const z = App.map.getZoom(); isi("75.000"); const a = baca(), b = App.map.getZoom() !== z; App.map.setZoom(App.map.getZoom() - 2, { animate: false }); const c = i.value === "" && baca() !== "175000"; App.map.setZoom(z, { animate: false }); return [a, b, c].join(); });
   ok(skm === "175000,true,true", "skala isian memperbesar peta dan batal bila peta diperbesar ulang: " + skm);
   await p.selectOption("#lb-gaya-skala", "angka"); await p.selectOption("#lb-gaya-utara", "tanpa");
