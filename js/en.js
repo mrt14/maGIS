@@ -478,6 +478,7 @@
     "Semua bangunan": "All buildings",
     "Menurut sumber jejak": "By footprint source",
     "VIDA": "VIDA",
+    "Tiga sumber ini sisa gabungan tanpa tumpang tindih, bukan dataset utuh tiap penyedia.": "These three are what remains after merging without overlaps, not each provider's full dataset.",
     /* ---- lembar peta (v0.5.68) ---- */
     "Batas administrasi": "Administrative boundary", "BIG edisi September 2023, via SIGI Kementerian PU": "BIG, September 2023 edition, via SIGI, Ministry of Public Works",
     "BIG, data 2022, via SIGI Kementerian PU": "BIG, 2022 data, via SIGI, Ministry of Public Works", "SIGI Kementerian PU": "SIGI, Ministry of Public Works",

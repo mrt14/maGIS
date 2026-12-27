@@ -67,7 +67,7 @@
       if (k < 1) { setTimeout(function () { done(null, cv); }, 0); return cv; }
       var px = Math.floor(c.x / k), py = Math.floor(c.y / k);
       ubin(this.options.url, px, py).then(function (d) {
-        var cx = cv.getContext("2d"), s = 256 * k / d.extent, peta = jalur(d.polys);
+        var cx = cv.getContext("2d"), s = 256 * k / d.extent, mati = self.options.sembunyi || {}, peta = jalur(d.polys.filter(function (p) { return !mati[p.props.bf_source]; }));
         cx.setTransform(s, 0, 0, s, (px * k - c.x) * 256, (py * k - c.y) * 256); cx.lineWidth = 0.8 / s;
         Object.keys(peta).forEach(function (n) { cx.strokeStyle = cx.fillStyle = WARNA[n] || "#555"; cx.globalAlpha = 0.55; cx.fill(peta[n]); cx.globalAlpha = 1; cx.stroke(peta[n]); });
         if (d.polys.length) self.fire("isi"); done(null, cv);
@@ -117,10 +117,10 @@
   A.bangunan = {
     Z: Z, warna: WARNA, hitung: hitung, lukis: lukis,
     layer: function (url, opt) { return new BLayer(Object.assign({ url: url, noWrap: true }, opt)); },
-    at: async function (url, lat, lon) {
+    at: async function (url, lat, lon, mati) {
       var s = 2 * H / Math.pow(2, Z), m = merc(lon, lat), x = Math.floor((m[0] + H) / s), y = Math.floor((H - m[1]) / s), d = await ubin(url, x, y);
       var cx = document.createElement("canvas").getContext("2d"), ux = (m[0] + H - x * s) / s * d.extent, uy = (H - y * s - m[1]) / s * d.extent;
-      return d.polys.filter(function (p) { var j = jalur([p]); return Object.keys(j).some(function (n) { return cx.isPointInPath(j[n], ux, uy); }); })[0] || null;
+      return d.polys.filter(function (p) { if (mati && mati[p.props.bf_source]) return false; var j = jalur([p]); return Object.keys(j).some(function (n) { return cx.isPointInPath(j[n], ux, uy); }); })[0] || null;
     }
   };
 })();

@@ -665,3 +665,9 @@ body.lembar-mode #toast { z-index: 3100; }
 #lembar #lb-legenda .meta, #lembar #lb-legenda .gl-legend > p { column-span: all; text-align: left; font-style: italic !important; margin-top: 0.6mm; }
 #profil summary { cursor: pointer; font-weight: 700; margin-top: var(--space-xs); }
 #pf-isi { margin: var(--space-xs) 0; }
+
+/* saringan sumber jejak bangunan */
+.bg-saring label { cursor: pointer; }
+.bg-saring input { margin: 0 6px 0 0; flex: none; }
+.bg-saring .bg-mati > span { opacity: 0.45; }
+#lembar .bg-saring input, #lembar .bg-saring .bg-mati { display: none; }
