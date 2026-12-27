@@ -63,8 +63,8 @@
     var v = n.nodeValue; if (done.get(n) === v || !/[A-Za-z]/.test(v)) return;
     var p = n.parentElement; if (!p || p.closest(SKIP)) return;
     var out = /\n/.test(v) && !p.closest("pre") ? A.t(v.replace(/\s+/g, " ")) : A.t(v);
-    // Di legenda cukup nama Inggrisnya: buang istilah asli dalam kurung, yaitu bila isinya awal teks asalnya. Singkatan lain tetap.
-    var asli = p.closest(".gl-legend") && / \(([^()]+)\)(\s*)$/.exec(out);
+    // Di legenda dan sel tabel cukup nama Inggrisnya: buang istilah asli dalam kurung, yaitu bila isinya awal teks asalnya. Singkatan lain tetap.
+    var asli = p.closest(".gl-legend, td") && / \(([^()]+)\)(\s*)$/.exec(out);
     if (asli && out !== v && v.trim().toLowerCase().indexOf(asli[1].toLowerCase()) === 0) out = out.slice(0, asli.index) + asli[2];
     done.set(n, out); if (out !== v) n.nodeValue = out;
   }
