@@ -422,6 +422,8 @@
     "Warna dari maGIS: hijau rendah, kuning sedang, merah tinggi.": "Colours from maGIS: green low, yellow moderate, red high.",
     "Hijau–kuning–merah": "Green–yellow–red",
     "Aman buta warna": "Colour-blind safe",
+    "Edit judul legenda": "Edit legend titles",
+    "Judul legenda": "Legend title",
     /* ---- lembar peta (v0.5.68) ---- */
     "Batas administrasi": "Administrative boundary", "BIG edisi September 2023, via SIGI Kementerian PU": "BIG, September 2023 edition, via SIGI, Ministry of Public Works",
     "BIG, data 2022, via SIGI Kementerian PU": "BIG, 2022 data, via SIGI, Ministry of Public Works", "SIGI Kementerian PU": "SIGI, Ministry of Public Works",

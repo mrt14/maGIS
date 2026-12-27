@@ -1039,6 +1039,13 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  GAGAL ") + m); if (!c) fa
     const r = d.querySelectorAll("input[type=color]").length + "," + d.querySelector("label span").textContent; box.remove(); d.remove(); return r;
   });
   ok(pola === "1,Sawah / Sawah dua", "kelas bersimbol tembus pandang bisa diubah warnanya; nama sewarna digabung: " + pola);
+  const jd = await p.evaluate(async () => {
+    await new Promise(o => setTimeout(o, 100));
+    const i = document.querySelector("#lb-judulleg-isi input"), h = document.getElementById("lb-legenda").parentNode.querySelector("h3"), asal = h.textContent;
+    i.value = "Keterangan"; i.dispatchEvent(new Event("input")); const a = h.textContent; i.value = ""; i.dispatchEvent(new Event("input"));
+    return a + "," + (h.textContent === asal);
+  });
+  ok(jd === "Keterangan,true", "judul legenda bisa diganti dan dikembalikan: " + jd);
   const skm = await p.evaluate(() => { const i = document.getElementById("lb-skala-manual"), baca = () => document.querySelector("#lb-skala p").textContent.replace(/\D/g, ""), isi = v => { i.value = v; i.dispatchEvent(new Event("change")); }; const z = App.map.getZoom(); isi("75.000"); const a = baca(), b = App.map.getZoom() !== z; App.map.setZoom(App.map.getZoom() - 2, { animate: false }); const c = i.value === "" && baca() !== "175000"; App.map.setZoom(z, { animate: false }); return [a, b, c].join(); });
   ok(skm === "175000,true,true", "skala isian memperbesar peta dan batal bila peta diperbesar ulang: " + skm);
   await p.selectOption("#lb-gaya-skala", "angka"); await p.selectOption("#lb-gaya-utara", "tanpa");

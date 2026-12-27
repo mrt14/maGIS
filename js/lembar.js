@@ -194,6 +194,21 @@
   }
   function baris(data, sumber, tahun) { return [data, sumber || A.t("tidak ada"), A.t("tahun") + " " + (tahun || A.t("tidak ada"))].join(", "); }
   function teksBersih(html) { var d = document.createElement("div"); d.innerHTML = String(html).replace(/<[^>]*>/g, " "); return d.textContent.replace(/\s+/g, " ").trim(); }
+  // Judul legenda bisa diganti; kosong = judul bawaan. Disimpan selama halaman terbuka saja.
+  var judulSendiri = {};
+  function judulLegenda() {
+    var isi = $("#lb-judulleg-isi"), daftar = [["", $("#lb-legenda").parentNode.querySelector("h3")]];
+    Array.prototype.forEach.call(document.querySelectorAll("#lb-legenda > section"), function (s) { var h = s.querySelector(".lp-title"); if (h) daftar.push([s.getAttribute("data-layer") || "batas", h]); });
+    isi.textContent = "";
+    daftar.forEach(function (x) {
+      var id = x[0], h = x[1], i = document.createElement("input");
+      if (id === "") { if (h.dataset.asal == null) h.dataset.asal = h.textContent; } else h.dataset.asal = h.textContent;
+      var pasang = function () { var v = i.value.trim(); h.setAttribute("translate", "no"); h.textContent = v || h.dataset.asal; if (v) judulSendiri[id] = i.value; else delete judulSendiri[id]; pas(); };
+      i.type = "text"; i.value = judulSendiri[id] || ""; i.placeholder = h.dataset.asal; i.setAttribute("translate", "no"); i.setAttribute("aria-label", A.t("Judul legenda") + ": " + h.dataset.asal);
+      i.addEventListener("input", pasang); if (i.value || id === "") { h.textContent = i.value.trim() || h.dataset.asal; }
+      isi.appendChild(i);
+    });
+  }
   function legenda() {
     var box = $("#lb-legenda"), isi = [], src = [];
     document.querySelectorAll("#lp-legends .lp-leg:not(.is-hidden)").forEach(function (s) {
@@ -212,6 +227,8 @@
     if (dasar) src.push(baris(A.t("Peta dasar"), teksBersih(dasar.attr), ""));
     $("#lb-sumber").innerHTML = src.filter(function (v, n) { return src.indexOf(v) === n; }).map(function (s) { return "<li translate='no'>" + esc(s) + "</li>"; }).join("");
     $("#lb-akses").textContent = "Diakses " + G.formatDateID(new Date()) + ".";
+    // Ditunda sesaat supaya judul sudah diterjemahkan sebelum dipakai sebagai bawaan.
+    setTimeout(function () { if (aktif) judulLegenda(); }, 0);
     pas(); saringLegenda();
   }
   // Penanda tak terlihat selebar bingkai peta: tercetak sebagai tautan di PDF, dibaca lagi oleh G.georefPdf.

@@ -659,3 +659,7 @@ body.lembar-mode #toast { z-index: 3100; }
 #lb-opasitas input { width: 100%; }
 #lb-opasitas output { text-align: right; }
 #lb-geo { position: absolute; inset: 0; z-index: 1000; pointer-events: none; }
+#lb-judulleg summary { cursor: pointer; font-weight: 700; font-size: 0.8rem; }
+#lb-judulleg input { width: 100%; margin-top: 4px; }
+/* keterangan tiap legenda: selebar kolom, rata kiri di bawah simbol, miring */
+#lembar #lb-legenda .meta, #lembar #lb-legenda .gl-legend > p { column-span: all; text-align: left; font-style: italic !important; margin-top: 0.6mm; }
