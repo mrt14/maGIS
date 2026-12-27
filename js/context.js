@@ -74,11 +74,11 @@
       return (recs.length > 1 ? "<p class='meta'>Objek " + (i + 1) + "</p>" : "") + (rows.length ? attrTable(rows) : "<p class='hint'>Ada objek di titik ini tanpa atribut yang bisa ditampilkan.</p>");
     }).join("") + (res.more > 0 ? "<p class='meta'>" + res.more + (res.dekat ? " objek lain di sekitar titik ini tidak ditampilkan. Perbesar peta untuk memilih lebih tepat.</p>" : " objek lain di titik ini tidak ditampilkan.</p>") : "") + (res.note ? "<p class='meta'>" + esc(res.note) + "</p>" : "");
   }
-  // Tautan keluar saja: BHUMI menolak aplikasi lain memuat petanya, jadi koordinat disalin untuk ditempel sendiri di "Cari Lokasi".
+  // Tautan keluar saja: BHUMI menolak aplikasi lain memuat petanya, dan kotak "Cari Lokasi"-nya tidak menerima koordinat (dicoba pemilik, 27 Des 2026).
   function tautanBhumi(lat, lon) {
     var a = document.createElement("a"), teks = lat.toFixed(6) + ", " + lon.toFixed(6);
     a.href = "https://bhumi.atrbpn.go.id/"; a.target = "_blank"; a.rel = "noopener noreferrer"; a.className = "bhumi-link"; a.textContent = "Buka BHUMI (koordinat disalin)";
-    a.addEventListener("click", function () { A.copy(teks, "Koordinat tersalin. Tempel di kotak Cari Lokasi BHUMI."); });
+    a.addEventListener("click", function () { A.copy(teks, "Koordinat tersalin. Kotak Cari Lokasi BHUMI tidak menerima koordinat; di sana cari nama jalan atau desa."); });
     return a;
   }
   function inspect(ll) {
