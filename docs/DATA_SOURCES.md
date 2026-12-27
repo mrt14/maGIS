@@ -110,3 +110,5 @@ Cara membaca:
 - Orangutan: blok metapopulasi adalah kawasan luas, bukan titik temuan. Batang Toru masih tertulis Pongo abelii.
 
 Jejak bangunan (v0.6.8, 27 Des 2026): https://data.source.coop/vida/google-microsoft-osm-open-buildings/pmtiles/by_country/country_iso=IDN/IDN.pmtiles (10,3 GB, berkas Agustus 2024). Google Open Buildings v3 (CC BY 4.0), Microsoft, dan OpenStreetMap, digabung VIDA di bawah ODbL. CORS `*`, Range 206. Hitungan hanya dari zoom 15 (zoom lebih jauh membuang bangunan). Salinan pihak ketiga, tanpa jaminan tersedia.
+
+Wilayah adat (BRWA), tautan saja (v0.6.11, 27 Des 2026): https://brwa.or.id/ menolak permintaan otomatis (403 Cloudflare), ketentuan datanya belum dibaca, tidak ada data yang diambil. LandMark lewat Global Forest Watch tidak memuat poligon Indonesia pada sampel ubin yang diperiksa.
