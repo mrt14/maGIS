@@ -777,6 +777,11 @@ test("namaWilayah: singkatan administrasi disamakan, kota tetap dibedakan dari k
   assert.notStrictEqual(G.namaWilayah("Kota Bogor"), G.namaWilayah("Bogor"));
   assert.strictEqual(G.namaWilayah("Pangkajene Dan Kepulauan"), G.namaWilayah("Pangkajene Kepulauan"));
 });
+test("ejaanKecamatan: tiap isian berbentuk kab|kecamatan dan namanya memang berbeda", () => {
+  const E = muatI18n().C.ejaanKecamatan, k = Object.keys(E);
+  assert.strictEqual(k.length, 40);
+  k.forEach(n => { const [kab, kec] = n.split("|"); assert.ok(kab && kec && E[n]); assert.notStrictEqual(G.namaWilayah(kec), G.namaWilayah(E[n]), n); });
+});
 test("warnaIndeks: warna tiga kelas diambil dari gradasi layernya", () => {
   const r = ["#0", "#1", "#2", "#3", "#4", "#5", "#6", "#7", "#8", "#9"];
   assert.strictEqual(G.warnaIndeks(r).join(), "#2,#5,#8");

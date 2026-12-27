@@ -5,7 +5,7 @@ App.DEM_CITE = { publisher: "Mapzen; U.S. Geological Survey; National Oceanic an
 // GEM-15 v1.1 (eksperimental, pracetak doi:10.31223/X55N75): dipakai profil garis dan statistik area. Atribusi wajib: "This dataset is produced by Google".
 App.GEM_CITE = { publisher: "Google Research", title: "GEM-15 v1.1: Near-Global Surface and Terrain Elevation Models (15 m). This dataset is produced by Google. CC BY 4.0", url: "https://doi.org/10.31223/X55N75" };
 App.config = {
-  version: "0.5.101",
+  version: "0.5.102",
   // Nominatim meminta kontak yang valid. Isi dengan surel Anda sebelum dibagikan; kosong = tidak dikirim.
   contactEmail: "agungdwip00@gmail.com",
   // V1: alamat Cloudflare Worker (proxy CORS). Kosong = fitur yang membutuhkannya nonaktif.
@@ -45,6 +45,50 @@ App.config = {
     kab: "https://sigi.pu.go.id/serverpu/rest/services/ADMINISTRASI_KABKOTA/MapServer/0", // BIG, edisi September 2023
     kec: "https://sigi.pu.go.id/serverpu/rest/services/Hosted/Wilayah_Administrasi_Kecamatan_1/FeatureServer/0", // BIG, data batas 2022 (7.302)
     desa: "https://sigi.pu.go.id/serverpu/rest/services/Hosted/Admin_Desa_Kelurahan_2024/FeatureServer/0" // BIG, edisi September 2023 (83.486)
+  },
+  // Nama kecamatan yang ejaannya berbeda di layanan desa ("kab/kota|kecamatan": nama di layanan desa). Diperiksa 27 Des 2026.
+  // Pemekaran dan ganti nama yang tidak pasti pasangannya sengaja tidak dimasukkan.
+  ejaanKecamatan: {
+    "Aceh Barat|Johan Pahwalan": "Johan Pahlawan",
+    "Aceh Besar|Kota Cot Glie": "Kuta Cot Glie",
+    "Aceh Jaya|Setia Bhakti": "Setia Bakti",
+    "Aceh Timur|Rantau Peureulak": "Ranto Peureulak",
+    "Pidie Jaya|Jangka Buaya": "Jangka Buya",
+    "Simeulue|Alapan": "Alafan",
+    "Gorontalo Utara|Tomolito": "Tomilito",
+    "Pamekasan|Palenggaan": "Palengaan",
+    "Pulang Pisau|Jabiren": "Jabiren Raya",
+    "Bangka Barat|Muntok": "Mentok",
+    "Tanggamus|Klumbayan": "Kelumbayan",
+    "Tanggamus|Klumbayan Barat": "Kelumbayan Barat",
+    "Tanggamus|Sumber Rejo": "Sumberejo",
+    "Maluku Barat Daya|Kepulauan Romang": "Kepulauan Roma",
+    "Maluku Barat Daya|Mndona Hiera": "Mdona Hyera",
+    "Timor Tengah Utara|Miomafo Barat": "Miomaffo Barat",
+    "Timor Tengah Utara|Miomafo Timur": "Miomaffo Timur",
+    "Mamberamo Tengah|Kobagma": "Kobakma",
+    "Yahukimo|Holuon": "Holuwon",
+    "Yahukimo|Kwelemdua": "Kwelamdua",
+    "Yahukimo|Seredela": "Seradala",
+    "Mamuju|Simboro dan Kepulauan": "Simboro",
+    "Bulukumba|Gantorang": "Gantarang",
+    "Gowa|Palangga": "Pallangga",
+    "Gowa|Pattalasang": "Pattallasang",
+    "Gowa|Tompobullu": "Tompobulu",
+    "Pinrang|Matirro Sompe": "Mattiro Sompe",
+    "Pinrang|Watang Sawito": "Watang Sawitto",
+    "Takalar|Polombangkeng Selatan": "Polongbangkeng Selatan",
+    "Takalar|Polombangkeng Utara": "Polongbangkeng Utara",
+    "Muna|Batalaiwaru": "Batalaiworu",
+    "Kota Manado|Tuminiting": "Tuminting",
+    "Kota Bukittinggi|Mandiangin K. Selayan": "Mandiangin Koto Selayan",
+    "Kota Prabumulih|Rambang Kpk Tengah": "Rambang Kapak Tengah",
+    "Asahan|Rahunig": "Rahuning",
+    "Deli Serdang|Sibiru-Biru": "Biru-Biru",
+    "Simalungun|Dolok Silau": "Dolok Silou",
+    "Simalungun|Haranggaol Horison": "Haranggaol Horisan",
+    "Simalungun|Panombeian Pane": "Panombeian Panei",
+    "Simalungun|Pematang Sidamanik": "Pamatang Sidamanik"
   },
   nominatimGapMs: 1100,
   maxImportBytes: 40 * 1024 * 1024,

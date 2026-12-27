@@ -482,7 +482,7 @@
         if (!j || !Array.isArray(j.features)) throw new Error((j && j.error && j.error.message) || "daftar wilayah salah format");
         regCache[key] = uniqSorted(j.features.map(function (f) { return f.attributes && f.attributes[kolom]; }));
       }
-      if (regCache[key].indexOf(w[k]) < 0) { var n = G.namaWilayah(w[k]), c = regCache[key].filter(function (x) { return G.namaWilayah(x) === n; }); if (c.length === 1) w[k] = c[0]; else if (k === "prov" && regCache[key].indexOf(INDUK_LAMA[w[k]]) >= 0) w[k] = INDUK_LAMA[w[k]]; }
+      if (regCache[key].indexOf(w[k]) < 0) { var n = G.namaWilayah(w[k]), c = regCache[key].filter(function (x) { return G.namaWilayah(x) === n; }); if (c.length === 1) w[k] = c[0]; else if (k === "kec" && regCache[key].indexOf(C.ejaanKecamatan[v.kab + "|" + w.kec]) >= 0) w[k] = C.ejaanKecamatan[v.kab + "|" + w.kec]; else if (k === "prov" && regCache[key].indexOf(INDUK_LAMA[w[k]]) >= 0) w[k] = INDUK_LAMA[w[k]]; }
     }
     return w;
   }
