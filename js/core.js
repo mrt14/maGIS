@@ -531,6 +531,9 @@
     regNames("prov", C.wilayah.prov, "1=1", REG_FIELD.prov).then(function (l) { fillSel(sel.prov, l, "Pilih provinsi"); setSt("Pilih wilayah untuk menampilkan batasnya. Sumber: SIGI Kementerian PU (data BIG), tidak resmi untuk penetapan batas."); })
       .catch(function (e) { sel.prov.innerHTML = "<option value=''>Gagal dimuat</option>"; setSt("Gagal dimuat: " + e.message + ". Pencarian tempat tetap bisa dipakai.", true); });
     var LVL = { prov: "provinsi", kab: "kabupaten/kota", kec: "kecamatan", desa: "desa/kelurahan" }, btnA = $("#reg-analyze");
+    // Pilih batas wilayah terbuka dari awal; kalau disembunyikan, pilihan itu diingat di peramban ini.
+    var lipatBatas = $("#fold-wilayah"); lipatBatas.open = !A.store.get("magis.batasTutup", false);
+    lipatBatas.addEventListener("toggle", function () { A.store.set("magis.batasTutup", !lipatBatas.open); });
     var setRegion = function (r) { A.region = r; btnA.disabled = !r; $("#reg-luas").disabled = !r; if (A.geoportal && A.geoportal.areasChanged) A.geoportal.areasChanged(r ? "region" : null); };
     restoreRegion = function (r) { showBoundary(r.fc); setRegion(r); };
     A.garisBatas = function (tampil, cetak) { if (searchLayer) searchLayer.setStyle({ opacity: tampil ? 1 : 0, color: cetak ? "#000" : "#0f5c4d" }); };
