@@ -424,6 +424,8 @@
     "Aman buta warna": "Colour-blind safe",
     "Edit judul legenda": "Edit legend titles",
     "Judul legenda": "Legend title",
+    "Buka BHUMI (koordinat disalin)": "Open BHUMI (coordinates copied)",
+    "Koordinat tersalin. Tempel di kotak Cari Lokasi BHUMI.": "Coordinates copied. Paste them into the Cari Lokasi box on BHUMI.",
     /* ---- lembar peta (v0.5.68) ---- */
     "Batas administrasi": "Administrative boundary", "BIG edisi September 2023, via SIGI Kementerian PU": "BIG, September 2023 edition, via SIGI, Ministry of Public Works",
     "BIG, data 2022, via SIGI Kementerian PU": "BIG, 2022 data, via SIGI, Ministry of Public Works", "SIGI Kementerian PU": "SIGI, Ministry of Public Works",

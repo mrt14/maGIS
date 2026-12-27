@@ -74,6 +74,13 @@
       return (recs.length > 1 ? "<p class='meta'>Objek " + (i + 1) + "</p>" : "") + (rows.length ? attrTable(rows) : "<p class='hint'>Ada objek di titik ini tanpa atribut yang bisa ditampilkan.</p>");
     }).join("") + (res.more > 0 ? "<p class='meta'>" + res.more + (res.dekat ? " objek lain di sekitar titik ini tidak ditampilkan. Perbesar peta untuk memilih lebih tepat.</p>" : " objek lain di titik ini tidak ditampilkan.</p>") : "") + (res.note ? "<p class='meta'>" + esc(res.note) + "</p>" : "");
   }
+  // Tautan keluar saja: BHUMI menolak aplikasi lain memuat petanya, jadi koordinat disalin untuk ditempel sendiri di "Cari Lokasi".
+  function tautanBhumi(lat, lon) {
+    var a = document.createElement("a"), teks = lat.toFixed(6) + ", " + lon.toFixed(6);
+    a.href = "https://bhumi.atrbpn.go.id/"; a.target = "_blank"; a.rel = "noopener noreferrer"; a.className = "bhumi-link"; a.textContent = "Buka BHUMI (koordinat disalin)";
+    a.addEventListener("click", function () { A.copy(teks, "Koordinat tersalin. Tempel di kotak Cari Lokasi BHUMI."); });
+    return a;
+  }
   function inspect(ll) {
     clearTimeout(insTimer); // klik ganda untuk memperbesar tidak ikut membaca atribut
     insTimer = setTimeout(function () { openInspect(ll); }, 260);
@@ -89,6 +96,7 @@
         (l.can ? "<p class='hint'>Memuat…</p>" : "<p class='hint'>Layer ini hanya berupa gambar; atributnya tidak bisa dibaca.</p>") + "</div></section>";
     }).join("") + (all.length > POINT_MAX ? "<p class='meta'>Hanya " + POINT_MAX + " layer pertama yang dibaca.</p>" : "") +
       "<p class='meta ins-foot'><span translate='no'>" + esc(G.fmtDD(ll.lat, ll.lng)) + "</span></p>";
+    box.appendChild(tautanBhumi(ll.lat, ll.lng));
     var pop = L.popup({ className: "ins-pop", minWidth: Math.min(260, size.x - 60), maxWidth: Math.min(380, size.x - 50), maxHeight: Math.max(160, Math.min(360, (size.y - (bottom > 10 ? bottom : 0)) * 0.7)),
       autoPanPaddingTopLeft: [wide ? 50 : 10, 10], autoPanPaddingBottomRight: [right, bottom] }).setLatLng(ll).setContent(box);
     // Di ponsel tombol pojok peta disembunyikan selama jendela terbuka supaya tidak menutupi tabel.
@@ -116,7 +124,7 @@
   var CARDS = [
     { id: "titik", title: "Isi layer di titik ini", info: "Dibaca dari layer geoportal yang aktif", src: "server pemilik tiap layer, disebut per baris", run: async function (x) {
       var all = A.geoportal.activeLayers(), layers = all.slice(0, POINT_MAX), refresh = "<button type='button' class='small pt-refresh'>Baca ulang layer aktif</button>";
-      var bind = function (el) { el.querySelector(".pt-refresh").addEventListener("click", function () { runCard(CARDS[0], x); }); };
+      var bind = function (el) { el.querySelector(".pt-refresh").addEventListener("click", function () { runCard(CARDS[0], x); }); el.appendChild(tautanBhumi(x.lat, x.lon)); };
       if (!layers.length) return { html: "<p class='hint'>Belum ada layer geoportal yang aktif. Nyalakan di tab Geodata (misalnya Kawasan hutan atau InaRISK), lalu baca ulang.</p>" + refresh,
         text: "Di titik ini: tidak ada layer geoportal aktif.", noTime: true, mount: bind };
       var texts = layers.map(function (l) { return "  " + l.name + " [" + l.publisher + "]: belum selesai dibaca"; });

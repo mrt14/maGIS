@@ -663,3 +663,4 @@ body.lembar-mode #toast { z-index: 3100; }
 #lb-judulleg input { width: 100%; margin-top: 4px; }
 /* keterangan tiap legenda: selebar kolom, rata kiri di bawah simbol, miring */
 #lembar #lb-legenda .meta, #lembar #lb-legenda .gl-legend > p { column-span: all; text-align: left; font-style: italic !important; margin-top: 0.6mm; }
+.bhumi-link { display: inline-block; margin-top: var(--space-xs); font-weight: 700; }
