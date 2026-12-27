@@ -468,6 +468,8 @@
   function regWhere(upto, v) {
     return REG_ORDER.slice(0, REG_ORDER.indexOf(upto) + 1).map(function (k) { return REG_FIELD[k] + " = " + sqlStr(v[k]); }).join(" AND ");
   }
+  // Provinsi pemekaran 2022 yang di data lama masih tercatat di provinsi induknya.
+  var INDUK_LAMA = { "Papua Barat Daya": "Papua Barat" };
   // Ejaan nama induk bisa berbeda antarlayanan (kecamatan menulis "Kota Administrasi", kabupaten/kota "Kota Adm."), sehingga
   // pencarian persisnya kosong. Di sini tiap nama induk diganti dengan ejaan yang dipakai layanan tingkat lvl.
   async function ejaan(lvl, upto, v) {
@@ -480,7 +482,7 @@
         if (!j || !Array.isArray(j.features)) throw new Error((j && j.error && j.error.message) || "daftar wilayah salah format");
         regCache[key] = uniqSorted(j.features.map(function (f) { return f.attributes && f.attributes[kolom]; }));
       }
-      if (regCache[key].indexOf(w[k]) < 0) { var n = G.namaWilayah(w[k]), c = regCache[key].filter(function (x) { return G.namaWilayah(x) === n; }); if (c.length === 1) w[k] = c[0]; }
+      if (regCache[key].indexOf(w[k]) < 0) { var n = G.namaWilayah(w[k]), c = regCache[key].filter(function (x) { return G.namaWilayah(x) === n; }); if (c.length === 1) w[k] = c[0]; else if (k === "prov" && regCache[key].indexOf(INDUK_LAMA[w[k]]) >= 0) w[k] = INDUK_LAMA[w[k]]; }
     }
     return w;
   }

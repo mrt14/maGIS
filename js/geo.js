@@ -689,7 +689,7 @@
 
   // Nama wilayah untuk dicocokkan antarlayanan: "Kota Adm. X" sama dengan "Kota Administrasi X", "Kab. Y" dengan "Y". Kata "Kota" dipertahankan.
   G.namaWilayah = function (s) {
-    return String(s || "").toUpperCase().replace(/\bKEP\b\.?/g, "KEPULAUAN").replace(/\b(ADMINISTRASI|ADM|KABUPATEN|KAB)\b\.?/g, "").replace(/[^A-Z0-9]/g, "");
+    return String(s || "").toUpperCase().replace(/\bKEP\b\.?/g, "KEPULAUAN").replace(/\b(ADMINISTRASI|ADM|KABUPATEN|KAB|DAN)\b\.?/g, "").replace(/[^A-Z0-9]/g, "");
   };
 
   // Kelas indeks 0 sampai 1 dari BNPB: 0 rendah, 1 sedang, 2 tinggi. Nilai tepat 1/3 dan 2/3 milik kelas di bawahnya.
