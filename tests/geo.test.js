@@ -756,7 +756,7 @@ test("kartu yang dihitung dengan cara lama dikenali dari versinya", () => {
 
 test("petunjuk.html: label tombol sama dengan di aplikasi, dan kedua bahasa sejajar", () => {
   const fs = require("fs"), path = require("path"), baca = f => fs.readFileSync(path.join(__dirname, "..", f), "utf8"), html = baca("petunjuk.html"), exact = muatI18n().A.en.exact;
-  const app = baca("index.html") + ["core", "layers", "riset", "geoportal", "silang", "banding", "context"].map(f => baca("js/" + f + ".js")).join("");
+  const app = baca("index.html") + ["core", "layers", "riset", "geoportal", "silang", "banding"].map(f => baca("js/" + f + ".js")).join("");
   const [id, en] = ["id", "en"].map(b => html.split('data-b="' + b + '"')[1].split("</main>")[0]), label = s => [...s.matchAll(/<b>([^<]+)<\/b>/g)].map(m => m[1]);
   const a = label(id), b = label(en); assert.ok(a.length > 40); assert.deepStrictEqual(b, a.map(x => exact[x] || x));
   a.forEach(x => assert.ok(app.includes(x), "label tidak ada di aplikasi: " + x));
